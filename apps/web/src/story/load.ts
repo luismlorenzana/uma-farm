@@ -30,20 +30,28 @@ let birthdays: MasterView['birthdays'] = new Map()
  * morning's "New story arrived" (`news.ts`). In the tests, the invented stand-in alone. */
 /** The story pack the game plays: the released one (else none), with master data's placeholders, its cast kept to the
  * launch cast (`launch`, the Ranker's Tier 1–5; the tests name their own). */
-export async function loadStoryPack(launch: readonly string[] = LAUNCH_CAST): Promise<StoryPack> {
+export async function loadStoryPack(launch?: readonly string[]): Promise<StoryPack> {
   if (import.meta.env.DEV && import.meta.env.VITE_FARM_STORY === 'stand-in') return storyPackFrom(STAND_IN_FILES)
   const arrived = (index: { number?: number }) => { if (index.number) keepArrived({ number: index.number }) }
-  const [pack, view] = await Promise.all([loadReleasedPack(CONTENT, deviceIndexStore(undefined, LAST_INDEX_KEY + ':' + CAST_STORY_INDEX), {
-    indexPath: CAST_STORY_INDEX,
-    verify: verifyRefreshedStory,
-    arrived,
-    ...(import.meta.env.DEV ? { missing: async () => null } : {}),
-  }), masterReady()])
+  const readLegacy = () => loadReleasedPack(CONTENT, deviceIndexStore(), { missing: async () => null, arrived })
+  const readStory = async () => {
+    // Explicit fixture rosters and the local authoring preview can still use the legacy story.
+    if (launch) return { pack: await readLegacy(), refreshed: false }
+    const updated = await loadReleasedPack(CONTENT, deviceIndexStore(undefined, LAST_INDEX_KEY + ':' + CAST_STORY_INDEX), {
+      indexPath: CAST_STORY_INDEX,
+      verify: verifyRefreshedStory,
+      arrived,
+      ...(import.meta.env.DEV ? { missing: async () => null } : {}),
+    })
+    if (import.meta.env.DEV && !updated) return { pack: await readLegacy(), refreshed: false }
+    return { pack: updated, refreshed: true }
+  }
+  const [{ pack, refreshed }, view] = await Promise.all([readStory(), masterReady()])
   birthdays = view.birthdays
-  // The launch cast (F96): the game's Umas are the Ranker's Tier 1–5, whatever else the story holds.
   const all = storyOf(pack, masterCast(view))
-  const base = pack ? refreshedStory(all) : withLaunchProfessions(launchCast(all, launch))
-  const core = base.coreCast ?? launch
+  const baseline = launch ?? LAUNCH_CAST
+  const base = refreshed ? refreshedStory(all) : withLaunchProfessions(launchCast(all, baseline))
+  const core = base.coreCast ?? baseline
   const extras = new Set((all.world?.expansionCast ?? []).filter(id => !core.includes(id) && (!base.castRevision || !isRetiredUma(id))))
   const expansion = all.cast.umas.filter(uma => extras.has(uma.characterId))
   const expansionProfessions = all.town?.professions?.filter(job => job.partners.every(id => extras.has(id)))
