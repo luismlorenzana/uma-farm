@@ -7,10 +7,10 @@
 // loads, the screen holds a dark ground (no bust flashes); a cue she has no scene for, or a picture that can't load,
 // shows her bust as before. Each picture shown joins her gallery for good (the host's `onSeen`, the loop's
 // `seeIllustrationOnce`). Loaded with the players.
-import { illustrationCues, sceneFor, type IllustrationAsk, type Step } from '@farm/domain'
+import { illustrationCues, readCue, sceneFor, type IllustrationAsk, type Step } from '@farm/domain'
 import { useReducedMotionSetting } from '@luismlorenzana/uma-kit/ui'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useIllustrationsState, usePicture, usePreloadPictures } from './illustrations'
+import { useIllustrationsState, useOptionalPicture, usePicture, usePreloadPictures } from './illustrations'
 
 /** Whether her illustration is up on the frame: `up` once its picture shows, `loading` while it loads (the dark ground,
  * no bust), `none` for her bust. */
@@ -20,7 +20,11 @@ export const ART_FADE_MS = 450
 
 /** What a scene says is up: her illustration the cue asks for (null: none), and the scene's steps, whose pictures load
  * as it starts. */
-interface Cue { owner: string; ask: IllustrationAsk; steps: readonly Step[] }
+export interface OptionalIllustration {
+  alternatives: readonly string[]
+  skipPrimary?: boolean
+}
+interface Cue { owner: string; ask: IllustrationAsk; steps: readonly Step[]; optional?: OptionalIllustration }
 interface ArtState { mode: ArtMode; set: (cue: Cue | null) => void }
 const ArtContext = createContext<ArtState>({ mode: 'none', set: () => undefined })
 
@@ -34,16 +38,22 @@ const askKey = (ask: IllustrationAsk): string => (ask === null ? '' : ask.by ===
 export function ArtHost({ onSeen, children }: { onSeen?: (owner: string, scene: string) => Promise<void>; children: ReactNode }) {
   const [cue, setCue] = useState<Cue | null>(null)
   const set = useCallback((next: Cue | null) => setCue((now) => (
-    now === next || (now && next && now.owner === next.owner && askKey(now.ask) === askKey(next.ask) && now.steps === next.steps) ? now : next
+    now === next || (now && next && now.owner === next.owner && askKey(now.ask) === askKey(next.ask) && now.steps === next.steps && now.optional === next.optional) ? now : next
   )), [])
   const state = useIllustrationsState(cue && cue.ask ? cue.owner : null)
   const ills = state === 'loading' ? null : state
-  const scene = ills && cue ? sceneFor(ills.scenes, cue.ask) : null
+  const primary = ills && cue ? sceneFor(ills.scenes, cue.ask) : null
+  const optional = cue?.optional
+  const fallbacks = ills && optional && cue?.ask ? optional.alternatives.flatMap(id => sceneFor(ills.scenes, readCue(id)) ?? []) : []
+  const candidates = optional ? [...(!optional.skipPrimary && primary ? [primary] : []), ...fallbacks] : []
+  const fallbackPicture = useOptionalPicture([...new Set(candidates.map(candidate => candidate.path))])
+  const scene = optional ? candidates.find(candidate => candidate.path === fallbackPicture?.path) : primary
   // Every picture the scene can put up loads as it starts.
   const paths = useMemo(() => (ills && cue ? illustrationCues(cue.steps).flatMap((a) => sceneFor(ills.scenes, a)?.path ?? []) : []), [ills, cue])
-  usePreloadPictures(paths)
-  const picture = usePicture(scene?.path ?? null)
-  const mode: ArtMode = !cue?.ask ? 'none' : state === 'loading' ? 'loading' : !scene || picture.failed ? 'none' : picture.url ? 'up' : 'loading'
+  usePreloadPictures(optional ? [] : paths)
+  const picture = usePicture(optional ? null : scene?.path ?? null)
+  const mode: ArtMode = optional ? (scene ? 'up' : 'none')
+    : !cue?.ask ? 'none' : state === 'loading' ? 'loading' : !scene || picture.failed ? 'none' : picture.url ? 'up' : 'loading'
   const value = useMemo(() => ({ mode, set }), [mode, set])
   // Shown: it joins her gallery for good.
   const owner = cue?.owner ?? null
@@ -53,7 +63,7 @@ export function ArtHost({ onSeen, children }: { onSeen?: (owner: string, scene: 
   }, [owner, shown]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <ArtContext.Provider value={value}>
-      <ArtLayer active={mode !== 'none'} url={mode === 'up' ? picture.url : null} label={mode === 'up' ? scene?.title ?? null : null} id={shown} />
+      <ArtLayer active={mode !== 'none'} url={mode === 'up' ? (optional ? fallbackPicture?.url ?? null : picture.url) : null} label={mode === 'up' ? scene?.title ?? null : null} id={shown} />
       {children}
     </ArtContext.Provider>
   )
@@ -61,10 +71,10 @@ export function ArtHost({ onSeen, children }: { onSeen?: (owner: string, scene: 
 
 /** What's up now on the scene's frame: her (`owner`) illustration `ask` names, from the scene's `steps` (memoized: their
  * pictures load as it starts). Gone with the scene: down. */
-export function ArtCue({ owner, ask, steps }: { owner: string; ask: IllustrationAsk; steps: readonly Step[] }) {
+export function ArtCue({ owner, ask, steps, optional }: { owner: string; ask: IllustrationAsk; steps: readonly Step[]; optional?: OptionalIllustration }) {
   const { set } = useContext(ArtContext)
   const key = askKey(ask)
-  useEffect(() => { set({ owner, ask, steps }) }, [owner, key, steps]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { set({ owner, ask, steps, optional }) }, [owner, key, steps, optional]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => set(null), [set])
   return null
 }

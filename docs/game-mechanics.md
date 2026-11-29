@@ -5373,6 +5373,10 @@ vacated days. The calendar keeps 13, 13, 12 and 12 birthdays across the seasons.
 keeps earned wedding celebrations and their dates. Future thresholds count active spouses. The device keeps an
 original safety copy before the upgrade. See the [cast refresh handoff](handoff/tasks/cast-refresh.md) for recovery.
 
+Duo night visits and Library replays can play with either spouse’s own illustration or her portrait against the room.
+A shared splash requires matching art in both galleries. A missing or unreadable splash falls back without spending an
+extra visit or unlocking the missing illustration. Both spouses keep their night memory.
+
 The game opens with **50 Umas: the Uma Ranker's Tier 1–5** (the owner, 2026-11-17), and only they are in the game: in
 town, on the People page, met, on the calendar's birthdays and occasions, and in the romance. Later releases add sets of
 Umas as release packs ([the roadmap](roadmap.md#later-release-packs)).

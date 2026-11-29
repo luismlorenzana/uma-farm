@@ -282,20 +282,25 @@ describe('married life', () => {
           const memory = greaterLoveOf(after, id).memories[0]!
           expect(memory).toEqual(planned)
           const cues = visitBeats(pack, memory).flatMap(beat => beat.steps.flatMap(step => 'illustration' in step ? [step.illustration] : []))
-          expect(cues).toEqual(['duo-' + who[1] + '-' + first, 'duo-' + who[0] + '-' + second])
+          expect(cues.filter(cue => cue.startsWith('duo-'))).toEqual(['duo-' + who[1] + '-' + first, 'duo-' + who[0] + '-' + second])
           const withCouch = { ...planVisit(after, pack, who, 'pajamas', noBirthday)!, duoArt, duoCouch: true as const }
           const couchSave = parseSaveV6(completeVisit(after, pack, withCouch, 1, noBirthday))
           expect(nightVisits(couchSave)[1]).toEqual(withCouch)
           const stored = greaterLoveOf(couchSave, id).memories[1]!
           expect(stored).toEqual(withCouch)
           const replay = visitBeats(pack, stored).flatMap(beat => beat.steps.flatMap(step => 'illustration' in step ? [step.illustration] : []))
-          expect(replay).toEqual(['duo-' + who[1] + '-couch', 'duo-' + who[0] + '-couch', ...cues])
+          expect(replay).toEqual(['duo-' + who[1] + '-couch', 'duo-' + who[0] + '-couch', ...cues.filter(cue => cue.startsWith('duo-'))])
           expect(() => completeVisit(save, pack, { ...planVisit(save, pack, [id], 'pajamas', noBirthday)!, duoCouch: true }, 0, noBirthday)).toThrow()
 
           expect(visitBeats(pack, memory, true).flatMap(beat => beat.steps).some(step => 'illustration' in step)).toBe(false)
         }
       }
     }
+    const parts = visitBeats({ ...pack, bibles: new Map(), household: null }, pair)
+    expect(parts.filter(part => part.beat === 'sitting').map(part => part.id)).toEqual(pair.who)
+    expect(parts.filter(part => part.beat === 'sitting').every(part =>
+      part.steps.some(step => 'line' in step && /with us|all of us/.test(step.line)))).toBe(true)
+    expect(visitBeats({ ...pack, bibles: new Map(), household: null }, pair, true).map(part => part.id)).toEqual(pair.who)
     save = completeVisit(save, pack, pair, 0, noBirthday)
     expect(nightVisits(save)).toEqual([pair])
     const evening = spendDuoEvening(save, pack, [a, b], 'walk', 80, false, noBirthday)

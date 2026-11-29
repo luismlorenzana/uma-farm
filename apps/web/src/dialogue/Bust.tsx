@@ -25,14 +25,15 @@ import { portraitArt, portraitPick, usePortraitsState, usePreload, type Portrait
 
 // --- The scene's look ---------------------------------------------------------------------------------------------------
 
-const LookContext = createContext<SceneLook>({ day: 1 })
+type WebSceneLook = SceneLook & { resilientPortrait?: boolean }
+const LookContext = createContext<WebSceneLook>({ day: 1 })
 /** Each player gives its scene's look: the story's outfit for it, its moments, the day and its own Umas. */
-export function SceneLookProvider({ value, children }: { value: SceneLook; children: ReactNode }) {
+export function SceneLookProvider({ value, children }: { value: WebSceneLook; children: ReactNode }) {
   const clock = useGame(state => state.save?.calendar)
   const look = clock?.start ? { ...value, day: Math.max(1, dateDayOf(value.day, clock)) } : value
   return <LookContext.Provider value={look}>{children}</LookContext.Provider>
 }
-export const useSceneLook = (): SceneLook => useContext(LookContext)
+export const useSceneLook = (): WebSceneLook => useContext(LookContext)
 
 /** Resolve speaker aliases using the live schedule, the expedition roster, and the scene's leads. */
 export function useSceneSpeaker(who: string | null): string | null {
@@ -85,11 +86,14 @@ export function RoleDisc({ id, size }: { id: CastId; size: number }) {
  * blank bust in that outfit with the line's face, else a role's disc. */
 export function SceneBust({ who, name, emote = null, size }: { who: string; name: string; emote?: string | null; size: number }) {
   const { id, pick, loading } = useBustPick(who, emote)
+  const { resilientPortrait } = useSceneLook()
   if (id === null) return null
   if (isCastId(id)) return <RoleDisc id={id} size={Math.round(size * 0.74)} />
-  if (pick) return <Portrait key={`${id}:${pick.base.path}`} pick={pick} art={portraitArt()} label={name} height="100%" />
-  if (loading) return <span aria-hidden className="block shrink-0" style={{ height: '100%', aspectRatio: `${BLANK_BASE.width} / ${BLANK_BASE.height}` }} data-bust-art="loading" />
-  return <SceneBlank id={id} name={name} emote={emote} />
+  const blank = <SceneBlank id={id} name={name} emote={emote} />
+  if (pick) return <Portrait key={`${id}:${pick.base.path}`} pick={pick} art={portraitArt()} label={name} height="100%"
+    fallback={resilientPortrait ? blank : undefined} />
+  if (loading && !resilientPortrait) return <span aria-hidden className="block shrink-0" style={{ height: '100%', aspectRatio: `${BLANK_BASE.width} / ${BLANK_BASE.height}` }} data-bust-art="loading" />
+  return blank
 }
 
 /** The blank bust in the scene's outfit, with the line's face: every one of the 22 is drawn, so the emote shows as written
@@ -114,10 +118,11 @@ interface Layer { key: string; url: string | null; width: number; height: number
 /** Her portrait: the base, and the face over it at the base's face position, in the base's own proportions. The face
  * swaps line by line without moving the base: a new face fades in over the last, which stays under it until then;
  * neutral fades the last away. With reduced motion it swaps at once. Until a new face has loaded, the last one stays. */
-export function Portrait({ pick, art, label, height }: { pick: PortraitPick; art: ArtSource; label: string; height: number | string }) {
+export function Portrait({ pick, art, label, height, fallback }: { pick: PortraitPick; art: ArtSource; label: string; height: number | string; fallback?: ReactNode }) {
   const reduced = useReducedMotionSetting()
   const { base, face } = pick
   const baseUrl = useArtUrl(base.path, art)
+  const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const faceUrl = useArtUrl(face?.path ?? null, art)
   const target: Layer | null = !face ? { key: 'neutral', url: null, width: 0, height: 0, expression: 'neutral' }
     : faceUrl ? { key: face.path, url: faceUrl, width: face.width, height: face.height, expression: pick.expression } : null
@@ -134,11 +139,12 @@ export function Portrait({ pick, art, label, height }: { pick: PortraitPick; art
   }, [layers, reduced])
   const at = (n: number, of: number) => `${(n / of) * 100}%`
   const top = layers.at(-1)
+  if (fallback && (!baseUrl || baseUrl === failedUrl)) return fallback
   return (
     <span role="img" aria-label={label} className="relative block shrink-0 overflow-hidden rounded-md bg-sunken shadow-2 ring-1 ring-black/5"
       style={{ height, aspectRatio: `${base.width} / ${base.height}`, maxWidth: '100%' }}
       data-portrait={pick.outfit} data-expression={top?.expression ?? pick.expression} data-bust-art="portrait">
-      {baseUrl && <img src={baseUrl} alt="" draggable={false} className="pointer-events-none absolute inset-0 size-full select-none" data-portrait-base />}
+      {baseUrl && <img src={baseUrl} onError={fallback ? () => setFailedUrl(baseUrl) : undefined} alt="" draggable={false} className="pointer-events-none absolute inset-0 size-full select-none" data-portrait-base />}
       {layers.map((layer, i) => {
         if (!layer.url) return null
         const newest = i === layers.length - 1

@@ -5,7 +5,7 @@
 // illustrations plays as before. The invented stand-in pack (9000001–9000003), invented outfits, and uma-data's synthetic
 // illustrations for 9000001; master data and the server are stubs.
 import 'fake-indexeddb/auto'
-import { costOf, meet, newSave, readScene, type Love, type SaveV4, type StoryPack } from '@farm/domain'
+import { costOf, duoNightSceneId, meet, newSave, readScene, TRUE_LOVE, type Visit, type Love, type SaveV4, type StoryPack } from '@farm/domain'
 import { ILLUSTRATION_MOMENTS } from '@luismlorenzana/uma-data'
 import { syntheticIllustrations } from '@luismlorenzana/uma-data/testing'
 import { act, type ReactNode } from 'react'
@@ -106,6 +106,86 @@ async function tapUntil(selector: string) {
   }
   return find(selector)
 }
+
+function twoSpouses(memory?: Visit): SaveV4 {
+  const joined = farm({ stage: 'spouse', wed: 2, house: 0 })
+  const heart = { points: TRUE_LOVE, trueDay: 3, pajamas: 0, anniversaries: 0, memories: memory ? [memory] : [] }
+  return { ...joined, love: { ...joined.love, [TWO]: { ...joined.love[TWO]!, stage: 'spouse', wed: 2, house: 0 } },
+    longGame: { weddings: [ONE, TWO], celebrations: {}, duos: [[ONE, TWO]], love: { [ONE]: heart, [TWO]: heart } } }
+}
+
+describe('duo night fallbacks', () => {
+  it('starts a live duo when a manifest stalls and saves both memories without art receipts', async () => {
+    setIllustrationSource({ illustrationsOf: id => id === ONE ? new Promise(() => undefined) : Promise.resolve(null),
+      listed: id => id === ONE, art: ART })
+    useGame.setState({ uid: 'u1', status: 'ready', save: twoSpouses() })
+    await render(<p>Farm</p>, '/?visits=' + TWO)
+    const button = (word: string) => $$('button').find(el => el.textContent === word)
+    await until(() => !!button('Duo visit'))
+    if (button('Start night')) {
+      await click(button('Start night'))
+      await until(() => !button('Start night'))
+    }
+    await click(button('Duo visit'))
+    await until(() => !!button('Stand-in 1 & Stand-in 2'))
+    await click(button('Stand-in 1 & Stand-in 2'))
+    await find(`[data-visit-speaker="${TWO}"][data-visit-beat="sitting"]`)
+    await tapUntil(`[data-visit-speaker="${ONE}"][data-visit-beat="farewell"]`)
+    for (let n = 0; n < 5 && !button('Finish'); n++) await click($('button[data-step]'))
+    await click(button('Finish'))
+    await until(() => save().longGame?.night?.visits.length === 1)
+    const visit = save().longGame!.night!.visits[0]!
+    expect(visit.who).toEqual([TWO, ONE])
+    for (const id of visit.who) expect(save().longGame!.love[id]?.memories).toEqual([visit])
+    expect(visit.duoArt).toBeUndefined()
+    expect(save().gallery).toEqual({})
+  }, 15_000)
+
+  it('falls back from a broken shared splash and a missing counterpart to solo art during a replay', async () => {
+    const couch = duoNightSceneId(TWO, 'couch')
+    const recline = duoNightSceneId(TWO, 'recline')
+    const rival = duoNightSceneId(ONE, 'recline')
+    const kiss = duoNightSceneId(ONE, 'kiss')
+    const reciprocalKiss = duoNightSceneId(TWO, 'kiss')
+    const first = syntheticIllustrations(Number(ONE), [couch, recline, reciprocalKiss, ...NIGHT_ART])
+    const second = syntheticIllustrations(Number(TWO), [rival, kiss])
+    const shared = first.scenes.find(scene => scene.id === recline)!
+    const counterpart = second.scenes[0]!
+    counterpart.path = shared.path
+    counterpart.sha256 = shared.sha256
+    const ownedKiss = second.scenes.find(scene => scene.id === kiss)!
+    const otherKiss = first.scenes.find(scene => scene.id === reciprocalKiss)!
+    otherKiss.path = ownedKiss.path
+    otherKiss.sha256 = ownedKiss.sha256
+    const load = vi.fn(async (path: string) => 'blob:' + path)
+    const decode = vi.fn(async function (this: HTMLImageElement) {
+      if (this.src.includes(recline)) throw new Error('could not decode shared art')
+    })
+    vi.stubGlobal('Image', class {
+      src = ''
+      decode = decode
+    })
+    setIllustrationSource({ illustrationsOf: async id => id === ONE ? first : second, art: { ...ART, artUrl: load } })
+    const memory: Visit = { day: DAY - 1, kind: 'pajamas', who: [ONE, TWO], looks: [1, 1], duoArt: 'recline', duoCouch: true }
+    useGame.setState({ uid: 'u1', status: 'ready', save: twoSpouses(memory) })
+    await render(<LibraryPage />, `/library?uma=${ONE}&visitReplay=${ONE}:0`)
+    await find('[data-illustration-picture="night-pajamas-1-couch"]')
+    const missingHalf = first.scenes.find(scene => scene.id === couch)!
+    expect(load).not.toHaveBeenCalledWith(missingHalf.path)
+    await tapUntil(`[data-visit-speaker="${ONE}"][data-visit-beat="bedside"]`)
+    await find('[data-illustration-picture="night-pajamas-1-bed"]')
+    expect(load).toHaveBeenCalledWith(shared.path)
+    await until(() => NIGHT_ART.every(id => save().gallery[ONE]?.includes(id)))
+    expect(save().gallery[ONE]).not.toContain(recline)
+    expect(save().gallery[ONE]).not.toContain(couch)
+    expect(save().gallery[TWO]).toBeUndefined()
+    await tapUntil(`[data-visit-speaker="${TWO}"][data-visit-beat="bedside"]`)
+    await find(`[data-illustration-picture="${kiss}"]`)
+    await until(() => !!save().gallery[TWO]?.includes(kiss) && !!save().gallery[ONE]?.includes(reciprocalKiss))
+    expect(save().longGame!.love[ONE]?.memories).toEqual([memory])
+    expect(save().longGame!.love[TWO]?.memories).toEqual([memory])
+  }, 15_000)
+})
 
 describe('numbered night art', () => {
   it('shows both pajama splashes and saves their gallery receipts from a visit replay', async () => {

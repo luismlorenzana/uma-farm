@@ -6,7 +6,7 @@ import {
 } from '@farm/domain'
 import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
 import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
-import { useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { Avatar } from '../dialogue/Avatar'
@@ -206,21 +206,30 @@ interface VisitSceneProps {
 }
 type NewVisitProps = Omit<VisitSceneProps, 'onDone'> & { onDone: (visit: Visit) => void }
 
-function NewVisitScene(props: NewVisitProps) {
-  const { visit, onClose } = props
+function useSharedVisitArt(visit: Visit, enabled: boolean) {
   const [host, partner] = visit.who
-  const shared = partner && visit.kind === 'pajamas'
+  const shared = enabled && partner && visit.kind === 'pajamas'
   const hostArt = useIllustrationsState(shared ? host : null)
   const partnerArt = useIllustrationsState(shared ? partner : null)
-  if (hostArt === 'loading' || partnerArt === 'loading') {
-    return <Sheet open title="Night visit" onClose={onClose}><p role="status">Loading scene…</p></Sheet>
-  }
   const ready = (pose: DuoNightPose) => {
-    if (!partner || !hostArt || !partnerArt) return false
+    if (!partner || !hostArt || !partnerArt || hostArt === 'loading' || partnerArt === 'loading') return false
     const hostScene = hostArt.scenes.find(scene => scene.id === duoNightSceneId(partner, pose))
     const partnerScene = partnerArt.scenes.find(scene => scene.id === duoNightSceneId(host, pose))
     return Boolean(hostScene && partnerScene && hostScene.path === partnerScene.path && hostScene.sha256 === partnerScene.sha256)
   }
+  return { ready, loading: hostArt === 'loading' || partnerArt === 'loading' }
+}
+
+function NewVisitScene(props: NewVisitProps) {
+  const { visit, onClose } = props
+  const { ready, loading } = useSharedVisitArt(visit, true)
+  const [expired, setExpired] = useState(false)
+  useEffect(() => {
+    if (!loading) return
+    const timer = setTimeout(() => setExpired(true), 800)
+    return () => clearTimeout(timer)
+  }, [loading])
+  if (loading && !expired) return <Sheet open title="Night visit" onClose={onClose}><p role="status">Loading scene…</p></Sheet>
   const options = (Object.keys(DUO_NIGHT_SEQUENCES) as DuoNightVariant[]).filter(variant => DUO_NIGHT_SEQUENCES[variant].every(ready))
   return <SelectedVisitScene {...props} choices={options} couch={ready('couch')} />
 }
@@ -235,7 +244,13 @@ function SelectedVisitScene({ choices, couch, onDone, visit, ...props }: NewVisi
 
 function VisitScene({ save, pack, visit, morning, nameOf, busy = false, error, onDone, onClose }: VisitSceneProps) {
   const [part, setPart] = useState(0)
-  const scene = visitBeats(pack, visit, morning)[part]
+  const scene = useMemo(() => visitBeats(pack, visit, morning), [pack, visit, morning])[part]
+  const { ready } = useSharedVisitArt(visit, !morning && !!(visit.duoArt || visit.duoCouch))
+  const skipPrimary = !!scene?.sharedPose && !ready(scene.sharedPose)
+  const duo = visit.who.length === 2
+  const alternatives = scene?.artFallbacks
+  const optionalArt = useMemo(() => duo ? { alternatives: alternatives ?? [], skipPrimary } : undefined,
+    [duo, alternatives, skipPrimary])
   const title = `${morning ? 'Morning' : visit.kind === 'anniversary' ? 'Anniversary ' + visit.anniversary : visit.kind === 'birthday' ? 'Birthday night' : 'Night visit'} · ${visit.who.map(nameOf).join(' & ')}`
   if (!scene) return <Sheet open title={title} onClose={onClose} label={title}>
     {error && <p role="alert" className="text-danger">{error}</p>}
@@ -247,13 +262,12 @@ function VisitScene({ save, pack, visit, morning, nameOf, busy = false, error, o
     const partner = visit.who.find(person => person !== owner)
     const pose = partner && (visit.duoCouch && duoNightSceneId(partner, 'couch') === id ? 'couch'
       : visit.duoArt && DUO_NIGHT_SEQUENCES[visit.duoArt].find(pose => duoNightSceneId(partner, pose) === id))
-    return partner && pose
-      ? seeIllustrationsOnce([[owner, id], [partner, duoNightSceneId(owner, pose)]])
-      : seeIllustrationOnce(owner, id)
+    if (!partner || !pose) return seeIllustrationOnce(owner, id)
+    return ready(pose) ? seeIllustrationsOnce([[owner, id], [partner, duoNightSceneId(owner, pose)]]) : Promise.resolve()
   }
   return <Frame onIllustrationSeen={recordArt} title={title} label={title} scene={`visit:${visit.kind}:${part}`} onSkip={onClose} skipping={false}>
-    <SceneLookProvider value={{ day: visit.day + (morning ? 1 : 0), leads: [scene.id], own: scene.outfit, portrait: scene.portrait }}>
-      <LifeScene key={part} id={scene.id} steps={scene.steps} nameOf={nameOf} farmer={save.farmer.name} atmosphere={environment(save, room, morning ? 'morning' : 'night', visit.day + (morning ? 1 : 0))}
+    <SceneLookProvider value={{ day: visit.day + (morning ? 1 : 0), leads: [scene.id], own: scene.outfit, portrait: scene.portrait, resilientPortrait: duo }}>
+      <LifeScene key={part} id={scene.id} steps={scene.steps} optionalArt={optionalArt} nameOf={nameOf} farmer={save.farmer.name} atmosphere={environment(save, room, morning ? 'morning' : 'night', visit.day + (morning ? 1 : 0))}
         onDone={() => setPart(part + 1)} data={{ 'data-visit-beat': scene.beat, 'data-visit-speaker': scene.id }} />
     </SceneLookProvider>
   </Frame>

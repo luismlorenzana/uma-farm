@@ -28,7 +28,7 @@ import { environment, environmentAt, type SceneEnvironment } from '../dialogue/s
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { SceneLookProvider } from '../dialogue/Bust'
-import { ArtCue } from '../dialogue/Illustration'
+import { ArtCue, type OptionalIllustration } from '../dialogue/Illustration'
 import { lastSay, Line, nextSay } from '../dialogue/Line'
 import { Stage } from '../dialogue/Stage'
 import { MasterGate } from '../master/MasterGate'
@@ -43,11 +43,12 @@ import { talentTable } from './talents'
  * A short scene's steps, played: each line with the speaker's bust; she (`id`) stays on the stage through narration with
  * her last line's face; a choice is wording only, its `then` spliced in. `onDone` at its end, with the steps as played.
  */
-export function LifeScene({ id, steps: written, nameOf, farmer, atmosphere, illustrated = null, onDone, data = {} }: {
+export function LifeScene({ id, steps: written, nameOf, farmer, atmosphere, illustrated = null, optionalArt, onDone, data = {} }: {
   id: string; steps: readonly Step[]; nameOf: (who: string) => string; farmer: string; atmosphere?: SceneEnvironment; onDone: (played: readonly Step[]) => void
   /** Which of her illustrated scenes this is (the wedding night, a night in, the morning greeting): her illustrations by
    * the default mapping, unless the story names its own. */
   illustrated?: IllustratedScene | null
+  optionalArt?: OptionalIllustration
   data?: { [key: `data-${string}`]: string | number | boolean | undefined }
 }) {
   const inherited = useEnvironment()
@@ -63,7 +64,7 @@ export function LifeScene({ id, steps: written, nameOf, farmer, atmosphere, illu
     if (done) onDone(shown)
   }, [done]) // eslint-disable-line react-hooks/exhaustive-deps
   // Her illustration while it's up (the story's own, or the default mapping's); down at the end.
-  const art = <ArtCue owner={id} ask={step ? illustrationAt(shown, cursor) : null} steps={steps} />
+  const art = <ArtCue owner={id} ask={step ? illustrationAt(shown, cursor) : null} steps={steps} optional={optionalArt} />
   if (!step) return <>{art}<div className="flex-1" /></>
   const before = shown.slice(0, cursor)
   // The farmer is never drawn: on your line (a small talk's `you`) she stays on the stage with her last face.

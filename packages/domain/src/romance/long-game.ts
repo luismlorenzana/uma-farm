@@ -6,7 +6,7 @@ import { availableDishes } from '../expeditions/stock'
 import { SaveRuleError } from '../save/rules'
 import {
   CELEBRATIONS, COHORTS, DUO_LIMIT, ENDING_SPOUSES, FARM_YEAR, NIGHT_VISITS, TRUE_LOVE,
-  celebrationDate, duoKey, duoNightSceneId, DUO_NIGHT_SEQUENCES, festivalGiftWindow, isDuoNightVariant, unlockedLooks, visitLookKind, visitMemoryKey, visitPortraitKey, type Celebration, type Cohort, type Duo, type GreaterLove, type VisitKind, type Visit,
+  celebrationDate, duoKey, duoNightSceneId, DUO_NIGHT_SEQUENCES, festivalGiftWindow, isDuoNightVariant, unlockedLooks, visitLookKind, visitMemoryKey, visitPortraitKey, type Celebration, type Cohort, type Duo, type DuoNightPose, type GreaterLove, type VisitKind, type Visit,
 } from '../save/long-game'
 import { isDishId, vowsOn, type SaveV4 } from '../save/v4'
 import { parseStockKey, takeGoods } from '../save/warehouse'
@@ -179,6 +179,15 @@ export function visitScript(pack: LifePack, visit: Visit, index: number): NightS
   return { ...base, ...duo, ...(base?.emotes || duo?.emotes ? { emotes: { ...base?.emotes, ...duo?.emotes } } : {}) }
 }
 
+const DUO_NIGHT_DEFAULTS = [
+  { sitting: 'Come sit with us, husband. I’d like to hear how your day went.',
+    bedside: 'I’m glad all three of us could share this quiet moment.',
+    farewell: 'Goodnight, both of you.', morning: 'Good morning, husband. I’m glad we woke up together.' },
+  { sitting: 'There’s room for all of us. I’m glad we could spend tonight together.',
+    bedside: 'Let’s stay here a little longer, all three of us.',
+    farewell: 'Sleep well, both of you.', morning: 'Good morning, both of you. Let’s take the morning slowly.' },
+] as const
+
 /** The game and the authoring preview play these beats in the same speaker order. */
 export function visitBeats(pack: LifePack, visit: Visit, morning = false) {
   const speakers = visit.who.map((id, i) => ({ id, script: visitScript(pack, visit, i),
@@ -188,17 +197,21 @@ export function visitBeats(pack: LifePack, visit: Visit, morning = false) {
     const steps: Step[] = []
     const authored = phase === 0 ? script.illustration : undefined
     // Each speaker's recorded look drives both live scenes and replays. A missing cue keeps her portrait on stage.
-    const wardrobeArt = script.outfit || visit.duoArt ? undefined : wardrobe === 'pajamas' && beat === 'sitting' ? `night-pajamas-${slot}-couch`
+    const wardrobeArt = script.outfit ? undefined : wardrobe === 'pajamas' && beat === 'sitting' ? `night-pajamas-${slot}-couch`
       : beat === 'bedside' ? `night-${wardrobe}-${slot}-bed` : undefined
     const partner = visit.kind === 'pajamas' ? visit.who[i === 0 ? 1 : 0] : undefined
-    const pose = beat === 'sitting' && visit.duoCouch ? 'couch'
+    const pose: DuoNightPose | undefined = beat === 'sitting' && visit.duoCouch ? 'couch'
       : beat === 'bedside' && visit.duoArt ? DUO_NIGHT_SEQUENCES[visit.duoArt][i === 0 ? 0 : 1] : undefined
     const shared = partner && pose ? duoNightSceneId(partner, pose) : undefined
     const illustration = shared ?? authored ?? wardrobeArt
+    const artFallbacks = visit.who.length === 2 && illustration && illustration !== 'none'
+      ? (shared && authored === 'none' ? [] : [shared ? authored : undefined, wardrobeArt].filter((id): id is string => !!id && id !== illustration))
+      : undefined
     if (illustration) steps.push({ illustration })
     if (beat === 'bedside' && i === 0) steps.push({ narrate: partner ? 'The three of you settle in together as the house grows quiet.' : 'You sit by the bedside as the house grows quiet.' })
-    steps.push({ say: id, line: script[beat] ?? defaultNightScript(kind)[beat], emote: script.emotes?.[beat] ?? nightBeatFace(kind, beat) })
-    return { id, beat, steps, outfit: script.outfit ?? (wardrobe === 'anniversary' ? 'wedding-night' as const : 'pajamas' as const),
+    const fallback = visit.who.length === 2 && kind === 'pajamas' ? DUO_NIGHT_DEFAULTS[i]![beat] : defaultNightScript(kind)[beat]
+    steps.push({ say: id, line: script[beat] ?? fallback, emote: script.emotes?.[beat] ?? nightBeatFace(kind, beat) })
+    return { id, beat, steps, artFallbacks, sharedPose: shared ? pose : undefined, outfit: script.outfit ?? (wardrobe === 'anniversary' ? 'wedding-night' as const : 'pajamas' as const),
       portrait: script.outfit ? undefined : visitPortraitKey(wardrobe, slot) }
   }))
 }

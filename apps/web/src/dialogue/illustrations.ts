@@ -7,7 +7,7 @@
 // bust. No title, path or picture of hers is in git. Loaded with the players and her profile.
 import type { Illustrations } from '@luismlorenzana/uma-data'
 import type { ArtSource } from '@luismlorenzana/uma-kit/content'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { CONTENT } from '../content/client'
 import { masterReady, useMaster } from '../master/master'
 import { castArtIdentity, castArtKey } from './art-identity'
@@ -106,6 +106,63 @@ export function usePicture(path: string | null): { url: string | null; failed: b
     }
   }, [path])
   return state.path === path && path ? { url: state.url, failed: state.failed } : { url: null, failed: false }
+}
+
+/** Optional art leaves the portrait visible while each candidate loads and decodes. */
+export function useOptionalPicture(paths: readonly string[]): { path: string; url: string } | null {
+  const key = paths.join('|')
+  const request = useMemo(() => ({ key }), [key])
+  const [loaded, setLoaded] = useState<{ request: typeof request; path: string; url: string } | null>(null)
+  useEffect(() => {
+    if (!request.key) return
+    const art = source.art
+    let current = true
+    let release: (() => void) | undefined
+    let timeout: ReturnType<typeof setTimeout> | undefined
+    const showFirst = async () => {
+      for (const path of request.key.split('|')) {
+        if (!current) return
+        release = art.hold(path)
+        let expired = false
+        try {
+          const url = await Promise.race([
+            (async () => {
+              const url = await art.artUrl(path)
+              if (!current || expired) return null
+              const picture = new Image()
+              if (typeof picture.decode === 'function') {
+                picture.src = url
+                await picture.decode()
+              } else await new Promise<void>((resolve, reject) => {
+                picture.onload = () => resolve()
+                picture.onerror = () => reject(new Error('Optional art could not be decoded'))
+                picture.src = url
+              })
+              return url
+            })(),
+            new Promise<never>((_, reject) => {
+              timeout = setTimeout(() => { expired = true; reject(new Error('Optional art took too long')) }, 1_200)
+            }),
+          ])
+          if (current && url) setLoaded({ request, path, url })
+          return
+        } catch {
+          release?.()
+          release = undefined
+        } finally {
+          clearTimeout(timeout)
+        }
+      }
+    }
+    void showFirst()
+    return () => {
+      current = false
+      clearTimeout(timeout)
+      release?.()
+      release = undefined
+    }
+  }, [request])
+  return loaded?.request === request ? loaded : null
 }
 
 /** Loads and holds these pictures while a scene plays: its illustrations load as it starts. */
