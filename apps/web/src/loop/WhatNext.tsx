@@ -3,7 +3,7 @@ import {
   BUILD_PLACES, EXPEDITION_REGIONS, farmPlace, farmRankOf, farmRankOpens, FARM_RANK_POINTS, FIELD_PLOTS,
   creditLeft, buildOrders, pinSupplyProject, RING_DEPOSIT, STANDARD_RING_COST, heldRings, KITCHEN_LEVELS, nextFarmRank, placeBuilt, plotLock, plotLockWords, plotName, readiness,
   animalLock, extensionCost, handsTonight, houseOpensWords, HOUSE_COSTS, nextLot, readyTiles, roomsInAll, rungName, STATION_LEVELS, STATIONS, umaMilestones, workKey,
-  eatTonight, festivalsOf, NO_BIRTHDAYS, payTownOrders, knownRestaurantRecipes, longGameEnabled, NIGHT_VISITS, nightVisits, setCrewSupplyGoal, settleAccounts,
+  eatTonight, festivalsOf, NO_BIRTHDAYS, payTownOrders, knownRestaurantRecipes, longGameEnabled, NIGHT_VISITS, nightVisitCount, setCrewSupplyGoal, settleAccounts,
   automaticLumberGoal, lumberGoal, supplyGoals, supplySource, type SupplyGoal,
   type BuildPlace, type BuildNeed, type FarmSave, type FarmPlaceId,
 } from '@farm/domain'
@@ -312,7 +312,7 @@ function Focus({ save }: { save: FarmSave }) {
   const dueWedding = candidate && save.love[candidate]?.stage === 'wedding'
   const suggestion = nextAction(save, save.today.crew ? 0 : staffed, automated, {
     event: candidate ? { id: candidate, name: nameOf(candidate), wedding: Boolean(dueWedding) } : undefined,
-    nightVisits: Boolean(spouse && longGameEnabled(save, pack) && nightVisits(save).length < NIGHT_VISITS),
+    nightVisits: Boolean(spouse && longGameEnabled(save, pack) && nightVisitCount(save) < NIGHT_VISITS),
     tracked: active, ripeAfterCrew: readyTiles(forecast.save), crewShips: forecast.jobs?.some(job => job.key === 'ship-surplus'),
     needsWork: Boolean(!save.today.crew && staffed && remaining.some(need => !need.blocked && ['water', 'harvest', 'care'].includes(need.task.kind))),
   })
@@ -384,7 +384,7 @@ function Focus({ save }: { save: FarmSave }) {
         </div>
         <p className="text-[13px] text-ink-soft">Restaurant recipes need discoveries at the listed grades. Check tools before expanding the crew’s work.</p>
       </FocusDetails>
-      <FocusDetails label="Relationships and jewelry" note={candidate ? `${nameOf(candidate)} · scene ready` : spouse ? `${nameOf(spouse)} · ${NIGHT_VISITS - nightVisits(save).length} visits left` : 'Work toward the first wedding'}>
+      <FocusDetails label="Relationships and jewelry" note={candidate ? `${nameOf(candidate)} · scene ready` : spouse ? `${nameOf(spouse)} · ${NIGHT_VISITS - nightVisitCount(save)} visits left` : 'Work toward the first wedding'}>
         <div className="flex flex-wrap gap-x-3 text-sm">
           <Action to={candidate ? `/library?uma=${candidate}` : '/library'}>Uma Library</Action>
           {spouse && <Action to={`/library?uma=${spouse}&page=jewelry`}>Jewelry</Action>}

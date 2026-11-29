@@ -23,7 +23,7 @@ value (the project, the services, the database, the buckets, the accounts and th
         │  POST /api/push/tick every five minutes, with an OIDC token (the job is paused)
    Cloud Scheduler
 
-   packages/domain   @farm/domain: the rules, and the save (v6) and its parse; pure TypeScript with no I/O. The web reads its source; the API reads its CommonJS build.
+   packages/domain   @farm/domain: the rules, and the save (v6 and v7) and its parse; pure TypeScript with no I/O. The web reads its source; the API reads its CommonJS build.
 ```
 
 ### Packages and versions
@@ -125,15 +125,15 @@ Sheets and scenes are query parameters on the page under them:
     stamps `account.updatedAt`; a player's action stamps it with `touched`.
 - **Boot** (`boot(uid)`) waits for the story pack, then opens the device save, else the server's, else starts a new
   farm (`newSave`), and resolves `{ startOver }`:
-  - v6 plays as stored;
-  - a v5 loads in full, expands on the phone, and syncs the v6 save without moving the player’s timestamp;
+  - v7 plays with its verified cast revision. The new index has a separate offline cache from `story.json`;
+  - v6 upgrades to v7 only after the matching story loads. The original IndexedDB row and the verified upgrade land in one transaction;
+  - v5 first expands its calendar and then follows the same cast upgrade without moving the player’s timestamp;
   - a save older than v5 (read as its version and account; a v4 of blocks and jobs too) stops at uma-kit's
     first-launch step, the start-over card (`app/StartOverCard.tsx`), with nothing written; its button (`startOver`)
     keeps a dirty device save as a `wiped` safety copy (the raw row, `readStoredRow`), then commits `freshV6`,
-    unstamped, so it uploads and the next boot reads v6;
-  - a save newer than v6 throws `NEWER_SAVE_WORDS` (below).
-- **What a sync plays** (`playable`): v6 as stored, v5 as a calendar upgrade, and v1 through v4 as a fresh v6. A newer
-  version stops the sync.
+    unstamped, so it can upgrade with the matching story;
+  - a newer schema stops boot and sync. The device leaves that row in place.
+- **What a sync plays** (`playable`): the current v7 with its matching cast, v6 upgraded with that cast, or v5 expanded first. A newer schema stops the sync.
 - **Sync** (`syncNow`, `reconcile.ts`): one pass reads `GET /api/save`, then `reconcile` decides to adopt, push or do
   nothing; a push sends `PUT /api/save` with its base revision, and a 409 reconciles against the stored envelope it
   carries, up to three times a pass. Passes coalesce, and a change made during one runs another. Triggers: a commit
@@ -348,9 +348,9 @@ turn or later carries the calendar setting forward.
 
 ### Revisions and refusals
 
-- **`GET /api/save`** returns the stored save parsed (`parseStored`): v5 and v6 in full, a save from before v5 as its version and
+- **`GET /api/save`** returns the stored save parsed (`parseStored`): v5, v6 and v7 in full, a save from before v5 as its version and
   account only (the rest stays in the document, unread).
-- **`PUT /api/save`** takes exactly `{ baseRevision, save }`. The API parses the save strictly as v6 (`parseSavePut`) and
+- **`PUT /api/save`** takes exactly `{ baseRevision, save }`. The API parses the save strictly as v6 or v7 (`parseSavePut`) and
   checks that `save.account.uid` is the caller's. It stores the save as `baseRevision + 1` when the stored revision is
   `baseRevision` and the save's version isn't older than the stored one, and answers the new envelope.
 - **A 409** carries `{ message: 'revision conflict', current }`, the stored envelope, so the app can reconcile and retry.
@@ -359,7 +359,8 @@ turn or later carries the calendar setting forward.
 |---|---|---|
 | Accepted | 200, the new envelope | — |
 | Stale revision, same or newer version | 409 with `current` | No: the app just syncs again |
-| A version older than v6 (an old cached build's) | 400, "expected 6" | Yes: it may hold play that can never be uploaded |
+| A version older than v6 (an old cached build's) | 400, "expected 7" | Yes, it may hold unsent play |
+| A valid v6 upload when v7 is already stored | 409 with the v7 envelope | Yes, even with the current revision and a later timestamp |
 | A version older than the stored one | 409 with `current` | Yes |
 | A save the parse refuses (shape, unknown keys, ids, a newer version) | 400, with the failing path | Yes |
 | Another account's save | 400 | Yes |
@@ -375,10 +376,10 @@ A rescue that fails to write is logged and never hides why the upload was refuse
 | 4 | The farm of blocks, the work board's and the stations' jobs | Nothing: read as `{ version, account }`, and started over |
 | 5 | The farm: the farmer's name, the field's tiles, the stations' loads, the day's actions (`today.actions`, `today.eventActions`, `today.town`), the farm's accounts (`farm.loans`, `owed`, `short`, `income`), love, the homestead, memories, arrivals, rosters keyed by character id | The app (`SAVE_VERSION`) |
 
-- **`parseSave`** (`packages/domain/src/save/save.ts`) parses v6 strictly (`parseSaveV6` in `parse-v4.ts`, with
+- **`parseSave`** (`packages/domain/src/save/save.ts`) parses v6 and v7 strictly (`parseSaveV6` and `parseSaveV7` in `parse-v4.ts`, with
   `parse-loop.ts`'s parts): unknown keys and bad ids are refused, each error with its path (`SaveParseError`). It
   refuses any other version: what an upload must be. **`parseStored`** reads what's stored, on the server or the
-  device: v6 by `parseSave`, v5 by `parseSaveV5`, and v1–v4 as version and account only.
+  device: v6 and v7 by `parseSave`, v5 by `parseSaveV5`, and v1–v4 as version and account only.
 - **The new farm runs in the app, never on the server:** `freshV6` (`save/v4.ts`, the file keeping its name) makes day
   1 on v6 with `account` copied whole, committed unstamped, so it uploads with `updatedAt` unchanged and the next boot
   reads v6; a dirty device save it replaces is kept first as a `wiped` safety copy.
@@ -503,7 +504,7 @@ agreement. Every value the deploy reads is in [infrastructure.md](infrastructure
 ```bash
 NODE_AUTH_TOKEN=$(gh auth token) pnpm install   # @luismlorenzana/* come from GitHub Packages
 pnpm api    # :8101, auth off (uid local-dev); saves in apps/api/.data/save.json; push in memory and off
-pnpm web    # :5194, /api proxied to :8101; the game on save v6
+pnpm web    # :5194, /api proxied to :8101
 pnpm lint && pnpm test && pnpm build
 ```
 

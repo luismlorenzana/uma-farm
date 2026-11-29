@@ -30,7 +30,7 @@ import {
 } from './parse-loop'
 import {
   type BuildingId, EVENING_KINDS, eveningsOn, FARMHOUSE, FESTIVAL_NIGHT, FIELD_TILES, FINALE_MARRIED, MAX_FIELD_TILES, MAX_PLOTS, FURNITURE_PIECES, invitesFor, LOVE_STAGES, marriedCount, MAX_HOUSES, residentsOf, roomsOf,
-  isDishId, MEALS, pairKey, TOWN_ID, type EveningKind, type Homestead, type InviteKind, type Love, type RosterUma, type SaveV5, type SaveV6, type StaffMeal, type TodayV4, type TownTalks,
+  isDishId, MEALS, pairKey, TOWN_ID, type EveningKind, type Homestead, type InviteKind, type Love, type RosterUma, type FarmSave, type SaveV5, type SaveV6, type SaveV7, type StaffMeal, type TodayV4, type TownTalks,
   APTITUDE_IDS, DIGS, MAX_TASKS, RANCH_HOMES, TASK_KINDS, type FarmTask,
 } from './v4'
 
@@ -41,6 +41,8 @@ import { parseLongGame } from './parse-long-game'
 import { BONUS_TOOLS } from '../forge/tools'
 import { parseForge, parseForgeHelper, parseRackCharges, parseToolCharges } from './parse-forge'
 import { MAX_LODGE_WINGS } from './long-game'
+
+import { CAST_REVISION, isRetiredUma } from '../story/roster-revision'
 
 export const SAVE_V5_KEYS = [
   'version', 'account', 'farmer', 'calendar', 'gold', 'today', 'roster', 'love', 'dorm', 'items', 'bin', 'fields', 'loads', 'crops', 'ranch', 'places',
@@ -426,14 +428,14 @@ function parseHomestead(value: unknown, path: string, today: number, roster: Rea
 
 /** Who lives where: no house holds more residents than its rooms; her room tonight is hers, a spouse in tonight's house; the married count the night saw
  * is no more than the spouses now. */
-function parseRooms(save: Pick<SaveV5, 'love' | 'homestead'>, path: string): void {
+function parseRooms(save: FarmSave, path: string): void {
   save.homestead.houses.forEach((house, i) => {
     if (residentsOf(save, i).length > roomsOf(house)) fail(`${path}.homestead.houses.${i}`, `expected at most ${roomsOf(house)} residents`)
   })
   const { alone, tonight, married, companion } = save.homestead
   if (alone !== null && save.love[alone]?.house !== tonight) fail(`${path}.homestead.alone`, 'expected a spouse in tonight’s house')
   if (companion !== undefined && save.love[companion]?.house !== tonight) fail(`${path}.homestead.companion`, 'expected a spouse in tonight’s house')
-  if (married > marriedCount(save)) fail(`${path}.homestead.married`, 'more than are married')
+  if (save.version === 6 && married > marriedCount(save)) fail(`${path}.homestead.married`, 'more than are married')
 }
 
 function parseFarmer(value: unknown, path: string): SaveV5['farmer'] {
@@ -545,12 +547,12 @@ function parseHearts(value: unknown, path: string, roster: ReadonlySet<string>, 
   }), path, (h) => (h.kind === 'bond' ? `bond:${h.a}:${h.b}` : h.kind === 'side' || h.kind === 'chores' || h.kind === 'perks' || h.kind === 'house' || h.kind === 'misses' || h.kind === 'vows' || h.kind === 'morning' ? h.kind : `${h.kind}:${h.id}`))
 }
 
-function parseSummary(value: unknown, path: string, today: number, roster: ReadonlySet<string>, houses: number): MorningSummary {
+function parseSummary(value: unknown, path: string, today: number, roster: ReadonlySet<string>, houses: number, allowEmptyParty = false): MorningSummary {
   const o = object(value, path, ['day', 'bin', 'money', 'work', 'ranks', 'hearts', 'news', 'nudges'])
   if (o.day !== today) fail(`${path}.day`, 'expected today: a summary is the morning it opens on')
   return {
     day: today, bin: parseBinLines(o.bin, `${path}.bin`), ...(o.money === undefined ? {} : { money: parseMoneyLines(o.money, `${path}.money`) }),
-    work: parseWorkLines(o.work, `${path}.work`, roster), ranks: parseRankLines(o.ranks, `${path}.ranks`, roster),
+    work: parseWorkLines(o.work, `${path}.work`, roster, allowEmptyParty), ranks: parseRankLines(o.ranks, `${path}.ranks`, roster),
     hearts: parseHearts(o.hearts, `${path}.hearts`, roster, houses), news: parseNewsLines(o.news, `${path}.news`, roster),
     nudges: parseNudges(o.nudges, `${path}.nudges`),
   }
@@ -608,8 +610,12 @@ export function parseSaveV5(value: unknown, path = 'save'): SaveV5 {
 
 export const parseSaveV6 = (value: unknown, path = 'save'): SaveV6 => parseFarmSave(value, path, 6)
 
-function parseFarmSave(value: unknown, path: string, version: 5 | 6): SaveV6 {
-  const o = object(value, path, SAVE_V5_KEYS)
+export const parseSaveV7 = (value: unknown, path = 'save'): SaveV7 => parseFarmSave(value, path, 7)
+
+function parseFarmSave(value: unknown, path: string, version: 5 | 6): SaveV6
+function parseFarmSave(value: unknown, path: string, version: 7): SaveV7
+function parseFarmSave(value: unknown, path: string, version: 5 | 6 | 7): FarmSave {
+  const o = object(value, path, version === 7 ? [...SAVE_V5_KEYS, 'castRevision', 'castLegacyHousehold'] : SAVE_V5_KEYS)
   if (o.version !== version) fail(`${path}.version`, `expected ${version}`)
   const c = object(o.calendar, `${path}.calendar`, version === 5 ? ['day', 'start'] : ['day', 'start', 'expandedAt', 'finishingContest'])
   const today = day(c.day, `${path}.calendar.day`)
@@ -623,17 +629,21 @@ function parseFarmSave(value: unknown, path: string, version: 5 | 6): SaveV6 {
     ...(finishing === undefined ? {} : { finishingContest: finishing }) }
   const roster = parseRoster(o.roster, `${path}.roster`, today)
   const ids = new Set(Object.keys(roster))
+  if (version === 7 && (o.castRevision !== CAST_REVISION || [...ids].some(isRetiredUma))) {
+    fail(path + '.castRevision', 'expected the refreshed roster')
+  }
   const buildings = chapterOpened(parseBuildings(o.buildings, `${path}.buildings`), legacyChapter(o.farm))
   const homestead = parseHomestead(o.homestead, `${path}.homestead`, today, ids)
   const arrivals = unique(list(o.arrivals, `${path}.arrivals`, 0, ids.size).map((v, i) => member(v, `${path}.arrivals.${i}`, ids)), `${path}.arrivals`)
   const love = parseLoveAll(o.love, `${path}.love`, ids, clock, homestead.houses.length)
-  const save: SaveV6 = {
-    version: 6,
+  const save: FarmSave = {
+    ...(version === 7 ? { version: 7 as const, castRevision: CAST_REVISION, ...(o.castLegacyHousehold === undefined ? {} :
+      { castLegacyHousehold: int(o.castLegacyHousehold, path + '.castLegacyHousehold', 5, homestead.married) }) } : { version: 6 as const }),
     account: parseAccount(o.account, `${path}.account`),
     farmer: parseFarmer(o.farmer, `${path}.farmer`),
     calendar: clock,
     gold: count(o.gold, `${path}.gold`),
-    today: parseToday(o.today, `${path}.today`, ids, today, marriedCount({ love })),
+    today: parseToday(o.today, `${path}.today`, ids, today, Math.max(marriedCount({ love }), version === 7 ? homestead.married : 0)),
     roster,
     love,
     dorm: parseDorm(o.dorm, `${path}.dorm`, buildings.dorm),
@@ -652,7 +662,7 @@ function parseFarmSave(value: unknown, path: string, version: 5 | 6): SaveV6 {
     workshops: parseWorkshops(o.workshops, `${path}.workshops`, ids, clock),
     expeditions: parseExpeditions(o.expeditions, `${path}.expeditions`, ids),
     ...(o.expeditionLog === undefined ? {} : { expeditionLog: list(o.expeditionLog, `${path}.expeditionLog`, 0, 20)
-      .map((row, i) => parseExpeditionReturn(row, `${path}.expeditionLog.${i}`, ids)) }),
+      .map((row, i) => parseExpeditionReturn(row, `${path}.expeditionLog.${i}`, ids, false, version === 7)) }),
     bonds: parseBonds(o.bonds, `${path}.bonds`, ids),
     board: parseBoard(o.board, `${path}.board`),
     diary: parseDiary(o.diary, `${path}.diary`),
@@ -663,9 +673,10 @@ function parseFarmSave(value: unknown, path: string, version: 5 | 6): SaveV6 {
     arrivals,
     gallery: parseGallery(o.gallery, `${path}.gallery`, ids),
     ...(o.library === undefined ? {} : { library: parseLibrary(o.library, `${path}.library`, ids, today) }),
-    summary: o.summary === null ? null : parseSummary(o.summary, `${path}.summary`, today, ids, homestead.houses.length),
+    summary: o.summary === null ? null : parseSummary(o.summary, `${path}.summary`, today, ids, homestead.houses.length, version === 7),
     town: parseTown(o.town, `${path}.town`, today),
   }
+  if (version === 7 && Object.keys(save.town).some(isRetiredUma)) fail(path + '.town', 'expected the refreshed roster')
   checkFestivalSave(save, path)
   if (o.longGame !== undefined) save.longGame = parseLongGame(o.longGame, `${path}.longGame`, save)
   if (o.forge !== undefined) save.forge = parseForge(o.forge, `${path}.forge`, save)
@@ -699,7 +710,7 @@ function parseFarmSave(value: unknown, path: string, version: 5 | 6): SaveV6 {
 }
 
 /** A field task works a plot the farm has cleared. */
-function parsePlotTasks(save: SaveV6, path: string): void {
+function parsePlotTasks(save: FarmSave, path: string): void {
   for (const field of ['carrotRows', 'fieldPlans'] as const) {
     for (const key of Object.keys(save.farm[field] ?? {})) {
       if (Number(key[0]) >= save.fields.plots.length) fail(`${path}.farm.${field}.${key}`, 'a plot the farm hasn’t cleared')

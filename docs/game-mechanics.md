@@ -5368,6 +5368,11 @@ default story.
 
 #### The launch cast
 
+The refreshed roster has five tiers of ten. Returning Umas keep their 43 birthday slots, and seven newcomers use the
+vacated days. The calendar keeps 13, 13, 12 and 12 birthdays across the seasons. When an existing farm upgrades, it
+keeps earned wedding celebrations and their dates. Future thresholds count active spouses. The device keeps an
+original safety copy before the upgrade. See the [cast refresh handoff](handoff/tasks/cast-refresh.md) for recovery.
+
 The game opens with **50 Umas: the Uma Ranker's Tier 1–5** (the owner, 2026-11-17), and only they are in the game: in
 town, on the People page, met, on the calendar's birthdays and occasions, and in the romance. Later releases add sets of
 Umas as release packs ([the roadmap](roadmap.md#later-release-packs)).

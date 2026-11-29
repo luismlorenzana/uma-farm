@@ -46,8 +46,10 @@ const INDEX_HEADERS = ['--cache-control=private, no-cache', '--content-type=appl
 const NOT_THERE = /matched no objects|No URLs matched/i
 const { launchDuoIssues } = await import('./duos.mjs')
 const { readStoryPack } = await import('../../packages/domain/src/story/pack.ts')
+const { CAST_STORY_INDEX, REFRESHED_CAST } = await import('../../packages/domain/src/story/roster-revision.ts')
+const { verifyRefreshedStory } = await import('../../packages/domain/src/story/launch.ts')
 
-const USAGE = 'pnpm story:ship [--note "…"] [--release <n>] [--dry-run] [--from <dir>] [--out <dir>] [--launch-duos]'
+const USAGE = 'pnpm story:ship [--note "…"] [--release <n>] [--dry-run] [--from <dir>] [--out <dir>] [--launch-duos] [--cast-refresh]'
 
 /** A ship that stops before anything is uploaded, or one whose upload stopped, with every reason. */
 export class ShipRefused extends Error {
@@ -105,7 +107,7 @@ export function noteFor(given, from) {
 }
 
 /** The bucket as the ship reads and writes it, through `gcloud storage`. */
-function bucketOf(gcloud, bucket) {
+function bucketOf(gcloud, bucket, indexPath = STORY_INDEX) {
   const base = `gs://${bucket}`
   const fail = (what, r) => new ShipRefused([`${what}: ${firstLine(r.stderr)}`])
   const index = (url) => {
@@ -130,11 +132,13 @@ function bucketOf(gcloud, bucket) {
   }
   return {
     url: base,
+    indexPath,
     /** The index the phone reads now, or null when none is published. */
-    current: () => index(`${base}/${STORY_INDEX}`),
+    current: () => index(`${base}/${indexPath}`),
+    previousChannel: () => indexPath === STORY_INDEX ? null : index(`${base}/${STORY_INDEX}`),
     /** Every kept index, newest first: the one playing and the older versions the bucket keeps. */
     *versions() {
-      const urls = lines(['--all-versions', `${base}/${STORY_INDEX}`], `${base}/${STORY_INDEX}'s versions`)
+      const urls = lines(['--all-versions', `${base}/${indexPath}`], `${base}/${indexPath}'s versions`)
         .filter((url) => /#\d+$/.test(url))
         .sort((a, b) => Number(b.split('#')[1]) - Number(a.split('#')[1]))
       for (const url of urls) {
@@ -151,7 +155,7 @@ function bucketOf(gcloud, bucket) {
     },
     /** The index, last. */
     sendIndex(file) {
-      const r = gcloud(['storage', 'cp', file, `${base}/${STORY_INDEX}`, ...INDEX_HEADERS])
+      const r = gcloud(['storage', 'cp', file, `${base}/${indexPath}`, ...INDEX_HEADERS])
       if (!r.ok) throw fail('story.json didn\'t upload, so the phone plays what it did (the new files wait in the bucket)', r)
     },
   }
@@ -160,7 +164,7 @@ function bucketOf(gcloud, bucket) {
 /** The next number: one more than the index playing, or 1. An index published without one (`story:publish`) takes
  * the highest the bucket's kept indexes hold, plus one, so the numbers never go back. */
 function nextNumber(store, current) {
-  if (!current) return 1
+  if (!current) return (store.previousChannel()?.number ?? 0) + 1
   if (current.number !== undefined) return current.number + 1
   let highest = 0
   for (const index of store.versions()) highest = Math.max(highest, index.number ?? 0)
@@ -185,7 +189,7 @@ function backUp({ from, platform, dryRun, pnpm, log }) {
 }
 
 /** Steps 1 to 5 for the pack in `from`. Returns what shipped: its number, its note and what went up. */
-async function shipPack({ from, out, given, dryRun, launchDuos, store, platform, now, gcloud, pnpm, log }) {
+async function shipPack({ from, out, given, dryRun, launchDuos, castRefresh, store, platform, now, gcloud, pnpm, log }) {
   const note = noteFor(given, from)
   log(`Shipping the story${dryRun ? ' (a dry run: nothing is uploaded)' : ''}: ${shown(from)} → ${store.url}`)
 
@@ -193,9 +197,11 @@ async function shipPack({ from, out, given, dryRun, launchDuos, store, platform,
   const read = await readPack(from)
   const check = releaseCheck(read.files)
   const skipped = [...read.errors, ...check.errors]
-  if (launchDuos) {
-    const issues = [...skipped, ...launchDuoIssues(readStoryPack(check.files).pack)]
+  if (launchDuos || castRefresh) {
+    const pack = readStoryPack(check.files).pack
+    const issues = [...skipped, ...launchDuoIssues(pack, castRefresh ? REFRESHED_CAST : undefined)]
     if (issues.length) throw new ShipRefused(issues)
+    if (castRefresh) verifyRefreshedStory(pack)
     log('  Launch duos: all 75 have complete bond scenes and night scripts')
   }
   log(skipped.length === 0 ? '  Nothing skipped: the game reads every part' : `  Skipped, since the game can't read them (${skipped.length}); the rest is in:\n${skipped.map((e) => `    - ${e}`).join('\n')}`)
@@ -230,10 +236,10 @@ async function shipPack({ from, out, given, dryRun, launchDuos, store, platform,
     uploaded = paths.filter((path) => !there.has(path))
     const bytes = Object.fromEntries(Object.values(built.index.files).map((f) => [f.path, f.bytes]))
     log(`  Release ${number}${note ? `: ${note}` : ', no note'}`)
-    log(`  ${plural(uploaded.length, 'new file')}, ${plural(paths.length - uploaded.length, 'file')} already there; then story.json, last`)
+    log(`  ${plural(uploaded.length, 'new file')}, ${plural(paths.length - uploaded.length, 'file')} already there; then ${store.indexPath}, last`)
     if (dryRun) {
       for (const path of uploaded) log(`    Would upload ${path} (${kb(bytes[path])})`)
-      log(`    Would upload story.json (release ${number}) to ${store.url}/${STORY_INDEX}`)
+      log(`    Would upload ${store.indexPath} (release ${number}) to ${store.url}/${store.indexPath}`)
     } else {
       const index = await stampRelease(out, { number, shippedAt, note })
       store.sendFiles(out)
@@ -243,7 +249,7 @@ async function shipPack({ from, out, given, dryRun, launchDuos, store, platform,
   }
 
   log('\n4. Back up')
-  const backup = backUp({ from, platform, dryRun, pnpm, log })
+  const backup = castRefresh ? 'separate candidate' : backUp({ from, platform, dryRun, pnpm, log })
 
   const date = (shippedAt ?? now().toISOString()).slice(0, 10)
   log(same
@@ -271,7 +277,7 @@ async function rollBack({ to, given, dryRun, store, now, log }) {
   const index = shippedIndex(found, { number, shippedAt, note })
   log(`  Release ${to}'s ${plural(Object.keys(found.files).length, 'file')} are in the bucket; only story.json goes up`)
   if (dryRun) {
-    log(`    Would upload story.json (release ${number}) to ${store.url}/${STORY_INDEX}`)
+    log(`    Would upload ${store.indexPath} (release ${number}) to ${store.url}/${store.indexPath}`)
   } else {
     const dir = await mkdtemp(join(tmpdir(), 'story-ship-'))
     try {
@@ -291,13 +297,13 @@ async function rollBack({ to, given, dryRun, store, now, log }) {
  * `story.json` only after every file. `gcloud`, `pnpm`, `now` and `log` stand in for the real ones in the tests.
  */
 export async function ship({
-  from = SOURCE, out = OUT, note: given, dryRun = false, launchDuos = false, rollback, bucket = process.env.STORY_BUCKET || 'uma-farm-content',
+  from = SOURCE, out = OUT, note: given, dryRun = false, launchDuos = false, castRefresh = false, rollback, bucket = process.env.STORY_BUCKET || 'uma-farm-content',
   platform = process.env.STORY_PLATFORM_DIR ? resolve(process.env.STORY_PLATFORM_DIR) : PLATFORM,
   now = () => new Date(), gcloud = realGcloud, pnpm = realPnpm, log = console.log,
 } = {}) {
-  const store = bucketOf(gcloud, bucket)
+  const store = bucketOf(gcloud, bucket, castRefresh ? CAST_STORY_INDEX : STORY_INDEX)
   if (rollback !== undefined) return rollBack({ to: rollback, given: given === undefined ? null : cleanNote(given, '--note'), dryRun, store, now, log })
-  return shipPack({ from, out, given, dryRun, launchDuos, store, platform, now, gcloud, pnpm, log })
+  return shipPack({ from, out, given, dryRun, launchDuos, castRefresh, store, platform, now, gcloud, pnpm, log })
 }
 
 /** The command line, read: every flag known, each value there. */
@@ -308,6 +314,7 @@ export function parseArgs(argv) {
     const flag = args[i]
     if (flag === '--dry-run') { options.dryRun = true; continue }
     if (flag === '--launch-duos') { options.launchDuos = true; continue }
+    if (flag === '--cast-refresh') { options.castRefresh = true; continue }
     if (!['--note', '--release', '--from', '--out'].includes(flag)) throw new ShipRefused([`Unknown: ${flag}. Usage: ${USAGE}`])
     const value = args[++i]
     if (value === undefined) throw new ShipRefused([`${flag} needs a value. Usage: ${USAGE}`])

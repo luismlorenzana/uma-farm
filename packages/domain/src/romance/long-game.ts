@@ -27,7 +27,7 @@ export function celebrationTitle(id: Celebration): string {
 
 export function weddingOrder(save: WeddingSave): string[] {
   const known = save.longGame?.weddings ?? []
-  const added = Object.keys(save.love).filter(id => save.love[id]?.stage === 'spouse' && !known.includes(id))
+  const added = Object.keys(save.love).filter(id => save.love[id]?.stage === 'spouse' && save.love[id]?.wed !== undefined && !known.includes(id))
     .sort((a, b) => (save.love[a]!.wed! - save.love[b]!.wed!) || (save.roster[a]!.joined - save.roster[b]!.joined) || a.localeCompare(b, 'en', { numeric: true }))
   return added.length ? [...known, ...added] : known
 }
@@ -45,13 +45,15 @@ export function activateLongGame(save: SaveV4, pack?: Partial<Pick<StoryPack, 't
 export const softEndingReached = (save: Pick<SaveV4, 'longGame'>): boolean => save.longGame?.celebrations['cohort:50'] !== undefined
 
 export function celebrationGuests(save: Pick<SaveV4, 'longGame'>, id: Celebration): string[] {
+  const old = save.longGame?.earned?.[id]
+  if (old) return old.guests
   const count = id === 'greater-festival' ? ENDING_SPOUSES : Number(id.slice(7))
   return save.longGame?.weddings.slice(id === 'greater-festival' ? 0 : count - 5, count) ?? []
 }
 
 export function celebrationReached(save: CalendarSave, id: Celebration): boolean {
   const date = celebrationDate(save, id)
-  return date !== null && date <= save.calendar.day
+  return date !== null ? date <= save.calendar.day : id !== 'greater-festival' && !!save.longGame?.earned?.[id]
 }
 
 export const unreadCelebrations = (save: CalendarSave): Celebration[] =>
@@ -114,8 +116,11 @@ export function chooseTradition(save: SaveV4, at: Cohort): SaveV4 {
 export const greaterLoveOf = (save: Pick<SaveV4, 'longGame'>, id: string): GreaterLove =>
   save.longGame?.love[id] ?? { points: 0, pajamas: 0, anniversaries: 0, memories: [] }
 
-export const nightVisits = (save: CalendarSave): Visit[] =>
+export const nightVisits = (save: Pick<SaveV4, 'calendar' | 'longGame'>): Visit[] =>
   save.longGame?.night?.day === save.calendar.day ? save.longGame.night.visits : []
+
+export const nightVisitCount = (save: Pick<SaveV4, 'longGame' | 'calendar'>): number =>
+  nightVisits(save).length + (save.longGame?.night?.day === save.calendar.day ? save.longGame.night.removed ?? 0 : 0)
 
 export function nightAvailable(save: SaveV4, pack: LifePack, id: string): boolean {
   const love = save.love[id]
@@ -209,7 +214,7 @@ export function partnerLock(save: SaveV4, pack: LifePack, duo: Duo, birthdayAlon
 
 export function planVisit(save: SaveV4, pack: LifePack, who: Visit['who'], kind: VisitKind, birthdayAlone: (id: string) => boolean, birthdays = NO_BIRTHDAYS, chosenLook?: number): Visit | null {
   if (save.today.dayParts && actionsLeft(save) > 0) return null
-  if (nightVisits(save).length >= NIGHT_VISITS || who.some(id => !nightAvailable(save, pack, id))) return null
+  if (nightVisitCount(save) >= NIGHT_VISITS || who.some(id => !nightAvailable(save, pack, id))) return null
   if (who.length === 2 && (partnerLock(save, pack, who, birthdayAlone)
     || !configuredDuos(save, pack).some(duo => duoKey(duo) === duoKey(who)))) return null
   const anniversary = kind === 'anniversary' ? anniversaryOffer(save, who[0]) : null
@@ -255,12 +260,12 @@ export function completeVisit(save: SaveV4, pack: LifePack, visit: Visit, slot: 
       love[id] = { ...heart, anniversaries: plan.looks[i]!, memories, ...receipt }
     } else love[id] = { ...heart, memories }
   }
-  return { ...next, longGame: { ...next.longGame, love, night: { day: plan.day, visits: [...visits, plan] } } }
+  return { ...next, longGame: { ...next.longGame, love, night: { day: plan.day, visits: [...visits, plan], ...(next.longGame.night?.removed ? { removed: next.longGame.night.removed } : {}) } } }
 }
 
 export function setVisitStay(save: SaveV4, pack: LifePack, day: number, birthdayAlone: (id: string) => boolean): SaveV4 {
   const night = save.longGame?.night
-  const last = night?.visits[NIGHT_VISITS - 1]
+  const last = !night?.blockedStay && nightVisitCount(save) === NIGHT_VISITS ? night?.visits.at(-1) : undefined
   if (!save.longGame || night?.day !== day || day !== save.calendar.day || !last || last.who.some(id => !nightAvailable(save, pack, id))
     || (last.who.length === 2 && last.who.some(birthdayAlone))) {
     throw new SaveRuleError('not-ready', 'Stay after the fifth visit.')
@@ -281,7 +286,7 @@ export function settleVisits(save: SaveV4, companion: string | null): SaveV4 {
   if (!save.longGame) return save
   const { night, morning: previous, ...game } = save.longGame
   if (!night && !previous) return save
-  const last = night?.stay && night.day === save.calendar.day ? night.visits[NIGHT_VISITS - 1] : undefined
+  const last = night?.stay && night.day === save.calendar.day ? night.visits.at(-1) : undefined
   const stayed = last && last.who[0] === companion && (!save.homestead.alone || last.who.length === 1)
     && last.who.every(id => save.love[id]?.house !== undefined && !awayForNight(save, id, last.day))
   const love = { ...game.love }

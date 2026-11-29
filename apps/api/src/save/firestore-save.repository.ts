@@ -35,11 +35,11 @@ export class FirestoreSaveRepository implements SaveRepository {
       const snapshot = await tx.get(ref)
       const current = FirestoreSaveRepository.envelope(snapshot)
       const storedVersion = snapshot.exists ? versionOf(storedSave(snapshot.data() as { save?: unknown })) : 0
-      if (current.revision !== baseRevision || save.version < storedVersion || (current.save?.version === 6 && current.save.forge && !save.forge)) throw new RevisionConflict(current)
+      if (current.revision !== baseRevision || save.version < storedVersion || ((current.save?.version === 6 || current.save?.version === 7) && current.save.forge && !save.forge)) throw new RevisionConflict(current)
       if (current.save && 'calendar' in current.save && save.calendar.start !== current.save.calendar.start) {
         throw new RevisionConflict(current)
       }
-      if (current.save?.version === 6 && (save.calendar.expandedAt !== current.save.calendar.expandedAt
+      if ((current.save?.version === 6 || current.save?.version === 7) && (save.calendar.expandedAt !== current.save.calendar.expandedAt
         || save.calendar.finishingContest !== current.save.calendar.finishingContest)) throw new RevisionConflict(current)
       if (snapshot.exists && save.version > storedVersion) {
         tx.set(db.collection('saveBackups').doc(`${uid}-v${storedVersion}`), { ...snapshot.data(), backedUpAt: FieldValue.serverTimestamp() })

@@ -1,6 +1,8 @@
 // The launch cast (F96): the cast kept to its ids, in the pack's order, the ones it lacks joining bare; the town's people
 // and the rest of the pack untouched. Invented ids only.
 import { describe, expect, it } from 'vitest'
+import { CAST_REVISION, isRetiredUma, REFRESHED_BIRTHDAYS, REFRESHED_CAST } from './roster-revision'
+import { birthdaysOf } from '../romance/days'
 import { LAUNCH_CAST, launchCast } from './launch'
 import { STAND_IN_FILES } from './stand-in'
 import { readStoryPack } from './pack'
@@ -9,6 +11,18 @@ import { townsfolk } from '../town/town'
 
 const pack = readStoryPack(STAND_IN_FILES).pack!
 const ids = pack.cast.umas.map((u) => u.characterId)
+
+it('pins the refreshed tiers and 50 distinct birthdays, including seven vacated slots', () => {
+  expect(REFRESHED_CAST).toHaveLength(50)
+  expect(new Set(REFRESHED_CAST).size).toBe(50)
+  expect(REFRESHED_CAST.filter(id => LAUNCH_CAST.includes(id))).toHaveLength(43)
+  expect(LAUNCH_CAST.filter(isRetiredUma)).toHaveLength(7)
+  const cast = { umas: REFRESHED_CAST.map(characterId => ({ characterId })) }
+  const days = birthdaysOf({ cast: cast as Parameters<typeof birthdaysOf>[0]['cast'], castRevision: CAST_REVISION }, new Map())
+  expect([...days.values()].sort((a, b) => a - b)).toEqual([...REFRESHED_BIRTHDAYS.values()].sort((a, b) => a - b))
+  expect(new Set(days.values()).size).toBe(50)
+  expect([0, 1, 2, 3].map(i => Array.from(days.values()).filter(day => Math.floor((day - 1) / 30) === i).length)).toEqual([13, 13, 12, 12])
+})
 
 describe('the launch cast', () => {
   it('is 50 distinct ids: 44 characters and 6 sisters', () => {

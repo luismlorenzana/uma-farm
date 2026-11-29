@@ -2,17 +2,17 @@
 // The envelope, the parse and the conflict rule are copied from uma-rpg's `save/save.ts` at 30a322a, cut to the farm's
 // one account. No change ever moves `account.updatedAt` but a player's own (`touched`).
 //
-// V6 expands the calendar. V5 is read in full and converted on the device.
+// V6 expands the calendar. V7 records the active cast revision. Both upgrades run on the device.
 // Saves from before v5 provide the account for a fresh farm. A newer version is refused.
 import { object, parseAccount, count, SaveParseError } from './parse'
-import { parseSaveV5, parseSaveV6 } from './parse-v4'
+import { parseSaveV5, parseSaveV6, parseSaveV7 } from './parse-v4'
 import { legacyDateDay, turnOfDateDay } from '../farm/calendar'
-import type { SaveV5, SaveV6 } from './v4'
+import type { FarmSave, SaveV5, SaveV6 } from './v4'
 
 export { SaveParseError }
 
-/** The version the farm writes. V5 is read whole and expanded on the device. */
-export const SAVE_VERSION = 6
+/** The highest supported version. The API also accepts v6 until a farm upgrades. */
+export const SAVE_VERSION = 7
 
 export interface Account {
   /** The Firebase uid the save belongs to. */
@@ -30,7 +30,7 @@ export interface OlderSave {
 }
 
 /** A save as stored, including the formats the device can upgrade. */
-export type StoredSave = SaveV6 | SaveV5 | OlderSave
+export type StoredSave = FarmSave | SaveV5 | OlderSave
 
 /** Whether a stored save is from before v5. */
 export const isOlderSave = (save: StoredSave): save is OlderSave => save.version < 5
@@ -44,7 +44,7 @@ export function expandCalendar(save: SaveV5): SaveV6 {
       ? { ...route, weddingDay: turnOfDateDay(legacyDateDay(route.weddingDay, save.calendar), calendar) }
       : route,
   ]))
-  return parseSaveV6({ ...save, version: SAVE_VERSION, calendar, love })
+  return parseSaveV6({ ...save, version: 6, calendar, love })
 }
 
 /** What the API stores and returns: the save and its revision (0: nothing stored yet). */
@@ -56,11 +56,11 @@ export interface SaveEnvelope {
 /** A save upload: the revision it was based on, and the save. */
 export interface SavePut {
   baseRevision: number
-  save: SaveV6
+  save: FarmSave
 }
 
 /** A save after a player's change at `now`: the only thing that moves `updatedAt`. */
-export const touched = <S extends SaveV6>(save: S, now: string): S => ({ ...save, account: { ...save.account, updatedAt: now } })
+export const touched = <S extends FarmSave>(save: S, now: string): S => ({ ...save, account: { ...save.account, updatedAt: now } })
 
 /** The conflict rule: when two devices both changed the save, the one changed last wins whole, and a tie
  * keeps this device's. The loser is kept, never dropped: as a safety copy on the device, or in `saveRescues` on the server. */
@@ -79,16 +79,17 @@ function refuseNewer(value: unknown, path: string): void {
   if (version > SAVE_VERSION) throw new SaveParseError(`${path}.version`, `version ${version} is newer than this app (${SAVE_VERSION})`)
 }
 
-/** Parses a save v5, strictly: what an upload must be. An older save is refused (the app starts it over and uploads the
+/** Parses a current v6 or v7 upload strictly. An older save is refused (the app starts it over and uploads the
  * new farm), and so is a save from a newer app, so an old client can never half-read or overwrite a newer save. */
-export function parseSave(value: unknown, path = 'save'): SaveV6 {
+export function parseSave(value: unknown, path = 'save'): FarmSave {
   refuseNewer(value, path)
   const version = versionOf(value)
+  if (version === 6) return parseSaveV6(value, path)
   if (version !== SAVE_VERSION) throw new SaveParseError(`${path}.version`, `expected ${SAVE_VERSION}${version === 5 ? ': update the farm to convert this save' : version >= 1 ? ': an older save starts over on the device' : ''}`)
-  return parseSaveV6(value, path)
+  return parseSaveV7(value, path)
 }
 
-/** Reads a save as stored, on the server or a device: v5 or v6 parsed strictly, or an older save's version and account (the
+/** Reads a save as stored, on the server or a device: v5 through v7 parsed strictly, or an older save's version and account (the
  * rest stays as stored, unread). A save from a newer app is refused. */
 export function parseStored(value: unknown, path = 'save'): StoredSave {
   refuseNewer(value, path)

@@ -29,6 +29,8 @@ let seam: {
   specialDaysOf: (pack: StoryPack) => SpecialDays
   activateLongGame: (save: FarmSave, pack: StoryPack | null) => FarmSave
   refreshTownRequests: (save: FarmSave, pack: StoryPack | null) => FarmSave
+  isRetiredUma: (id: string) => boolean
+  upgradeRoster: (save: FarmSave) => FarmSave
 } | null = null
 const listeners = new Set<() => void>()
 
@@ -52,10 +54,10 @@ function turnOn(next: StoryPack): void {
 /** Loads the pack once (the boot and the night wait on it, as they do on master data) and turns the resolver on. A
  * failure lets the next call try again. Resolves the pack as it stands now (`keepOnCast` may have grown its cast). */
 export function storyReady(): Promise<StoryPack> {
-  loading ??= import('./load').then(async ({ loadStoryPack, installStory, withCast, festivalsOf, specialDaysOf, activateLongGame, refreshTownRequests }) => {
+  loading ??= import('./load').then(async ({ loadStoryPack, installStory, withCast, festivalsOf, specialDaysOf, activateLongGame, refreshTownRequests, isRetiredUma, upgradeRoster }) => {
     const loaded = await loadStoryPack()
     base = loaded
-    seam = { install: installStory, withCast, festivalsOf, specialDaysOf, activateLongGame, refreshTownRequests }
+    seam = { install: installStory, withCast, festivalsOf, specialDaysOf, activateLongGame, refreshTownRequests, isRetiredUma, upgradeRoster }
     turnOn(loaded)
     return loaded
   }).catch((error: unknown) => {
@@ -69,6 +71,13 @@ export const prepareTownRequests = (save: FarmSave): FarmSave => seam?.refreshTo
 
 export const prepareStorySave = (save: FarmSave): FarmSave => seam?.activateLongGame(save, pack) ?? save
 
+export function prepareRosterSave(save: FarmSave): FarmSave {
+  if (save.version === 7 && (!pack?.castRevision || pack.castRevision !== save.castRevision)) {
+    throw new Error('Connect to download the story for this farm, then try again.')
+  }
+  return pack?.castRevision ? seam!.upgradeRoster(save) : save
+}
+
 /** Keeps everyone on the farm in the cast: an Uma on the roster the pack doesn't hold (one a release dropped, or one
  * from an older story) joins it bare and plays on placeholders, her name and face her master data's (or a lettered
  * disc). The store calls it as a save comes in; nothing changes when the cast holds them all. */
@@ -76,6 +85,7 @@ export function keepOnCast(ids: readonly string[], ending = false): void {
   if (!pack || !base || !seam) return
   const added = ending ? base.expansion ?? [] : []
   const current = new Set([...base.cast.umas, ...added].map(uma => uma.characterId))
+  ids = base.castRevision ? ids.filter(id => !seam!.isRetiredUma(id)) : ids
   for (const id of ids) current.add(id)
   if (ending === expansionActive && pack.cast.umas.length === current.size && pack.cast.umas.every(uma => current.has(uma.characterId))) return
   expansionActive = ending

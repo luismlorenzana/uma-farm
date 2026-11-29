@@ -150,7 +150,7 @@ describe('a new farm', () => {
 
 describe('a save from a newer app', () => {
   it('stops boot from the server and never writes over it', async () => {
-    const newer = { ...newSave('u1', T0), version: 7 } as unknown as SaveV4
+    const newer = { ...newSave('u1', T0), version: 8 } as unknown as SaveV4
     server.envelope = { revision: 3, save: newer }
     await expect(boot('u1')).rejects.toThrow(NEWER_SAVE_WORDS)
     expect(useGame.getState().save).toBeNull()
@@ -158,12 +158,13 @@ describe('a save from a newer app', () => {
     expect(server.envelope.save).toEqual(newer)
   })
 
-  it('on the device is kept as an unreadable copy, and the server decides', async () => {
-    const newer = { ...newSave('u1', T0), version: 7 }
+  it('on the device stops boot even when the server is still on the older schema', async () => {
+    const newer = { ...newSave('u1', T0), version: 8 }
     await db.save.put({ id: 'main', uid: 'u1', revision: 3, dirty: false, save: newer as never })
-    server.envelope = { revision: 3, save: newer as unknown as SaveV4 }
+    server.envelope = { revision: 2, save: newSave('u1', T0) }
     await expect(boot('u1')).rejects.toThrow(NEWER_SAVE_WORDS)
-    expect((await safetyCopies('u1'))[0]).toMatchObject({ reason: 'unreadable', save: { version: 7 } })
+    expect((await db.save.get('main'))?.save).toEqual(newer)
+    expect(await safetyCopies('u1')).toEqual([])
     expect(server.puts).toBe(0)
   })
 
@@ -172,7 +173,7 @@ describe('a save from a newer app', () => {
     await syncNow()
     const puts = server.puts
     await commit(touched({ ...farm(), gold: 7 }, '2026-11-11T15:00:00.000Z'))
-    server.envelope = { revision: 9, save: { ...newSave('u1', T0), version: 7 } as unknown as SaveV4 }
+    server.envelope = { revision: 9, save: { ...newSave('u1', T0), version: 8 } as unknown as SaveV4 }
     await syncNow()
     expect(server.puts).toBe(puts)
     expect(useGame.getState().sync).toBe('error')

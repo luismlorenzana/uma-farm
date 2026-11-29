@@ -30,7 +30,7 @@ export function reconcile<S extends StoredSave>(local: LocalState<S>, remote: Re
   // A calendar restart was applied to the cloud save. Keep unsynced work in the usual device recovery copy.
   if (remote.revision > local.revision && 'calendar' in remote.save && 'calendar' in local.save
     && (remote.save.calendar.start !== local.save.calendar.start
-      || (!remote.migrated && remote.save.version === 6 && local.save.version === 6
+      || (!remote.migrated && remote.save.version !== 5 && local.save.version !== 5
         && remote.save.calendar.expandedAt !== local.save.calendar.expandedAt))) {
     return { kind: 'adopt', envelope: remoteEnvelope, replacesUnsynced: true }
   }

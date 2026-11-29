@@ -3,7 +3,7 @@
 // boot, a mismatch refused, and the dev server's stand-in when farm-api serves no pack. On the invented stand-in pack
 // (9000001–9000003) as a release holds it; no network.
 import { createHash, webcrypto } from 'node:crypto'
-import { STAND_IN_FILES, storyFileName, storyFilePath, storyPackFrom, type StoryIndex } from '@farm/domain'
+import { CAST_STORY_INDEX, STAND_IN_FILES, storyFileName, storyFilePath, storyPackFrom, type StoryIndex } from '@farm/domain'
 import { createContentClient, type ContentCache } from '@luismlorenzana/uma-kit/content'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { deviceIndexStore, isNewRelease, LAST_INDEX_KEY, loadReleasedPack, type IndexStore } from './delivery'
@@ -82,6 +82,19 @@ describe('the story pack from farm-api', () => {
     api.state.asked.length = 0
     expect(await pack.route('9000001')).toEqual(await whole.route('9000001'))
     expect(api.state.asked).toEqual([files['route-9000001']!.path])
+  })
+
+  it('checks the refreshed channel before caching it and never reads the old index as fallback', async () => {
+    const api = server()
+    const store = memoryStore()
+    await expect(loadReleasedPack(client(api, memoryCache()), store, { indexPath: CAST_STORY_INDEX })).rejects.toThrow()
+    expect(api.state.asked).toEqual([CAST_STORY_INDEX])
+    expect(store.kept).toBeNull()
+    api.release.bytes.set(CAST_STORY_INDEX, api.release.bytes.get('story.json')!)
+    const verify = vi.fn(() => { throw new Error('wrong roster') })
+    await expect(loadReleasedPack(client(api, memoryCache()), store, { indexPath: CAST_STORY_INDEX, verify })).rejects.toThrow('wrong roster')
+    expect(store.kept).toBeNull()
+    expect(verify).toHaveBeenCalledOnce()
   })
 
   it('reuses the cache: a second boot downloads only the index', async () => {

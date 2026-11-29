@@ -95,7 +95,7 @@ const checks = [
 ]
 
 function weddingImpact(save, isRetired, activeIds) {
-  const weddings = weddingOrder(save)
+  const weddings = [...weddingOrder(save), ...Object.keys(save.love).filter(id => save.love[id]?.stage === 'spouse' && save.love[id]?.wed === undefined)]
   const after = weddings.filter(id => activeIds.has(id)).length
   const retiredSpouses = weddings.filter(isRetired).length
   const undatedSpouses = weddings.filter(id => save.love[id].wed === undefined).length
@@ -142,7 +142,7 @@ export function inspectSaveImpact(input, snapshot) {
   const supplied = input && typeof input === 'object' && Object.hasOwn(input, 'save') ? input.save : input
   const raw = typeof supplied === 'string' ? JSON.parse(supplied) : supplied
   const stored = parseStored(raw)
-  if (isOlderSave(stored)) throw Error('The impact report requires a full v5 or v6 farm save')
+  if (isOlderSave(stored) || stored.version === 7) throw Error('The impact report requires a full v5 or v6 farm save')
   const save = stored.version === 5 ? expandCalendar(stored) : stored
   const retired = new Set(roster.retiredIds)
   const active = new Set(roster.tiers.flatMap(tier => tier.ids))

@@ -54,6 +54,11 @@ Run `pnpm start` in the sibling `uma-story-authoring` checkout and open the Farm
 
 ### Shipping it
 
+For the refreshed cast, use `pnpm story:ship --cast-refresh --from <candidate-directory> --out <release-directory>`.
+It checks the roster, routes, professions and launch duos before shipping. It writes `story-cast-1.json` and leaves
+`story.json` available for older apps. Use `--cast-refresh` for rollback on the same channel. Retain the source in the
+private candidate and its authoring archive. The instructions below describe the legacy channel.
+
 **The routine, at the end of every writing session,** in this repo's checkout where the story is written (macOS or
 Windows; Node 22.18 or later):
 
@@ -761,7 +766,7 @@ In Uma Studio, **Save draft** saves a separate `duo-draft.json`. **Apply draft t
 revision before replacing the assignments. Other household content stays in place. Selected pairs show their bond
 levels and each member’s authored night beats, with a link to the Farm Duo preview in the Story Sandbox.
 
-Run `pnpm story:duos --from <story directory>` for the launch roster, ties, five bond levels and both members’ four
+Run `pnpm story:duos --cast-refresh --from <story directory>` for the launch roster, ties, five bond levels and both members’ four
 night beats. Use `--launch-duos` on `pnpm story:ship` to require that coverage before publishing an approved launch
 edit. Ordinary development packs can be incomplete. After shipping, `pnpm story:duos --release <readback directory>`
 checks the index, asset hashes and playable pair files from a downloaded release.

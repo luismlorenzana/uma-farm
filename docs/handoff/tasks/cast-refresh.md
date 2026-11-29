@@ -1,6 +1,6 @@
 # Cast refresh
 
-Keep the roster refresh local while the replacement story is being authored. The private transition packet supplies the pinned Ranker Canon, generated tier plan and reviewed identity changes. Use ignored content folders for those inputs, the generated snapshot and any save copies or reports.
+The CR1 story candidate is verified against the pinned Ranker roster. Its story and Farm art use the standard private channels. The private transition packet supplies the pinned Ranker Canon, generated tier plan and reviewed identity changes. Use ignored content folders for those inputs, the generated snapshot and any save copies or reports.
 
 ## Prepare the snapshot and dry run
 
@@ -22,6 +22,9 @@ The second command reads a local v5 or v6 save or a save envelope and writes a c
 - Count spouses in the refreshed active roster for any threshold yet to be earned. Previous milestones stay earned as the active count rebuilds. Preserve legacy household and finale receipts as well.
 - Review any undated legacy spouse records separately. They contribute to the spouse count. Record unavailable dates explicitly.
 
-## Remaining work
+## Private release and recovery
 
-Build and exercise the versioned save migration, recovery and compatibility paths in a later slice. The replacement story must pass validation against the pinned roster before the refresh can ship.
+- `pnpm story:ship --cast-refresh --from <candidate-directory> --out <release-directory> --dry-run` checks the 50 routes, 25 professions and 75 duos against the new roster. The release goes to the separate `story-cast-1.json` index. Keep legacy `story.json` available for older clients. The story authoring candidate and its archive hold the private source history.
+- The updated game validates the new index and caches it separately. It keeps the original IndexedDB row in a safety copy in the same transaction that stores its v7 replacement. The API also archives the first superseded cloud save and rejects a v6 upload after v7 is stored.
+- Verify the 43 retained birthdays and seven reused birthday slots. Verify that all changed pictures, full replays, and sprite states are published for the exact identities before approving the app cutover.
+- Rehearse upgrades, offline retry and stale-device recovery on disposable saves. Once a farm writes v7, use a v7-compatible app and story for recovery.

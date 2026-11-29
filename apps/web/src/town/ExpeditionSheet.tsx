@@ -163,13 +163,13 @@ export default function ExpeditionSheet({ save, nameOf, talentOf, onClose }: {
             <h3 className="text-micro">Return log</h3>
             {!save.expeditionLog?.length ? <p className="text-[13px] text-ink-soft">No returns yet.</p> : (
               <ul className="divide-y divide-hairline" data-expedition-log>
-                {save.expeditionLog.map((log) => <li key={`${log.left}:${log.party[0]}`} className="py-1.5 text-[13px]">
+                {save.expeditionLog.map((log, i) => <li key={`${log.left}:${log.region}:${log.party.join('-')}:${i}`} className="py-1.5 text-[13px]">
                   <details>
                     <summary className="min-h-11 py-1">
                       <span className="font-semibold">{EXPEDITION_REGIONS[log.region].name} · {EXPEDITION_WORDS[log.result]}</span>
                       <span className="block text-ink-soft">{shortDate(log.back, save.calendar)} · {plural(log.back - log.left, 'day')} · {plural(Object.values(log.loot).reduce((a, b) => a + b, 0), 'good')}</span>
                     </summary>
-                    <p className="pb-1">{log.party.map(nameOf).join(', ')}</p>
+                    <p className="pb-1">{log.party.length ? log.party.map(nameOf).join(', ') : 'Earlier crew'}</p>
                     <ul>{Object.entries(log.loot).map(([key, count]) => {
                       const [id, stars] = key.split('@')
                       return <li key={key}>{itemNameOf(id!)} ★{stars} × {count}</li>

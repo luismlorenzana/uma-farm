@@ -41,6 +41,9 @@ export interface PackFiles {
 }
 
 export interface StoryPack {
+  /** Ordered shelf IDs and save schema activation for a checked roster release. */
+  readonly coreCast?: readonly string[]
+  readonly castRevision?: number
   /** The cast file: every character in its order, each with what the pack gives of her. */
   readonly cast: Cast
   readonly expansion?: readonly CastEntry[]

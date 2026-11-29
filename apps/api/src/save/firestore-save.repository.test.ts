@@ -2,7 +2,7 @@
 // the save stored as text, an older save read as its version and account, the backup before a newer version first
 // replaces a stored one, and rescues; and the owner's farm starting over through the controller. Invented data only.
 import { BadRequestException } from '@nestjs/common'
-import { expandCalendar, freshV6, nameFarmer, newSave, touched, type SaveV5 } from '@farm/domain'
+import { expandCalendar, freshV6, nameFarmer, newSave, touched, upgradeRoster, type SaveV5 } from '@farm/domain'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FirestoreSaveRepository } from './firestore-save.repository'
 import { SaveController } from './save.controller'
@@ -101,6 +101,20 @@ describe('the Firestore save store', () => {
     expect(await controller.load('u')).toEqual({ revision: 8, save: expanded })
   })
 
+  it('backs up the full v6 before a v7 write and refuses a later-timestamp v6 from an old device', async () => {
+    const legacy = newSave('u', NOW)
+    const original = { revision: 7, save: JSON.stringify(legacy), updatedAt: 'kept' }
+    store.set('saves/u', original)
+    const controller = new SaveController(new FirestoreSaveRepository('farm'))
+    const upgraded = upgradeRoster(legacy)
+    expect(await controller.put('u', { baseRevision: 7, save: upgraded })).toEqual({ revision: 8, save: upgraded })
+    expect(store.get('saveBackups/u-v6')).toEqual({ ...original, backedUpAt: SERVER_TIME })
+    const stale = { baseRevision: 8, save: touched(legacy, '2026-11-08T13:00:00.000Z') }
+    await expect(controller.put('u', stale)).rejects.toThrow()
+    expect(store.get('saveRescues/u')).toMatchObject({ upload: JSON.stringify(stale), reason: 'save version 6 is older than the stored 7' })
+    expect(await controller.load('u')).toEqual({ revision: 8, save: upgraded })
+  })
+
   it('keeps a refused upload in saveRescues, newest only', async () => {
     const repo = new FirestoreSaveRepository('farm')
     await repo.rescue('u', { a: 1 }, 'first')
@@ -135,7 +149,7 @@ describe("the owner's farm starting over", () => {
     // An old cached build, if it ever sent its v3 now, is refused and kept whole; nothing stored moves.
     const old = { baseRevision: 22, save: { ...OWNER, account: { ...ACCOUNT, updatedAt: '2026-11-11T08:00:00.000Z' } } }
     await expect(controller.put('owner', old)).rejects.toBeInstanceOf(BadRequestException)
-    expect(store.get('saveRescues/owner')).toEqual({ upload: JSON.stringify(old), reason: expect.stringContaining('expected 6'), rescuedAt: SERVER_TIME })
+    expect(store.get('saveRescues/owner')).toEqual({ upload: JSON.stringify(old), reason: expect.stringContaining('expected 7'), rescuedAt: SERVER_TIME })
     expect(store.get('saves/owner')).toEqual(saved)
     // The farmer's name is the first stamp; later v5 writes leave the backup as it was.
     const named = touched(nameFarmer(fresh, 'Robin'), '2026-11-11T09:00:00.000Z')

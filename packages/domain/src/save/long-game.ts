@@ -72,7 +72,9 @@ export interface LongGame {
   weddings: string[]
   celebrations: Partial<Record<Celebration, number>>
   love: Record<string, GreaterLove>
-  night?: { day: number; visits: Visit[]; stay?: true }
+  night?: { day: number; visits: Visit[]; stay?: true; removed?: number; blockedStay?: true }
+  /** Earned under the previous cast. Dates stay fixed and only remaining guests are shown. */
+  earned?: Partial<Record<Celebration, { turn: number | null; guests: string[] }>>
   morning?: Visit
   duos?: Duo[]
   outings?: DuoOuting[]
@@ -96,10 +98,13 @@ export const duoKey = ([a, b]: Duo): string => [a, b].sort((x, y) =>
   Number(x.replace(/^s/, '')) - Number(y.replace(/^s/, '')) || x.localeCompare(y)).join(':')
 
 export function celebrationDate(save: Pick<SaveV4, 'love' | 'longGame'> & Partial<Pick<SaveV4, 'calendar'>>, id: Celebration): number | null {
+  const earned = save.longGame?.earned?.[id]
+  if (earned) return earned.turn
   const count = id === 'greater-festival' ? ENDING_SPOUSES : Number(id.slice(7))
   const person = save.longGame?.weddings[count - 1]
   if (!person) return null
-  const wedding = save.love[person]!.wed!
+  const wedding = save.love[person]?.wed
+  if (wedding === undefined) return null
   return id === 'greater-festival' ? yearlyDate(wedding, 1, save.calendar) : wedding + (count === ENDING_SPOUSES ? 0 : 1)
 }
 

@@ -12,15 +12,27 @@ export function parseLongGame(value: unknown, path: string, save: SaveV4): LongG
   const today = save.calendar.day
   const ids = new Set(Object.keys(save.roster))
   const spouses = new Set(Object.keys(save.love).filter(id => save.love[id]?.stage === 'spouse' && save.love[id]?.wed))
-  const raw = object(value, path, ['weddings', 'celebrations', 'love', 'night', 'morning', 'duos', 'outings', 'gifts', 'pledge', 'tradition', 'ending'])
-  const weddings = unique(list(raw.weddings, path, 1, spouses.size).map(id => member(id, path, spouses)), path)
-  if (weddings.some((id, i) => i > 0 && save.love[id]!.wed! < save.love[weddings[i - 1]!]!.wed!)) fail(path, 'expected weddings in order')
+  const raw = object(value, path, ['weddings', 'celebrations', 'love', 'night', 'morning', 'duos', 'outings', 'gifts', 'pledge', 'tradition', 'ending', ...(save.version === 7 ? ['earned'] : [])])
+  const married = save.version === 7 ? new Set([...ids].filter(id => save.love[id]?.stage === 'spouse')) : spouses
+  const weddings = unique(list(raw.weddings, path, save.version === 7 ? 0 : 1, married.size).map(id => member(id, path, married)), path)
+  const dated = weddings.filter(id => spouses.has(id))
+  if (dated.some((id, i) => i > 0 && save.love[id]!.wed! < save.love[dated[i - 1]!]!.wed!)) fail(path, 'expected weddings in order')
   const game: LongGame = { weddings, celebrations: {}, love: {} }
+  if (raw.earned !== undefined) {
+    game.earned = {}
+    for (const [id, value] of Object.entries(record(raw.earned, path))) {
+      if (!isCelebration(id)) fail(path, 'unknown earned celebration')
+      const row = object(value, path, ['turn', 'guests'])
+      const turn = row.turn === null ? null : int(row.turn, path, 1, today + 120)
+      const guests = unique(list(row.guests, path, 0, married.size).map(id => member(id, path, married)), path)
+      game.earned[id as Celebration] = { turn, guests }
+    }
+  }
   const withGame = { ...save, longGame: game }
   for (const [id, date] of Object.entries(record(raw.celebrations, path))) {
     if (!isCelebration(id) || !save.diary.read.includes(id)) fail(path, 'unknown celebration receipt')
     const scheduled = celebrationDate(withGame, id as Celebration)
-    if (!scheduled) fail(path, 'expected a scheduled celebration')
+    if (!scheduled && !game.earned?.[id as Celebration]) fail(path, 'expected a scheduled celebration')
     game.celebrations[id as Celebration] = int(date, path, scheduled ?? 1, today)
   }
   const visitOf = (value: unknown, memory = false): Visit => {
@@ -62,12 +74,18 @@ export function parseLongGame(value: unknown, path: string, save: SaveV4): LongG
     game.love[id] = heart
   }
   if (raw.night !== undefined) {
-    const night = object(raw.night, path, ['day', 'visits', 'stay'])
+    const night = object(raw.night, path, ['day', 'visits', 'stay', ...(save.version === 7 ? ['removed', 'blockedStay'] : [])])
     const day = int(night.day, path, today, today)
-    const visits = list(night.visits, path, 1, NIGHT_VISITS).map(value => visitOf(value))
+    const removed = night.removed === undefined ? 0 : int(night.removed, path, 1, NIGHT_VISITS)
+    const visits = list(night.visits, path, removed ? 0 : 1, NIGHT_VISITS - removed).map(value => visitOf(value))
     if (visits.some(visit => visit.day !== day)) fail(path, 'expected tonight’s visits')
-    if (night.stay !== undefined && (night.stay !== true || visits.length !== NIGHT_VISITS)) fail(path, 'a stay follows the fifth visit')
-    game.night = { day, visits, ...(night.stay === true ? { stay: true } : {}) }
+    if (night.blockedStay !== undefined && (night.blockedStay !== true || !removed || night.stay !== undefined
+        || removed + visits.length !== NIGHT_VISITS)) fail(path, 'invalid retired final visit')
+    if (night.stay !== undefined && (night.stay !== true || !visits.length || visits.length + removed !== NIGHT_VISITS)) {
+      fail(path, 'a stay follows the fifth visit')
+    }
+    game.night = { day, visits, ...(night.stay === true ? { stay: true } : {}),
+      ...(removed ? { removed } : {}), ...(night.blockedStay === true ? { blockedStay: true } : {}) }
   }
   if (raw.morning !== undefined) {
     game.morning = visitOf(raw.morning)
@@ -121,7 +139,7 @@ export function parseLongGame(value: unknown, path: string, save: SaveV4): LongG
     if (!game.celebrations['cohort:50']) fail(path, 'expected a held closing celebration')
     const ending = object(raw.ending, path, ['discoveries', 'milestones', 'workers'])
     game.ending = { discoveries: int(ending.discoveries, path, 0, 100_000), milestones: int(ending.milestones, path, 0, 100_000),
-      workers: int(ending.workers, path, 0, ids.size) }
+      workers: int(ending.workers, path, 0, save.version === 7 ? 10_000 : ids.size) }
   }
   return game
 }

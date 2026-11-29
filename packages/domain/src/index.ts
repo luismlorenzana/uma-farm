@@ -192,6 +192,10 @@ export * from './story/pack'
 export * from './story/placeholders'
 export * from './story/speakers'
 export * from './story/launch'
+export { CAST_REVISION, CAST_STORY_INDEX, REFRESHED_CAST, isRetiredUma } from './story/roster-revision'
+export { refreshedStory, verifyRefreshedStory } from './story/launch'
+export { nightVisitCount } from './romance/long-game'
+export { upgradeRoster } from './save/upgrade-roster'
 // The default story's words: her talks by stage and temperament, gift reactions, every event, occasion and evening's
 // scene, morning greetings and meal lines. Loaded with the story pack.
 export * from './story/default-story'

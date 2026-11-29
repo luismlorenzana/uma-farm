@@ -42,10 +42,11 @@ const SHELF_ORDERS: readonly [ShelfOrder, string][] = [
 ]
 function collectionShelves(save: FarmSave, pack: StoryPack): Shelf[] {
   const cast = new Set(pack.cast.umas.map(uma => uma.characterId))
-  const known = new Set(LAUNCH_CAST)
+  const core = pack.coreCast ?? LAUNCH_CAST
+  const known = new Set(core)
   const shelves: Shelf[] = []
-  for (let at = 0; at < LAUNCH_CAST.length; at += PER_TIER) {
-    const tier = LAUNCH_CAST.slice(at, at + PER_TIER)
+  for (let at = 0; at < core.length; at += PER_TIER) {
+    const tier = core.slice(at, at + PER_TIER)
     if (!tier.some(id => cast.has(id))) continue
     shelves.push({ name: `Tier ${at / PER_TIER + 1}`, ids: tier.map(id => cast.has(id) ? id : null) })
   }

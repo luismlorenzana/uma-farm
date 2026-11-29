@@ -374,9 +374,9 @@ export function parseExpeditions(value: unknown, path: string, roster: ReadonlyS
   return out
 }
 
-export function parseExpeditionReturn(value: unknown, path: string, roster: ReadonlySet<string>, summary = false): ExpeditionReturn {
+export function parseExpeditionReturn(value: unknown, path: string, roster: ReadonlySet<string>, summary = false, allowEmpty = false): ExpeditionReturn {
   const e = object(value, path, ['region', 'party', 'left', 'back', 'result', 'loot', ...(summary ? ['kind'] : [])])
-  const party = unique(list(e.party, `${path}.party`, 1, 4).map((id, i) => member(id, `${path}.party.${i}`, roster)), `${path}.party`)
+  const party = unique(list(e.party, `${path}.party`, allowEmpty ? 0 : 1, 4).map((id, i) => member(id, `${path}.party.${i}`, roster)), `${path}.party`)
   const left = day(e.left, `${path}.left`)
   const back = day(e.back, `${path}.back`)
   if (back <= left || back - left > 5) fail(`${path}.back`, 'expected 1–5 days after departure')
@@ -756,7 +756,7 @@ export function parseMoneyLines(value: unknown, path: string): MoneyLine[] {
  * farmhand's biggest); the Coop's and the Barn's night once each (animals fed, hungry and with a good waiting, each up to
  * a building's room); the field's growth once (tiles that grew, 1 or more, and how many of them turned ripe); a crop
  * that withered once, on 1 or more tiles. */
-export function parseWorkLines(value: unknown, path: string, roster: ReadonlySet<string>): WorkLine[] {
+export function parseWorkLines(value: unknown, path: string, roster: ReadonlySet<string>, allowEmptyParty = false): WorkLine[] {
   const tiles = (value: unknown, at: string, min = 1) => int(value, at, min, MAX_FIELD_TILES)
   const loads = new Map<string, number>()
   return unique(list(value, path, 0, roster.size + STATIONS.length * STATION_MAX_LEVEL + RANCH_HOMES.length + 7 + MAX_FIELD_TILES + RARE_CROPS.length).map((v, i): WorkLine => {
@@ -766,7 +766,7 @@ export function parseWorkLines(value: unknown, path: string, roster: ReadonlySet
       const row = object(v, at, ['kind', 'id', 'place', 'gold'])
       return { kind, id: oneOf(row.id, at, CONTESTS), place: row.place === null ? null : int(row.place, at, 1, 3) as 1 | 2 | 3, gold: amount(row.gold, at) }
     }
-    if (kind === 'expedition') return { kind, ...parseExpeditionReturn(v, at, roster, true) }
+    if (kind === 'expedition') return { kind, ...parseExpeditionReturn(v, at, roster, true, allowEmptyParty) }
     if (kind === 'restaurant') return { kind, result: parseRestaurantResult(object(v, at, ['kind', 'result']).result, `${at}.result`) }
     if (kind === 'learned-recipes') return { kind, count: int(object(v, at, ['kind', 'count']).count, `${at}.count`, 1, LAST_STAGE * RECIPES_PER_STAGE) }
     if (kind === 'discovery') {

@@ -12,7 +12,7 @@ The deployed game includes the 50-character, 25-profession town, morning crew sc
 
 | Work | What remains |
 |---|---|
-| Cast refresh | Prepare the pinned roster and read-only save impact report, then build the save migration and verify the replacement story. [Cast refresh](tasks/cast-refresh.md) |
+| Cast refresh | Validate the v7 migration, story channel, and exact-identity art before the app cutover. [Cast refresh](tasks/cast-refresh.md) |
 | Installed iPhone review | Run one device pass for the [Field and Pond](tasks/F103-hd2d-farm.md), [painted maps and doors](tasks/F115-hd2d-map-navigation.md), and [indoor camera and lighting](tasks/F120-hd2d-interior-renderer.md). Measure startup, room frame times, memory and cached storage. Check a field, the Library room, a crowded room, a gallery page and a full-size solo or duo replay. Verify both landscape sizes, Balanced and Saver, and a warm offline launch. |
 | Farm-work feedback | Review which farm jobs still need in-world animation or item feedback. [Roadmap Phase 3](../roadmap.md#phase-3-feel-and-polish) |
 | Save reliability and release visibility | Verify alerts, scheduled exports and a restore exercise on a disposable save. Add in-app release notes. [Roadmap Phase 4](../roadmap.md#phase-4-steady) |

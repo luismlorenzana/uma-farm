@@ -4,7 +4,7 @@ import { CurrentUid } from '@luismlorenzana/uma-server/auth'
 import { RevisionConflict, SAVE_REPOSITORY, type SaveRepository } from './save.repository'
 
 // GET and PUT /api/save, behind the owner guard (copied from uma-rpg at 30a322a).
-// GET reads v5 and v6 in full and v1–v4 as version and account. PUT accepts v6.
+// GET reads v5–v7 in full and v1–v4 as version and account. PUT accepts v6 and v7.
 // Refused uploads go to saveRescues. On upgrade the repository backs up the original document.
 @Controller('save')
 export class SaveController {

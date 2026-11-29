@@ -8,19 +8,19 @@
 // (`scripts/check-size.mjs`'s `DEV_ONLY_MODULES`). Loaded on demand, with the pack, so none of it reaches the initial JS.
 import {
   birthdaysOf, castEntry, festivalsOf, isCastId, isSister, LAUNCH_CAST, launchCast, masterCastFrom, outfitOf, sisterNameOf, speakerId, STAND_IN_FILES, storyOf, storyPackFrom, type MasterCast, type MasterOutfit,
-  withLaunchProfessions, type SpecialDays, type StoryPack,
+  CAST_STORY_INDEX, isRetiredUma, refreshedStory, verifyRefreshedStory, withLaunchProfessions, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import type { OutfitRowBase } from '@luismlorenzana/uma-kit/roster'
 import { CONTENT } from '../content/client'
 import { masterReady, setMasterLens, type MasterView } from '../master/master'
-import { deviceIndexStore, loadReleasedPack } from './delivery'
-export { refreshTownRequests } from '@farm/domain'
+import { deviceIndexStore, LAST_INDEX_KEY, loadReleasedPack } from './delivery'
+export { refreshTownRequests, upgradeRoster } from '@farm/domain'
 import { keepArrived } from './news'
 import { unknownName } from './story'
 
 /** Keeps a roster's Umas on the cast (`story.ts`'s `keepOnCast`), and the year's festivals (`story.ts`'s
  * `useStoryYear`), loaded with the seam. */
-export { activateLongGame, festivalsOf, withCast } from '@farm/domain'
+export { activateLongGame, festivalsOf, withCast, isRetiredUma } from '@farm/domain'
 
 /** Master data's birthdays as the pack loaded with them: the special days read them through the cast. */
 let birthdays: MasterView['birthdays'] = new Map()
@@ -33,15 +33,21 @@ let birthdays: MasterView['birthdays'] = new Map()
 export async function loadStoryPack(launch: readonly string[] = LAUNCH_CAST): Promise<StoryPack> {
   if (import.meta.env.DEV && import.meta.env.VITE_FARM_STORY === 'stand-in') return storyPackFrom(STAND_IN_FILES)
   const arrived = (index: { number?: number }) => { if (index.number) keepArrived({ number: index.number }) }
-  const [pack, view] = await Promise.all([loadReleasedPack(CONTENT, deviceIndexStore(), { missing: async () => null, arrived }), masterReady()])
+  const [pack, view] = await Promise.all([loadReleasedPack(CONTENT, deviceIndexStore(undefined, LAST_INDEX_KEY + ':' + CAST_STORY_INDEX), {
+    indexPath: CAST_STORY_INDEX,
+    verify: verifyRefreshedStory,
+    arrived,
+    ...(import.meta.env.DEV ? { missing: async () => null } : {}),
+  }), masterReady()])
   birthdays = view.birthdays
   // The launch cast (F96): the game's Umas are the Ranker's Tier 1–5, whatever else the story holds.
   const all = storyOf(pack, masterCast(view))
-  const base = withLaunchProfessions(launchCast(all, launch))
-  const extras = new Set((all.world?.expansionCast ?? []).filter(id => !launch.includes(id)))
+  const base = pack ? refreshedStory(all) : withLaunchProfessions(launchCast(all, launch))
+  const core = base.coreCast ?? launch
+  const extras = new Set((all.world?.expansionCast ?? []).filter(id => !core.includes(id) && (!base.castRevision || !isRetiredUma(id))))
   const expansion = all.cast.umas.filter(uma => extras.has(uma.characterId))
-  const expansionProfessions = base.town?.professions?.filter(job => job.partners.every(id => extras.has(id)))
-  const town = base.town?.professions ? { ...base.town, professions: base.town.professions.filter(job => job.partners.every(id => launch.includes(id))) } : base.town
+  const expansionProfessions = all.town?.professions?.filter(job => job.partners.every(id => extras.has(id)))
+  const town = base.town?.professions ? { ...base.town, professions: base.town.professions.filter(job => job.partners.every(id => core.includes(id))) } : base.town
   return { ...base, town, expansion, expansionProfessions }
 }
 

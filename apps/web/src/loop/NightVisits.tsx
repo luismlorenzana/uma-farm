@@ -1,7 +1,7 @@
 import { byRelationship } from './relationship-order'
 import {
   actionsLeft, crewShiftEnabled, passDayPart, anniversaryOffer, birthdayOffer, birthdaysOf, completeVisit, configuredDuos, duoKey, duoNightSceneId, DUO_NIGHT_SEQUENCES, duoReady, editDuo, formalLooks, greaterLoveOf, isBirthday, longGameEnabled, morningOfMemory,
-  NIGHT_VISITS, nightAvailable, nightVisits, planVisit, setVisitStay, TRUE_LOVE, useStoryDuos, visitBeats, wantsBirthdayAlone,
+  NIGHT_VISITS, nightAvailable, nightVisitCount, nightVisits, planVisit, setVisitStay, TRUE_LOVE, useStoryDuos, visitBeats, wantsBirthdayAlone,
   type Birthdays, type Duo, type DuoNightPose, type DuoNightVariant, type FarmSave, type VisitKind, type StoryPack, type Visit,
 } from '@farm/domain'
 import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
@@ -64,7 +64,8 @@ function Visits({ save, pack, birthdays, birthday, focus, nameOf, onClose }: {
   const [error, setError] = useState<string | null>(null)
   const visits = nightVisits(save)
   const beforeNight = crewShiftEnabled(save) && actionsLeft(save) > 0
-  const full = visits.length === NIGHT_VISITS
+  const used = nightVisitCount(save)
+  const full = used === NIGHT_VISITS
   const available = (id: string) => nightAvailable(save, pack, id)
   const availableDuo = (duo: readonly string[]) => duo.every(id => available(id) && !birthday(save, id))
   const celebrations = (id: string) => {
@@ -79,7 +80,7 @@ function Visits({ save, pack, birthdays, birthday, focus, nameOf, onClose }: {
     .map(id => ({ id, offers: celebrations(id) }))
     .sort((a, b) => Number(b.id === focus) - Number(a.id === focus) || compare(a.id, b.id))
   const duos = configuredDuos(save, pack).filter(duo => duoReady(save, duo))
-  const last = visits.at(-1)
+  const last = save.longGame?.night?.blockedStay ? undefined : visits.at(-1)
   const stay = save.longGame?.night?.stay && save.homestead.companion === last?.who[0]
   const run = async (rule: (save: FarmSave) => FarmSave, after?: () => void) => {
     if (inFlight.current) return
@@ -97,7 +98,7 @@ function Visits({ save, pack, birthdays, birthday, focus, nameOf, onClose }: {
   if (active) return <NewVisitScene save={save} pack={pack} visit={active.visit} nameOf={nameOf} busy={busy} error={error}
     onClose={() => setActive(null)}
     onDone={played => void run(s => completeVisit(s, pack, played, active.slot, id => birthday(s, id), birthdays), () => setActive(null))} />
-  return <Sheet open onClose={onClose} title={`Night visits · ${visits.length}/${NIGHT_VISITS}`} label="Night visits">
+  return <Sheet open onClose={onClose} title={`Night visits · ${used}/${NIGHT_VISITS}`} label="Night visits">
     <div className="space-y-3 pb-2" data-night-visits={visits.length}>
       <div className="flex flex-wrap gap-2" aria-label="Visit type">
         {(['solo', 'duo', 'editor'] as const).filter(value => value !== 'duo' || duos.length > 0).map(value =>
@@ -106,7 +107,7 @@ function Visits({ save, pack, birthdays, birthday, focus, nameOf, onClose }: {
           </Button>)}
       </div>
       {error && <p role="alert" className="text-danger">{error}</p>}
-      {!beforeNight && visits.length === NIGHT_VISITS - 1 && mode !== 'editor' && <p className="text-sm text-ink-soft">
+      {!beforeNight && used === NIGHT_VISITS - 1 && mode !== 'editor' && <p className="text-sm text-ink-soft">
         Choose who to spend your last visit with. You can stay until morning after the visit.
       </p>}
       {!beforeNight && !full && mode !== 'editor' && spouses.some(person => person.offers.length && formalLooks(save, person.id).length > 1) &&
