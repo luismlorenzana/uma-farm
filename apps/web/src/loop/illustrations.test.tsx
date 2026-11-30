@@ -189,7 +189,7 @@ describe('duo night fallbacks', () => {
 })
 
 describe('numbered night art', () => {
-  it('shows the retained bed splash and ignores retired art in a saved visit replay', async () => {
+  it('keeps the same bedside splash on screen from the first line through farewell in a saved visit replay', async () => {
     const nightArt = syntheticIllustrations(Number(ONE), [...NIGHT_ART, ...RETIRED_NIGHT_ART])
     setIllustrationSource({ illustrationsOf: async id => id === ONE ? nightArt : null, listed: id => id === ONE, art: ART })
     const prior = farm({ stage: 'spouse', wed: 1, house: 0 })
@@ -199,9 +199,12 @@ describe('numbered night art', () => {
     } } })
     await render(<p>Farm</p>, '/?visitReplay=' + ONE + ':0')
     await find('[data-visit-beat="sitting"] [data-beat]')
-    expect($('[data-illustration-picture]')).toBeNull()
-    await tapUntil('[data-visit-beat="bedside"]')
-    await find('[data-illustration-picture="night-pajamas-1-bed"]')
+    const picture = await find('[data-illustration-picture="night-pajamas-1-bed"]')
+    for (const beat of ['bedside', 'farewell']) {
+      await tapUntil(`[data-visit-beat="${beat}"]`)
+      expect($('[data-illustration-picture="night-pajamas-1-bed"]')).toBe(picture)
+      expect($('[data-stage-bust]')).toBeNull()
+    }
     await until(() => NIGHT_ART.every(id => save().library?.[ONE]?.first['art:' + id] === DAY))
     expect(save().gallery[ONE]).toEqual([...NIGHT_ART])
     expect(save().longGame?.love[ONE]?.memories).toHaveLength(1)

@@ -7521,9 +7521,11 @@ rotation. Existing saves retain earlier unlocked looks. The recorded visit prese
 farm year and can be played later for the most recent anniversary. If both fall on the same date, each can be played
 once and uses one visit slot. Their default scene beats use neutral, tender and loving. A story can choose the
 expression for each beat. Numbered portraits load by slot, with the standard pajamas or wedding-night portrait as
-fallback. New pajama visits rotate through slots 1, 2, 5, 9 and 10 at their original Greater Love thresholds. A solo pajama visit can show a bed splash. The earlier window and sofa images are retired. Birthdays and anniversaries share a formal
-bedside splash for the host. Each illustration joins the Scene Gallery when it first appears. Married Life in the Uma
-Library shows the looks, earned memories and True Love date. A pajama duo visit has a shared couch conversation, followed by one of two bedtime sequences at random.
+fallback. New pajama visits rotate through slots 1, 2, 5, 9 and 10 at their original Greater Love thresholds. A solo
+night visit keeps the selected pajama or formal bedside splash on screen from the opening conversation through farewell.
+The earlier solo window and sofa images are retired. Library replays use the same art. Each illustration joins the Scene
+Gallery when it first appears. Married Life in the Uma Library shows the looks, earned memories and True Love date.
+A pajama duo visit has a shared couch conversation, followed by one of two bedtime sequences at random.
 Lying down leads to a goodnight kiss. Kneeling leads to a crawling goodnight kiss. Each illustration is earned in both books,
 and replay remembers the couch and the selected sequence.
 Each shared illustration joins both books when it appears. Replays keep their recorded sequence. Both books and the Diary can replay a shared visit and
