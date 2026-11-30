@@ -6,7 +6,7 @@ This is the active queue. [Game mechanics](../game-mechanics.md) describes shipp
 
 The roster refresh ships story release 26 with seven newcomers and the v7 save migration. Existing wedding milestones keep their dates, and new milestones count active spouses. The Library uses five active pajama looks, with earlier visits still available to replay. [Save recovery](../technical/architecture.md#dexie)
 
-The Uma Library and gallery grids use lightweight previews. Live scenes, full-screen art and replays open the matching full-size file. Private images use a single verified disk copy with a byte budget. Follow the [art release guide](../design/her-look.md#delivery) and [cache design](../technical/architecture.md#the-pwa-and-the-precache) for follow-up work.
+The Uma Library and gallery grids use lightweight previews. Live scenes, full-screen art and replays open the matching full-size file. Standard art uses a single verified disk copy with a byte budget. Owner-private splash variants use session-only image URLs. Follow the [art release guide](../design/her-look.md#delivery) and [cache design](../technical/architecture.md#the-pwa-and-the-precache) for follow-up work.
 
 The deployed game includes the 50-character, 25-profession town, morning crew scheduling, the Festival agenda, and 75 authored True Love duos. [Current game](../roadmap.md#where-we-are)
 

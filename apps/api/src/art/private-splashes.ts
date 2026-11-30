@@ -1,0 +1,96 @@
+import { createHash } from 'node:crypto'
+import { Storage } from '@google-cloud/storage'
+import { authMode } from '@luismlorenzana/uma-server/auth'
+import { Controller, Get, Header, Inject, Module, NotFoundException, Param, StreamableFile } from '@nestjs/common'
+
+const UNIVERSE = 'farm-life'
+const COLLECTION = 'farm-runtime'
+const PREFIX = `art-private/${UNIVERSE}/${COLLECTION}`
+const MAX_INDEX_BYTES = 2 * 1024 * 1024
+const MAX_IMAGE_BYTES = 16 * 1024 * 1024
+const INDEX_TTL = 60_000
+const sha256 = (bytes: string | Uint8Array) => createHash('sha256').update(bytes).digest('hex')
+const hash = /^[a-f0-9]{64}$/
+const identity = /^[a-zA-Z0-9][a-zA-Z0-9:._-]{0,159}$/
+const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])
+
+type ObjectReader = (path: string, maxBytes: number) => Promise<Buffer | null>
+type RecordValue = Record<string, unknown>
+const record = (value: unknown): RecordValue | null =>
+  value && typeof value === 'object' && !Array.isArray(value) ? value as RecordValue : null
+
+interface Variant { path: string; sha256: string; bytes: number }
+
+function readIndex(bytes: Buffer | null): Map<string, Variant> {
+  const entries = new Map<string, Variant>()
+  if (!bytes) return entries
+  let index: RecordValue | null
+  try { index = record(JSON.parse(bytes.toString('utf8'))) } catch { return entries }
+  if (!index || index.schemaVersion !== 1 || index.kind !== 'private-art-index'
+    || index.universe !== UNIVERSE || index.collection !== COLLECTION || !Array.isArray(index.assets)) return entries
+  for (const value of index.assets as unknown[]) {
+    const item = record(value)
+    if (!item || item.kind !== 'splash') continue
+    const { id, actorId, slot, sourceSha256, sha256: digest, bytes: size, path } = item
+    if (typeof id !== 'string' || !identity.test(id) || typeof actorId !== 'string' || !identity.test(actorId)
+      || typeof sourceSha256 !== 'string' || !hash.test(sourceSha256) || typeof digest !== 'string' || !hash.test(digest)
+      || typeof size !== 'number' || !Number.isSafeInteger(size) || size < png.length || size > MAX_IMAGE_BYTES) return new Map()
+    const expectedSlot = sha256(JSON.stringify([UNIVERSE, COLLECTION, actorId, 'splash', id]))
+    const expectedPath = `images/${expectedSlot}.${digest}.private.png`
+    if (slot !== expectedSlot || path !== expectedPath || entries.has(sourceSha256)) return new Map()
+    entries.set(sourceSha256, { path: expectedPath, sha256: digest, bytes: size })
+  }
+  return entries
+}
+
+/** The index is private too. No caller can list it or name an arbitrary bucket path. */
+export class PrivateSplashStore {
+  private cached?: { until: number; entries: Promise<Map<string, Variant>> }
+
+  constructor(private readonly read: ObjectReader | null, private readonly now = Date.now) {}
+
+  async image(normalHash: string): Promise<Buffer | null> {
+    if (!this.read || !hash.test(normalHash)) return null
+    const now = this.now()
+    if (!this.cached || this.cached.until <= now) {
+      this.cached = { until: now + INDEX_TTL, entries: this.read(`${PREFIX}/index.json`, MAX_INDEX_BYTES)
+        .then(readIndex, () => new Map()) }
+    }
+    const variant = (await this.cached.entries).get(normalHash)
+    if (!variant) return null
+    const image = await this.read(`${PREFIX}/${variant.path}`, variant.bytes).catch(() => null)
+    return image?.length === variant.bytes && image.subarray(0, png.length).equals(png) && sha256(image) === variant.sha256
+      ? image : null
+  }
+}
+
+export function privateSplashStore(env = process.env): PrivateSplashStore {
+  if (authMode(env.AUTH_MODE) !== 'enabled' || !env.STORY_BUCKET) return new PrivateSplashStore(null)
+  const bucket = new Storage().bucket(env.STORY_BUCKET)
+  return new PrivateSplashStore(async (path, maxBytes) => {
+    const file = bucket.file(path)
+    const [meta] = await file.getMetadata()
+    const size = Number(meta.size)
+    if (!Number.isSafeInteger(size) || size < 1 || size > maxBytes || !meta.generation || meta.contentEncoding) return null
+    const [bytes] = await bucket.file(path, { generation: meta.generation }).download()
+    return bytes.length <= maxBytes ? bytes : null
+  })
+}
+
+@Controller('private-splashes')
+export class PrivateSplashController {
+  constructor(@Inject(PrivateSplashStore) private readonly store: PrivateSplashStore) {}
+
+  @Get(':normalHash')
+  @Header('Cache-Control', 'private, no-store')
+  @Header('X-Content-Type-Options', 'nosniff')
+  @Header('Cross-Origin-Resource-Policy', 'same-origin')
+  async get(@Param('normalHash') normalHash: string): Promise<StreamableFile> {
+    const image = await this.store.image(normalHash)
+    if (!image) throw new NotFoundException()
+    return new StreamableFile(image, { type: 'image/png', length: image.length })
+  }
+}
+
+@Module({ controllers: [PrivateSplashController], providers: [{ provide: PrivateSplashStore, useFactory: () => privateSplashStore() }] })
+export class PrivateSplashModule {}

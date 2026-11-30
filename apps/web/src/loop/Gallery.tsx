@@ -10,6 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { useIllustrationsState, usePicture } from '../dialogue/illustrations'
+import { usePrivateSplash } from '../dialogue/private-splashes'
 import { useMaster } from '../master/master'
 import { useLoopSave } from '../save/game'
 import { nameOfAnyone } from '../story/people'
@@ -106,7 +107,9 @@ function Locked({ title }: { title: string }) {
 /** One seen illustration full screen: the whole picture on black, its title at the foot, ‹ › to the others. */
 function Viewer({ scenes, at, onAt, onClose }: { scenes: readonly Illustration[]; at: number; onAt: (i: number) => void; onClose: () => void }) {
   const scene = scenes[at]!
-  const { url } = usePicture(scene.path)
+  const { url: standard } = usePicture(scene.path)
+  const alternate = usePrivateSplash(scene.sha256)
+  const url = alternate.loading ? null : alternate.url ?? standard
   const prev = at > 0 ? () => onAt(at - 1) : null
   const next = at < scenes.length - 1 ? () => onAt(at + 1) : null
   useEffect(() => {

@@ -17,6 +17,7 @@ value (the project, the services, the database, the buckets, the accounts and th
         ├─ /api/save ────────► Firestore `farm`: saves, saveBackups, saveRescues  (local: apps/api/.data/save.json)
         ├─ /api/master/** ───► uma-platform's master data release, a bucket       (local: ../uma-platform/content/release)
         ├─ /api/content/** ──► the story pack's private bucket                    (local: content/story-release/)
+        ├─ /api/private-splashes/<sha256> ──► owner-published Farm splash variants (signed-in production only)
         ├─ /api/push/** ─────► Firestore `farm`: push; Web Push with the VAPID keys (local: in memory, push off)
         └─ /api/post/ping ───► the parcel ping, checked by its own Google ID token
         ▲
@@ -25,6 +26,20 @@ value (the project, the services, the database, the buckets, the accounts and th
 
    packages/domain   @farm/domain: the rules, and the save (v6 and v7) and its parse; pure TypeScript with no I/O. The web reads its source; the API reads its CommonJS build.
 ```
+
+### Private splash delivery
+
+The owner uses the separate Farm splash comparison album in uma-art-authoring to import or approve a PNG against the
+exact standard WebP revision. The established opaque publisher writes the Farm-only index and content-addressed
+images under `art-private/farm-life/farm-runtime/` in the existing Farm content bucket. The server accepts a standard
+splash SHA-256, resolves it through the server-side index, and checks the variant size and SHA-256. The route requires
+the normal owner guard and returns 404 in auth-disabled previews.
+
+Private mode is an in-memory display preference. The browser requests a full-size variant only while the preference
+is on and a matching game scene opens. It makes an authorized no-store request and releases the temporary image URL
+when leaving the scene or turning the preference off. The standard release, thumbnail and offline caches contain
+standard art. Missing, corrupt, slow and obsolete variants fall back to that standard artwork. Test fixtures must
+contain invented images only. The owner reviews actual images in their own session.
 
 ### Packages and versions
 

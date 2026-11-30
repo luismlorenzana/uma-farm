@@ -32,6 +32,16 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T
 }
 
+/** Deliberately bypass the persistent content and service-worker art caches. */
+export async function fetchPrivateSplash(normalHash: string, signal: AbortSignal): Promise<Blob | null> {
+  const token = await tokenProvider()
+  if (!token || signal.aborted) return null
+  const res = await fetch(`/api/private-splashes/${normalHash}`, {
+    signal, cache: 'no-store', redirect: 'error', headers: { Authorization: `Bearer ${token}` },
+  })
+  return res.ok && res.headers.get('content-type') === 'image/png' ? res.blob() : null
+}
+
 export const saveApi = {
   load: () => request<SaveEnvelope>('/api/save'),
   put: (baseRevision: number, save: StoredSave) => request<SaveEnvelope>('/api/save', { method: 'PUT', body: JSON.stringify({ baseRevision, save }) }),

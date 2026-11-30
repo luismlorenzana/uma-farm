@@ -1,5 +1,8 @@
 # uma-farm — working notes for Claude
 
+Follow the owner-private splash restrictions in `AGENTS.md` in every session. Keep Private mode off during agent work.
+Verify with synthetic fixtures and count-only publication receipts.
+
 - Before working here, read the cross-game plan in the sibling repo: `../uma-platform/docs/architecture.md`,
   `roadmap.md` and `decisions.md` (also on GitHub at `luismlorenzana/uma-platform`).
 - **Where the game is going: [the roadmap](docs/roadmap.md),** from today's game to the full game in Phases 0–4. **How

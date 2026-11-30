@@ -19,6 +19,11 @@ before changing anything.
   - Master data comes from uma-platform's private release, and test fixtures from `@luismlorenzana/uma-data/testing`.
   - Screenshots showing original art stay local.
   - `scripts/check-private-content.test.mjs` runs in CI.
+- **Owner-private splash variants are owner-view only.** Agents must never open, render, screenshot, OCR, download, search,
+  inspect embedded metadata from, or describe these images, their creative records, or private approval files. This
+  applies to local albums, cloud objects and URLs, browser views, caches, and archives. Leave Private mode off during
+  agent previews. Test with invented fixtures and verify production using HTTP status/build or count-only publishing
+  receipts. Use only the dedicated art-authoring check/publish commands for authorized opaque transfers.
 - **Don't push to `main`.** Work on `feat/…`, `fix/…` or `docs/…` and open a pull request. CI must pass.
 - **Owner-authorized agent delivery:** use `gh` only for GitHub. After CI passes, merge the pull request and publish any
   needed uma-art release; no further owner approval is needed. Never bypass repository protection. Use worktrees outside
