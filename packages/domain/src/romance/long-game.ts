@@ -6,7 +6,7 @@ import { availableDishes } from '../expeditions/stock'
 import { SaveRuleError } from '../save/rules'
 import {
   CELEBRATIONS, COHORTS, DUO_LIMIT, ENDING_SPOUSES, FARM_YEAR, NIGHT_VISITS, TRUE_LOVE,
-  celebrationDate, duoKey, duoNightSceneId, DUO_NIGHT_SEQUENCES, festivalGiftWindow, isDuoNightVariant, unlockedLooks, visitLookKind, visitMemoryKey, visitPortraitKey, type Celebration, type Cohort, type Duo, type GreaterLove, type VisitKind, type Visit,
+  activePajamaSlot, PAJAMA_POINTS, PAJAMA_SLOTS, celebrationDate, duoKey, duoNightSceneId, DUO_NIGHT_SEQUENCES, festivalGiftWindow, isDuoNightVariant, visitLookKind, visitMemoryKey, visitPortraitKey, type Celebration, type Cohort, type Duo, type DuoNightPose, type GreaterLove, type VisitKind, type Visit,
 } from '../save/long-game'
 import { isDishId, vowsOn, type SaveV4 } from '../save/v4'
 import { parseStockKey, takeGoods } from '../save/warehouse'
@@ -27,7 +27,7 @@ export function celebrationTitle(id: Celebration): string {
 
 export function weddingOrder(save: WeddingSave): string[] {
   const known = save.longGame?.weddings ?? []
-  const added = Object.keys(save.love).filter(id => save.love[id]?.stage === 'spouse' && !known.includes(id))
+  const added = Object.keys(save.love).filter(id => save.love[id]?.stage === 'spouse' && save.love[id]?.wed !== undefined && !known.includes(id))
     .sort((a, b) => (save.love[a]!.wed! - save.love[b]!.wed!) || (save.roster[a]!.joined - save.roster[b]!.joined) || a.localeCompare(b, 'en', { numeric: true }))
   return added.length ? [...known, ...added] : known
 }
@@ -45,13 +45,15 @@ export function activateLongGame(save: SaveV4, pack?: Partial<Pick<StoryPack, 't
 export const softEndingReached = (save: Pick<SaveV4, 'longGame'>): boolean => save.longGame?.celebrations['cohort:50'] !== undefined
 
 export function celebrationGuests(save: Pick<SaveV4, 'longGame'>, id: Celebration): string[] {
+  const old = save.longGame?.earned?.[id]
+  if (old) return old.guests
   const count = id === 'greater-festival' ? ENDING_SPOUSES : Number(id.slice(7))
   return save.longGame?.weddings.slice(id === 'greater-festival' ? 0 : count - 5, count) ?? []
 }
 
 export function celebrationReached(save: CalendarSave, id: Celebration): boolean {
   const date = celebrationDate(save, id)
-  return date !== null && date <= save.calendar.day
+  return date !== null ? date <= save.calendar.day : id !== 'greater-festival' && !!save.longGame?.earned?.[id]
 }
 
 export const unreadCelebrations = (save: CalendarSave): Celebration[] =>
@@ -114,8 +116,11 @@ export function chooseTradition(save: SaveV4, at: Cohort): SaveV4 {
 export const greaterLoveOf = (save: Pick<SaveV4, 'longGame'>, id: string): GreaterLove =>
   save.longGame?.love[id] ?? { points: 0, pajamas: 0, anniversaries: 0, memories: [] }
 
-export const nightVisits = (save: CalendarSave): Visit[] =>
+export const nightVisits = (save: Pick<SaveV4, 'calendar' | 'longGame'>): Visit[] =>
   save.longGame?.night?.day === save.calendar.day ? save.longGame.night.visits : []
+
+export const nightVisitCount = (save: Pick<SaveV4, 'longGame' | 'calendar'>): number =>
+  nightVisits(save).length + (save.longGame?.night?.day === save.calendar.day ? save.longGame.night.removed ?? 0 : 0)
 
 export function nightAvailable(save: SaveV4, pack: LifePack, id: string): boolean {
   const love = save.love[id]
@@ -174,26 +179,39 @@ export function visitScript(pack: LifePack, visit: Visit, index: number): NightS
   return { ...base, ...duo, ...(base?.emotes || duo?.emotes ? { emotes: { ...base?.emotes, ...duo?.emotes } } : {}) }
 }
 
+const DUO_NIGHT_DEFAULTS = [
+  { sitting: 'Come sit with us, husband. I’d like to hear how your day went.',
+    bedside: 'I’m glad all three of us could share this quiet moment.',
+    farewell: 'Goodnight, both of you.', morning: 'Good morning, husband. I’m glad we woke up together.' },
+  { sitting: 'There’s room for all of us. I’m glad we could spend tonight together.',
+    bedside: 'Let’s stay here a little longer, all three of us.',
+    farewell: 'Sleep well, both of you.', morning: 'Good morning, both of you. Let’s take the morning slowly.' },
+] as const
+
 /** The game and the authoring preview play these beats in the same speaker order. */
 export function visitBeats(pack: LifePack, visit: Visit, morning = false) {
   const speakers = visit.who.map((id, i) => ({ id, script: visitScript(pack, visit, i),
-    kind: i === 0 ? visit.kind : 'pajamas' as const, wardrobe: visitLookKind(visit, i), slot: visit.looks[i]! }))
+    kind: i === 0 ? visit.kind : 'pajamas' as const, wardrobe: visitLookKind(visit, i),
+    slot: visitLookKind(visit, i) === 'pajamas' ? activePajamaSlot(visit.looks[i]!) : visit.looks[i]! }))
   const beats = morning ? ['morning'] as const : NIGHT_BEATS.slice(0, -1)
   return beats.flatMap((beat, phase) => speakers.map(({ id, script, kind, wardrobe, slot }, i) => {
     const steps: Step[] = []
     const authored = phase === 0 ? script.illustration : undefined
     // Each speaker's recorded look drives both live scenes and replays. A missing cue keeps her portrait on stage.
-    const wardrobeArt = script.outfit || visit.duoArt ? undefined : wardrobe === 'pajamas' && beat === 'sitting' ? `night-pajamas-${slot}-couch`
-      : beat === 'bedside' ? `night-${wardrobe}-${slot}-bed` : undefined
+    const wardrobeArt = !script.outfit && beat === 'bedside' ? `night-${wardrobe}-${slot}-bed` : undefined
     const partner = visit.kind === 'pajamas' ? visit.who[i === 0 ? 1 : 0] : undefined
-    const pose = beat === 'sitting' && visit.duoCouch ? 'couch'
+    const pose: DuoNightPose | undefined = beat === 'sitting' && visit.duoCouch ? 'couch'
       : beat === 'bedside' && visit.duoArt ? DUO_NIGHT_SEQUENCES[visit.duoArt][i === 0 ? 0 : 1] : undefined
     const shared = partner && pose ? duoNightSceneId(partner, pose) : undefined
     const illustration = shared ?? authored ?? wardrobeArt
+    const artFallbacks = visit.who.length === 2 && illustration && illustration !== 'none'
+      ? (shared && authored === 'none' ? [] : [shared ? authored : undefined, wardrobeArt].filter((id): id is string => !!id && id !== illustration))
+      : undefined
     if (illustration) steps.push({ illustration })
     if (beat === 'bedside' && i === 0) steps.push({ narrate: partner ? 'The three of you settle in together as the house grows quiet.' : 'You sit by the bedside as the house grows quiet.' })
-    steps.push({ say: id, line: script[beat] ?? defaultNightScript(kind)[beat], emote: script.emotes?.[beat] ?? nightBeatFace(kind, beat) })
-    return { id, beat, steps, outfit: script.outfit ?? (wardrobe === 'anniversary' ? 'wedding-night' as const : 'pajamas' as const),
+    const fallback = visit.who.length === 2 && kind === 'pajamas' ? DUO_NIGHT_DEFAULTS[i]![beat] : defaultNightScript(kind)[beat]
+    steps.push({ say: id, line: script[beat] ?? fallback, emote: script.emotes?.[beat] ?? nightBeatFace(kind, beat) })
+    return { id, beat, steps, artFallbacks, sharedPose: shared ? pose : undefined, outfit: script.outfit ?? (wardrobe === 'anniversary' ? 'wedding-night' as const : 'pajamas' as const),
       portrait: script.outfit ? undefined : visitPortraitKey(wardrobe, slot) }
   }))
 }
@@ -209,7 +227,7 @@ export function partnerLock(save: SaveV4, pack: LifePack, duo: Duo, birthdayAlon
 
 export function planVisit(save: SaveV4, pack: LifePack, who: Visit['who'], kind: VisitKind, birthdayAlone: (id: string) => boolean, birthdays = NO_BIRTHDAYS, chosenLook?: number): Visit | null {
   if (save.today.dayParts && actionsLeft(save) > 0) return null
-  if (nightVisits(save).length >= NIGHT_VISITS || who.some(id => !nightAvailable(save, pack, id))) return null
+  if (nightVisitCount(save) >= NIGHT_VISITS || who.some(id => !nightAvailable(save, pack, id))) return null
   if (who.length === 2 && (partnerLock(save, pack, who, birthdayAlone)
     || !configuredDuos(save, pack).some(duo => duoKey(duo) === duoKey(who)))) return null
   const anniversary = kind === 'anniversary' ? anniversaryOffer(save, who[0]) : null
@@ -220,7 +238,7 @@ export function planVisit(save: SaveV4, pack: LifePack, who: Visit['who'], kind:
   const looks = who.map((id, i) => {
     const heart = greaterLoveOf(save, id)
     const look = visitLookKind({ kind }, i)
-    if (look === 'pajamas') return (heart.pajamas % unlockedLooks(heart.points, look)) + 1
+    if (look === 'pajamas') return PAJAMA_SLOTS.find(slot => slot > heart.pajamas && PAJAMA_POINTS[slot - 1]! <= heart.points) ?? PAJAMA_SLOTS[0]
     const eligible = formalLooks(save, id)
     return chosenLook ?? eligible.find(slot => slot > heart.anniversaries) ?? eligible[0]!
   })
@@ -255,12 +273,12 @@ export function completeVisit(save: SaveV4, pack: LifePack, visit: Visit, slot: 
       love[id] = { ...heart, anniversaries: plan.looks[i]!, memories, ...receipt }
     } else love[id] = { ...heart, memories }
   }
-  return { ...next, longGame: { ...next.longGame, love, night: { day: plan.day, visits: [...visits, plan] } } }
+  return { ...next, longGame: { ...next.longGame, love, night: { day: plan.day, visits: [...visits, plan], ...(next.longGame.night?.removed ? { removed: next.longGame.night.removed } : {}) } } }
 }
 
 export function setVisitStay(save: SaveV4, pack: LifePack, day: number, birthdayAlone: (id: string) => boolean): SaveV4 {
   const night = save.longGame?.night
-  const last = night?.visits[NIGHT_VISITS - 1]
+  const last = !night?.blockedStay && nightVisitCount(save) === NIGHT_VISITS ? night?.visits.at(-1) : undefined
   if (!save.longGame || night?.day !== day || day !== save.calendar.day || !last || last.who.some(id => !nightAvailable(save, pack, id))
     || (last.who.length === 2 && last.who.some(birthdayAlone))) {
     throw new SaveRuleError('not-ready', 'Stay after the fifth visit.')
@@ -281,7 +299,7 @@ export function settleVisits(save: SaveV4, companion: string | null): SaveV4 {
   if (!save.longGame) return save
   const { night, morning: previous, ...game } = save.longGame
   if (!night && !previous) return save
-  const last = night?.stay && night.day === save.calendar.day ? night.visits[NIGHT_VISITS - 1] : undefined
+  const last = night?.stay && night.day === save.calendar.day ? night.visits.at(-1) : undefined
   const stayed = last && last.who[0] === companion && (!save.homestead.alone || last.who.length === 1)
     && last.who.every(id => save.love[id]?.house !== undefined && !awayForNight(save, id, last.day))
   const love = { ...game.love }

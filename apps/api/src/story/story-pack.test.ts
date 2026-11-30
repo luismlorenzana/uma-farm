@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { AuthModule } from '@luismlorenzana/uma-server/auth'
 import { Module, type DynamicModule, type INestApplication } from '@nestjs/common'
 import { NestFactory } from '@nestjs/core'
-import { storyFilePath } from '@farm/domain'
+import { CAST_STORY_INDEX, storyFilePath } from '@farm/domain'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { STORY_ALLOW, storyPackModule } from './story-pack'
 
@@ -49,6 +49,7 @@ beforeAll(async () => {
   dir = await mkdtemp(join(tmpdir(), 'story-route-'))
   await mkdir(join(dir, 'content/story-release/story'), { recursive: true })
   await writeFile(join(dir, 'content/story-release/story.json'), '{"version":1}\n')
+  await writeFile(join(dir, 'content/story-release', CAST_STORY_INDEX), '{"refreshed":true}')
   await writeFile(join(dir, 'content/story-release', CAST), '{"invented":true}')
   await writeFile(join(dir, 'content/story-release/story/notes.json'), '{}')
   await writeFile(join(dir, 'content/story-release/notes.txt'), 'not served')
@@ -70,6 +71,15 @@ describe('the story route, /api/content/…', () => {
     expect(res.headers.get('cache-control')).toBe('private, no-cache')
     expect(res.headers.get('content-type')).toContain('application/json')
     expect(await res.json()).toEqual({ version: 1 })
+  })
+
+  it('serves the refreshed channel with the same owner guard and no-cache policy', async () => {
+    expect((await release.get(CAST_STORY_INDEX)).status).toBe(401)
+    const response = await release.get(CAST_STORY_INDEX, 'owner-token')
+    expect(response.status).toBe(200)
+    expect(response.headers.get('cache-control')).toBe('private, no-cache')
+    expect(await response.json()).toEqual({ refreshed: true })
+    expect((await release.get('story-cast-2.json', 'owner-token')).status).toBe(404)
   })
 
   it('serves a hash-named file of the release, cached for good', async () => {

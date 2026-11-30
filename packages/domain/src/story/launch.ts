@@ -9,6 +9,8 @@
 //                default story. Everyone else leaves the cast; the town's people keep their posts (`town.json`), and
 //                an Uma already on a farm's roster stays (`withCast`)
 import type { StoryPack } from './pack'
+import { duoKey } from '../save/long-game'
+import { CAST_REVISION, isRetiredUma, REFRESHED_CAST } from './roster-revision'
 import type { CastId } from './cast'
 import { WEEKDAYS, type TownProfession } from '../town/professions'
 
@@ -25,6 +27,37 @@ export const LAUNCH_CAST: readonly string[] = [
   // Tier 5
   's102602', 's103102', '1002', '1087', '1105', '1077', '1092', '1121', '1082', '1112',
 ]
+
+/** Check the published release before enabling the refreshed save schema on a device. */
+export function verifyRefreshedStory(pack: StoryPack): void {
+  const cast = new Set(pack.cast.umas.map(uma => uma.characterId))
+  const core = new Set(REFRESHED_CAST)
+  const jobs = pack.town?.professions?.filter(job => job.partners.some(id => core.has(id))) ?? []
+  const partners = jobs.flatMap(job => job.partners)
+  const duos = pack.household?.duos ?? []
+  const neighbors = new Map(REFRESHED_CAST.map(id => [id, 0]))
+  const pairs = new Set<string>()
+  for (const duo of duos) {
+    const key = duoKey(duo)
+    if (duo.some(id => !core.has(id)) || pairs.has(key) || pack.pairs.get(key)?.size !== 5) {
+      throw new Error('The refreshed story has an invalid True Love pairing.')
+    }
+    pairs.add(key)
+    for (const id of duo) neighbors.set(id, (neighbors.get(id) ?? 0) + 1)
+  }
+  if (Array.from(cast).some(isRetiredUma) ||
+      REFRESHED_CAST.some(id => !cast.has(id) || !pack.bibles.has(id) || !pack.scripted.get(id)?.size || neighbors.get(id) !== 3) ||
+      jobs.length !== 25 || new Set(partners).size !== core.size || partners.some(id => !core.has(id))) {
+    throw new Error('The refreshed story is missing its roster, professions or authored routes.')
+  }
+}
+
+/** Apply the exact shelf order after the release is checked. */
+export function refreshedStory(pack: StoryPack): StoryPack {
+  const entries = new Map(pack.cast.umas.map(row => [row.characterId, row]))
+  return { ...pack, castRevision: CAST_REVISION, coreCast: REFRESHED_CAST,
+    cast: { ...pack.cast, umas: REFRESHED_CAST.map(id => entries.get(id)!) } }
+}
 
 const LAUNCH_JOBS: readonly [id: string, name: string, at: string, role?: CastId][] = [
   ['grocer', 'Grocer', 'store', 'marta-quill'], ['rancher', 'Rancher', 'rancher', 'dale-hart'],

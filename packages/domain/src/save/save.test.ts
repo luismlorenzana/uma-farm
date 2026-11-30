@@ -17,7 +17,7 @@ const json = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
 describe('save v6', () => {
   it('is the version the farm reads and writes', () => {
-    expect(SAVE_VERSION).toBe(6)
+    expect(SAVE_VERSION).toBe(7)
     expect(newSave('u1', AT)).toMatchObject({ version: 6, account: { uid: 'u1', createdAt: AT, updatedAt: AT } })
   })
 
@@ -32,11 +32,11 @@ describe('save v6', () => {
   })
 
   it('refuses an older save, a newer one, unknown keys and a missing version, saying where', () => {
-    expect(() => parseSave(V3)).toThrow('save.version: expected 6: an older save starts over on the device')
+    expect(() => parseSave(V3)).toThrow('save.version: expected 7: an older save starts over on the device')
     expect(() => parseSave({ version: 1, account: ACCOUNT })).toThrow(SaveParseError)
-    expect(() => parseSave({ version: 7, account: {} })).toThrow(/newer than this app/)
+    expect(() => parseSave({ version: 8, account: {} })).toThrow(/newer than this app/)
     expect(() => parseSave({ ...newSave('u1', AT), extra: 1 })).toThrow(/unknown keys extra/)
-    expect(() => parseSave(null)).toThrow('save.version: expected 6')
+    expect(() => parseSave(null)).toThrow('save.version: expected 7')
   })
 })
 
@@ -62,8 +62,8 @@ describe('a stored save', () => {
   })
 
   it('refuses a newer save and a value with no version', () => {
-    expect(() => parseStored({ version: 7, account: ACCOUNT })).toThrow(/newer than this app/)
-    expect(() => parseStored({ account: ACCOUNT })).toThrow('save.version: expected 6')
+    expect(() => parseStored({ version: 8, account: ACCOUNT })).toThrow(/newer than this app/)
+    expect(() => parseStored({ account: ACCOUNT })).toThrow('save.version: expected 7')
   })
 
   it('starts a fresh v6 from an older save with its account whole', () => {
@@ -92,7 +92,7 @@ describe('the envelope', () => {
   it('parses an upload: a v6 only', () => {
     const save = newSave('u1', AT)
     expect(parseSavePut({ baseRevision: 3, save: json(save) })).toEqual({ baseRevision: 3, save })
-    expect(() => parseSavePut({ baseRevision: 0, save: V3 })).toThrow('body.save.version: expected 6')
+    expect(() => parseSavePut({ baseRevision: 0, save: V3 })).toThrow('body.save.version: expected 7')
     expect(() => parseSavePut({ baseRevision: -1, save })).toThrow(/body.baseRevision/)
     expect(() => parseSavePut({ baseRevision: 0, save, more: true })).toThrow(/unknown keys more/)
   })

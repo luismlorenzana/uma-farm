@@ -26,7 +26,7 @@
 import { TEMPERAMENTS, type Temperament } from '../farm/talents'
 import { defaultDays, DEFAULT_EVERY, scheduleOf } from '../town/town'
 import { RUNGS, EVENING_SCENES, SPOT_IDS, ARRIVAL, defaultNightScript, type Step, type StoryPlace, type World } from './authored'
-import { ANNIVERSARY_LOOK_POINTS, PAJAMA_POINTS } from '../save/long-game'
+import { ANNIVERSARY_LOOK_POINTS, PAJAMA_SLOTS } from '../save/long-game'
 import { DEFAULT_EVENINGS, DEFAULT_EVENTS, DEFAULT_GOOD, DEFAULT_GOODS, DEFAULT_MEALS, DEFAULT_MORNINGS, DEFAULT_TALKS, HER, type DefaultScene } from './default-story'
 import { readStoryPack, type PackFiles, type StoryPack } from './pack'
 import {
@@ -437,12 +437,13 @@ function scaffoldOne(her: ScaffoldHer, files: { cast: Obj; bible: Obj | undefine
       if (b.marriedLife !== undefined && !isObject(b.marriedLife)) refused.push('marriedLife: expected an object')
       else {
         const life = isObject(b.marriedLife) ? b.marriedLife : {}
-        for (const [kind, points] of [['pajamas', PAJAMA_POINTS], ['anniversary', ANNIVERSARY_LOOK_POINTS], ['birthday', ANNIVERSARY_LOOK_POINTS]] as const) {
+        const formalSlots = ANNIVERSARY_LOOK_POINTS.map((_, i) => i + 1)
+        for (const [kind, activeSlots] of [['pajamas', PAJAMA_SLOTS], ['anniversary', formalSlots], ['birthday', formalSlots]] as const) {
           const prior = life[kind]
           if (prior !== undefined && !isObject(prior)) { refused.push(`marriedLife.${kind}: expected an object`); continue }
           const slots = isObject(prior) ? prior : {}
-          points.forEach((_, i) => {
-            const slot = String(i + 1)
+          activeSlots.forEach(selected => {
+            const slot = String(selected)
             if (slots[slot] !== undefined) return
             slots[slot] = { ...defaultNightScript(kind), draft: DRAFT }
             wrote.push({ part: 'bible', piece: `marriedLife.${kind}.${slot}` })

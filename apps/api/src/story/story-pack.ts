@@ -6,11 +6,12 @@
 // the bucket, every container), every path answers 404.
 import { resolve } from 'node:path'
 import { PrivatePackModule, type PackAllow } from '@luismlorenzana/uma-server/content'
+import { CAST_STORY_INDEX } from '@farm/domain'
 import type { DynamicModule } from '@nestjs/common'
 
 /** What the route serves: `story.json`, and `story/<name>.<hash8>.json` (`scripts/story/release.mjs`'s
  * names). Character art's pattern joins it with that art. */
-export const STORY_ALLOW: PackAllow = ['story.json', /story\/[a-z0-9]+(-[a-z0-9]+)*\.[a-f0-9]{8}\.json/]
+export const STORY_ALLOW: PackAllow = ['story.json', CAST_STORY_INDEX, /story\/[a-z0-9]+(-[a-z0-9]+)*\.[a-f0-9]{8}\.json/]
 
 /** The route's module, read from the environment: the bucket when one is named (an empty variable names none), else the
  * folder, relative to the API's working directory. */

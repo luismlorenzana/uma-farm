@@ -5,9 +5,10 @@
 // Both are verified and cached on the device
 // by its hash. An Uma the art index doesn't list has none, known at once with nothing fetched, and her scenes play on her
 // bust. No title, path or picture of hers is in git. Loaded with the players and her profile.
+import { activePajamaSlot } from '@farm/domain'
 import type { Illustrations } from '@luismlorenzana/uma-data'
 import type { ArtSource } from '@luismlorenzana/uma-kit/content'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { CONTENT } from '../content/client'
 import { masterReady, useMaster } from '../master/master'
 import { castArtIdentity, castArtKey } from './art-identity'
@@ -44,13 +45,22 @@ const read = new Map<string, Illustrations | null | 'loading'>()
 const listeners = new Set<() => void>()
 const changed = () => { for (const listener of listeners) listener() }
 
+function activeIllustration(scene: Illustrations['scenes'][number]): boolean {
+  const slot = /^night-pajamas-(\d+)-(.*)$/.exec(scene.id)
+  if (slot) return slot[2] === 'bed' && activePajamaSlot(Number(slot[1])) === Number(slot[1])
+  if (scene.id.startsWith('duo-')) return true
+  const keys = [scene.id, scene.title].map(value => value.toLowerCase().replace(/[^a-z0-9]+/g, '-'))
+  return !keys.some(key => /(?:^|-)(?:pajamas?-(?:by-the-)?window|pajamas?-(?:couch|sofa)|standing-near-(?:the-)?window|sitting-(?:down-)?(?:on-|in-)?(?:the-)?sofa)(?:-|$)/.test(key) ||
+    (/^pajamas(?:-|$)/.test(scene.outfit) && /(?:^|-)(?:window|couch|sofa)(?:-|$)/.test(key)))
+}
+
 function load(id: string): void {
   if (read.has(id)) return
   read.set(id, 'loading')
   const from = source
   void from.illustrationsOf(id).catch(() => null).then((found) => {
     if (from !== source) return
-    read.set(id, found)
+    read.set(id, found && { ...found, scenes: found.scenes.filter(activeIllustration) })
     changed()
   })
 }
@@ -106,6 +116,63 @@ export function usePicture(path: string | null): { url: string | null; failed: b
     }
   }, [path])
   return state.path === path && path ? { url: state.url, failed: state.failed } : { url: null, failed: false }
+}
+
+/** Optional art leaves the portrait visible while each candidate loads and decodes. */
+export function useOptionalPicture(paths: readonly string[]): { path: string; url: string } | null {
+  const key = paths.join('|')
+  const request = useMemo(() => ({ key }), [key])
+  const [loaded, setLoaded] = useState<{ request: typeof request; path: string; url: string } | null>(null)
+  useEffect(() => {
+    if (!request.key) return
+    const art = source.art
+    let current = true
+    let release: (() => void) | undefined
+    let timeout: ReturnType<typeof setTimeout> | undefined
+    const showFirst = async () => {
+      for (const path of request.key.split('|')) {
+        if (!current) return
+        release = art.hold(path)
+        let expired = false
+        try {
+          const url = await Promise.race([
+            (async () => {
+              const url = await art.artUrl(path)
+              if (!current || expired) return null
+              const picture = new Image()
+              if (typeof picture.decode === 'function') {
+                picture.src = url
+                await picture.decode()
+              } else await new Promise<void>((resolve, reject) => {
+                picture.onload = () => resolve()
+                picture.onerror = () => reject(new Error('Optional art could not be decoded'))
+                picture.src = url
+              })
+              return url
+            })(),
+            new Promise<never>((_, reject) => {
+              timeout = setTimeout(() => { expired = true; reject(new Error('Optional art took too long')) }, 1_200)
+            }),
+          ])
+          if (current && url) setLoaded({ request, path, url })
+          return
+        } catch {
+          release?.()
+          release = undefined
+        } finally {
+          clearTimeout(timeout)
+        }
+      }
+    }
+    void showFirst()
+    return () => {
+      current = false
+      clearTimeout(timeout)
+      release?.()
+      release = undefined
+    }
+  }, [request])
+  return loaded?.request === request ? loaded : null
 }
 
 /** Loads and holds these pictures while a scene plays: its illustrations load as it starts. */

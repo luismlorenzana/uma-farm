@@ -11,7 +11,10 @@ export const ROOMS_PER_WING = 5
 export const MAX_LODGE_WINGS = 2000
 export const NIGHT_VISITS = 5
 export const TRUE_LOVE = 120
+/** The original thresholds also validate saved outfits and older authored scripts. */
 export const PAJAMA_POINTS = [0, 6, 14, 24, 36, 48, 60, 75, 90, 105] as const
+export const PAJAMA_SLOTS = [1, 2, 5, 9, 10] as const
+export const activePajamaSlot = (slot: number): number => PAJAMA_SLOTS.reduce<number>((active, look) => look <= slot ? look : active, PAJAMA_SLOTS[0])
 export const ANNIVERSARY_LOOK_POINTS = [0, 24, 48, 72, 96] as const
 export const DUO_LIMIT = 3
 
@@ -72,7 +75,9 @@ export interface LongGame {
   weddings: string[]
   celebrations: Partial<Record<Celebration, number>>
   love: Record<string, GreaterLove>
-  night?: { day: number; visits: Visit[]; stay?: true }
+  night?: { day: number; visits: Visit[]; stay?: true; removed?: number; blockedStay?: true }
+  /** Earned under the previous cast. Dates stay fixed and only remaining guests are shown. */
+  earned?: Partial<Record<Celebration, { turn: number | null; guests: string[] }>>
   morning?: Visit
   duos?: Duo[]
   outings?: DuoOuting[]
@@ -96,10 +101,13 @@ export const duoKey = ([a, b]: Duo): string => [a, b].sort((x, y) =>
   Number(x.replace(/^s/, '')) - Number(y.replace(/^s/, '')) || x.localeCompare(y)).join(':')
 
 export function celebrationDate(save: Pick<SaveV4, 'love' | 'longGame'> & Partial<Pick<SaveV4, 'calendar'>>, id: Celebration): number | null {
+  const earned = save.longGame?.earned?.[id]
+  if (earned) return earned.turn
   const count = id === 'greater-festival' ? ENDING_SPOUSES : Number(id.slice(7))
   const person = save.longGame?.weddings[count - 1]
   if (!person) return null
-  const wedding = save.love[person]!.wed!
+  const wedding = save.love[person]?.wed
+  if (wedding === undefined) return null
   return id === 'greater-festival' ? yearlyDate(wedding, 1, save.calendar) : wedding + (count === ENDING_SPOUSES ? 0 : 1)
 }
 

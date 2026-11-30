@@ -142,7 +142,7 @@ export function nightLevelCard(save: Pick<SaveV4, 'love'>, pack: Pick<StoryPack,
 export function householdNight(save: SaveV4): { save: SaveV4; news: HouseholdNews[] } {
   const count = marriedCount(save)
   const h = save.homestead
-  if (count === h.married) return { save, news: [] }
+  if (count === h.married || (save.version === 7 && count < h.married)) return { save, news: [] }
   const milestones = save.longGame ? [1, ...COHORTS] : HOUSEHOLD_MILESTONES
   const passed = milestones.filter((m) => h.married < m && m <= count)
   const furniture = passed.includes(5) && h.furniture.length === 0 ? Array.from({ length: FURNITURE_PIECES }, () => null) : h.furniture
@@ -278,11 +278,11 @@ export const householdTitle = (id: HouseholdId): string => isCelebration(id) ? c
 
 /** Whether a household scene or the finale is reached: the night saw its count (the morning after the
  * wedding that made it), the finale once its morning came. */
-type HouseholdSave = Pick<SaveV4, 'homestead'> & Partial<Pick<SaveV4, 'calendar' | 'love' | 'longGame' | 'diary'>>
+type HouseholdSave = Pick<SaveV4, 'homestead'> & Partial<Pick<SaveV4, 'calendar' | 'love' | 'longGame' | 'diary' | 'castLegacyHousehold'>>
 export const householdReached = (save: HouseholdSave, id: HouseholdId): boolean => {
   if (isCelebration(id)) return !!save.calendar && !!save.love && celebrationReached({ calendar: save.calendar, love: save.love, longGame: save.longGame }, id)
   if (save.diary?.read.includes(id)) return true
-  return id === 'finale' ? save.homestead.finale > 0 : !save.longGame && save.homestead.married >= householdAt(id)
+  return id === 'finale' ? save.homestead.finale > 0 : (save.castLegacyHousehold ?? (save.longGame ? 0 : save.homestead.married)) >= householdAt(id)
 }
 
 /** The household's Ready offers: each scene and the finale reached and not yet played, the pack's or the game's own
@@ -325,7 +325,7 @@ const celebrationSettings: Partial<Record<Celebration, string>> = {
 export function householdPlay(save: Pick<SaveV4, 'love' | 'roster' | 'longGame'> & Partial<Pick<SaveV4, 'diary' | 'farm'>>, household: Household, id: HouseholdId, participants?: readonly string[]): HouseholdPlay | null {
   if (isCelebration(id)) {
     const spouses = celebrationGuests(save, id)
-    if (!spouses.length) return null
+    if (!spouses.length && !save.longGame?.earned?.[id]) return null
     const at = householdAt(id)
     const scene = household.celebrations?.[id] ?? (at === 20 ? household.finale : household.scenes?.find(scene => scene.at === at))
     const title = celebrationTitle(id)
@@ -371,7 +371,7 @@ export function readHousehold(save: SaveV4, id: HouseholdId, seenBy: readonly st
   let next = { ...save, diary: { ...save.diary, read: [...save.diary.read, id] } }
   const ceremony = isCelebration(id) && save.longGame
   if (ceremony) {
-    if (!seenBy.length) return save
+    if (!seenBy.length && !ceremony.earned?.[id as Celebration]) return save
     const game = { ...ceremony, celebrations: { ...ceremony.celebrations, [id]: save.calendar.day } }
     if (id === 'cohort:50') game.ending = endingRecord(save)
     if (id === 'greater-festival') delete game.pledge

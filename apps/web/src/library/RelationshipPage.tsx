@@ -2,7 +2,7 @@ import { WeeklySchedule } from '../loop/WeeklySchedule'
 import { eveningButton } from '../loop/evening-view'
 import {
   actionsLeft, anniversaryOffer, awayOn, birthdayOffer, canPlanWedding, configuredDuos, DAYS_PER_YEAR, duoKey, greaterLoveOf, isAnniversary, isBirthday,
-  LADDER_COLOURS, ladderOf, levelWords, longGameEnabled, nightAvailable, NIGHT_VISITS, nightVisits, occasionsLeft, occasionsOn, partnerLock, wantsBirthdayAlone,
+  LADDER_COLOURS, ladderOf, levelWords, longGameEnabled, nightAvailable, NIGHT_VISITS, nightVisitCount, nightVisits, occasionsLeft, occasionsOn, partnerLock, wantsBirthdayAlone,
   currentDatePeriod, festivalsOf, outingBlock, readiness, townLocation, TRUE_LOVE, whereYouMeet, type FarmSave, type LadderName, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import { Link, useLocation } from 'react-router'
@@ -83,10 +83,9 @@ export function RelationshipPage({ save, pack, days, id, nameOf }: {
   const town = meet.at ? townLocation(pack, meet.at)?.name ?? 'Town' : null
   const talkStatus = talked ? 'Already talked today' : away ? 'Away on expedition' : !canTalk ? 'No actions left'
     : meet.here || save.today.dayParts ? 'Costs 1 action' : town ? `Find her in town · ${town}` : 'At home today'
-  const visits = nightVisits(save)
   const availableTonight = nightAvailable(save, pack, id)
-  const remaining = availableTonight ? NIGHT_VISITS - visits.length : 0
-  const hadVisits = visits.filter(visit => visit.who.includes(id)).length
+  const remaining = availableTonight ? NIGHT_VISITS - nightVisitCount(save) : 0
+  const hadVisits = nightVisits(save).filter(visit => visit.who.includes(id)).length
   const partners = configuredDuos(save, pack).filter(duo => duo.includes(id))
   const privateBirthday = (who: string) => wantsBirthdayAlone(pack, who) && isBirthday(days.birthdays, who, today, save.calendar)
   const nightOccasions = [

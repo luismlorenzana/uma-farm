@@ -54,6 +54,11 @@ Run `pnpm start` in the sibling `uma-story-authoring` checkout and open the Farm
 
 ### Shipping it
 
+For the refreshed cast, use `pnpm story:ship --cast-refresh --from <candidate-directory> --out <release-directory>`.
+It checks the roster, routes, professions and launch duos before shipping. It writes `story-cast-1.json` and leaves
+`story.json` available for older apps. Use `--cast-refresh` for rollback on the same channel. Retain the source in the
+private candidate and its authoring archive. The instructions below describe the legacy channel.
+
 **The routine, at the end of every writing session,** in this repo's checkout where the story is written (macOS or
 Windows; Node 22.18 or later):
 
@@ -740,12 +745,9 @@ dialogue for the shared formal look. Each slot takes up to 160 characters per be
 }
 ```
 
-Published numbered splashes follow the recorded look through night visits and Library replays. Pajamas have a couch
-and a bedside splash. Birthday and anniversary hosts share the formal look's bedside splash, and any partner uses her
-own pajama scenes. An explicit script illustration can still set the opening cue. Missing art leaves the portrait up.
+Active pajama slots are 1, 2, 5, 9 and 10, with one bed splash per slot. The sitting beat uses portraits unless a shared duo illustration or an active authored cue applies. Birthday and anniversary hosts share the formal look's bedside splash. Saved visits retain their dialogue and recorded slot. A replay of an older pajama slot uses the nearest earlier active slot for visuals.
 
-Without a script outfit override, the portrait resolver tries `pajamas-1`
-through `pajamas-10` for pajama slots and `wedding-anniversary-1` through `wedding-anniversary-5` for formal slots.
+Without a script outfit override, the portrait resolver tries `pajamas-1`, `pajamas-2`, `pajamas-5`, `pajamas-9` or `pajamas-10` for pajama slots and `wedding-anniversary-1` through `wedding-anniversary-5` for formal slots.
 `outfit` can instead choose a supported story outfit. `illustration` names a scene ID from her private gallery
 manifest. Missing lines and portrait assets use their defaults. Follow the [expression packet](design/her-look.md#approved-expression-authoring-packet)
 when preparing and reviewing the art.
@@ -761,7 +763,7 @@ In Uma Studio, **Save draft** saves a separate `duo-draft.json`. **Apply draft t
 revision before replacing the assignments. Other household content stays in place. Selected pairs show their bond
 levels and each member’s authored night beats, with a link to the Farm Duo preview in the Story Sandbox.
 
-Run `pnpm story:duos --from <story directory>` for the launch roster, ties, five bond levels and both members’ four
+Run `pnpm story:duos --cast-refresh --from <story directory>` for the launch roster, ties, five bond levels and both members’ four
 night beats. Use `--launch-duos` on `pnpm story:ship` to require that coverage before publishing an approved launch
 edit. Ordinary development packs can be incomplete. After shipping, `pnpm story:duos --release <readback directory>`
 checks the index, asset hashes and playable pair files from a downloaded release.

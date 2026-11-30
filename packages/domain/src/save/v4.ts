@@ -747,9 +747,9 @@ export interface SaveV6 {
 
 /** The save's old name, kept so the code that reads the save didn't move with the version: the same type. */
 export type SaveV5 = Omit<SaveV6, 'version' | 'calendar'> & { version: 5; calendar: Pick<FarmClock, 'day' | 'start'> }
-export type SaveV4 = SaveV6
-/** The save the game plays: v5. */
-export type FarmSave = SaveV6
+export type SaveV7 = Omit<SaveV6, 'version'> & { version: 7; castRevision: typeof import('../story/roster-revision').CAST_REVISION; castLegacyHousehold?: number }
+export type FarmSave = Omit<SaveV6, 'version'> & { version: 6 | 7; castRevision?: SaveV7['castRevision']; castLegacyHousehold?: number }
+export type SaveV4 = FarmSave
 
 /** Her route the day she joins: Friendship 0, no points. */
 export const newLove = (): Love => ({ stage: 'friendship', level: 0, points: 0, last: 0, known: [], flags: [], evening: 0, festivals: [] })
@@ -763,7 +763,7 @@ export function newRosterUma(day: number): RosterUma {
 export const FARMHOUSE: House = { name: 'Farmhouse', extended: false }
 
 /** Day 1 on v5: 500g, 9 Carrot seeds, the field overgrown but for a cleared patch of nine, a day of actions, the Farmhouse, the farmer's name empty, nobody on the roster: the name sheet, then the opening's lines; everyone is in town, to meet by introducing yourself. The retired Dorm keeps its shape: level 1, nobody in it. */
-export function newSave(uid: string, now: string): SaveV6 {
+export function newSave(uid: string, now: string): FarmSave {
   return {
     version: 6,
     account: { uid, createdAt: now, updatedAt: now },
@@ -801,5 +801,5 @@ export function newSave(uid: string, now: string): SaveV6 {
 /** The new farm over an older save: day 1 on v5, its `account` copied whole (uid, `createdAt`, `updatedAt`), so the
  * conflict rule still sees the player's last change and the first upload isn't stamped. Pure. */
 export function freshV6(older: Pick<OlderSave, 'account'>): SaveV6 {
-  return { ...newSave(older.account.uid, older.account.createdAt), account: { ...older.account } }
+  return { ...newSave(older.account.uid, older.account.createdAt), version: 6, account: { ...older.account } }
 }

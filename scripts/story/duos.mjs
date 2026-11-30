@@ -5,6 +5,7 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseStoryIndex, readPack, releasedStoryPack, STORY_INDEX, SOURCE } from './release.mjs'
 
+const { REFRESHED_CAST } = await import('../../packages/domain/src/story/roster-revision.ts')
 const { LAUNCH_CAST } = await import('../../packages/domain/src/story/launch.ts')
 const { readStoryPack, tiedPairs } = await import('../../packages/domain/src/story/pack.ts')
 const { NIGHT_BEATS } = await import('../../packages/domain/src/story/authored.ts')
@@ -40,7 +41,7 @@ export function launchDuoIssues(pack, roster = LAUNCH_CAST) {
   return issues
 }
 
-async function checkRelease(dir) {
+async function checkRelease(dir, roster) {
   const index = parseStoryIndex(JSON.parse(await readFile(join(dir, STORY_INDEX), 'utf8')))
   const pack = await releasedStoryPack(index, async (_name, file) => {
     const bytes = await readFile(join(dir, file.path))
@@ -49,7 +50,7 @@ async function checkRelease(dir) {
     }
     return JSON.parse(bytes.toString('utf8'))
   })
-  const issues = launchDuoIssues(pack)
+  const issues = launchDuoIssues(pack, roster)
   // Load each selected pair as the game does so indexed levels are checked against the corresponding file.
   for (const [a, b] of pack.household?.duos ?? []) {
     if (!(await pack.pair(a, b))) issues.push(`${a}:${b}: missing pair file`)
@@ -57,18 +58,20 @@ async function checkRelease(dir) {
   return { issues, label: `Release ${index.number ?? index.release}` }
 }
 
-async function main(args) {
+async function main(input) {
+  const roster = input.includes('--cast-refresh') ? REFRESHED_CAST : LAUNCH_CAST
+  const args = input.filter(arg => arg !== '--cast-refresh')
   if (args.length === 1 && args[0] === '--roster') {
-    console.log(JSON.stringify(LAUNCH_CAST))
+    console.log(JSON.stringify(roster))
     return
   }
   let result
-  if (args[0] === '--release' && args.length === 2) result = await checkRelease(resolve(args[1]))
+  if (args[0] === '--release' && args.length === 2) result = await checkRelease(resolve(args[1]), roster)
   else if (args.length === 0 || (args[0] === '--from' && args.length === 2)) {
     const read = await readPack(args[1] ?? SOURCE)
     const checked = readStoryPack(read.files)
-    result = { issues: [...read.errors, ...checked.errors, ...launchDuoIssues(checked.pack)], label: 'Farm story source' }
-  } else throw new Error('Usage: pnpm story:duos [--roster | --from <story directory> | --release <release directory>]')
+    result = { issues: [...read.errors, ...checked.errors, ...launchDuoIssues(checked.pack, roster)], label: 'Farm story source' }
+  } else throw new Error('Usage: pnpm story:duos [--cast-refresh] [--roster | --from <story directory> | --release <release directory>]')
   if (result.issues.length) throw new Error(result.issues.join('\n'))
   console.log(`${result.label}: 50 playable Umas, 75 launch duos, five bond levels and four nightly beats per member of every pair.`)
 }

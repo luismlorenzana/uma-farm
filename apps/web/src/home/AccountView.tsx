@@ -19,7 +19,7 @@ import { dateWords } from '../shell/SyncWarning'
 import { storyWords, syncWords } from './sync-words'
 
 const REASON: Readonly<Record<SafetyCopy['reason'], string>> = {
-  replaced: 'Replaced by a newer save', restore: 'Before a restore', unreadable: 'Couldn’t be read', wiped: 'Before the new farm',
+  replaced: 'Replaced by a newer save', restore: 'Before a restore', unreadable: 'Couldn’t be read', wiped: 'Before the new farm', 'roster-upgrade': 'Before the roster update',
 }
 
 /** The loop's Notifications card: off, since days are turns; the server's push is untouched. */

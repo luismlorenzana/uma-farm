@@ -1,7 +1,7 @@
 // Copied from uma-rpg apps/web/src/master/album-art.test.ts at 30a322a: the album's art adapter, with invented paths.
 import type { ArtIndex } from '@luismlorenzana/uma-data'
 import { describe, expect, it } from 'vitest'
-import { albumImagePath } from './album-art'
+import { albumImagePath, hasPortraits } from './album-art'
 
 const image = (path: string) => ({ path, width: 192, height: 192 })
 const art: ArtIndex = { atlases: {}, images: {
@@ -17,6 +17,17 @@ describe('the album art adapter', () => {
     expect(albumImagePath(art, 'chibi', '81001')).toBe('art/chibi.webp')
     // Icons are frames in an atlas: the tile uses the provider's AtlasSprite fallback.
     expect(albumImagePath(art, 'icon', '81001')).toBeNull()
+  })
+
+  it('chooses the authored profile in pickers for the exact character or sister outfit', () => {
+    const view = { art: { ...art, dialoguePortraits: {
+      '9001': 'art/portrait.json',
+      'outfit:900102': 'art/outfit-portrait.json',
+    } } }
+    expect(hasPortraits(view, '9001')).toBe(true)
+    expect(hasPortraits(view, 's900102')).toBe(true)
+    expect(hasPortraits(view, 's900103')).toBe(false)
+    expect(hasPortraits(view, '900102')).toBe(false)
   })
 
   it('leaves missing art to the fallback rather than inventing a URL', () => {

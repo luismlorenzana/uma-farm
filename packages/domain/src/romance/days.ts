@@ -24,6 +24,7 @@ import type { SaveV4 } from '../save/v4'
 import { addGoods } from '../save/warehouse'
 import { castOrder, type StoryPack } from '../story/pack'
 import { LAUNCH_CAST } from '../story/launch'
+import { REFRESHED_BIRTHDAYS } from '../story/roster-revision'
 import { birthdayOf } from '../story/placeholders'
 import { GAME_DAYS_OF_STORY } from '../story/authored'
 import { isAnniversary } from './love'
@@ -60,7 +61,7 @@ function birthdaySlots(): number[] {
 }
 
 /** Small story packs retain their written dates. The launch cast has 13, 13, 12 and 12 birthdays. */
-export function birthdaysOf(pack: Pick<StoryPack, 'cast'>, master: ReadonlyMap<string, MonthDay>): Birthdays {
+export function birthdaysOf(pack: Pick<StoryPack, 'cast' | 'castRevision'>, master: ReadonlyMap<string, MonthDay>): Birthdays {
   const out = new Map<string, number>()
   const launch = new Map(LAUNCH_CAST.map((id, i) => [id, i]))
   const rows = pack.cast.umas.map(({ characterId: id }, i) => {
@@ -74,12 +75,19 @@ export function birthdaysOf(pack: Pick<StoryPack, 'cast'>, master: ReadonlyMap<s
   }
   const ordinal = (row: typeof rows[number]) => row.date ? ((row.date.month + 9) % 12) * 32 + row.date.day : row.suggested * 3.2
   const ordered = rows.slice().sort((a, b) => ordinal(a) - ordinal(b) || a.id.localeCompare(b.id))
-  const core = ordered.filter(row => launch.has(row.id))
+  const core = ordered.filter(row => (pack.castRevision ? REFRESHED_BIRTHDAYS : launch).has(row.id))
   const first = core.length === LAUNCH_CAST.length ? core : ordered.slice(0, LAUNCH_CAST.length)
   const available = birthdaySlots()
   const load = new Map(available.map(day => [day, 0]))
+  if (pack.castRevision) {
+    for (const { id } of first) {
+      const pinned = REFRESHED_BIRTHDAYS.get(id)
+      if (pinned !== undefined) { out.set(id, pinned); load.set(pinned, 1) }
+    }
+  }
   let assigned = 0
   for (const [i] of SEASONS.entries()) {
+    if (pack.castRevision) break
     const days = available.filter(day => Math.floor((day - 1) / DAYS_PER_SEASON) === i)
     const count = i < 2 ? 13 : 12
     for (let index = 0; index < count; index++) {

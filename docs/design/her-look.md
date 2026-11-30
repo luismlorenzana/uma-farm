@@ -29,7 +29,7 @@ uma-platform's **Uma Character Art** (https://uma-platform.web.app/art) holds, f
 - the full-body 3D render (`outfit-renders`, 768×1024);
 - the **universe looks**: ChatGPT's owner-approved pictures of an Uma in another world, Farm Life among them.
 
-Farm Life is the live art source for all 50 launch Umas. Each has dialogue portraits, scene illustrations and three 64×88-cell walking wardrobes. Every playbook includes the 10 numbered pajama outfits and five anniversary outfits, with 25 corresponding solo splashes. The 75 authored duos share 375 splash images across both partners' books.
+Farm Life is the live art source for all 50 launch Umas. Each has dialogue portraits, scene illustrations and three 64×88-cell walking wardrobes. The active night wardrobe has five pajama outfits and five anniversary outfits, with one solo bed splash per look. The 75 authored duos share 375 splash images across both partners' books.
 
 ### What the farm shows today
 
@@ -95,7 +95,7 @@ with the fallback.
 | `wedding` | Ceremony, vows and player replies | `happy`, `laughing`, `tender`, `loving`, `tearful-joy` | 6 |
 | **`wedding-night`** | The wedding-day scene. Shy opening, flustered realization, quiet affection and the default morning beat. | `shy`, `flustered`, `tender`, `loving`, `sleepy` | **6** |
 | **`pajamas-playful`** | A night in, ordinary morning greetings, the fallback night-visit look and authored nighttime heart events | `happy`, `laughing`, `surprised`, `thinking`, `sad`, `tender`, `loving`, `tearful-joy`, `sleepy` | **10** |
-| **Pajama slots 1–10** (`marriedLife.pajamas`) | Numbered Night visits and their morning continuation | `tender`, `loving` | **3 each** |
+| **Pajama slots 1, 2, 5, 9 and 10** (`marriedLife.pajamas`) | Numbered Night visits and their morning continuation | `tender`, `loving` | **3 each** |
 | **Wedding Anniversary slots 1–5** (`marriedLife.birthday`, `marriedLife.anniversary`) | Spouse birthdays and anniversary nights. The host wears this look. A duo guest uses her pajamas. | `tender`, `loving` | **3 each** |
 | `swimsuit` | Summer shore dialogue around the beach illustration | `happy`, `laughing`, `tender`, `loving` | 5 |
 
@@ -161,7 +161,7 @@ sets the approval list for each outfit. [The art brief](#the-art-brief) describe
 |---|---|
 | Portrait bases | One neutral bust for each outfit used in dialogue, starting with the 12 standard outfits |
 | Shared face layers | One per expression needed by the scenes. Reuse it across outfits and preview the combinations in the matrix. |
-| Illustrations | 9 standard scenes, 25 numbered night splashes and shared duo art in the current release |
+| Illustrations | 8 standard scenes, 5 pajama bed splashes, 5 formal bed splashes and available shared duo art |
 
 ## What's built
 

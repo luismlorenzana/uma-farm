@@ -22,11 +22,11 @@ export const LAST_INDEX_KEY = 'farm.story-index'
 
 /** The last good index in `localStorage` ("kept on the device"); a private window or a full store keeps it
  * in memory only, and the next boot reads the server again. */
-export function deviceIndexStore(storage: Pick<Storage, 'getItem' | 'setItem'> | undefined = globalThis.localStorage): IndexStore {
+export function deviceIndexStore(storage: Pick<Storage, 'getItem' | 'setItem'> | undefined = globalThis.localStorage, key = LAST_INDEX_KEY): IndexStore {
   return {
     read: () => {
       try {
-        const text = storage?.getItem(LAST_INDEX_KEY)
+        const text = storage?.getItem(key)
         return text ? (JSON.parse(text) as unknown) : null
       } catch {
         return null
@@ -34,7 +34,7 @@ export function deviceIndexStore(storage: Pick<Storage, 'getItem' | 'setItem'> |
     },
     write: (index) => {
       try {
-        storage?.setItem(LAST_INDEX_KEY, JSON.stringify(index))
+        storage?.setItem(key, JSON.stringify(index))
       } catch { /* Memory only: the server is read again next boot. */ }
     },
   }
@@ -47,6 +47,8 @@ const statusOf = (error: unknown): number | null => {
 }
 
 export interface LoadOptions<M> {
+  indexPath?: string
+  verify?: (pack: StoryPack) => void
   /** What to play when the server holds no pack at all (a 404 for `story.json`): the game's, no pack (null), so the
    * placeholders play. Without it, a 404 falls back on the last index, as any failure does. */
   missing?: () => Promise<M>
@@ -66,11 +68,11 @@ export function isNewRelease(index: StoryIndex, last: unknown): boolean {
  * the device; then its files, verified and read. The index is kept once the pack it names has loaded; a fresh one new to
  * the device is told to `arrived` first. With `missing`, a server that holds no pack plays what it gives.
  */
-export async function loadReleasedPack<M = never>(client: Pick<ContentClient, 'pack'>, store: IndexStore, { missing, arrived }: LoadOptions<M> = {}): Promise<StoryPack | M> {
+export async function loadReleasedPack<M = never>(client: Pick<ContentClient, 'pack'>, store: IndexStore, { missing, arrived, indexPath = STORY_INDEX, verify }: LoadOptions<M> = {}): Promise<StoryPack | M> {
   let index: StoryIndex
   let fresh = true
   try {
-    index = parseStoryIndex(json(await client.pack(STORY_INDEX)))
+    index = parseStoryIndex(json(await client.pack(indexPath)))
   } catch (error) {
     if (missing && statusOf(error) === 404) return missing()
     const last = store.read()
@@ -78,7 +80,11 @@ export async function loadReleasedPack<M = never>(client: Pick<ContentClient, 'p
     index = parseStoryIndex(last)
     fresh = false
   }
-  const read = (release: StoryIndex) => releasedStoryPack(release, async (_name, file) => json(await client.pack(file.path, file)))
+  const read = async (release: StoryIndex) => {
+    const pack = await releasedStoryPack(release, async (_name, file) => json(await client.pack(file.path, file)))
+    verify?.(pack)
+    return pack
+  }
   let pack: StoryPack
   const last = store.read()
   try {

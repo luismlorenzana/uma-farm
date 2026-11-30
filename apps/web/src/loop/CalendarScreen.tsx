@@ -13,7 +13,7 @@
 import { byRelationship } from './relationship-order'
 import {
   actionCost, actionsLeft, agendaLink, canPlanWedding, canSpendForEvent, celebrationDate, celebrationTitle, CONTEST_ID, dateDayOf, dateOf, dayActions, DAYS_PER_YEAR, eventActionsLeft, EXPEDITION_REGIONS, farmDay, festivalsOf,
-  householdReady, isFarmContest, nextFestival, NO_BIRTHDAYS, noPack, NIGHT_VISITS, nightVisits, occasionFund, planWedding, playedToday, SEASON_NAMES, SEASONS, seasonDays, weekdayOf, weekdayShort,
+  householdReady, isFarmContest, nextFestival, NO_BIRTHDAYS, noPack, NIGHT_VISITS, nightVisitCount, occasionFund, planWedding, playedToday, SEASON_NAMES, SEASONS, seasonDays, weekdayOf, weekdayShort,
   type CalendarDay, type DayFace, type FarmSave, type Season, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import { withParam } from '@luismlorenzana/uma-kit/shell'
@@ -381,7 +381,7 @@ function FaceRow({ face, day, save, days, name, focused }: {
   const canReady = canSpendForEvent(save, cost, days)
   const funding = (!save.today.eventFunding || fund) && eventActionsLeft(save, days, fund) >= cost ? 'bonus' : 'regular'
   const readyFunding = !save.today.eventFunding && eventActionsLeft(save, days) >= cost ? 'bonus' : 'regular'
-  const canVisit = now && face.night && nightVisits(save).length < NIGHT_VISITS
+  const canVisit = now && face.night && nightVisitCount(save) < NIGHT_VISITS
   return (
     <li className={`flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 py-1 ${focused ? 'rounded-sm bg-accent/10 px-1' : ''}`}
       data-face={face.id} data-reasons={face.reasons.join(' ')} data-calendar-focus={focused || undefined}>

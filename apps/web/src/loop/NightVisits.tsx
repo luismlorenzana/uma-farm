@@ -1,12 +1,12 @@
 import { byRelationship } from './relationship-order'
 import {
   actionsLeft, crewShiftEnabled, passDayPart, anniversaryOffer, birthdayOffer, birthdaysOf, completeVisit, configuredDuos, duoKey, duoNightSceneId, DUO_NIGHT_SEQUENCES, duoReady, editDuo, formalLooks, greaterLoveOf, isBirthday, longGameEnabled, morningOfMemory,
-  NIGHT_VISITS, nightAvailable, nightVisits, planVisit, setVisitStay, TRUE_LOVE, useStoryDuos, visitBeats, wantsBirthdayAlone,
+  NIGHT_VISITS, nightAvailable, nightVisitCount, nightVisits, planVisit, setVisitStay, TRUE_LOVE, useStoryDuos, visitBeats, wantsBirthdayAlone,
   type Birthdays, type Duo, type DuoNightPose, type DuoNightVariant, type FarmSave, type VisitKind, type StoryPack, type Visit,
 } from '@farm/domain'
 import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
 import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
-import { useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { Avatar } from '../dialogue/Avatar'
@@ -64,7 +64,8 @@ function Visits({ save, pack, birthdays, birthday, focus, nameOf, onClose }: {
   const [error, setError] = useState<string | null>(null)
   const visits = nightVisits(save)
   const beforeNight = crewShiftEnabled(save) && actionsLeft(save) > 0
-  const full = visits.length === NIGHT_VISITS
+  const used = nightVisitCount(save)
+  const full = used === NIGHT_VISITS
   const available = (id: string) => nightAvailable(save, pack, id)
   const availableDuo = (duo: readonly string[]) => duo.every(id => available(id) && !birthday(save, id))
   const celebrations = (id: string) => {
@@ -79,7 +80,7 @@ function Visits({ save, pack, birthdays, birthday, focus, nameOf, onClose }: {
     .map(id => ({ id, offers: celebrations(id) }))
     .sort((a, b) => Number(b.id === focus) - Number(a.id === focus) || compare(a.id, b.id))
   const duos = configuredDuos(save, pack).filter(duo => duoReady(save, duo))
-  const last = visits.at(-1)
+  const last = save.longGame?.night?.blockedStay ? undefined : visits.at(-1)
   const stay = save.longGame?.night?.stay && save.homestead.companion === last?.who[0]
   const run = async (rule: (save: FarmSave) => FarmSave, after?: () => void) => {
     if (inFlight.current) return
@@ -97,7 +98,7 @@ function Visits({ save, pack, birthdays, birthday, focus, nameOf, onClose }: {
   if (active) return <NewVisitScene save={save} pack={pack} visit={active.visit} nameOf={nameOf} busy={busy} error={error}
     onClose={() => setActive(null)}
     onDone={played => void run(s => completeVisit(s, pack, played, active.slot, id => birthday(s, id), birthdays), () => setActive(null))} />
-  return <Sheet open onClose={onClose} title={`Night visits · ${visits.length}/${NIGHT_VISITS}`} label="Night visits">
+  return <Sheet open onClose={onClose} title={`Night visits · ${used}/${NIGHT_VISITS}`} label="Night visits">
     <div className="space-y-3 pb-2" data-night-visits={visits.length}>
       <div className="flex flex-wrap gap-2" aria-label="Visit type">
         {(['solo', 'duo', 'editor'] as const).filter(value => value !== 'duo' || duos.length > 0).map(value =>
@@ -106,7 +107,7 @@ function Visits({ save, pack, birthdays, birthday, focus, nameOf, onClose }: {
           </Button>)}
       </div>
       {error && <p role="alert" className="text-danger">{error}</p>}
-      {!beforeNight && visits.length === NIGHT_VISITS - 1 && mode !== 'editor' && <p className="text-sm text-ink-soft">
+      {!beforeNight && used === NIGHT_VISITS - 1 && mode !== 'editor' && <p className="text-sm text-ink-soft">
         Choose who to spend your last visit with. You can stay until morning after the visit.
       </p>}
       {!beforeNight && !full && mode !== 'editor' && spouses.some(person => person.offers.length && formalLooks(save, person.id).length > 1) &&
@@ -205,21 +206,30 @@ interface VisitSceneProps {
 }
 type NewVisitProps = Omit<VisitSceneProps, 'onDone'> & { onDone: (visit: Visit) => void }
 
-function NewVisitScene(props: NewVisitProps) {
-  const { visit, onClose } = props
+function useSharedVisitArt(visit: Visit, enabled: boolean) {
   const [host, partner] = visit.who
-  const shared = partner && visit.kind === 'pajamas'
+  const shared = enabled && partner && visit.kind === 'pajamas'
   const hostArt = useIllustrationsState(shared ? host : null)
   const partnerArt = useIllustrationsState(shared ? partner : null)
-  if (hostArt === 'loading' || partnerArt === 'loading') {
-    return <Sheet open title="Night visit" onClose={onClose}><p role="status">Loading scene…</p></Sheet>
-  }
   const ready = (pose: DuoNightPose) => {
-    if (!partner || !hostArt || !partnerArt) return false
+    if (!partner || !hostArt || !partnerArt || hostArt === 'loading' || partnerArt === 'loading') return false
     const hostScene = hostArt.scenes.find(scene => scene.id === duoNightSceneId(partner, pose))
     const partnerScene = partnerArt.scenes.find(scene => scene.id === duoNightSceneId(host, pose))
     return Boolean(hostScene && partnerScene && hostScene.path === partnerScene.path && hostScene.sha256 === partnerScene.sha256)
   }
+  return { ready, loading: hostArt === 'loading' || partnerArt === 'loading' }
+}
+
+function NewVisitScene(props: NewVisitProps) {
+  const { visit, onClose } = props
+  const { ready, loading } = useSharedVisitArt(visit, true)
+  const [expired, setExpired] = useState(false)
+  useEffect(() => {
+    if (!loading) return
+    const timer = setTimeout(() => setExpired(true), 800)
+    return () => clearTimeout(timer)
+  }, [loading])
+  if (loading && !expired) return <Sheet open title="Night visit" onClose={onClose}><p role="status">Loading scene…</p></Sheet>
   const options = (Object.keys(DUO_NIGHT_SEQUENCES) as DuoNightVariant[]).filter(variant => DUO_NIGHT_SEQUENCES[variant].every(ready))
   return <SelectedVisitScene {...props} choices={options} couch={ready('couch')} />
 }
@@ -234,7 +244,13 @@ function SelectedVisitScene({ choices, couch, onDone, visit, ...props }: NewVisi
 
 function VisitScene({ save, pack, visit, morning, nameOf, busy = false, error, onDone, onClose }: VisitSceneProps) {
   const [part, setPart] = useState(0)
-  const scene = visitBeats(pack, visit, morning)[part]
+  const scene = useMemo(() => visitBeats(pack, visit, morning), [pack, visit, morning])[part]
+  const { ready } = useSharedVisitArt(visit, !morning && !!(visit.duoArt || visit.duoCouch))
+  const skipPrimary = !!scene?.sharedPose && !ready(scene.sharedPose)
+  const duo = visit.who.length === 2
+  const alternatives = scene?.artFallbacks
+  const optionalArt = useMemo(() => duo ? { alternatives: alternatives ?? [], skipPrimary } : undefined,
+    [duo, alternatives, skipPrimary])
   const title = `${morning ? 'Morning' : visit.kind === 'anniversary' ? 'Anniversary ' + visit.anniversary : visit.kind === 'birthday' ? 'Birthday night' : 'Night visit'} · ${visit.who.map(nameOf).join(' & ')}`
   if (!scene) return <Sheet open title={title} onClose={onClose} label={title}>
     {error && <p role="alert" className="text-danger">{error}</p>}
@@ -246,13 +262,12 @@ function VisitScene({ save, pack, visit, morning, nameOf, busy = false, error, o
     const partner = visit.who.find(person => person !== owner)
     const pose = partner && (visit.duoCouch && duoNightSceneId(partner, 'couch') === id ? 'couch'
       : visit.duoArt && DUO_NIGHT_SEQUENCES[visit.duoArt].find(pose => duoNightSceneId(partner, pose) === id))
-    return partner && pose
-      ? seeIllustrationsOnce([[owner, id], [partner, duoNightSceneId(owner, pose)]])
-      : seeIllustrationOnce(owner, id)
+    if (!partner || !pose) return seeIllustrationOnce(owner, id)
+    return ready(pose) ? seeIllustrationsOnce([[owner, id], [partner, duoNightSceneId(owner, pose)]]) : Promise.resolve()
   }
   return <Frame onIllustrationSeen={recordArt} title={title} label={title} scene={`visit:${visit.kind}:${part}`} onSkip={onClose} skipping={false}>
-    <SceneLookProvider value={{ day: visit.day + (morning ? 1 : 0), leads: [scene.id], own: scene.outfit, portrait: scene.portrait }}>
-      <LifeScene key={part} id={scene.id} steps={scene.steps} nameOf={nameOf} farmer={save.farmer.name} atmosphere={environment(save, room, morning ? 'morning' : 'night', visit.day + (morning ? 1 : 0))}
+    <SceneLookProvider value={{ day: visit.day + (morning ? 1 : 0), leads: [scene.id], own: scene.outfit, portrait: scene.portrait, resilientPortrait: duo }}>
+      <LifeScene key={part} id={scene.id} steps={scene.steps} optionalArt={optionalArt} nameOf={nameOf} farmer={save.farmer.name} atmosphere={environment(save, room, morning ? 'morning' : 'night', visit.day + (morning ? 1 : 0))}
         onDone={() => setPart(part + 1)} data={{ 'data-visit-beat': scene.beat, 'data-visit-speaker': scene.id }} />
     </SceneLookProvider>
   </Frame>

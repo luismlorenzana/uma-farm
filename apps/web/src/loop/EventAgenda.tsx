@@ -1,6 +1,6 @@
 import {
   actionCost, agendaLink, calendarDay, canSpendForEvent, communityEvent, dateOf, eventActionsLeft, eventPreparation, festivalNameOf,
-  festivalsOf, goodName, householdReady, householdTitle, nightVisits, NIGHT_VISITS, NO_BIRTHDAYS, noPack, occasionFund,
+  festivalsOf, goodName, householdReady, householdTitle, nightVisitCount, NIGHT_VISITS, NO_BIRTHDAYS, noPack, occasionFund,
   parseStockKey, setFestivalPlan, upcomingEvent, visitFestival, type EventStock, type FarmSave, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
@@ -182,7 +182,7 @@ function Personal({ day, save, days, pack, nameOf }: { day: number; save: FarmSa
             : <span key={scene.id} className="text-xs text-ink-soft">{scene.name}{today ? ' · No action left' : ''}</span>
         })}
         {face.night && <span className="text-xs">{[face.night.birthday && 'Birthday night', face.night.anniversary && (face.reasons.includes('anniversary') ? 'Anniversary night' : 'Anniversary visit due')].filter(Boolean).join(' · ')}</span>}
-        {today && face.night && nightVisits(save).length < NIGHT_VISITS && <Link className={button} to={withParam(location, 'visits', face.id)}
+        {today && face.night && nightVisitCount(save) < NIGHT_VISITS && <Link className={button} to={withParam(location, 'visits', face.id)}
           state={{ back: true }}>Night visit ›</Link>}
       </div>
     </div>)}

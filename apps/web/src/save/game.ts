@@ -2,7 +2,7 @@
 // (Dexie) and in a Zustand store; every change writes both and schedules a background sync. Play never waits on the
 // network once a device save exists.
 //
-// The store plays v6. Boot expands v5 on the device and syncs it without stamping player progress.
+// Boot expands older calendars and activates the refreshed roster after its story is verified. Neither stamps player progress.
 // Earlier saves stop at the start-over card. Its button keeps a dirty device copy before starting fresh
 // with the original account. A newer save stops boot and sync and opens the update prompt.
 import {
@@ -11,8 +11,8 @@ import {
 import { create } from 'zustand'
 import { conflictEnvelope, saveApi } from '../api/client'
 import { forgetArrived } from '../story/news'
-import { keepOnCast, prepareStorySave, prepareTownRequests, storyReady } from '../story/story'
-import { addSafetyCopy, readSafetyCopy, readSaveRow, readStoredRow, removeSafetyCopy, writeSaveRow } from './db'
+import { keepOnCast, prepareRosterSave, prepareStorySave, prepareTownRequests, storyReady } from '../story/story'
+import { addSafetyCopy, readSafetyCopy, readSaveRow, readStoredRow, removeSafetyCopy, writeRosterUpgrade, writeSaveRow } from './db'
 import { reconcile } from './reconcile'
 
 export type GameStatus = 'idle' | 'booting' | 'ready'
@@ -21,7 +21,7 @@ export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'offline' | 'error'
 export interface GameState {
   uid: string | null
   status: GameStatus
-  /** The save the farm plays: v6. */
+  /** The save active in this session. */
   save: FarmSave | null
   /** The server revision the save is based on (0: never synced). */
   revision: number
@@ -51,18 +51,18 @@ export const NEWER_SAVE_WORDS = 'This save is from a newer version of the farm.'
  * same object comes back when nothing changed, so the store knows when to commit. */
 function playable(save: StoredSave): FarmSave {
   if (versionOf(save) > SAVE_VERSION) throw new Error(NEWER_SAVE_WORDS)
-  return isOlderSave(save) ? freshV6(save) : save.version === 5 ? expandCalendar(save) : save
+  return prepareRosterSave(isOlderSave(save) ? freshV6(save) : save.version === 5 ? expandCalendar(save) : save)
 }
 
 /** A server envelope as the farm plays it, and whether its save changed on the way (an older save made new). */
-function playableEnvelope(envelope: SaveEnvelope): { revision: number; save: FarmSave | null; migrated: boolean } {
+function playableEnvelope(envelope: SaveEnvelope): { revision: number; save: FarmSave | null; migrated: boolean; original?: StoredSave } {
   if (!envelope.save) return { revision: envelope.revision, save: null, migrated: false }
   const save = playable(envelope.save)
-  return { revision: envelope.revision, save: prepareStorySave(save), migrated: save !== envelope.save }
+  return { revision: envelope.revision, save: prepareStorySave(save), migrated: save !== envelope.save, original: envelope.save }
 }
 
 /** A new account: day 1, nobody on the roster yet; the farmer's name is the first tap. */
-const freshSave = (uid: string): FarmSave => newSave(uid, nowIso())
+const freshSave = (uid: string): FarmSave => prepareRosterSave(newSave(uid, nowIso()))
 
 const nowIso = () => new Date().toISOString()
 
@@ -107,8 +107,11 @@ export async function boot(uid: string): Promise<{ startOver: boolean }> {
         return { startOver: true }
       }
       const save = playable(row.save)
-      useGame.setState({ status: 'ready', save: prepareStorySave(save), revision: row.revision, dirty: row.dirty || save !== row.save, lastSyncedAt: row.lastSyncedAt ?? null })
-      if (save !== row.save) await persist()
+      const prepared = prepareStorySave(save)
+      const rosterUpgrade = save.version === 7 && row.save.version !== 7
+      if (rosterUpgrade) await writeRosterUpgrade({ ...row, save: prepared, dirty: true }, row.save, true)
+      useGame.setState({ status: 'ready', save: prepared, revision: row.revision, dirty: row.dirty || save !== row.save, lastSyncedAt: row.lastSyncedAt ?? null })
+      if (save !== row.save && !rosterUpgrade) await persist()
       void syncNow()
       return { startOver: false }
     }
@@ -121,8 +124,12 @@ export async function boot(uid: string): Promise<{ startOver: boolean }> {
     if (remote.save) {
       const save = playable(remote.save)
       const migrated = save !== remote.save
-      useGame.setState({ status: 'ready', save: prepareStorySave(save), revision: remote.revision, dirty: migrated, sync: migrated ? 'idle' : 'synced', lastSyncedAt: nowIso() })
-      await persist()
+      const prepared = prepareStorySave(save)
+      const lastSyncedAt = nowIso()
+      const rosterUpgrade = save.version === 7 && remote.save.version !== 7
+      if (rosterUpgrade) await writeRosterUpgrade({ id: 'main', uid, revision: remote.revision, save: prepared, dirty: true, lastSyncedAt }, remote.save)
+      useGame.setState({ status: 'ready', save: prepared, revision: remote.revision, dirty: migrated, sync: migrated ? 'idle' : 'synced', lastSyncedAt })
+      if (!rosterUpgrade) await persist()
       if (migrated) void syncNow()
       return { startOver: false }
     }
@@ -154,7 +161,7 @@ export async function startOver(): Promise<void> {
   olderFound = null
   useGame.setState({ status: 'ready', revision: found.revision, dirty: found.dirty, lastSyncedAt: found.lastSyncedAt })
   forgetArrived()
-  await commit(freshV6(found.save))
+  await commit(prepareRosterSave(freshV6(found.save)))
 }
 
 export function resetGame(): void {
@@ -168,6 +175,7 @@ let loadingShift = false
 
 export async function commit(save: FarmSave): Promise<void> {
   const before = useGame.getState().save
+  if (before?.version === 7 && save.version !== 7) throw new Error(NEWER_SAVE_WORDS)
   if (loadingShift) throw new Error('The morning shift is still loading. Try again in a moment.')
   if (!save.forge) save = { ...save, forge: activateForge(before ?? save).forge }
   if (before) save = prepareDayChange(before, save)
@@ -242,6 +250,14 @@ async function syncPass(): Promise<void> {
             break
           }
         }
+        if (remote.original && remote.original.version !== 7 && step.envelope.save.version === 7) {
+          await writeRosterUpgrade({ id: 'main', uid: start.uid, revision: step.envelope.revision, save: step.envelope.save,
+            dirty: true, lastSyncedAt: local.lastSyncedAt }, remote.original, false, () => useGame.getState().save === local.save)
+          if (useGame.getState().save !== local.save) {
+            again = true
+            break
+          }
+        }
         // An older save made new isn't what the server holds: it goes up on the next pass.
         useGame.setState({ save: step.envelope.save, revision: step.envelope.revision, dirty: remote.migrated, ...(step.replacesUnsynced ? { replacedAt: nowIso() } : {}) })
         await persist()
@@ -295,7 +311,7 @@ export async function restoreSafetyCopy(id: number): Promise<boolean> {
     return false
   }
   if (!(await addSafetyCopy({ uid, reason: 'restore', at: nowIso(), revision, save }))) return false
-  await removeSafetyCopy(id)
+  if (copy.reason !== 'roster-upgrade') await removeSafetyCopy(id)
   useGame.setState({ replacedAt: null })
   await commit(touched(activateForge(restored), nowIso()))
   return true
