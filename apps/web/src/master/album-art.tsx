@@ -11,6 +11,7 @@ import { dateOf, type Season } from '@farm/domain'
 import { imagePath, useArtUrl } from '@luismlorenzana/uma-kit/content'
 import type { ArtIndex, ImageFamily } from '@luismlorenzana/uma-data'
 import { lazy, Suspense } from 'react'
+import { castArtKey } from '../dialogue/art-identity'
 import { BlankProfile, blankTint } from '../dialogue/blank-profile'
 import { useGame } from '../save/game'
 import { discLetters, outfitFor } from '../story/story'
@@ -22,7 +23,10 @@ export function albumImagePath(art: ArtIndex | null, kind: UmaArtKind, id: strin
   return family ? imagePath(art, family, kind === 'chibi' ? `${id}-a` : id) : null
 }
 /** Whether master data's art index lists her portraits (`dialogue-portraits`): then her face is her picture's crop. */
-export const hasPortraits = (view: MasterView | null, id: string): boolean => !!view?.art?.dialoguePortraits?.[id]
+export function hasPortraits(view: Pick<MasterView, 'art'> | null, id: string): boolean {
+  const key = castArtKey(id)
+  return key !== null && !!view?.art?.dialoguePortraits?.[key]
+}
 
 /** Master data's face for her, through the resolver: her outfit's, else (a character with no outfit of her own, one of
  * the town's people, say) her character's; null when the release has none. */
