@@ -1,30 +1,30 @@
-import { ANNIVERSARY_LOOK_POINTS, EVENINGS, formalLooks, greaterLoveOf, PAJAMA_POINTS, TRUE_LOVE, visitLookKind, type FarmSave, type NightKind, type StoryPack } from '@farm/domain'
+import { ANNIVERSARY_LOOK_POINTS, EVENINGS, formalLooks, greaterLoveOf, PAJAMA_POINTS, PAJAMA_SLOTS, TRUE_LOVE, visitLookKind, type FarmSave, type NightKind, type StoryPack } from '@farm/domain'
 import { Link } from 'react-router'
 import { NightReplayLinks } from '../loop/NightReplayLinks'
 import { libraryDate } from './LibraryPage'
 
 export function MarriedLife({ save, pack, id, nameOf }: { save: FarmSave; pack: StoryPack; id: string; nameOf: (id: string) => string }) {
   const heart = greaterLoveOf(save, id)
-  const collections: readonly { kind: NightKind; title: string; thresholds: readonly number[] }[] = [
-    { kind: 'pajamas', title: 'Pajamas', thresholds: PAJAMA_POINTS },
-    { kind: 'anniversary', title: 'Birthday and anniversary outfits', thresholds: ANNIVERSARY_LOOK_POINTS },
+  const collections: readonly { kind: NightKind; title: string; looks: { slot: number; points: number }[] }[] = [
+    { kind: 'pajamas', title: 'Pajamas', looks: PAJAMA_SLOTS.map(slot => ({ slot, points: PAJAMA_POINTS[slot - 1]! })) },
+    { kind: 'anniversary', title: 'Birthday and anniversary outfits', looks: ANNIVERSARY_LOOK_POINTS.map((points, i) => ({ slot: i + 1, points })) },
   ]
   return <>
     <h2>Married Life</h2>
     <p data-greater-love={heart.points}>{heart.trueDay ? `True Love · ${libraryDate(heart.trueDay)}` : `Greater Love · ${heart.points}/${TRUE_LOVE}`}</p>
     <progress className="lib-greater-love" aria-label="Greater Love" value={heart.points} max={TRUE_LOVE} />
-    {collections.map(({ kind, title, thresholds }) => {
+    {collections.map(({ kind, title, looks }) => {
       const seen = new Set(heart.memories.flatMap(visit => {
         const index = visit.who.indexOf(id)
         return visitLookKind(visit, index) === kind ? [visit.looks[index]] : []
       }))
       const open = (slot: number, points: number) => kind === 'anniversary' ? formalLooks(save, id).includes(slot) : heart.points >= points
       return <section key={kind} className="pb-2">
-        <h3>{title} · {seen.size}/{thresholds.length} seen</h3>
+        <h3>{title} · {looks.filter(({ slot }) => seen.has(slot)).length}/{looks.length} seen</h3>
         <ul className="grid grid-cols-5 gap-1" aria-label={title}>
-          {thresholds.map((points, i) => <li key={points} className={!open(i + 1, points) ? 'rounded bg-ink/85 px-1 py-2 text-center text-white' : 'rounded border border-hairline px-1 py-2 text-center'}>
-            <strong>{i + 1}</strong>
-            <small className="block">{seen.has(i + 1) ? 'Seen' : open(i + 1, points) ? 'Open' : heart.points < points ? points + ' ♥' : 'Heirloom'}</small>
+          {looks.map(({ slot, points }) => <li key={slot} className={!open(slot, points) ? 'rounded bg-ink/85 px-1 py-2 text-center text-white' : 'rounded border border-hairline px-1 py-2 text-center'}>
+            <strong>{slot}</strong>
+            <small className="block">{seen.has(slot) ? 'Seen' : open(slot, points) ? 'Open' : heart.points < points ? points + ' ♥' : 'Heirloom'}</small>
           </li>)}
         </ul>
       </section>

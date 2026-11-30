@@ -42,7 +42,8 @@ const AT = '2026-11-11T10:00:00.000Z'
 const DAY = 21
 const [ONE, TWO, THREE] = ['9000001', '9000002', '9000003']
 /** Her synthetic illustrations: one per moment, each id its moment's. */
-const NIGHT_ART = ['night-pajamas-1-couch', 'night-pajamas-1-bed'] as const
+const NIGHT_ART = ['night-pajamas-1-bed'] as const
+const RETIRED_NIGHT_ART = ['night-pajamas-1-couch', 'night-pajamas-3-bed', 'pajamas-window'] as const
 const ILLS = syntheticIllustrations(Number(ONE), [...ILLUSTRATION_MOMENTS])
 for (const scene of ILLS.scenes) {
   scene.thumbnail = { ...scene, path: scene.path.replace('.webp', '.thumb.webp'), width: 320, height: 180 }
@@ -169,7 +170,7 @@ describe('duo night fallbacks', () => {
     const memory: Visit = { day: DAY - 1, kind: 'pajamas', who: [ONE, TWO], looks: [1, 1], duoArt: 'recline', duoCouch: true }
     useGame.setState({ uid: 'u1', status: 'ready', save: twoSpouses(memory) })
     await render(<LibraryPage />, `/library?uma=${ONE}&visitReplay=${ONE}:0`)
-    await find('[data-illustration-picture="night-pajamas-1-couch"]')
+    await find('[data-visit-beat="sitting"] [data-beat]')
     const missingHalf = first.scenes.find(scene => scene.id === couch)!
     expect(load).not.toHaveBeenCalledWith(missingHalf.path)
     await tapUntil(`[data-visit-speaker="${ONE}"][data-visit-beat="bedside"]`)
@@ -188,8 +189,8 @@ describe('duo night fallbacks', () => {
 })
 
 describe('numbered night art', () => {
-  it('shows both pajama splashes and saves their gallery receipts from a visit replay', async () => {
-    const nightArt = syntheticIllustrations(Number(ONE), NIGHT_ART)
+  it('shows the retained bed splash and ignores retired art in a saved visit replay', async () => {
+    const nightArt = syntheticIllustrations(Number(ONE), [...NIGHT_ART, ...RETIRED_NIGHT_ART])
     setIllustrationSource({ illustrationsOf: async id => id === ONE ? nightArt : null, listed: id => id === ONE, art: ART })
     const prior = farm({ stage: 'spouse', wed: 1, house: 0 })
     useGame.setState({ uid: 'u1', status: 'ready', save: { ...prior, longGame: {
@@ -197,10 +198,12 @@ describe('numbered night art', () => {
         memories: [{ day: DAY - 1, kind: 'pajamas', who: [ONE], looks: [1] }] } },
     } } })
     await render(<p>Farm</p>, '/?visitReplay=' + ONE + ':0')
-    await find('[data-illustration-picture="night-pajamas-1-couch"]')
+    await find('[data-visit-beat="sitting"] [data-beat]')
+    expect($('[data-illustration-picture]')).toBeNull()
     await tapUntil('[data-visit-beat="bedside"]')
     await find('[data-illustration-picture="night-pajamas-1-bed"]')
     await until(() => NIGHT_ART.every(id => save().library?.[ONE]?.first['art:' + id] === DAY))
+    expect(save().gallery[ONE]).toEqual([...NIGHT_ART])
     expect(save().longGame?.love[ONE]?.memories).toHaveLength(1)
     expect(save().longGame?.love[ONE]?.points).toBe(2)
   })

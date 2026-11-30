@@ -6,7 +6,7 @@ import { availableDishes } from '../expeditions/stock'
 import { SaveRuleError } from '../save/rules'
 import {
   CELEBRATIONS, COHORTS, DUO_LIMIT, ENDING_SPOUSES, FARM_YEAR, NIGHT_VISITS, TRUE_LOVE,
-  celebrationDate, duoKey, duoNightSceneId, DUO_NIGHT_SEQUENCES, festivalGiftWindow, isDuoNightVariant, unlockedLooks, visitLookKind, visitMemoryKey, visitPortraitKey, type Celebration, type Cohort, type Duo, type DuoNightPose, type GreaterLove, type VisitKind, type Visit,
+  activePajamaSlot, PAJAMA_POINTS, PAJAMA_SLOTS, celebrationDate, duoKey, duoNightSceneId, DUO_NIGHT_SEQUENCES, festivalGiftWindow, isDuoNightVariant, visitLookKind, visitMemoryKey, visitPortraitKey, type Celebration, type Cohort, type Duo, type DuoNightPose, type GreaterLove, type VisitKind, type Visit,
 } from '../save/long-game'
 import { isDishId, vowsOn, type SaveV4 } from '../save/v4'
 import { parseStockKey, takeGoods } from '../save/warehouse'
@@ -191,14 +191,14 @@ const DUO_NIGHT_DEFAULTS = [
 /** The game and the authoring preview play these beats in the same speaker order. */
 export function visitBeats(pack: LifePack, visit: Visit, morning = false) {
   const speakers = visit.who.map((id, i) => ({ id, script: visitScript(pack, visit, i),
-    kind: i === 0 ? visit.kind : 'pajamas' as const, wardrobe: visitLookKind(visit, i), slot: visit.looks[i]! }))
+    kind: i === 0 ? visit.kind : 'pajamas' as const, wardrobe: visitLookKind(visit, i),
+    slot: visitLookKind(visit, i) === 'pajamas' ? activePajamaSlot(visit.looks[i]!) : visit.looks[i]! }))
   const beats = morning ? ['morning'] as const : NIGHT_BEATS.slice(0, -1)
   return beats.flatMap((beat, phase) => speakers.map(({ id, script, kind, wardrobe, slot }, i) => {
     const steps: Step[] = []
     const authored = phase === 0 ? script.illustration : undefined
     // Each speaker's recorded look drives both live scenes and replays. A missing cue keeps her portrait on stage.
-    const wardrobeArt = script.outfit ? undefined : wardrobe === 'pajamas' && beat === 'sitting' ? `night-pajamas-${slot}-couch`
-      : beat === 'bedside' ? `night-${wardrobe}-${slot}-bed` : undefined
+    const wardrobeArt = !script.outfit && beat === 'bedside' ? `night-${wardrobe}-${slot}-bed` : undefined
     const partner = visit.kind === 'pajamas' ? visit.who[i === 0 ? 1 : 0] : undefined
     const pose: DuoNightPose | undefined = beat === 'sitting' && visit.duoCouch ? 'couch'
       : beat === 'bedside' && visit.duoArt ? DUO_NIGHT_SEQUENCES[visit.duoArt][i === 0 ? 0 : 1] : undefined
@@ -238,7 +238,7 @@ export function planVisit(save: SaveV4, pack: LifePack, who: Visit['who'], kind:
   const looks = who.map((id, i) => {
     const heart = greaterLoveOf(save, id)
     const look = visitLookKind({ kind }, i)
-    if (look === 'pajamas') return (heart.pajamas % unlockedLooks(heart.points, look)) + 1
+    if (look === 'pajamas') return PAJAMA_SLOTS.find(slot => slot > heart.pajamas && PAJAMA_POINTS[slot - 1]! <= heart.points) ?? PAJAMA_SLOTS[0]
     const eligible = formalLooks(save, id)
     return chosenLook ?? eligible.find(slot => slot > heart.anniversaries) ?? eligible[0]!
   })

@@ -218,7 +218,7 @@ describe('married life', () => {
       expect(parseSaveV6(morning).longGame).toEqual(morning.longGame)
       save = morning
     }
-    expect([...looks].sort((x, y) => x - y)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+    expect([...looks].sort((x, y) => x - y)).toEqual([1, 2, 5, 9, 10])
     expect(greaterLoveOf(save, a)).toMatchObject({ points: TRUE_LOVE, trueDay: 21 })
     for (let anniversary = 1; anniversary <= 5; anniversary++) {
       save = moveDay(save, anniversary * DAYS_PER_YEAR + 3)
@@ -228,7 +228,7 @@ describe('married life', () => {
       expect(anniversaryOffer(save, a)).toBeNull()
       expect(greaterLoveOf(save, a).points).toBe(TRUE_LOVE)
     }
-    expect(greaterLoveOf(save, a).memories).toHaveLength(15)
+    expect(greaterLoveOf(save, a).memories).toHaveLength(10)
   })
 
   it('celebrates a spouse’s birthday and anniversary separately on the same day, with one shared formal wardrobe', async () => {
@@ -340,20 +340,24 @@ describe('married life', () => {
   it('uses every night wardrobe scene with the corresponding saved portrait in live visits and replays', () => {
     const sceneIds = (beats: ReturnType<typeof visitBeats>) => beats.flatMap(beat =>
       beat.steps.flatMap(step => 'illustration' in step ? [step.illustration] : []))
-    for (let look = 1; look <= 10; look++) {
+    for (const look of [1, 2, 5, 9, 10]) {
       const visit = { day: 1, kind: 'pajamas' as const, who: [a] as [string], looks: [look] }
       const parts = visitBeats(pack, visit)
-      expect(sceneIds(parts)).toEqual([`night-pajamas-${look}-couch`, `night-pajamas-${look}-bed`])
+      expect(sceneIds(parts)).toEqual([`night-pajamas-${look}-bed`])
       expect(parts.at(-1)?.portrait).toBe(`pajamas-${look}`)
       expect(sceneIds(visitBeats(pack, visit, true))).toEqual([])
     }
+    const legacy = { day: 1, kind: 'pajamas' as const, who: [a] as [string], looks: [8] }
+    expect(sceneIds(visitBeats(pack, legacy))).toEqual(['night-pajamas-5-bed'])
+    expect(visitBeats(pack, legacy)[0]?.portrait).toBe('pajamas-5')
+    expect(legacy.looks).toEqual([8])
     for (let look = 1; look <= 5; look++) {
       for (const kind of ['birthday', 'anniversary'] as const) {
         const visit = { day: 1, kind, who: [a, b] as [string, string], looks: [look, 10] }
         const parts = visitBeats(pack, visit)
         expect(sceneIds(parts.filter(part => part.id === a))).toEqual([`night-anniversary-${look}-bed`])
         expect(parts.find(part => part.id === a)?.portrait).toBe(`wedding-anniversary-${look}`)
-        expect(sceneIds(parts.filter(part => part.id === b))).toEqual(['night-pajamas-10-couch', 'night-pajamas-10-bed'])
+        expect(sceneIds(parts.filter(part => part.id === b))).toEqual(['night-pajamas-10-bed'])
       }
     }
   })

@@ -20,6 +20,8 @@ import { chosenIds, herName, masterDir, packDir, readMaster, StoryToolRefused } 
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const { draftNotes, leftWords, PARTS, umaStatus } = await import(pathToFileURL(join(ROOT, 'packages/domain/src/story/complete.ts')).href)
+const { PAJAMA_SLOTS, ANNIVERSARY_LOOK_POINTS } = await import(pathToFileURL(join(ROOT, 'packages/domain/src/save/long-game.ts')).href)
+const FORMAL_SLOTS = ANNIVERSARY_LOOK_POINTS.map((_, i) => i + 1)
 const USAGE = 'pnpm story:status [--tier <n> | --ids <id,…> | --all] [--married-life] [--from <dir>]'
 
 /** The ids the status reads when none are named: every Uma with a route, in the cast's order (then any other route). */
@@ -91,12 +93,12 @@ export async function status({ from, tier, ids, all = false, marriedLife = false
     lines.push('', 'Married Life looks (hers · default · missing)')
     for (const id of list) {
       const slots = files.umas[id]?.marriedLife
-      const count = (key, total) => {
-        const scripts = Object.values(slots?.[key] ?? {}).filter(script => Object.keys(script).length > 0)
+      const count = (key, active) => {
+        const scripts = active.map(slot => slots?.[key]?.[slot]).filter(script => script && Object.keys(script).length > 0)
         const defaults = scripts.filter(script => script.draft === 'default').length
-        return `${scripts.length - defaults} · ${defaults} · ${total - scripts.length}`
+        return `${scripts.length - defaults} · ${defaults} · ${active.length - scripts.length}`
       }
-      lines.push(`  ${id} ${names.get(id) ?? ''} · Pajamas ${count('pajamas', 10)} · Anniversary ${count('anniversary', 5)} · Birthday ${count('birthday', 5)}`)
+      lines.push(`  ${id} ${names.get(id) ?? ''} · Pajamas ${count('pajamas', PAJAMA_SLOTS)} · Anniversary ${count('anniversary', FORMAL_SLOTS)} · Birthday ${count('birthday', FORMAL_SLOTS)}`)
     }
   }
   return lines

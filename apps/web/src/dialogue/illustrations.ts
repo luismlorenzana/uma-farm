@@ -5,6 +5,7 @@
 // Both are verified and cached on the device
 // by its hash. An Uma the art index doesn't list has none, known at once with nothing fetched, and her scenes play on her
 // bust. No title, path or picture of hers is in git. Loaded with the players and her profile.
+import { activePajamaSlot } from '@farm/domain'
 import type { Illustrations } from '@luismlorenzana/uma-data'
 import type { ArtSource } from '@luismlorenzana/uma-kit/content'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
@@ -44,13 +45,22 @@ const read = new Map<string, Illustrations | null | 'loading'>()
 const listeners = new Set<() => void>()
 const changed = () => { for (const listener of listeners) listener() }
 
+function activeIllustration(scene: Illustrations['scenes'][number]): boolean {
+  const slot = /^night-pajamas-(\d+)-(.*)$/.exec(scene.id)
+  if (slot) return slot[2] === 'bed' && activePajamaSlot(Number(slot[1])) === Number(slot[1])
+  if (scene.id.startsWith('duo-')) return true
+  const keys = [scene.id, scene.title].map(value => value.toLowerCase().replace(/[^a-z0-9]+/g, '-'))
+  return !keys.some(key => /(?:^|-)(?:pajamas?-(?:by-the-)?window|pajamas?-(?:couch|sofa)|standing-near-(?:the-)?window|sitting-(?:down-)?(?:on-|in-)?(?:the-)?sofa)(?:-|$)/.test(key) ||
+    (/^pajamas(?:-|$)/.test(scene.outfit) && /(?:^|-)(?:window|couch|sofa)(?:-|$)/.test(key)))
+}
+
 function load(id: string): void {
   if (read.has(id)) return
   read.set(id, 'loading')
   const from = source
   void from.illustrationsOf(id).catch(() => null).then((found) => {
     if (from !== source) return
-    read.set(id, found)
+    read.set(id, found && { ...found, scenes: found.scenes.filter(activeIllustration) })
     changed()
   })
 }

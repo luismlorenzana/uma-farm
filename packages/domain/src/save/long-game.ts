@@ -11,7 +11,10 @@ export const ROOMS_PER_WING = 5
 export const MAX_LODGE_WINGS = 2000
 export const NIGHT_VISITS = 5
 export const TRUE_LOVE = 120
+/** The original thresholds also validate saved outfits and older authored scripts. */
 export const PAJAMA_POINTS = [0, 6, 14, 24, 36, 48, 60, 75, 90, 105] as const
+export const PAJAMA_SLOTS = [1, 2, 5, 9, 10] as const
+export const activePajamaSlot = (slot: number): number => PAJAMA_SLOTS.reduce<number>((active, look) => look <= slot ? look : active, PAJAMA_SLOTS[0])
 export const ANNIVERSARY_LOOK_POINTS = [0, 24, 48, 72, 96] as const
 export const DUO_LIMIT = 3
 

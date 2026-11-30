@@ -5300,7 +5300,7 @@ first she has of:
 
 #### Her illustrations
 
-At her big moments the scene opens onto a **full-screen illustration**. Master data's private `illustrations` family holds it by character or sister identity. All 50 launch Umas have published illustrations. Each book references nine standard scene pictures, 25 numbered wardrobe pictures and 15 shared duo pictures. The full release has 2,075 distinct pictures because both partners share the same duo art. A beat without a painting uses the scene's dialogue portrait.
+At her big moments the scene opens onto a **full-screen illustration**. Master data's private `illustrations` family holds it by character or sister identity. All 50 launch Umas have published illustrations. The active solo set calls for eight standard scene pictures, five pajama bed splashes and five formal bed splashes per Uma. Both partners share any published duo pictures. A beat without a painting uses the scene's dialogue portrait.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -7511,7 +7511,7 @@ Regular evenings keep their own costs and slots.
 
 | Wardrobe | Greater Love points for each look |
 |---|---|
-| Pajamas | 0, 6, 14, 24, 36, 48, 60, 75, 90, 105 |
+| Pajamas 1, 2, 5, 9, 10 | 0, 6, 36, 90, 105 |
 | Birthday and anniversary outfits | 0, 24, 48, 72, 96, plus the corresponding heirloom for looks 2–5 |
 
 Each wardrobe rotates in order through its unlocked looks. Birthdays and anniversaries share the formal wardrobe
@@ -7521,13 +7521,13 @@ rotation. Existing saves retain earlier unlocked looks. The recorded visit prese
 farm year and can be played later for the most recent anniversary. If both fall on the same date, each can be played
 once and uses one visit slot. Their default scene beats use neutral, tender and loving. A story can choose the
 expression for each beat. Numbered portraits load by slot, with the standard pajamas or wedding-night portrait as
-fallback. A published pajama look can show a couch and a bedside splash. Birthdays and anniversaries share a formal
+fallback. New pajama visits rotate through slots 1, 2, 5, 9 and 10 at their original Greater Love thresholds. A solo pajama visit can show a bed splash. The earlier window and sofa images are retired. Birthdays and anniversaries share a formal
 bedside splash for the host. Each illustration joins the Scene Gallery when it first appears. Married Life in the Uma
 Library shows the looks, earned memories and True Love date. A pajama duo visit has a shared couch conversation, followed by one of two bedtime sequences at random.
 Lying down leads to a goodnight kiss. Kneeling leads to a crawling goodnight kiss. Each illustration is earned in both books,
 and replay remembers the couch and the selected sequence.
 Each shared illustration joins both books when it appears. Replays keep their recorded sequence. Both books and the Diary can replay a shared visit and
-its morning after a stay. Replays keep the original participants, host and numbered looks. They cost no slots and grant
+its morning after a stay. Replays keep the original participants, host, dialogue and recorded looks. Retired pajama looks use the nearest earlier active slot for replay art. Replays cost no slots and grant
 no relationship points or visit rewards.
 
 **True Love** is 120 points. Both spouses need True Love, their own rooms and to be home before a duo can visit.
