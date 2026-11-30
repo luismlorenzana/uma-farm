@@ -745,7 +745,10 @@ dialogue for the shared formal look. Each slot takes up to 160 characters per be
 }
 ```
 
-Active pajama slots are 1, 2, 5, 9 and 10, with one bed splash per slot. The sitting beat uses portraits unless a shared duo illustration or an active authored cue applies. Birthday and anniversary hosts share the formal look's bedside splash. Saved visits retain their dialogue and recorded slot. A replay of an older pajama slot uses the nearest earlier active slot for visuals.
+Active pajama slots are 1, 2, 5, 9 and 10, with one bed splash per slot. A solo night visit uses its selected pajama or
+formal bedside splash from the opening through farewell. The script's illustration override applies to the full solo
+visit. Duo visits cue art by speaker and beat. Saved visits retain their dialogue and recorded slot. A replay of an
+older pajama slot uses the nearest earlier active slot for visuals.
 
 Without a script outfit override, the portrait resolver tries `pajamas-1`, `pajamas-2`, `pajamas-5`, `pajamas-9` or `pajamas-10` for pajama slots and `wedding-anniversary-1` through `wedding-anniversary-5` for formal slots.
 `outfit` can instead choose a supported story outfit. `illustration` names a scene ID from her private gallery

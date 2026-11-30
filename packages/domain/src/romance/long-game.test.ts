@@ -337,22 +337,26 @@ describe('married life', () => {
     expect(defaults.diary).toEqual(save.diary)
   })
 
-  it('uses every night wardrobe scene with the corresponding saved portrait in live visits and replays', () => {
+  it('uses the saved wardrobe through every beat of a solo visit and keeps duo art on its own beats', () => {
     const sceneIds = (beats: ReturnType<typeof visitBeats>) => beats.flatMap(beat =>
       beat.steps.flatMap(step => 'illustration' in step ? [step.illustration] : []))
     for (const look of [1, 2, 5, 9, 10]) {
       const visit = { day: 1, kind: 'pajamas' as const, who: [a] as [string], looks: [look] }
       const parts = visitBeats(pack, visit)
-      expect(sceneIds(parts)).toEqual([`night-pajamas-${look}-bed`])
+      expect(parts.map(part => part.beat)).toEqual(['sitting', 'bedside', 'farewell'])
+      expect(sceneIds(parts)).toEqual(Array<string>(3).fill(`night-pajamas-${look}-bed`))
       expect(parts.at(-1)?.portrait).toBe(`pajamas-${look}`)
       expect(sceneIds(visitBeats(pack, visit, true))).toEqual([])
     }
     const legacy = { day: 1, kind: 'pajamas' as const, who: [a] as [string], looks: [8] }
-    expect(sceneIds(visitBeats(pack, legacy))).toEqual(['night-pajamas-5-bed'])
+    expect(sceneIds(visitBeats(pack, legacy))).toEqual(Array<string>(3).fill('night-pajamas-5-bed'))
     expect(visitBeats(pack, legacy)[0]?.portrait).toBe('pajamas-5')
     expect(legacy.looks).toEqual([8])
     for (let look = 1; look <= 5; look++) {
       for (const kind of ['birthday', 'anniversary'] as const) {
+        const solo = { day: 1, kind, who: [a] as [string], looks: [look] }
+        expect(sceneIds(visitBeats(pack, solo))).toEqual(Array<string>(3).fill(`night-anniversary-${look}-bed`))
+        expect(sceneIds(visitBeats(pack, solo, true))).toEqual([])
         const visit = { day: 1, kind, who: [a, b] as [string, string], looks: [look, 10] }
         const parts = visitBeats(pack, visit)
         expect(sceneIds(parts.filter(part => part.id === a))).toEqual([`night-anniversary-${look}-bed`])
@@ -379,6 +383,8 @@ describe('married life', () => {
     expect(visitScript(authored, { day: 1, kind: 'pajamas', who: [a, b], looks: [1, 1] }, 0))
       .toEqual({ ...script, sitting: 'The table is set for three.', emotes: { morning: 'tender', sitting: 'loving' } })
     expect(visitScript(authored, { day: 1, kind: 'birthday', who: [a], looks: [1], birthday: 1 }, 0)).toEqual(birthday)
+    expect(visitBeats(authored, { day: 1, kind: 'pajamas', who: [a], looks: [1] }).map(beat => beat.steps[0]))
+      .toEqual(Array.from({ length: 3 }, () => ({ illustration: 'quiet-room' })))
     const reverse = visitBeats(authored, { day: 1, kind: 'pajamas', who: [b, a], looks: [1, 1] })
     expect(reverse.map(row => row.id)).toEqual([b, a, b, a, b, a])
     expect(reverse[1]?.steps.at(-1)).toMatchObject({ say: a, line: 'The table is set for three.', emote: 'loving' })

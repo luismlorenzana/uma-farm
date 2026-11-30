@@ -190,15 +190,16 @@ const DUO_NIGHT_DEFAULTS = [
 
 /** The game and the authoring preview play these beats in the same speaker order. */
 export function visitBeats(pack: LifePack, visit: Visit, morning = false) {
+  const solo = visit.who.length === 1
   const speakers = visit.who.map((id, i) => ({ id, script: visitScript(pack, visit, i),
     kind: i === 0 ? visit.kind : 'pajamas' as const, wardrobe: visitLookKind(visit, i),
     slot: visitLookKind(visit, i) === 'pajamas' ? activePajamaSlot(visit.looks[i]!) : visit.looks[i]! }))
   const beats = morning ? ['morning'] as const : NIGHT_BEATS.slice(0, -1)
   return beats.flatMap((beat, phase) => speakers.map(({ id, script, kind, wardrobe, slot }, i) => {
     const steps: Step[] = []
-    const authored = phase === 0 ? script.illustration : undefined
-    // Each speaker's recorded look drives both live scenes and replays. A missing cue keeps her portrait on stage.
-    const wardrobeArt = !script.outfit && beat === 'bedside' ? `night-${wardrobe}-${slot}-bed` : undefined
+    const authored = solo || phase === 0 ? script.illustration : undefined
+    // A solo visit uses one picture through farewell. Duo pictures follow each speaker's beat.
+    const wardrobeArt = !morning && !script.outfit && (solo || beat === 'bedside') ? `night-${wardrobe}-${slot}-bed` : undefined
     const partner = visit.kind === 'pajamas' ? visit.who[i === 0 ? 1 : 0] : undefined
     const pose: DuoNightPose | undefined = beat === 'sitting' && visit.duoCouch ? 'couch'
       : beat === 'bedside' && visit.duoArt ? DUO_NIGHT_SEQUENCES[visit.duoArt][i === 0 ? 0 : 1] : undefined
