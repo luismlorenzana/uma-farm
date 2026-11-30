@@ -82,8 +82,8 @@ describe('private mode with an invented splash', () => {
     vi.stubGlobal('fetch', fetchSplash)
     vi.stubGlobal('Image', class { async decode() {} })
     vi.stubGlobal('URL', class extends URL {
-      static createObjectURL() { return 'blob:invented-replacement' }
-      static revokeObjectURL = revoke
+      static override createObjectURL() { return 'blob:invented-replacement' }
+      static override revokeObjectURL = revoke
     })
     setTokenProvider(async () => 'synthetic-owner')
     await act(async () => root.render(scene(ID, CONFESSION, 2)))
