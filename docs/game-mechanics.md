@@ -5371,7 +5371,7 @@ default story.
 The refreshed roster has five tiers of ten. Returning Umas keep their 43 birthday slots, and seven newcomers use the
 vacated days. The calendar keeps 13, 13, 12 and 12 birthdays across the seasons. When an existing farm upgrades, it
 keeps earned wedding celebrations and their dates. Future thresholds count active spouses. The device keeps an
-original safety copy before the upgrade. See the [cast refresh handoff](handoff/tasks/cast-refresh.md) for recovery.
+original safety copy before the upgrade. See the [save architecture](technical/architecture.md#dexie) for recovery.
 
 Duo night visits and Library replays can play with either spouse’s own illustration or her portrait against the room.
 A shared splash requires matching art in both galleries. A missing or unreadable splash falls back without spending an
