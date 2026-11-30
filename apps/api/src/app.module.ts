@@ -2,6 +2,7 @@ import { resolve } from 'node:path'
 import { AuthModule, authMode } from '@luismlorenzana/uma-server/auth'
 import { ReleaseProxyModule } from '@luismlorenzana/uma-server/content'
 import { Module } from '@nestjs/common'
+import { PrivateSplashModule } from './art/private-splashes'
 import { ConfigModule, ConfigService } from '@nestjs/config'
 import { HealthController } from './health.controller'
 import { PingController, PING_VERIFIER, googleVerifier } from './post/ping.controller'
@@ -27,6 +28,7 @@ import { storyPackModule } from './story/story-pack'
       dir: resolve(process.cwd(), process.env.MASTER_DIR ?? '../../../uma-platform/content/release'),
     }),
     storyPackModule(),
+    PrivateSplashModule,
     SaveModule,
     PushModule,
   ],

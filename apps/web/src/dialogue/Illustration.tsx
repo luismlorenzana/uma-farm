@@ -11,6 +11,7 @@ import { illustrationCues, readCue, sceneFor, type IllustrationAsk, type Step } 
 import { useReducedMotionSetting } from '@luismlorenzana/uma-kit/ui'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useIllustrationsState, useOptionalPicture, usePicture, usePreloadPictures } from './illustrations'
+import { usePrivateSplash } from './private-splashes'
 
 /** Whether her illustration is up on the frame: `up` once its picture shows, `loading` while it loads (the dark ground,
  * no bust), `none` for her bust. */
@@ -52,8 +53,10 @@ export function ArtHost({ onSeen, children }: { onSeen?: (owner: string, scene: 
   const paths = useMemo(() => (ills && cue ? illustrationCues(cue.steps).flatMap((a) => sceneFor(ills.scenes, a)?.path ?? []) : []), [ills, cue])
   usePreloadPictures(optional ? [] : paths)
   const picture = usePicture(optional ? null : scene?.path ?? null)
-  const mode: ArtMode = optional ? (scene ? 'up' : 'none')
-    : !cue?.ask ? 'none' : state === 'loading' ? 'loading' : !scene || picture.failed ? 'none' : picture.url ? 'up' : 'loading'
+  const privateSplash = usePrivateSplash(scene?.sha256 ?? null)
+  const url = privateSplash.url ?? (optional ? fallbackPicture?.url ?? null : picture.url)
+  const mode: ArtMode = privateSplash.loading ? 'loading' : url ? 'up' : optional || !cue?.ask ? 'none'
+    : state === 'loading' || (scene && !picture.failed) ? 'loading' : 'none'
   const value = useMemo(() => ({ mode, set }), [mode, set])
   // Shown: it joins her gallery for good.
   const owner = cue?.owner ?? null
@@ -63,7 +66,7 @@ export function ArtHost({ onSeen, children }: { onSeen?: (owner: string, scene: 
   }, [owner, shown]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <ArtContext.Provider value={value}>
-      <ArtLayer active={mode !== 'none'} url={mode === 'up' ? (optional ? fallbackPicture?.url ?? null : picture.url) : null} label={mode === 'up' ? scene?.title ?? null : null} id={shown} />
+      <ArtLayer key={String(privateSplash.enabled)} active={mode !== 'none'} url={mode === 'up' ? url : null} label={mode === 'up' ? scene?.title ?? null : null} id={shown} />
       {children}
     </ArtContext.Provider>
   )

@@ -10,6 +10,7 @@ import { AccountPage } from '@luismlorenzana/uma-kit/places'
 import { Button, Panel } from '@luismlorenzana/uma-kit/ui'
 import { useEffect, useState } from 'react'
 import { APP_BUILD_ID } from '../app/build'
+import { setPrivateSplashMode, usePrivateSplashMode } from '../dialogue/private-splashes'
 import { GuideButton } from '../guide/Guide'
 import { useMaster } from '../master/master'
 import { safetyCopies, type SafetyCopy } from '../save/db'
@@ -81,6 +82,19 @@ function YourName() {
   )
 }
 
+function PrivateMode() {
+  const enabled = usePrivateSplashMode()
+  return (
+    <Panel label="Private mode">
+      <label className="flex min-h-11 items-center justify-between gap-3">
+        <span>Use private splash art <span className="block text-[12px] text-ink-soft">This session only</span></span>
+        <input type="checkbox" role="switch" aria-label="Private mode" checked={enabled}
+          onChange={event => setPrivateSplashMode(event.target.checked)} className="size-5 accent-current" />
+      </label>
+    </Panel>
+  )
+}
+
 export function AccountView() {
   const auth = useAuth()
   const state = useGame()
@@ -102,8 +116,8 @@ export function AccountView() {
           { label: 'Story', value: storyWords(story) },
         ]}
         notifications={<NotificationsOff />}
-        sections={<><YourName /><SafetyCopies /><div className="flex justify-end"><GuideButton topic="sync" label="How saving and sync work" /></div></>}
-        onSignOut={auth.authRequired ? () => auth.signOut() : undefined}
+        sections={<><YourName />{auth.authRequired && auth.user && <PrivateMode />}<SafetyCopies /><div className="flex justify-end"><GuideButton topic="sync" label="How saving and sync work" /></div></>}
+        onSignOut={auth.authRequired ? () => { setPrivateSplashMode(false); return auth.signOut() } : undefined}
       />
     </div>
   )

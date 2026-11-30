@@ -17,6 +17,12 @@ build
 # ORIGINAL-GAME CONTENT — never commit (uma-platform docs/architecture.md §2.2)
 /content/
 **/.cache/
+owner-private/
+owner-only/
+private-variants/
+private-art-outbox/
+art-private/
+*.private.*
 
 # claude local-only settings
 .claude/settings.local.json

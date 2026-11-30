@@ -22,6 +22,8 @@ const { ArtCue, ArtHost, ART_FADE_MS } = await import('./Illustration')
 const { Stage } = await import('./Stage')
 const { Line } = await import('./Line')
 const { setIllustrationSource } = await import('./illustrations')
+const { setPrivateSplashMode } = await import('./private-splashes')
+const { setTokenProvider } = await import('../api/client')
 
 const ID = '9000001'
 const OTHER = '9000002'
@@ -68,7 +70,51 @@ afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
   setIllustrationSource(null)
+  setPrivateSplashMode(false)
+  setTokenProvider(async () => null)
   vi.unstubAllGlobals()
+})
+
+describe('private mode with an invented splash', () => {
+  it('fetches only when enabled, shows the same scene, and removes the memory URL when disabled', async () => {
+    const fetchSplash = vi.fn(async () => new Response(new Blob(['synthetic image bytes']), { headers: { 'Content-Type': 'image/png' } }))
+    const revoke = vi.fn()
+    vi.stubGlobal('fetch', fetchSplash)
+    vi.stubGlobal('Image', class { async decode() {} })
+    vi.stubGlobal('URL', class extends URL {
+      static override createObjectURL() { return 'blob:invented-replacement' }
+      static override revokeObjectURL = revoke
+    })
+    setTokenProvider(async () => 'synthetic-owner')
+    await act(async () => root.render(scene(ID, CONFESSION, 2)))
+    await settle()
+    const standard = `blob:${ILLS.scenes[1]!.path}`
+    expect($('[data-illustration-picture]')?.getAttribute('src')).toBe(standard)
+    expect(fetchSplash).not.toHaveBeenCalled()
+
+    await act(async () => setPrivateSplashMode(true))
+    await settle()
+    expect(fetchSplash).toHaveBeenCalledWith(`/api/private-splashes/${ILLS.scenes[1]!.sha256}`,
+      expect.objectContaining({ cache: 'no-store', headers: { Authorization: 'Bearer synthetic-owner' } }))
+    expect($('[data-illustration-picture]')?.getAttribute('src')).toBe('blob:invented-replacement')
+    expect(seen).toHaveBeenCalledWith(ID, 'confession')
+
+    await act(async () => setPrivateSplashMode(false))
+    expect($('[data-illustration-picture]')?.getAttribute('src')).toBe(standard)
+    expect(host.querySelector('img[src="blob:invented-replacement"]')).toBeNull()
+    expect(revoke).toHaveBeenCalledWith('blob:invented-replacement')
+  })
+
+  it('uses the standard splash when the matching variant is missing', async () => {
+    const fetchSplash = vi.fn(async () => new Response(null, { status: 404 }))
+    vi.stubGlobal('fetch', fetchSplash)
+    setTokenProvider(async () => 'synthetic-owner')
+    setPrivateSplashMode(true)
+    await act(async () => root.render(scene(ID, CONFESSION, 2)))
+    await settle()
+    expect(fetchSplash).toHaveBeenCalledTimes(1)
+    expect($('[data-illustration-picture]')?.getAttribute('src')).toBe(`blob:${ILLS.scenes[1]!.path}`)
+  })
 })
 
 describe('her illustration on the stage', () => {

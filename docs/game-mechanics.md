@@ -7773,6 +7773,9 @@ lost; nothing restores it automatically. The phone keeps its changes, and Accoun
 
 - Account also shows **Last synced**, the build, master data's release and the story's (**Story**: "Release 4, 14 Nov
   2026", or "No story yet"). Account scrolls, its panels two to a row where they fit. The chip opens Account.
+- **Private mode** in Account switches full-size splash art to an owner-published replacement when it matches the current
+  standard art. Scenes, solo and duo replays, and the full-screen gallery use the switch. Gallery thumbnails keep their
+  standard previews. Missing or unavailable replacements fall back to standard art. Each new session starts with Private mode off. Signing out also turns it off.
 - **"Not backed up since …"** shows on every page once a sync has failed (not merely offline) with changes waiting and
   the last good sync is ten minutes old or more: "Not backed up since 8 Nov, 14:05. Your progress is only on this
   device." It opens Account.
