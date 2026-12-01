@@ -80,10 +80,10 @@ Farm Life is the live art source for all 50 launch Umas. Each has dialogue portr
 
 ### Minimum facial expressions by outfit
 
-Approve a **neutral bust** for each outfit, then preview the listed shared face layers on that bust. The state count
-includes neutral. Reuse a layer across outfits when it lines up with each base. For a specific Uma, read her scenes and
-reachable choice branches before review. Add an exact expression when it carries a beat that would read differently
-with the fallback.
+The table covers the **20 looks in active art authoring**. Approve a **neutral bust** for each outfit, then preview
+the listed shared face layers on that bust. The state count includes neutral. Reuse a layer across outfits when it
+lines up with each base. For a specific Uma, read her scenes and reachable choice branches before review. Add an
+exact expression when it carries a beat that would read differently with the fallback.
 
 | Outfit or look slots | Scene coverage | Minimum layers to preview after neutral | States per outfit |
 |---|---|---|---:|
@@ -93,10 +93,10 @@ with the fallback.
 | `kimono` | New Year, festival nights and authored confession scenes | `happy`, `laughing`, `thinking`, `determined`, `shy`, `tender`, `flustered`, `loving`, `tearful-joy` | 10 |
 | `dinner` | Dinner dates, birthdays, calendar anniversary scenes and household dinners | `happy`, `laughing`, `surprised`, `thinking`, `shy`, `tender`, `loving`, `tearful-joy` | 9 |
 | `wedding` | Ceremony, vows and player replies | `happy`, `laughing`, `tender`, `loving`, `tearful-joy` | 6 |
-| **`wedding-night`** | The wedding-day scene. Shy opening, flustered realization, quiet affection and the default morning beat. | `shy`, `flustered`, `tender`, `loving`, `sleepy` | **6** |
-| **`pajamas-playful`** | A night in, ordinary morning greetings, the fallback night-visit look and authored nighttime heart events | `happy`, `laughing`, `surprised`, `thinking`, `sad`, `tender`, `loving`, `tearful-joy`, `sleepy` | **10** |
-| **Pajama slots 1, 2, 5, 9 and 10** (`marriedLife.pajamas`) | Numbered Night visits and their morning continuation | `tender`, `loving` | **3 each** |
-| **Wedding Anniversary slots 1–5** (`marriedLife.birthday`, `marriedLife.anniversary`) | Spouse birthdays and anniversary nights. The host wears this look. A duo guest uses her pajamas. | `tender`, `loving` | **3 each** |
+| `pajamas-1` | Night visits, A Night In, ordinary mornings and nighttime heart events | `happy`, `laughing`, `surprised`, `thinking`, `sad`, `tender`, `loving`, `tearful-joy`, `sleepy` | 10 |
+| `pajamas-2`, `pajamas-5`, `pajamas-9`, `pajamas-10` | Numbered night visits and their morning continuation | `tender`, `loving` | 3 each |
+| `wedding-anniversary-1` | Spouse birthdays, anniversaries and the wedding-night story | `shy`, `flustered`, `tender`, `loving`, `sleepy` | 6 |
+| `wedding-anniversary-2` through `wedding-anniversary-5` | The host wears this look on spouse birthdays and anniversary nights. A duo guest uses her pajamas. | `tender`, `loving` | 3 each |
 | `swimsuit` | Summer shore dialogue around the beach illustration | `happy`, `laughing`, `tender`, `loving` | 5 |
 
 The matrix uses 50 local authored Farm routes and 76 pair files, checked against the default scenes and scene players.
@@ -121,8 +121,14 @@ expressions remain available in the game when a scene requests them. The matrix 
 Numbered wardrobe art resolves by the base keys in the [married-life story contract](../story-pack.md#the-household-householdjson).
 Publishing a portrait under its slot key makes it available for scenes and replays.
 
-The nine additional pajama looks and five anniversary looks call for **42 previews per Uma**. The 12 standard outfits
-use 126 previews, for 168 across all 26 looks. The 15 shared expression layers serve both collections.
+The ten standard Character Art outfits need **110 reviews and 14 shared face layers**. The five active pajama
+looks and five Wedding Anniversary looks add **40 reviews** and the Sleepy layer, for **150 reviews and 15 shared
+face layers** across the full active set.
+
+Pajama slots **3, 4, 6, 7, and 8** are retired from active art authoring. Saved visits retain their recorded slot,
+and Library replays use the nearest earlier active pajama slot for visuals. Carry forward approved `pajamas-playful`
+and `wedding-night` portraits as historical bases. When a character still uses her historical Wedding Night base for
+the wedding scene, `wedding-anniversary-1` needs the three night-visit states.
 
 ### The expressions
 
@@ -282,10 +288,11 @@ searches for reassurance. Use the eyes and mouth to carry the distinction even w
 | Farewell | `tender` | `tender` | Her face stays warm through the final line |
 | Morning | `tender` | `tender` | The same look reads naturally under the morning backdrop |
 
-The minimum is neutral, tender and loving for every numbered look. An authored scene can use loving for a pajama
-beat. A duo guest uses her pajama look and pajama defaults, and an authored override can give her a distinct reaction.
-The one-time wedding night has its own row. Use the separate birthday and anniversary script slots for the dialogue
-and the same formal portrait key for the corresponding look.
+Review neutral, tender and loving for each active numbered look, plus the additional states listed for the first
+pajama and formal looks in the [matrix](#minimum-facial-expressions-by-outfit). An authored scene can use loving for
+a pajama beat. A duo guest uses her pajama look and pajama defaults, and an authored override can give her a distinct
+reaction. Use the separate birthday and anniversary script slots for the dialogue and the same formal portrait key
+for the corresponding look.
 
 #### Before approving
 

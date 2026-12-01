@@ -752,8 +752,8 @@ older pajama slot uses the nearest earlier active slot for visuals.
 
 Without a script outfit override, the portrait resolver tries `pajamas-1`, `pajamas-2`, `pajamas-5`, `pajamas-9` or `pajamas-10` for pajama slots and `wedding-anniversary-1` through `wedding-anniversary-5` for formal slots.
 `outfit` can instead choose a supported story outfit. `illustration` names a scene ID from her private gallery
-manifest. Missing lines and portrait assets use their defaults. Follow the [expression packet](design/her-look.md#approved-expression-authoring-packet)
-when preparing and reviewing the art.
+manifest. Missing lines and portrait assets use their defaults. The [active outfit matrix](design/her-look.md#minimum-facial-expressions-by-outfit)
+lists the expression reviews for these ten numbered portrait bases and the ten standard outfits.
 Use `pnpm story:scaffold --ids <id> --married-life` to generate missing look scripts marked as defaults.
 `pnpm story:status --ids <id> --married-life` reports authored, default and missing slots.
 
