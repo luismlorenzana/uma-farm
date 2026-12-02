@@ -18,6 +18,8 @@ Start the dev web app with `VITE_FARM_STORY=stand-in` and `VITE_REGION_SAVE_PLAY
 
 The browser replay migrated a v8 farm on Spring 12 with a planted field, a spouse and 1,240 credits. It rejected a stale v8 upload, kept the original field intact while planting on the second farm, reloaded after six visits, and completed ten visits before reaching Spring 13. The development account route uses invented people and scenery and does not activate the expansion in production.
 
+The 250-resident capacity fixture with 150 Library receipts per person measured 1.59 MB. It passed upload and reload through the local API. The API accepts JSON up to 16 MiB. Large Firestore payloads use gzip bytes and the repository round-trips them without changing established text or map reads.
+
 ## Regional town services
 
 All 25 office reports use the selected town’s schedule and farm state. The Library lesson, Kitchen stove game, and shared Requests board are playable across the five towns. Each farm holds its own recipes, ingredients, and orders. Earnings from every town reach the shared account once at night.

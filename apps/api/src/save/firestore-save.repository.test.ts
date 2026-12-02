@@ -2,7 +2,7 @@
 // the save stored as text, an older save read as its version and account, the backup before a newer version first
 // replaces a stored one, and rescues; and the owner's farm starting over through the controller. Invented data only.
 import { BadRequestException } from '@nestjs/common'
-import { expandCalendar, freshV6, migrateRegionalSave, nameFarmer, newRelationshipCredits, newSave, touched, upgradeRoster, type SaveV5 } from '@farm/domain'
+import { expandCalendar, freshV6, migrateRegionalSave, REGION_TOWNS, nameFarmer, newRelationshipCredits, newLove, newRosterUma, newSave, touched, upgradeRoster, type SaveV5 } from '@farm/domain'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FirestoreSaveRepository } from './firestore-save.repository'
 import { SaveController } from './save.controller'
@@ -128,6 +128,25 @@ describe('the Firestore save store', () => {
     await expect(controller.put('u', { baseRevision: 4, save: withoutCredits })).rejects.toThrow()
     await expect(controller.put('u', { baseRevision: 4, save: touched(legacy, '2026-11-08T13:00:00.000Z') })).rejects.toThrow()
     expect(await controller.load('u')).toEqual({ revision: 4, save: regional })
+  })
+
+  it('stores and restores a regional farm whose full Library exceeds the old text limit', async () => {
+    const ids = Array.from({ length: 250 }, (_, index) => String(9960001 + index))
+    const first = Object.fromEntries(Array.from({ length: 150 }, (_, index) => ['art:invented-library-entry-' + index, 1]))
+    const original = upgradeRoster({
+      ...newSave('u', NOW),
+      roster: Object.fromEntries(ids.map(id => [id, newRosterUma(1)])),
+      love: Object.fromEntries(ids.map(id => [id, newLove()])),
+      library: Object.fromEntries(ids.map(id => [id, { first, recent: [], totals: {} }])),
+    })
+    const regional = migrateRegionalSave(original, Object.fromEntries(ids.map((id, i) => [id, REGION_TOWNS[Math.floor(i / 50)]!])))
+    expect(Buffer.byteLength(JSON.stringify(regional))).toBeGreaterThan(1024 * 1024)
+    const repo = new FirestoreSaveRepository('farm')
+    await repo.put('u', 0, regional)
+    const raw = store.get('saves/u')!.save as Uint8Array
+    expect(raw).toBeInstanceOf(Uint8Array)
+    expect(raw.byteLength).toBeLessThan(900_000)
+    expect((await repo.load('u')).save).toEqual(regional)
   })
 
   it('keeps a refused upload in saveRescues, newest only', async () => {
