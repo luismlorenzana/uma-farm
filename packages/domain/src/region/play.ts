@@ -1,7 +1,8 @@
 import { settleCrewShift } from '../farm/farmhands'
 import { talentsD, type TalentOf } from '../farm/talents'
+import { setOrchardFruit } from '../fields/fields'
 import type { StoryPack } from '../story/pack'
-import { completeVisit, planVisit } from '../romance/long-game'
+import { completeVisit, planVisit, settleVisits } from '../romance/long-game'
 import type { Visit } from '../save/long-game'
 import { noPack } from '../story/placeholders'
 import {
@@ -14,8 +15,7 @@ import { ESTATE_WINGS, moveEstateResident, type Estate, type EstateRoom } from '
 import { farmForTown, startTownFarms, withTownFarm, type TownFarms } from './farms'
 import { finishRegionalPhase, REGION_BUDGETS, REGION_TOWNS, spendRegionalActions, startRegionalTurn, townInPlay, type RegionalTurn, type RegionTown } from './turn'
 
-export interface RegionalPlay {
-  save: FarmSave
+export interface RegionalState {
   turn: RegionalTurn
   farms: TownFarms
   days: Partial<Record<RegionTown, TodayV4>>
@@ -23,6 +23,10 @@ export interface RegionalPlay {
   homeTown: Record<string, RegionTown>
   estate: Estate
   visitors: Visit[]
+}
+
+export interface RegionalPlay extends RegionalState {
+  save: FarmSave
 }
 
 export function startRegionalPlay(save: FarmSave, homeTown: Record<string, RegionTown> = {}): RegionalPlay {
@@ -79,12 +83,12 @@ export function finishRegionalPlayPhase(
     settleFarm: (current, town) => recordFarm(current, town, runNight(regionalFarm(current, town), {}, FARM_NIGHT.map(run => ({ run })))),
     advanceDate: (current, nextDate) => {
       // Only the shared save advances and processes its loans. Each farm completes its own standing orders.
-      const shared = runNight(current.save, {}, [{ run: settleTheAccounts }, { run: turnCalendar }])
+      const shared = runNight(settleVisits(current.save, null), {}, [{ run: settleTheAccounts }, { run: turnCalendar }])
       if (shared.calendar.day !== nextDate) throw new Error('The regional date is out of sync.')
       let next = { ...current, save: shared }
       for (const town of current.turn.towns) {
         const farm = { ...regionalFarm(next, town), today: newTodayV4() }
-        next = recordFarm(next, town, runNight(farm, {}, [{ run: raiseBuildings }, { run: checkGoals }]))
+        next = recordFarm(next, town, runNight(setOrchardFruit(farm), {}, [{ run: raiseBuildings }, { run: checkGoals }]))
       }
       return { ...next, days: {}, visitors: [] }
     },

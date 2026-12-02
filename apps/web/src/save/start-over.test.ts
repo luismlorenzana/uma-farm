@@ -150,7 +150,7 @@ describe('a new farm', () => {
 
 describe('a save from a newer app', () => {
   it('stops boot from the server and never writes over it', async () => {
-    const newer = { ...newSave('u1', T0), version: 9 } as unknown as SaveV4
+    const newer = { ...newSave('u1', T0), version: 10 } as unknown as SaveV4
     server.envelope = { revision: 3, save: newer }
     await expect(boot('u1')).rejects.toThrow(NEWER_SAVE_WORDS)
     expect(useGame.getState().save).toBeNull()
@@ -159,7 +159,7 @@ describe('a save from a newer app', () => {
   })
 
   it('on the device stops boot even when the server is still on the older schema', async () => {
-    const newer = { ...newSave('u1', T0), version: 9 }
+    const newer = { ...newSave('u1', T0), version: 10 }
     await db.save.put({ id: 'main', uid: 'u1', revision: 3, dirty: false, save: newer as never })
     server.envelope = { revision: 2, save: newSave('u1', T0) }
     await expect(boot('u1')).rejects.toThrow(NEWER_SAVE_WORDS)
@@ -173,7 +173,7 @@ describe('a save from a newer app', () => {
     await syncNow()
     const puts = server.puts
     await commit(touched({ ...farm(), gold: 7 }, '2026-11-11T15:00:00.000Z'))
-    server.envelope = { revision: 9, save: { ...newSave('u1', T0), version: 9 } as unknown as SaveV4 }
+    server.envelope = { revision: 9, save: { ...newSave('u1', T0), version: 10 } as unknown as SaveV4 }
     await syncNow()
     expect(server.puts).toBe(puts)
     expect(useGame.getState().sync).toBe('error')

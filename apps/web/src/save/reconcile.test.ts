@@ -1,4 +1,4 @@
-import { newRelationshipCredits, newSave, touched, type FarmSave } from '@farm/domain'
+import { migrateRegionalSave, newRelationshipCredits, newSave, touched, upgradeRoster, type FarmSave } from '@farm/domain'
 import { describe, expect, it } from 'vitest'
 import { reconcile } from './reconcile'
 
@@ -13,6 +13,14 @@ describe('one sync round', () => {
     expect(reconcile({ revision: 2, save: touched(base, T2), dirty: true }, { revision: 3, save: migrated })).toEqual({ kind: 'hold' })
     expect(reconcile({ revision: 2, save: base, dirty: false }, { revision: 3, save: migrated }).kind).toBe('adopt')
   })
+  it('holds a dirty pre-region device and lets a clean one get the regional cloud save', () => {
+    const original = upgradeRoster(base)
+    const regional = migrateRegionalSave(original, {})
+    expect(reconcile({ revision: 2, save: touched(original, T2), dirty: true }, { revision: 3, save: regional })).toEqual({ kind: 'hold' })
+    expect(reconcile({ revision: 2, save: original, dirty: false }, { revision: 3, save: regional }))
+      .toMatchObject({ kind: 'adopt', envelope: { save: regional } })
+  })
+
   it('pushes a first local save to an empty server', () => {
     expect(reconcile({ revision: 0, save: base, dirty: true }, { revision: 0, save: null })).toEqual({ kind: 'push', baseRevision: 0, save: base })
   })

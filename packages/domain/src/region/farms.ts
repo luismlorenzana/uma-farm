@@ -3,17 +3,17 @@ import { SaveRuleError } from '../save/rules'
 import { newSave, type FarmSave } from '../save/v4'
 import type { RegionTown } from './turn'
 
-const LOCAL_FIELDS = [
-  'items', 'bin', 'fields', 'loads', 'crops', 'ranch', 'places', 'buildings', 'tools', 'workshops', 'board',
+export const TOWN_FARM_FIELDS = [
+  'items', 'bin', 'fields', 'loads', 'crops', 'ranch', 'places', 'buildings', 'tools', 'workshops', 'board', 'forge',
 ] as const satisfies readonly (keyof FarmSave)[]
 
-export type TownFarm = Pick<FarmSave, typeof LOCAL_FIELDS[number]> & { farm: Omit<FarmSave['farm'], 'loans'> }
+export type TownFarm = Pick<FarmSave, typeof TOWN_FARM_FIELDS[number]> & { farm: Omit<FarmSave['farm'], 'loans'> }
 export type TownFarms = Partial<Record<RegionTown, TownFarm>>
 
 /** The account wallet and loans, relationships, rooms, and civil calendar stay above the individual farms. */
 export function farmForTown(save: FarmSave): TownFarm {
   const { loans: _, ...farm } = save.farm
-  return { ...Object.fromEntries(LOCAL_FIELDS.map(key => [key, save[key]])) as Pick<FarmSave, typeof LOCAL_FIELDS[number]>, farm }
+  return { ...Object.fromEntries(TOWN_FARM_FIELDS.map(key => [key, save[key]])) as Pick<FarmSave, typeof TOWN_FARM_FIELDS[number]>, farm }
 }
 
 export function startTownFarms(save: FarmSave, towns: readonly RegionTown[]): TownFarms {

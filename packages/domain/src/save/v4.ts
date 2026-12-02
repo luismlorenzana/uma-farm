@@ -749,8 +749,14 @@ export interface SaveV6 {
 export type SaveV5 = Omit<SaveV6, 'version' | 'calendar'> & { version: 5; calendar: Pick<FarmClock, 'day' | 'start'> }
 export type SaveV7 = Omit<SaveV6, 'version'> & { version: 7; castRevision: typeof import('../story/roster-revision').CAST_REVISION; castLegacyHousehold?: number }
 export type SaveV8 = Omit<SaveV7, 'version'> & { version: 8; relationshipCredits: import('../romance/relationship-credits').RelationshipCredits }
+export type SaveV9 = Omit<SaveV7, 'version'> & {
+  version: 9
+  region: import('../region/play').RegionalState
+  relationshipCredits?: SaveV8['relationshipCredits']
+}
 export type FarmSave = Omit<SaveV6, 'version'> & {
-  version: 6 | 7 | 8
+  version: 6 | 7 | 8 | 9
+  region?: SaveV9['region']
   castRevision?: SaveV7['castRevision']
   castLegacyHousehold?: number
   relationshipCredits?: SaveV8['relationshipCredits']

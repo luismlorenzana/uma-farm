@@ -1,6 +1,6 @@
 import { getApps, initializeApp } from 'firebase-admin/app'
 import { FieldValue, getFirestore, type DocumentSnapshot, type Firestore } from 'firebase-admin/firestore'
-import { parseStored, versionOf, type SaveEnvelope, type SaveV4 } from '@farm/domain'
+import { isOlderSave, parseStored, versionOf, type SaveEnvelope, type SaveV4 } from '@farm/domain'
 import { EMPTY_ENVELOPE, RevisionConflict, type SaveRepository } from './save.repository'
 
 // Production persistence in the `farm` database (FIRESTORE_DATABASE; never `(default)`, which is uma-rpg's):
@@ -36,10 +36,13 @@ export class FirestoreSaveRepository implements SaveRepository {
       const current = FirestoreSaveRepository.envelope(snapshot)
       const storedVersion = snapshot.exists ? versionOf(storedSave(snapshot.data() as { save?: unknown })) : 0
       if (current.revision !== baseRevision || save.version < storedVersion || (current.save && 'forge' in current.save && current.save.forge && !save.forge)) throw new RevisionConflict(current)
+      if (current.save && 'relationshipCredits' in current.save && current.save.relationshipCredits && !save.relationshipCredits) {
+        throw new RevisionConflict(current)
+      }
       if (current.save && 'calendar' in current.save && save.calendar.start !== current.save.calendar.start) {
         throw new RevisionConflict(current)
       }
-      if ((current.save?.version === 6 || current.save?.version === 7 || current.save?.version === 8) && (save.calendar.expandedAt !== current.save.calendar.expandedAt
+      if ((current.save && !isOlderSave(current.save) && current.save.version !== 5) && (save.calendar.expandedAt !== current.save.calendar.expandedAt
         || save.calendar.finishingContest !== current.save.calendar.finishingContest)) throw new RevisionConflict(current)
       if (snapshot.exists && save.version > storedVersion) {
         tx.set(db.collection('saveBackups').doc(`${uid}-v${storedVersion}`), { ...snapshot.data(), backedUpAt: FieldValue.serverTimestamp() })

@@ -610,11 +610,12 @@ export function parseSaveV5(value: unknown, path = 'save'): SaveV5 {
 
 export const parseSaveV6 = (value: unknown, path = 'save'): SaveV6 => parseFarmSave(value, path, 6)
 
-export const parseSaveV7 = (value: unknown, path = 'save'): SaveV7 => parseFarmSave(value, path, 7)
+export const parseSaveV7 = (value: unknown, path = 'save', checkPlotsFor?: (id: string) => boolean): SaveV7 =>
+  parseFarmSave(value, path, 7, checkPlotsFor)
 
 function parseFarmSave(value: unknown, path: string, version: 5 | 6): SaveV6
-function parseFarmSave(value: unknown, path: string, version: 7): SaveV7
-function parseFarmSave(value: unknown, path: string, version: 5 | 6 | 7): FarmSave {
+function parseFarmSave(value: unknown, path: string, version: 7, checkPlotsFor?: (id: string) => boolean): SaveV7
+function parseFarmSave(value: unknown, path: string, version: 5 | 6 | 7, checkPlotsFor?: (id: string) => boolean): FarmSave {
   const o = object(value, path, version === 7 ? [...SAVE_V5_KEYS, 'castRevision', 'castLegacyHousehold'] : SAVE_V5_KEYS)
   if (o.version !== version) fail(`${path}.version`, `expected ${version}`)
   const c = object(o.calendar, `${path}.calendar`, version === 5 ? ['day', 'start'] : ['day', 'start', 'expandedAt', 'finishingContest'])
@@ -705,12 +706,12 @@ function parseFarmSave(value: unknown, path: string, version: 5 | 6 | 7): FarmSa
     }
   }
   parseRooms(save, path)
-  parsePlotTasks(save, path)
+  parsePlotTasks(save, path, checkPlotsFor)
   return save
 }
 
 /** A field task works a plot the farm has cleared. */
-function parsePlotTasks(save: FarmSave, path: string): void {
+function parsePlotTasks(save: FarmSave, path: string, checkPlotsFor = (_id: string) => true): void {
   for (const field of ['carrotRows', 'fieldPlans'] as const) {
     for (const key of Object.keys(save.farm[field] ?? {})) {
       if (Number(key[0]) >= save.fields.plots.length) fail(`${path}.farm.${field}.${key}`, 'a plot the farm hasn’t cleared')
@@ -723,6 +724,7 @@ function parsePlotTasks(save: FarmSave, path: string): void {
     }
   }
   for (const [id, uma] of Object.entries(save.roster)) {
+    if (!checkPlotsFor(id)) continue
     (uma.tasks ?? []).forEach((task, i) => {
       if ('plot' in task && task.plot !== undefined && task.plot >= save.fields.plots.length) fail(`${path}.roster.${id}.tasks.${i}.plot`, 'a plot the farm hasn’t cleared')
     })

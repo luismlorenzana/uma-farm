@@ -28,7 +28,7 @@ export function reconcile<S extends StoredSave>(local: LocalState<S>, remote: Re
   const remoteEnvelope = { revision: remote.revision, save: remote.save }
   if (!local.save) return { kind: 'adopt', envelope: remoteEnvelope, replacesUnsynced: false }
   // Keep both versions when an offline device has work predating the credit migration.
-  if (local.dirty && local.save.version < 8 && remote.save.version === 8) return { kind: 'hold' }
+  if (local.dirty && remote.save.version >= 8 && local.save.version < remote.save.version) return { kind: 'hold' }
   if (!local.dirty) return remote.revision > local.revision ? { kind: 'adopt', envelope: remoteEnvelope, replacesUnsynced: false } : { kind: 'none' }
   // A calendar restart was applied to the cloud save. Keep unsynced work in the usual device recovery copy.
   if (remote.revision > local.revision && 'calendar' in remote.save && 'calendar' in local.save

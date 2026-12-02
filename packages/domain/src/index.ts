@@ -177,6 +177,7 @@ export * from './region/turn'
 export * from './region/play'
 export * from './region/estate'
 export * from './region/staff'
+export * from './region/snapshot'
 // The ring bench, the proposal and the wedding: the rings' bench at the Forge, her ring's grade and
 // a better ring, the proposal's ring, the wedding's place, reception and guests, and the smith's scene.
 export * from './romance/bench'

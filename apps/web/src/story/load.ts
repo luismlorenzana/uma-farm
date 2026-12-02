@@ -8,7 +8,7 @@
 // (`scripts/check-size.mjs`'s `DEV_ONLY_MODULES`). Loaded on demand, with the pack, so none of it reaches the initial JS.
 import {
   birthdaysOf, castEntry, festivalsOf, isCastId, isSister, LAUNCH_CAST, launchCast, masterCastFrom, outfitOf, sisterNameOf, speakerId, STAND_IN_FILES, storyOf, storyPackFrom, type MasterCast, type MasterOutfit,
-  CAST_STORY_INDEX, isRetiredUma, refreshedStory, verifyRefreshedStory, withLaunchProfessions, type SpecialDays, type StoryPack,
+  CAST_REVISION, CAST_STORY_INDEX, isRetiredUma, refreshedStory, verifyRefreshedStory, withLaunchProfessions, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import type { OutfitRowBase } from '@luismlorenzana/uma-kit/roster'
 import { CONTENT } from '../content/client'
@@ -31,7 +31,10 @@ let birthdays: MasterView['birthdays'] = new Map()
 /** The story pack the game plays: the released one (else none), with master data's placeholders, its cast kept to the
  * launch cast (`launch`, the Ranker's Tier 1–5; the tests name their own). */
 export async function loadStoryPack(launch?: readonly string[]): Promise<StoryPack> {
-  if (import.meta.env.DEV && import.meta.env.VITE_FARM_STORY === 'stand-in') return storyPackFrom(STAND_IN_FILES)
+  if (import.meta.env.DEV && import.meta.env.VITE_FARM_STORY === 'stand-in') {
+    const fixture = storyPackFrom(STAND_IN_FILES)
+    return import.meta.env.VITE_REGION_SAVE_PLAYTEST === '1' ? { ...fixture, castRevision: CAST_REVISION } : fixture
+  }
   const arrived = (index: { number?: number }) => { if (index.number) keepArrived({ number: index.number }) }
   const readLegacy = () => loadReleasedPack(CONTENT, deviceIndexStore(), { missing: async () => null, arrived })
   const readStory = async () => {

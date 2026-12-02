@@ -2,7 +2,7 @@
 // the save stored as text, an older save read as its version and account, the backup before a newer version first
 // replaces a stored one, and rescues; and the owner's farm starting over through the controller. Invented data only.
 import { BadRequestException } from '@nestjs/common'
-import { expandCalendar, freshV6, nameFarmer, newSave, touched, upgradeRoster, type SaveV5 } from '@farm/domain'
+import { expandCalendar, freshV6, migrateRegionalSave, nameFarmer, newRelationshipCredits, newSave, touched, upgradeRoster, type SaveV5 } from '@farm/domain'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FirestoreSaveRepository } from './firestore-save.repository'
 import { SaveController } from './save.controller'
@@ -115,6 +115,21 @@ describe('the Firestore save store', () => {
     expect(await controller.load('u')).toEqual({ revision: 8, save: upgraded })
   })
 
+  it('backs up a credit-bearing farm during regional cutover and refuses to erase its credits', async () => {
+    const legacy = { ...upgradeRoster(newSave('u', NOW)), version: 8 as const, relationshipCredits: newRelationshipCredits(1200) }
+    const original = { revision: 3, save: JSON.stringify(legacy), updatedAt: 'kept' }
+    store.set('saves/u', original)
+    const controller = new SaveController(new FirestoreSaveRepository('farm'))
+    const regional = migrateRegionalSave(legacy, {})
+    expect(await controller.put('u', { baseRevision: 3, save: regional }))
+      .toEqual({ revision: 4, save: regional })
+    expect(store.get('saveBackups/u-v8')).toEqual({ ...original, backedUpAt: SERVER_TIME })
+    const { relationshipCredits: _, ...withoutCredits } = regional
+    await expect(controller.put('u', { baseRevision: 4, save: withoutCredits })).rejects.toThrow()
+    await expect(controller.put('u', { baseRevision: 4, save: touched(legacy, '2026-11-08T13:00:00.000Z') })).rejects.toThrow()
+    expect(await controller.load('u')).toEqual({ revision: 4, save: regional })
+  })
+
   it('keeps a refused upload in saveRescues, newest only', async () => {
     const repo = new FirestoreSaveRepository('farm')
     await repo.rescue('u', { a: 1 }, 'first')
@@ -149,7 +164,7 @@ describe("the owner's farm starting over", () => {
     // An old cached build, if it ever sent its v3 now, is refused and kept whole; nothing stored moves.
     const old = { baseRevision: 22, save: { ...OWNER, account: { ...ACCOUNT, updatedAt: '2026-11-11T08:00:00.000Z' } } }
     await expect(controller.put('owner', old)).rejects.toBeInstanceOf(BadRequestException)
-    expect(store.get('saveRescues/owner')).toEqual({ upload: JSON.stringify(old), reason: expect.stringContaining('expected 8'), rescuedAt: SERVER_TIME })
+    expect(store.get('saveRescues/owner')).toEqual({ upload: JSON.stringify(old), reason: expect.stringContaining('expected 9'), rescuedAt: SERVER_TIME })
     expect(store.get('saves/owner')).toEqual(saved)
     // The farmer's name is the first stamp; later v5 writes leave the backup as it was.
     const named = touched(nameFarmer(fresh, 'Robin'), '2026-11-11T09:00:00.000Z')
