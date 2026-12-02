@@ -2,7 +2,8 @@
 import { execFileSync } from 'node:child_process'
 import { isDeepStrictEqual } from 'node:util'
 import { createRequire } from 'node:module'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { realpathSync } from 'node:fs'
 
 const require = createRequire(import.meta.url)
 const database = 'projects/uma-rpg/databases/farm/documents'
@@ -142,7 +143,7 @@ async function main(args) {
   console.log(JSON.stringify({ applied: true, kind: operation.kind, revision: revision + 1, before, after, backedUp: true, ...resource }))
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === pathToFileURL(fileURLToPath(import.meta.url)).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   main(process.argv.slice(2)).catch(error => {
     console.error(error.message)
     process.exitCode = 1
