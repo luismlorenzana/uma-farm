@@ -408,6 +408,10 @@ each Uma who has it written. A day with no scene written for anyone is a marked 
   Play says "No actions left today." before it plays, and she stays Ready for tomorrow. Ask her, a Memory, the
   wedding night, moving in and the night's companion's morning greeting take none. An evening never spends a special
   day's event actions: its two are the day's own.
+- **Relationship Credits** appear in Town People and on an Uma's Library relationship page when the save has a credit
+  balance. One credit funds one point on her next Friendship or Romance heart. A funded heart that needs those points
+  plays without using an action. Reservations for an unmet Uma apply after her first meeting. Other relationship
+  milestones keep their normal requirements.
 - **Nothing reads the device's clock.** A load is ready the next morning and a watered tile grows at night, so reopening
   the app moves nothing.
 - **Your changes are stamped with the real time**, which syncing between devices compares; that stamp never moves the
@@ -7806,11 +7810,13 @@ sits outside the opening screens, so it shows even when the app stopped while op
 
 | Version | What it is | What a player meets |
 |---|---|---|
+| v8 | The refreshed cast with a Relationship Credits ledger | A credit-bearing save keeps its balance through sync. A device with unsynced changes from before the credit migration holds them locally. |
+| v7 | The refreshed cast | The app plays and uploads this version. |
 | v6 | The farm on the 30-day calendar | The app plays and uploads this version |
 | v5 | The same farm on the 12-day calendar | The phone converts it automatically and uploads through the existing revision check |
 | v4 | The farm of blocks and Umas' jobs, before the day of actions | **The start-over card,** then a new farm on v6 |
 | v1, v2, v3 | Older formats, from before the farm started over the first time | **The start-over card,** then a new farm on v6 |
-| Newer than v6 | — | Refused: this build doesn't read it |
+| Newer than v8 | — | Requires a newer build |
 
 - **Why a new version, not a v4 change.** The field's blocks became tiles, the work board's jobs and the stations'
   multi-day jobs became the day's actions and a station's one load, and `today` counts the actions: a played v4 can't

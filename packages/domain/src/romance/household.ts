@@ -142,7 +142,7 @@ export function nightLevelCard(save: Pick<SaveV4, 'love'>, pack: Pick<StoryPack,
 export function householdNight(save: SaveV4): { save: SaveV4; news: HouseholdNews[] } {
   const count = marriedCount(save)
   const h = save.homestead
-  if (count === h.married || (save.version === 7 && count < h.married)) return { save, news: [] }
+  if (count === h.married || (save.version >= 7 && count < h.married)) return { save, news: [] }
   const milestones = save.longGame ? [1, ...COHORTS] : HOUSEHOLD_MILESTONES
   const passed = milestones.filter((m) => h.married < m && m <= count)
   const furniture = passed.includes(5) && h.furniture.length === 0 ? Array.from({ length: FURNITURE_PIECES }, () => null) : h.furniture

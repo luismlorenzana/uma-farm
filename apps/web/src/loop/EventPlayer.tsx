@@ -28,7 +28,7 @@
 // default mapping: her confession's question and her yes, the wedding, a summer date at the shore; and the wedding
 // night's two. Each one seen joins her gallery.
 import {
-  actionCost, alternateRouteDay, alternateRouteSteps, askSteps, beatOf, canSpendForEvent, choicePointsOf, eventIllustration, eventMoments, extraPlay, firstPlace, GAME_DAYS, goodName, heldRings, illustrate, illustrationAt,
+  relationshipEventCost, alternateRouteDay, alternateRouteSteps, askSteps, beatOf, canSpendForEvent, choicePointsOf, eventIllustration, eventMoments, extraPlay, firstPlace, GAME_DAYS, goodName, heldRings, illustrate, illustrationAt,
   mayAsk, mayPlayEvent, mayReplayMemory, optionViews, pathPlays, PLAY_PROMPTS, playOf, playSeed, promptOf,
   readiness, receptionDishes, replaySteps, ringGrade, ringPercent, rungName, sceneSpeaker, walkScene, weddingGuests, weddingPlaceOf, weddingPlaces, withFarmer,
   dateDayOf, type Answer, type ChoiceOption, type EventCard, type Play, type PlayAs, type PlayScore, type Reception, type SaveV4, type Step, type StoryOutfit, type StoryPack,
@@ -113,7 +113,7 @@ export default function EventPlayer() {
     if (asked.mode === 'event') {
       const state = readiness(save, story, asked.id)
       if (!mayPlayEvent(save, story, asked.id) || !state.rung) return fail()
-      if (!canSpendForEvent(save, actionCost('event'), special ?? GAME_DAYS)) return setSpent(true)
+      if (!canSpendForEvent(save, relationshipEventCost(save, asked.id), special ?? GAME_DAYS)) return setSpent(true)
       const alternate = state.alternate || (params.get('routeAlt') === '1' && /^[frs][0-9]+$/.test(state.rung))
       return setReq({ ...asked, rung: state.rung, ...(alternate ? { alternate: true } : {}) })
     }

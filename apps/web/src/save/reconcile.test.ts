@@ -1,4 +1,4 @@
-import { newSave, touched } from '@farm/domain'
+import { newRelationshipCredits, newSave, touched, type FarmSave } from '@farm/domain'
 import { describe, expect, it } from 'vitest'
 import { reconcile } from './reconcile'
 
@@ -8,6 +8,11 @@ const T2 = '2026-11-08T14:00:00.000Z'
 const base = newSave('u1', T0)
 
 describe('one sync round', () => {
+  it('keeps an offline device’s pre-credits changes when the cloud has migrated', () => {
+    const migrated: FarmSave = { ...base, version: 8, relationshipCredits: newRelationshipCredits(1190) }
+    expect(reconcile({ revision: 2, save: touched(base, T2), dirty: true }, { revision: 3, save: migrated })).toEqual({ kind: 'hold' })
+    expect(reconcile({ revision: 2, save: base, dirty: false }, { revision: 3, save: migrated }).kind).toBe('adopt')
+  })
   it('pushes a first local save to an empty server', () => {
     expect(reconcile({ revision: 0, save: base, dirty: true }, { revision: 0, save: null })).toEqual({ kind: 'push', baseRevision: 0, save: base })
   })

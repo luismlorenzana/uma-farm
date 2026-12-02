@@ -11,6 +11,7 @@ import { HeartIcon } from '@luismlorenzana/uma-kit/ui'
 import { LADDER_HEARTS, nextCard } from '../loop/hearts-view'
 import { routeRequirementWords } from '../loop/event-view'
 import { dateWords } from '../loop/words'
+import { RelationshipCredits } from './RelationshipCredits'
 
 const rankSize = { friendship: 14, romance: 16, spouse: 20 } as const satisfies Record<LadderName, number>
 const greaterLoveHearts = 5
@@ -103,6 +104,7 @@ export function RelationshipPage({ save, pack, days, id, nameOf }: {
   return <>
     <div className="lib-head">
       <h2>Relationship</h2>
+      <RelationshipCredits pack={pack} nameOf={nameOf} initial={id} />
       <Link className="lib-button" to={heartsHref} state={{ back: true }}>Her actions ›</Link>
     </div>
     <div className="lib-relationship">

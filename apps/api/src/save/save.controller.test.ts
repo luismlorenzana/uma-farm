@@ -46,8 +46,8 @@ describe('the save upload', () => {
     for (const version of [3, 4]) {
       const { repo, controller } = fake(async () => { throw new Error('never stored') })
       const body = { baseRevision: 3, save: { version, account: { uid: 'u', createdAt: NOW, updatedAt: NOW }, gold: 812 } }
-      await expect(controller.put('u', body)).rejects.toThrow('body.save.version: expected 7')
-      expect(repo.rescue).toHaveBeenCalledWith('u', body, expect.stringContaining('expected 7'))
+      await expect(controller.put('u', body)).rejects.toThrow('body.save.version: expected 8')
+      expect(repo.rescue).toHaveBeenCalledWith('u', body, expect.stringContaining('expected 8'))
     }
   })
 

@@ -136,7 +136,8 @@ export function readStoryPack(files: PackFiles, isGood: (id: string) => boolean 
   // The world first: a cast's festival trigger may name one of the story's own festivals.
   const world = files.world === undefined ? null : take('world.json', checkWorld(files.world, { isGood }))
   const festivals = new Set((world?.festivals ?? []).map((e) => e.id).filter((id) => !isFestivalId(id)))
-  const cast = take('cast.json', checkCast(files.cast, { isGood, town: townPeopleOf({ town }), festivals, locations: locationIdsOf({ town }), ...(exported ? { exported } : {}) }))
+  const cast = take('cast.json', checkCast(files.cast, { isGood, town: townPeopleOf({ town }), festivals,
+    locations: locationIdsOf({ town }), expansion: new Set(world?.expansionCast ?? []), ...(exported ? { exported } : {}) }))
   if (world?.expansionCast) {
     const ids = new Set(cast.umas.map(uma => uma.characterId))
     world.expansionCast = world.expansionCast.filter(id => {

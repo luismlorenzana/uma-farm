@@ -72,7 +72,7 @@ export const prepareTownRequests = (save: FarmSave): FarmSave => seam?.refreshTo
 export const prepareStorySave = (save: FarmSave): FarmSave => seam?.activateLongGame(save, pack) ?? save
 
 export function prepareRosterSave(save: FarmSave): FarmSave {
-  if (save.version === 7 && (!pack?.castRevision || pack.castRevision !== save.castRevision)) {
+  if (save.version >= 7 && (!pack?.castRevision || pack.castRevision !== save.castRevision)) {
     throw new Error('Connect to download the story for this farm, then try again.')
   }
   return pack?.castRevision ? seam!.upgradeRoster(save) : save

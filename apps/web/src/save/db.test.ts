@@ -31,8 +31,8 @@ describe('the device save', () => {
 
   it('keeps a row from a newer app in place for an update', async () => {
     await db.safety.clear()
-    await db.save.put({ ...row(), save: { ...newSave('u1', NOW), version: 8 } as never })
-    await expect(readSaveRow('u1')).resolves.toMatchObject({ save: { version: 8 } })
+    await db.save.put({ ...row(), save: { ...newSave('u1', NOW), version: 9 } as never })
+    await expect(readSaveRow('u1')).resolves.toMatchObject({ save: { version: 9 } })
     expect(await safetyCopies('u1')).toEqual([])
   })
 

@@ -64,6 +64,10 @@ describe('a line’s pick', () => {
   })
   it('an outfit she hasn’t got shows spring', () => {
     expect(portraitPick(PORTRAITS, 'kimono', 'happy')).toMatchObject({ outfit: 'spring', base: PORTRAITS.bases.spring })
+    const baseOnly = { ...PORTRAITS, bases: { spring: PORTRAITS.bases.spring! }, faces: {} }
+    expect(portraitPick(baseOnly, 'pajamas-playful', 'loving')).toMatchObject({
+      outfit: 'spring', base: PORTRAITS.bases.spring, expression: 'neutral', face: null,
+    })
   })
 })
 

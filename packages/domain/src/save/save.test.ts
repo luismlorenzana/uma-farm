@@ -7,6 +7,8 @@ import { GAME_DAYS } from '../farm/actions'
 import { castDerby, enterDerby } from '../festivals/contests'
 import { runNight } from '../night/end-day'
 import { freshV6, newLove, newRosterUma, newSave, type SaveV5 } from './v4'
+import { newRelationshipCredits } from '../romance/relationship-credits'
+import { upgradeRoster } from './upgrade-roster'
 
 const AT = '2026-11-08T10:00:00.000Z'
 const LATER = '2026-11-08T11:00:00.000Z'
@@ -15,9 +17,18 @@ const ACCOUNT = { uid: 'u1', createdAt: AT, updatedAt: LATER }
 const V3 = { version: 3, account: ACCOUNT, calendar: { day: 12 }, gold: 812, start: { redraws: 1 }, visitors: [] }
 const json = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T
 
+it('round-trips a credit migration while rejecting a missing or unreconciled balance', () => {
+  const migrated = { ...upgradeRoster(newSave('u1', AT)), version: 8, relationshipCredits: newRelationshipCredits(1190) }
+  const parsed = parseSave(json(migrated))
+  expect(parsed).toEqual(migrated)
+  expect(upgradeRoster(parsed)).toBe(parsed)
+  expect(() => parseSave({ ...migrated, relationshipCredits: undefined })).toThrow('relationshipCredits')
+  expect(() => parseSave({ ...migrated, relationshipCredits: { ...migrated.relationshipCredits, available: 1200 } })).toThrow('doesn’t reconcile')
+})
+
 describe('save v6', () => {
   it('is the version the farm reads and writes', () => {
-    expect(SAVE_VERSION).toBe(7)
+    expect(SAVE_VERSION).toBe(8)
     expect(newSave('u1', AT)).toMatchObject({ version: 6, account: { uid: 'u1', createdAt: AT, updatedAt: AT } })
   })
 
@@ -32,11 +43,11 @@ describe('save v6', () => {
   })
 
   it('refuses an older save, a newer one, unknown keys and a missing version, saying where', () => {
-    expect(() => parseSave(V3)).toThrow('save.version: expected 7: an older save starts over on the device')
+    expect(() => parseSave(V3)).toThrow('save.version: expected 8: an older save starts over on the device')
     expect(() => parseSave({ version: 1, account: ACCOUNT })).toThrow(SaveParseError)
-    expect(() => parseSave({ version: 8, account: {} })).toThrow(/newer than this app/)
+    expect(() => parseSave({ version: 9, account: {} })).toThrow(/newer than this app/)
     expect(() => parseSave({ ...newSave('u1', AT), extra: 1 })).toThrow(/unknown keys extra/)
-    expect(() => parseSave(null)).toThrow('save.version: expected 7')
+    expect(() => parseSave(null)).toThrow('save.version: expected 8')
   })
 })
 
@@ -62,8 +73,8 @@ describe('a stored save', () => {
   })
 
   it('refuses a newer save and a value with no version', () => {
-    expect(() => parseStored({ version: 8, account: ACCOUNT })).toThrow(/newer than this app/)
-    expect(() => parseStored({ account: ACCOUNT })).toThrow('save.version: expected 7')
+    expect(() => parseStored({ version: 9, account: ACCOUNT })).toThrow(/newer than this app/)
+    expect(() => parseStored({ account: ACCOUNT })).toThrow('save.version: expected 8')
   })
 
   it('starts a fresh v6 from an older save with its account whole', () => {
@@ -92,7 +103,7 @@ describe('the envelope', () => {
   it('parses an upload: a v6 only', () => {
     const save = newSave('u1', AT)
     expect(parseSavePut({ baseRevision: 3, save: json(save) })).toEqual({ baseRevision: 3, save })
-    expect(() => parseSavePut({ baseRevision: 0, save: V3 })).toThrow('body.save.version: expected 7')
+    expect(() => parseSavePut({ baseRevision: 0, save: V3 })).toThrow('body.save.version: expected 8')
     expect(() => parseSavePut({ baseRevision: -1, save })).toThrow(/body.baseRevision/)
     expect(() => parseSavePut({ baseRevision: 0, save, more: true })).toThrow(/unknown keys more/)
   })

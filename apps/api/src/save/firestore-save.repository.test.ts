@@ -149,7 +149,7 @@ describe("the owner's farm starting over", () => {
     // An old cached build, if it ever sent its v3 now, is refused and kept whole; nothing stored moves.
     const old = { baseRevision: 22, save: { ...OWNER, account: { ...ACCOUNT, updatedAt: '2026-11-11T08:00:00.000Z' } } }
     await expect(controller.put('owner', old)).rejects.toBeInstanceOf(BadRequestException)
-    expect(store.get('saveRescues/owner')).toEqual({ upload: JSON.stringify(old), reason: expect.stringContaining('expected 7'), rescuedAt: SERVER_TIME })
+    expect(store.get('saveRescues/owner')).toEqual({ upload: JSON.stringify(old), reason: expect.stringContaining('expected 8'), rescuedAt: SERVER_TIME })
     expect(store.get('saves/owner')).toEqual(saved)
     // The farmer's name is the first stamp; later v5 writes leave the backup as it was.
     const named = touched(nameFarmer(fresh, 'Robin'), '2026-11-11T09:00:00.000Z')

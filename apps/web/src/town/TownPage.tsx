@@ -42,6 +42,8 @@ function paramsTo(location: { pathname: string; search: string }, set: Readonly<
   const search = next.toString()
   return `${location.pathname}${search ? `?${search}` : ''}`
 }
+import { RelationshipCredits } from '../library/RelationshipCredits'
+
 type NameOf = (id: string) => string
 
 export default function TownPage() {
@@ -289,6 +291,7 @@ function People({ save, pack, day, nameOf, onOpen }: { save: SaveV4; pack: Story
   return (
     <div className="@container space-y-2" data-people={all.length}>
       <div className="flex items-center gap-2">
+        <RelationshipCredits pack={pack} nameOf={nameOf} />
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find by name" aria-label="Find by name" enterKeyHint="search"
           className="h-11 min-w-0 flex-1 rounded-md border border-hairline bg-panel px-3 text-[16px] text-ink placeholder:text-ink-faint" data-search />
         <Tabs label="Sort" value={sort} onChange={setSort} options={PEOPLE_SORTS} />

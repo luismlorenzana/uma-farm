@@ -175,7 +175,7 @@ let loadingShift = false
 
 export async function commit(save: FarmSave): Promise<void> {
   const before = useGame.getState().save
-  if (before?.version === 7 && save.version !== 7) throw new Error(NEWER_SAVE_WORDS)
+  if (before && save.version < before.version) throw new Error(NEWER_SAVE_WORDS)
   if (loadingShift) throw new Error('The morning shift is still loading. Try again in a moment.')
   if (!save.forge) save = { ...save, forge: activateForge(before ?? save).forge }
   if (before) save = prepareDayChange(before, save)
@@ -236,6 +236,7 @@ async function syncPass(): Promise<void> {
       const local = useGame.getState()
       const step = reconcile(local, remote)
       if (step.kind === 'none') break
+      if (step.kind === 'hold') throw new Error('The device has unsynced changes from before the relationship migration.')
       if (step.kind === 'adopt') {
         if (useGame.getState().save !== local.save) {
           again = true // changed meanwhile: decide again next pass
@@ -301,7 +302,7 @@ export async function restoreSafetyCopy(id: number): Promise<boolean> {
   try {
     const stored = parseStored(copy.save)
     // A copy from before v5 would only start over again: it isn't restored.
-    if (isOlderSave(stored)) return false
+    if (isOlderSave(stored) || (save.version === 8 && stored.version < save.version)) return false
     const { start, expandedAt } = save.calendar
     if (stored.calendar.day < Math.max(start ?? 1, expandedAt ?? 1)) return false
     // The clock setting belongs to this cloud farm, including when restoring its unsynced progress.

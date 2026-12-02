@@ -133,7 +133,8 @@ function migrateSummary(summary: NonNullable<SaveV6['summary']>, count: number):
 
 /** Retire the old cast on the device only. Keep stock and completed spending in place.
  * Today's expedition dishes are reservations, so removing an empty departure releases them without minting stock. */
-export function upgradeRoster(save: FarmSave): SaveV7 {
+export function upgradeRoster(save: FarmSave): SaveV7 | import('./v4').SaveV8 {
+  if (save.version === 8) return save as import('./v4').SaveV8
   if (save.version === 7) {
     if (save.castRevision !== CAST_REVISION) return parseSaveV7(save)
     return save as SaveV7

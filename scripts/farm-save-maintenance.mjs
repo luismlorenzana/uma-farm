@@ -73,7 +73,10 @@ function options(args) {
     case 'spring-1': operation = { kind: 'restart' }; break
     case 'gold': operation = { kind, gold: whole(rest.shift()) }; break
     case 'stock': operation = { kind, key: rest.shift(), count: whole(rest.shift()) }; break
-    default: throw Error('Use spring-1, gold <amount>, or stock <item>@<stars> <count>. Add --apply <revision> <deployed-commit> to write.')
+    case 'relationship-preview':
+      if (rest.length) throw Error('The relationship preview is read only.')
+      return { operation: { kind }, apply: undefined }
+    default: throw Error('Use spring-1, gold <amount>, stock <item>@<stars> <count>, or relationship-preview.')
   }
   if (!rest.length) return { operation }
   const [flag, revision, build] = rest
@@ -100,6 +103,19 @@ async function main(args) {
   const [doc] = list.documents
   const revision = Number(doc.fields.revision.integerValue)
   const raw = JSON.parse(doc.fields.save.stringValue)
+  if (operation.kind === 'relationship-preview') {
+    const save = rules.parseSave(raw)
+    const love = Object.values(save.love)
+    const counts = Object.fromEntries(rules.LOVE_STAGES.map(stage => [stage, love.filter(row => row.stage === stage).length]))
+    console.log(JSON.stringify({
+      preview: true, revision, turn: save.calendar.day, counts,
+      refund: rules.relationshipRefund(save.love),
+      weddingsScheduled: love.filter(row => row.weddingDay !== undefined).length,
+      occupiedSpouseRooms: love.filter(row => row.stage === 'spouse' && row.house !== undefined).length,
+      alreadyHasCredits: save.relationshipCredits !== undefined,
+    }))
+    return
+  }
   const next = adjustment(raw, operation, rules, new Date().toISOString())
   const writes = maintenanceWrites(doc, next)
   const before = rules.dateOf(raw.calendar.day, raw.calendar)
