@@ -422,11 +422,13 @@ describe('her gallery', () => {
     useGame.setState({ uid: 'u1', status: 'ready', save: farm({ stage: 'spouse', wed: 2, house: 0, night: DAY - 1 }, {
       gallery: { [ONE]: [old] },
     }) })
-    await render(<LibraryPage />, `/library?uma=${ONE}&page=scenes&group=art&gallery=${ONE}&art=${old}`)
+    const library = `/library?uma=${ONE}&page=scenes&group=art`
+    await render(<LibraryPage />, library)
+    await find(`[data-library-art="${bedside}"]`)
+    expect($(`[data-library-art="${old}"]`)).toBeNull()
+    await render(<LibraryPage />, `${library}&gallery=${ONE}&art=${old}`)
     await find(`[data-viewer="${bedside}"]`)
     expect($('[data-gallery-seen]')?.textContent).toBe('1 of 1')
-    expect($('[data-library-art="' + old + '"]')).toBeNull()
-    expect($('[data-library-art="' + bedside + '"]')).toBeTruthy()
     expect(save().gallery[ONE]).toEqual([old])
     await render(<p />, `/?life=morning:${ONE}`)
     await until(() => up() === bedside)
