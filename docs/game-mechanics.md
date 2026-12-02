@@ -5300,7 +5300,7 @@ first she has of:
 
 #### Her illustrations
 
-At her big moments the scene opens onto a **full-screen illustration**. Master data's private `illustrations` family holds it by character or sister identity. All 50 launch Umas have published illustrations. The active solo set calls for eight standard scene pictures, five pajama bed splashes and five formal bed splashes per Uma. Both partners share any published duo pictures. A beat without a painting uses the scene's dialogue portrait.
+At her big moments the scene opens onto a **full-screen illustration**. Master data's private `illustrations` family holds it by character or sister identity. All 50 launch Umas have published illustrations. The active solo set uses five standard story pictures, five pajama bed splashes and five formal bed splashes per fully illustrated Uma. The wedding night reuses AN01. A Quiet Evening In and the companion’s morning narration reuse PJM01. Existing Library receipts for the replaced images unlock the corresponding bedside picture. Both partners share any published duo pictures. A beat without a painting uses the scene's dialogue portrait.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -5334,7 +5334,7 @@ At her big moments the scene opens onto a **full-screen illustration**. Master d
 - **Which, and when.** The story names one with a step in her route's events, `{ "illustration": "<her scene's id>" }`:
   up from there until the next such step (`none` takes it down) or the scene's end ([the story
   pack's steps](story-pack.md#steps)). A scene that names one plays only its own. Every other scene of hers plays **the
-  default mapping**, each moment showing her first scene for it:
+  default mapping** below. The numbered bedside image takes priority for the night moments.
 
 <!-- live:illustration-rules -->
 | The scene | Her illustration’s moment | Up |
@@ -5343,9 +5343,9 @@ At her big moments the scene opens onto a **full-screen illustration**. Master d
 | A summer date at the shore: her heart event at the sea pier in summer, from Romance 1 on (her Romance and Spouse rungs and the proposal) | `beach` | From its start to its end |
 | Her confession (`confession`, and Ask her) | `confession`, then `confession-yes` | `confession` at the question: her lines that lead into her answer’s choice, and the choice. `confession-yes` from her Yes to the end; a Not yet takes it down |
 | The wedding (`wedding`) | `wedding` | From its start to its end |
-| The wedding night (`wedding-night`) | `wedding-night`, then `wedding-night-end` | `wedding-night` from its start. `wedding-night-end` as it fades: from the lines after its last choice (else that choice’s answers; with no choice, its last line) to the end |
-| A night in’s evening scene (`a-night-in`) | `night-in` | From its start to its end |
-| The night’s companion’s morning greeting | `companion` | Before her greeting: the morning’s narration, until her first line |
+| The wedding night (`wedding-night`) | `wedding-night`, then `wedding-night-end` | The AN01 bedside splash stays up from start to end. Both cues resolve to the same image. |
+| A night in’s evening scene (`a-night-in`) | `night-in` | The PJM01 bedside splash from start to end |
+| The night’s companion’s morning greeting | `companion` | The PJM01 bedside splash during the morning’s narration, until her first line |
 
 The moments, in story order: `meeting`, `beach`, `confession`, `confession-yes`, `wedding`, `wedding-night`, `wedding-night-end`, `night-in`, `companion`. A scene that names an illustration of its own (`{ "illustration": "<id>" }`) plays only its own; a moment she has no scene for shows her bust, as before.
 <!-- /live -->
@@ -6012,7 +6012,7 @@ invitation to work, the evenings at two actions, moving in, the household's meal
 - **Tender, never shown:** the night is the fade, nothing more.
 - **In the morning** she greets you: as the morning comes up, a short scene in pajamas on a morning backdrop, her
   greeting her bible's `mornings`, else the default story's for her temperament, drawn by the day
-  (`?life=morning:<id>`). With her illustrations the morning's narration plays over `companion`, before her greeting
+  (`?life=morning:<id>`). With her illustrations the morning's narration plays over the PJM01 bedside splash, before her greeting
   on her bust. It pays nothing and saves nothing (a picture seen joins her gallery). The morning's first Hearts line, "☾ Morning with *Name*"
   (**Play**), plays it again.
 - **The save:** your pick is `homestead.companion` (with `homestead.tonight` her house) until the night, which notes her
@@ -7082,8 +7082,8 @@ An invitation’s draw: `draw(uid, day, 'invite', n)` among the Umas home at Fri
   Walk) on a dusk wash, seeded by the day, her id and the kind. A ✕ leaves it, spending nothing: **nothing is saved until
   it ends.**
 - **Her scene** follows the play, over everything, titled with the kind and her name ("Walk at dusk · Stand-in 2"): her
-  lines on the dialogue engine, she on the stage throughout; **Skip** goes on to the card. A night in's plays over her
-  `night-in` illustration, when she has one.
+  lines on the dialogue engine, she on the stage throughout; **Skip** goes on to the card. A night in plays over her
+  PJM01 bedside splash when it’s available.
 - **The card:** the kind "with ‹her name›", the grade, the sum ("+150 Perfect × 1.5 her favourite = +225", "+20 for
   saying yes", "= +245 toward Friendship 4 (+40 banked)") and her bar in her ladder's colour, then **Continue**. The
   evening commits once, as the play ends: its two actions, the points, her last evening's day, and the slot spent.
@@ -7321,7 +7321,7 @@ A meal already running is never shortened. **The guests:** every spouse on the f
   (the place card and the guests' faces give way to it).
 - **The wedding night** follows the wedding's card, before the Married stage-up: her route's `wedding-night`, else the
   default story's, in the wedding night outfit, tender and fading to morning. It pays nothing and saves nothing. With
-  her illustrations it opens on `wedding-night`, and `wedding-night-end` comes up as it fades, after its last choice.
+  her illustrations it uses the AN01 bedside splash throughout.
 - **Moving in** follows it, the morning after, before the Married stage-up: her route's `moving-in`, else the default
   story's ("A cart of her things rolls up the lane to the farm."), titled "Moving in · ‹her name›", as she moves to the
   farm: into the room she took at the wedding, in your home or a house built for her (rooms and moves below). One with

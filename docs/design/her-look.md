@@ -104,7 +104,7 @@ The wedding-night routes call for `loving` or `flustered` on 153 of 171 spoken s
 for `tender`, `laughing` or `sleepy` on 126 of 164 spoken steps. The baseline pajamas also appear in scenes with more
 emotional range, including nighttime heart events. A named calendar `anniversary` scene normally wears `dinner`.
 The five numbered formal looks belong to the married-life player. It uses neutral as the sitting conversation opens,
-tender at the quiet bedside for a pajama visit, and loving at the bedside for a birthday or anniversary. Farewell
+tender at the quiet bedside for a pajama visit, and loving at the bedside for a birthday or anniversary. AN01 also covers the original wedding night. PJM01 covers A Quiet Evening In and the companion’s morning narration. Those scenes share the numbered art delivery. Farewell
 and morning use tender. An authored beat can choose its own expression. When a released wardrobe retires an old
 base, earlier pajama and wedding-night portrait cues use the first numbered look of their respective wardrobe.
 The prior wedding-day illustration IDs still resolve in those scenes and in saved galleries.
@@ -167,7 +167,7 @@ sets the approval list for each outfit. [The art brief](#the-art-brief) describe
 |---|---|
 | Portrait bases | One neutral bust for each outfit used in dialogue, starting with the 12 standard outfits |
 | Shared face layers | One per expression needed by the scenes. Reuse it across outfits and preview the combinations in the matrix. |
-| Illustrations | 8 standard scenes, 5 pajama bed splashes, 5 formal bed splashes and available shared duo art |
+| Illustrations | 5 standard scenes, 5 pajama bed splashes, 5 formal bed splashes and available shared duo art |
 
 ## What's built
 
