@@ -1,5 +1,6 @@
 import { settleCrewShift } from '../farm/farmhands'
-import { talentsD } from '../farm/talents'
+import { talentsD, type TalentOf } from '../farm/talents'
+import type { StoryPack } from '../story/pack'
 import { completeVisit, planVisit } from '../romance/long-game'
 import type { Visit } from '../save/long-game'
 import { noPack } from '../story/placeholders'
@@ -70,9 +71,11 @@ export function playRegionalFarmAction(
 
 const FARM_NIGHT = [payTheBin, growCrops, tendAnimals, finishTheLoads, witherCrops]
 
-export function finishRegionalPlayPhase(state: RegionalPlay, expectedPhase: string): RegionalPlay {
+export function finishRegionalPlayPhase(
+  state: RegionalPlay, expectedPhase: string, storyFor?: (town: RegionTown) => StoryPack, talentOf: TalentOf = talentsD,
+): RegionalPlay {
   const result = finishRegionalPhase(state, state.turn, expectedPhase, {
-    finishMorning: (current, town) => recordFarm(current, town, settleCrewShift(regionalFarm(current, town), talentsD, null)),
+    finishMorning: (current, town) => recordFarm(current, town, settleCrewShift(regionalFarm(current, town), talentOf, storyFor?.(town) ?? null)),
     settleFarm: (current, town) => recordFarm(current, town, runNight(regionalFarm(current, town), {}, FARM_NIGHT.map(run => ({ run })))),
     advanceDate: (current, nextDate) => {
       // Only the shared save advances and processes its loans. Each farm completes its own standing orders.

@@ -1,7 +1,7 @@
 import {
-  chop, dateOf, estateVisitOf, ESTATE_WINGS, finishRegionalPlayPhase, fish, forage, goodCount, greaterLoveOf, harvestTile, houseRegionalSpouse,
+  chop, dateOf, dateSchedule, estateVisitOf, ESTATE_WINGS, finishRegionalPlayPhase, fish, forage, goodCount, greaterLoveOf, harvestTile, houseRegionalSpouse,
   launchCast, LAUNCH_CAST, newLove, newRosterUma, newSave, noPack, parseRegionalTurn, parseSave, payBuild,
-  plantTile, playRegionalFarmAction, REGION_TOWNS, regionalActionsLeft, regionalFarm, regionalPhaseKey,
+  plantTile, playRegionalFarmAction, professionShift, professionWorker, REGION_TOWNS, regionalActionsLeft, regionalFarm, regionalPhaseKey, regionalStaff,
   SEASON_NAMES, seedId, spendEstateVisit, startRegionalPlay, tillTile, townInPlay, visitBeats, waterTile, withLaunchProfessions,
   type EstateWing, type FarmSave, type RegionalPlay, type RegionTown, type Visit,
 } from '@farm/domain'
@@ -45,7 +45,20 @@ const DISTRICTS: readonly { id: District; name: string; at: Point }[] = [
 ]
 const WING_POINTS: readonly Point[] = [[50, 19], [75, 35], [72, 67], [28, 67], [25, 35]]
 const FIXTURE_NAMES: Record<string, string> = { '9900001': 'Aster', '9900002': 'Brin' }
-const PROFESSIONS = withLaunchProfessions(launchCast(noPack(), LAUNCH_CAST)).town?.professions ?? []
+const PREVIEW_PACK = withLaunchProfessions(launchCast(noPack(), LAUNCH_CAST))
+const PROFESSIONS = PREVIEW_PACK.town?.professions ?? []
+const PLACEMENTS = REGION_TOWNS.flatMap((town, sector) => PROFESSIONS.flatMap(({ id }, job) =>
+  [0, 1].map(partner => ({
+    actor: sector < 2 && job === 0 && partner === 0 ? String(9900001 + sector) : String(9930001 + sector * 50 + job * 2 + partner),
+    town, profession: id, class: String(job * 2 + partner),
+  })),
+))
+const STAFF = regionalStaff(PREVIEW_PACK, PLACEMENTS)
+const PREVIEW_STORY = Object.fromEntries(REGION_TOWNS.map(town => [town, {
+  ...launchCast(noPack(), PLACEMENTS.filter(row => row.town === town).map(row => row.actor)), town: STAFF.town[town],
+}]))
+const previewStory = (town: RegionTown) => PREVIEW_STORY[town]!
+const previewName = (id: string) => FIXTURE_NAMES[id] ?? 'Resident ' + (Number(id) - 9930000)
 
 function jobDistrict(id: string, at: string): District {
   if (id === 'innkeeper') return 'inn'
@@ -67,7 +80,7 @@ function freshPreview(): RegionalPlay {
     }])),
     love: Object.fromEntries(ids.map(id => [id, { ...newLove(), stage: 'spouse', wed: 1 }])),
   }
-  const world = startRegionalPlay(save, { '9900001': 'town-1', '9900002': 'town-2' })
+  const world = startRegionalPlay(save, STAFF.homeTown)
   return ids.reduce((state, id, i) => houseRegionalSpouse(state, id, { wing: ESTATE_WINGS[i]!, room: 1 }), world)
 }
 
@@ -78,7 +91,7 @@ function readPreview(): RegionalPlay {
   const turn = parseRegionalTurn(data.turn)
   const save = parseSave(data.save)
   if (turn.day !== save.calendar.day || REGION_TOWNS.some(town => !data.farms?.[town])) throw new Error('The preview day could not be restored.')
-  return { ...data, turn, save }
+  return { ...data, turn, save, homeTown: STAFF.homeTown }
 }
 
 const pointStyle = ([x, y]: Point): CSSProperties => ({ left: x + '%', top: y + '%' })
@@ -138,6 +151,7 @@ export default function RegionPage() {
     catch { return { value: freshPreview(), error: 'The previous preview couldn’t be restored.' } }
   })
   const [state, setState] = useState(initial.value)
+  const [selectedActor, setSelectedActor] = useState<string | null>(null)
   const [scene, setScene] = useState<{ visit: Visit; slot: number; line: number } | null>(null)
   const latest = useRef(initial.value)
   const [message, setMessage] = useState(initial.error)
@@ -147,8 +161,13 @@ export default function RegionPage() {
   const phaseTown = townInPlay(state.turn)
   const mode = params.get('view')
   const district = DISTRICTS.find(entry => entry.id === params.get('district'))
-  const offices = district ? PROFESSIONS.filter(job => jobDistrict(job.id, job.at) === district.id) : []
+  const story = previewStory(town)
+  const offices = district ? STAFF.town[town].professions!.filter(job => jobDistrict(job.id, job.at) === district.id) : []
   const office = offices.find(job => job.id === params.get('office'))
+  const provider = office ? professionWorker(story, state.save, state.turn.day, office.id) : null
+  const officeFarm = office ? regionalFarm(state, town) : null
+  const onShift = officeFarm && provider && town === phaseTown && state.turn.phase !== 'night'
+    && dateSchedule(officeFarm, story, provider)[state.turn.phase].activity === 'town' ? provider : null
   const section = REGIONS.find(id => id === params.get('area'))
   const wing = ESTATE_WINGS.find(id => id === params.get('wing'))
   const date = dateOf(state.turn.day, state.save.calendar)
@@ -187,11 +206,12 @@ export default function RegionPage() {
         <strong data-region-date>{SEASON_NAMES[date.season]} {date.day} · Year {date.year}</strong>
         <span data-region-phase>{phaseLabel} · {left} actions</span>
       </div>
-      <button type="button" className="region-control region-next" disabled={!!scene} onClick={() => change(current => finishRegionalPlayPhase(current, phase))}>{nextLabel}</button>
+      <button type="button" className="region-control region-next" disabled={!!scene} onClick={() => change(current => finishRegionalPlayPhase(current, phase, previewStory))}>{nextLabel}</button>
     </header>
     <div className="region-content">
       {office ? <div className="region-office-stage" data-office-room={office.id}>
-        <WorldPlate save={regionalFarm(state, town)} place={office.at} room={isRoom(office.at) ? office.at : 'estate-office'} cast={[]} open={() => undefined} />
+        <WorldPlate save={officeFarm!} place={office.at} room={isRoom(office.at) ? office.at : 'estate-office'}
+          cast={onShift ? [{ id: onShift, name: previewName(onShift), outfit: 'spring' }] : []} open={setSelectedActor} />
       </div> : mode === 'town' ? <MapPlate src={TOWNS[town].picture} label={townName}>
         {DISTRICTS.map(item => hotspot(townLink(town) + '&district=' + item.id, item.name, item.at, item.id, district?.id === item.id))}
       </MapPlate> : mode === 'farm' ? <MapPlate src={TOWNS[town].farmArt} label={townName + ' farm'} aspect={town === 'town-1' ? 16 / 9 : 1.5}>
@@ -212,6 +232,14 @@ export default function RegionPage() {
         {district && <>
           <h2>{office?.name ?? district.name}</h2>
           <p>{townName}</p>
+          {office && <div data-region-staff={onShift ?? ''}>
+            <p>{onShift ? previewName(onShift) + ' is on duty' : !provider ? 'Closed today' : 'No one on duty this pass'}</p>
+            {selectedActor === onShift && onShift && <p>{previewName(onShift)} covers the {office.name.toLowerCase()} shift in {townName}.</p>}
+            <ul className="region-offices" aria-label="Office schedule">{office.partners.map(id => {
+              const shift = professionShift(story, id, state.turn.day)
+              return <li key={id}>{previewName(id)} · {shift === 'town' ? 'Town shift' : shift === 'farm' ? 'Farm day' : 'Day off'}</li>
+            })}</ul>
+          </div>}
           {!office && <ul className="region-offices">{offices.map(job => <li key={job.id}>
             <Link className="region-office-link" data-region-office={job.id} to={townLink(town) + '&district=' + district.id + '&office=' + job.id}>{job.name} ›</Link>
           </li>)}</ul>}
