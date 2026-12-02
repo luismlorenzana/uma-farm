@@ -89,7 +89,7 @@
 .region-office-stage { display: flex; position: absolute; inset: .35rem min(19.5rem, 49%) .35rem .45rem; }
 .region-controls { display: flex; flex-wrap: wrap; gap: .3rem; }
 .region-controls select { min-height: 44px; border-radius: .35rem; color: inherit; background: #263426; }
-.region-close { float: right; }
+.region-close { position: sticky; top: 0; z-index: 1; float: right; }
 .region-field { display: grid; grid-template-columns: repeat(8, 1fr); gap: .15rem; margin: .2rem 0 .4rem; }
 .region-field button {
   aspect-ratio: 1;

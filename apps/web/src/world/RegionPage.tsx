@@ -21,6 +21,7 @@ import firstTown from '../town/art/town.jpg'
 import fieldsArt from './farm-overview.webp'
 import { FARM_REGIONS, REGIONS, type FarmRegion } from './farm-regions'
 import { WorldPlate } from './WorldPlate'
+import RegionalOfficeServices from './RegionalOfficeServices'
 import { isRoom } from './room-specs'
 import './region-page.css'
 
@@ -257,6 +258,9 @@ export default function RegionPage({ account }: { account?: { save: SaveV9; comm
               return <li key={id}>{previewName(id)} · {shift === 'town' ? 'Town shift' : shift === 'farm' ? 'Farm day' : 'Day off'}</li>
             })}</ul>
           </div>}
+          {office && officeFarm && <RegionalOfficeServices key={town + office.id} office={office.id} save={officeFarm} pack={story}
+            active={phaseTown === town} busy={pending} left={left}
+            change={rule => change(current => playRegionalFarmAction(current, phase, town, rule))} />}
           {!office && <ul className="region-offices">{offices.map(job => <li key={job.id}>
             <Link className="region-office-link" data-region-office={job.id} to={townLink(town) + '&district=' + district.id + '&office=' + job.id}>{job.name} ›</Link>
           </li>)}</ul>}

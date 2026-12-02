@@ -1,12 +1,15 @@
 import { settleCrewShift } from '../farm/farmhands'
 import { talentsD, type TalentOf } from '../farm/talents'
 import { setOrchardFruit } from '../fields/fields'
+import { settleAccounts } from '../farm/economy'
+import { settleUnfinished } from '../kitchen/kitchen'
+import { payTownOrders } from '../town/requests'
 import type { StoryPack } from '../story/pack'
 import { completeVisit, planVisit, settleVisits } from '../romance/long-game'
 import type { Visit } from '../save/long-game'
 import { noPack } from '../story/placeholders'
 import {
-  checkGoals, finishTheLoads, growCrops, payTheBin, raiseBuildings, runNight, settleTheAccounts,
+  checkGoals, finishTheLoads, growCrops, payTheBin, raiseBuildings, runNight,
   tendAnimals, turnCalendar, witherCrops,
 } from '../night/end-day'
 import { SaveRuleError } from '../save/rules'
@@ -56,6 +59,7 @@ function recordFarm(state: RegionalPlay, town: RegionTown, farm: FarmSave): Regi
   return {
     ...state,
     save: { ...state.save, gold: farm.gold, roster: { ...state.save.roster, ...farm.roster },
+      diary: { ...farm.diary, shipped: state.save.diary.shipped },
       farm: { ...state.save.farm, loans: farm.farm.loans } },
     farms: { ...state.farms, [town]: farmForTown(farm) },
     days: { ...state.days, [town]: farm.today },
@@ -78,16 +82,31 @@ const FARM_NIGHT = [payTheBin, growCrops, tendAnimals, finishTheLoads, witherCro
 export function finishRegionalPlayPhase(
   state: RegionalPlay, expectedPhase: string, storyFor?: (town: RegionTown) => StoryPack, talentOf: TalentOf = talentsD,
 ): RegionalPlay {
+  let requestRevenue = 0
+  let restaurantRevenue = 0
   const result = finishRegionalPhase(state, state.turn, expectedPhase, {
     finishMorning: (current, town) => recordFarm(current, town, settleCrewShift(regionalFarm(current, town), talentOf, storyFor?.(town) ?? null)),
-    settleFarm: (current, town) => recordFarm(current, town, runNight(regionalFarm(current, town), {}, FARM_NIGHT.map(run => ({ run })))),
+    settleFarm: (current, town) => {
+      const farm = settleUnfinished(regionalFarm(current, town), { story: storyFor?.(town) ?? null, talentOf })
+      const orders = payTownOrders(runNight(farm, {}, FARM_NIGHT.map(run => ({ run }))))
+      requestRevenue += orders.gold
+      const service = farm.workshops.restaurant?.last
+      if (service?.day === current.turn.day) restaurantRevenue += service.sales + service.tips
+      return recordFarm(current, town, orders.save)
+    },
     advanceDate: (current, nextDate) => {
-      // Only the shared save advances and processes its loans. Each farm completes its own standing orders.
-      const shared = runNight(settleVisits(current.save, null), {}, [{ run: settleTheAccounts }, { run: turnCalendar }])
+      // The five farms earn independently. The shared account sweeps that income once.
+      const income = current.save.gold - state.save.gold + restaurantRevenue
+      const billed = settleAccounts(settleVisits(current.save, null), income, null, restaurantRevenue, requestRevenue).save
+      const shared = runNight(billed, {}, [{ run: turnCalendar }])
       if (shared.calendar.day !== nextDate) throw new Error('The regional date is out of sync.')
       let next = { ...current, save: shared }
       for (const town of current.turn.towns) {
-        const farm = { ...regionalFarm(next, town), today: newTodayV4() }
+        const local = regionalFarm(next, town)
+        const farm = { ...local, today: newTodayV4(),
+          farm: { ...local.farm, ...(town === 'town-1' ? { owed: billed.farm.owed, short: billed.farm.short,
+            income: billed.farm.income, accounts: billed.farm.accounts, financeLog: billed.farm.financeLog } : {}) },
+        }
         next = recordFarm(next, town, runNight(setOrchardFruit(farm), {}, [{ run: raiseBuildings }, { run: checkGoals }]))
       }
       return { ...next, days: {}, visitors: [] }
