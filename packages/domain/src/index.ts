@@ -173,6 +173,9 @@ export * from './town/date-schedule'
 // invitation to work, the household's meals and the night's companion with her morning greeting.
 export * from './romance/loop'
 export * from './romance/relationship-credits'
+export * from './region/turn'
+export * from './region/play'
+export * from './region/estate'
 // The ring bench, the proposal and the wedding: the rings' bench at the Forge, her ring's grade and
 // a better ring, the proposal's ring, the wedding's place, reception and guests, and the smith's scene.
 export * from './romance/bench'

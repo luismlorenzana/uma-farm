@@ -226,9 +226,9 @@ export function partnerLock(save: SaveV4, pack: LifePack, duo: Duo, birthdayAlon
   return duo.every(id => nightAvailable(save, pack, id)) ? null : 'Night visits are unavailable'
 }
 
-export function planVisit(save: SaveV4, pack: LifePack, who: Visit['who'], kind: VisitKind, birthdayAlone: (id: string) => boolean, birthdays = NO_BIRTHDAYS, chosenLook?: number): Visit | null {
+export function planVisit(save: SaveV4, pack: LifePack, who: Visit['who'], kind: VisitKind, birthdayAlone: (id: string) => boolean, birthdays = NO_BIRTHDAYS, chosenLook?: number, capacity = NIGHT_VISITS): Visit | null {
   if (save.today.dayParts && actionsLeft(save) > 0) return null
-  if (nightVisitCount(save) >= NIGHT_VISITS || who.some(id => !nightAvailable(save, pack, id))) return null
+  if (nightVisitCount(save) >= capacity || who.some(id => !nightAvailable(save, pack, id))) return null
   if (who.length === 2 && (partnerLock(save, pack, who, birthdayAlone)
     || !configuredDuos(save, pack).some(duo => duoKey(duo) === duoKey(who)))) return null
   const anniversary = kind === 'anniversary' ? anniversaryOffer(save, who[0]) : null
@@ -252,10 +252,10 @@ function award(heart: GreaterLove, day: number): GreaterLove {
   return { ...heart, points, ...(points === TRUE_LOVE ? { trueDay: day } : {}) }
 }
 
-export function completeVisit(save: SaveV4, pack: LifePack, visit: Visit, slot: number, birthdayAlone: (id: string) => boolean, birthdays = NO_BIRTHDAYS): SaveV4 {
+export function completeVisit(save: SaveV4, pack: LifePack, visit: Visit, slot: number, birthdayAlone: (id: string) => boolean, birthdays = NO_BIRTHDAYS, capacity = NIGHT_VISITS): SaveV4 {
   const next = activateLongGame(save, pack)
   const visits = nightVisits(next)
-  const planned = planVisit(next, pack, visit.who, visit.kind, birthdayAlone, birthdays, visit.kind === 'pajamas' ? undefined : visit.looks[0])
+  const planned = planVisit(next, pack, visit.who, visit.kind, birthdayAlone, birthdays, visit.kind === 'pajamas' ? undefined : visit.looks[0], capacity)
   const shared = planned?.kind === 'pajamas' && planned.who.length === 2
   const plan = planned && shared ? {
     ...planned,

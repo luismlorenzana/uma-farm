@@ -75,6 +75,7 @@ export default function TownPage() {
         <button type="button" onClick={()=>leave('/')} aria-label="Back to the farm">‹ Farm</button>
         {params.has('district') && !params.has('at') && <button type="button" data-town-overview onClick={()=>navigate(paramsTo(location,{district:null}),{state:{back:true}})}>All town</button>}
         <button type="button" onClick={()=>setView('people')}>People</button>
+        {import.meta.env.DEV && <Link to="/region">Region playtest</Link>}
         <Link to={withParam(location,'sheet','shop')} state={{back:true}} data-action="shop">Shop</Link>
         <GuideButton topic="town" label="About the town" />
       </aside>}

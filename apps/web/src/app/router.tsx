@@ -18,6 +18,7 @@ const TownPage = lazy(() => import('../town/TownPage'))
 const BookPage = lazy(() => import('../book/BookPage'))
 const GuidePage = lazy(() => import('../guide/GuidePage'))
 const AccountView = lazy(() => import('../home/AccountView').then(module => ({ default: module.AccountView })))
+const RegionPreview = import.meta.env.DEV ? lazy(() => import('../world/RegionPage')) : null
 
 const loading = (page: ReactNode) => <Suspense fallback={<p className="p-4 text-ink-soft">Loading…</p>}>{page}</Suspense>
 
@@ -45,6 +46,7 @@ export const ROUTES: RouteObject[] = [
 ]
 
 export const router = createBrowserRouter([
+  ...(RegionPreview ? [{ path: 'region', element: loading(<RegionPreview />) }] : []),
   {
     element: <Root />,
     children: [{ element: loading(<Shell />), children: ROUTES }],
