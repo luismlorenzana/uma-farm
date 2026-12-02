@@ -309,7 +309,14 @@ describe('her big moments, full screen', () => {
     expect(save().gallery[ONE]).toEqual(['confession', 'confession-yes'])
   })
 
-  it('the wedding shows its picture; the wedding night its two, as it begins and as it fades', async () => {
+  it.each([false, true])('plays the wedding and wedding night with AN01 available: %s', async (hasAnniversaryArt) => {
+    const bedside = 'night-anniversary-1-bed'
+    if (hasAnniversaryArt) {
+      const [formal] = syntheticIllustrations(Number(ONE), [bedside]).scenes
+      setIllustrationSource({ illustrationsOf: async id => id === ONE ? { ...ILLS, scenes: [...ILLS.scenes, formal!] } : null, art: ART })
+    }
+    const first = hasAnniversaryArt ? bedside : 'wedding-night'
+    const last = hasAnniversaryArt ? bedside : 'wedding-night-end'
     useGame.setState({ uid: 'u1', status: 'ready', save: farm({ stage: 'wedding', level: 10, points: 0, last: DAY - 1, ring: 3 }, { buildings: { dorm: 1, forge: 0 } }) })
     await render(<HeartsPage />, `/hearts?event=${ONE}`)
     await click(await find('[data-place-picker] [data-place="fields"]'))
@@ -330,21 +337,21 @@ describe('her big moments, full screen', () => {
     await click(await find('[data-action="continue"]'))
     // The wedding night (the default story's): its picture as it begins…
     await find('[data-wedding-night]')
-    await until(() => up() === 'wedding-night')
+    await until(() => up() === first)
     expect($('[data-wedding-night] [data-stage-bust]')).toBeNull()
     await tapUntil('[data-choice]')
-    expect(up()).toBe('wedding-night')
+    expect(up()).toBe(first)
     await click($('[data-option="0"]'))
     expect($('[data-line]')?.dataset.line).toBe('Good. Neither am I.')
-    expect(up()).toBe('wedding-night')
-    // …and as it fades.
-    for (let i = 0; i < 4 && up() !== 'wedding-night-end'; i++) await click($('button[data-step]'))
-    expect(up()).toBe('wedding-night-end')
-    expect($('[data-line]')?.dataset.line).toBe('She takes your hand, and the night closes softly around you both.')
+    expect(up()).toBe(first)
+    const closingLine = 'She takes your hand, and the night closes softly around you both.'
+    for (let i = 0; i < 4 && $('[data-line]')?.dataset.line !== closingLine; i++) await click($('button[data-step]'))
+    expect($('[data-line]')?.dataset.line).toBe(closingLine)
+    expect(up()).toBe(last)
     await click($('[data-action="skip"]'))
     await find('[data-moving-in]')
     await until(() => $('[data-illustration]') === null)
-    expect(save().gallery[ONE]).toEqual(['wedding', 'wedding-night', 'wedding-night-end'])
+    expect(save().gallery[ONE]).toEqual(hasAnniversaryArt ? ['wedding', bedside] : ['wedding', first, last])
   }, 20_000)
 
   it('the night’s companion: the morning opens on her picture, then her greeting on her bust', async () => {
@@ -404,6 +411,36 @@ describe('her gallery', () => {
     expect($('[data-viewer]')).toBeNull()
     await click($('[data-action="close-gallery"]'))
     await until(() => !$('[data-gallery]'))
+  })
+
+  it('uses PJM01 for the companion morning and resolves old Gallery links to its single earned tile', async () => {
+    const old = 'pajamas-recline'
+    const bedside = 'night-pajamas-1-bed'
+    const scenes = syntheticIllustrations(Number(ONE), ['companion', bedside]).scenes
+    scenes[0]!.id = old
+    setIllustrationSource({ illustrationsOf: async id => id === ONE ? { ...ILLS, scenes } : null, art: ART })
+    useGame.setState({ uid: 'u1', status: 'ready', save: farm({ stage: 'spouse', wed: 2, house: 0, night: DAY - 1 }, {
+      gallery: { [ONE]: [old] },
+    }) })
+    await render(<LibraryPage />, `/library?uma=${ONE}&page=scenes&group=art&gallery=${ONE}&art=${old}`)
+    await find(`[data-viewer="${bedside}"]`)
+    expect($('[data-gallery-seen]')?.textContent).toBe('1 of 1')
+    expect($('[data-library-art="' + old + '"]')).toBeNull()
+    expect($('[data-library-art="' + bedside + '"]')).toBeTruthy()
+    expect(save().gallery[ONE]).toEqual([old])
+    await render(<p />, `/?life=morning:${ONE}`)
+    await until(() => up() === bedside)
+  })
+
+  it('replays the original wedding night from the Library with AN01', async () => {
+    const bedside = 'night-anniversary-1-bed'
+    const art = syntheticIllustrations(Number(ONE), ['wedding-night', bedside])
+    setIllustrationSource({ illustrationsOf: async id => id === ONE ? art : null, art: ART })
+    useGame.setState({ uid: 'u1', status: 'ready', save: farm({ stage: 'spouse', wed: 2 }, {
+      library: { [ONE]: { first: { 'life:wedding-night': 2 }, totals: {}, recent: [] } },
+    }) })
+    await render(<LibraryPage />, `/library?uma=${ONE}&page=scenes&scene=life:wedding-night`)
+    await until(() => up() === bedside)
   })
 
   it('keeps Library card downloads separate from the full-size viewer', async () => {

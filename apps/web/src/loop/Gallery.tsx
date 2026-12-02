@@ -3,7 +3,7 @@
 // you've seen show their picture, the rest a locked silhouette with the title. A tap on a seen one opens it full screen:
 // the whole picture on black, its title at the foot, ‹ › (or a swipe, or the arrow keys) to her other seen ones, ✕ (or
 // Escape) back to the grid. Earned tiles use small previews. Opening the viewer loads one full-size picture.
-import { galleryOf, galleryTiles } from '@farm/domain'
+import { galleryOf, galleryTiles, sceneFor } from '@farm/domain'
 import type { Illustration } from '@luismlorenzana/uma-data'
 import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
 import { useEffect, useRef, useState } from 'react'
@@ -39,7 +39,8 @@ export default function Gallery({ id }: { id: string }) {
   const ills = state === 'loading' ? null : state
   const tiles = ills ? galleryTiles(ills.scenes, galleryOf(save, id)) : []
   const seen = tiles.filter((t) => t.unlocked).map((t) => t.scene)
-  const shown = open ? seen.findIndex((s) => s.id === open) : -1
+  const requested = open && ills ? sceneFor(ills.scenes, { by: 'id', id: open }) : null
+  const shown = requested ? seen.indexOf(requested) : -1
   return createPortal(
     <div className="pt-safe pb-safe pl-safe pr-safe fixed inset-0 z-[60] flex flex-col bg-[#141018] text-white" role="dialog" aria-modal="true" aria-label={`${name}: her gallery`} data-gallery={id}>
       <header className="flex min-h-12 shrink-0 items-center gap-3 px-4">

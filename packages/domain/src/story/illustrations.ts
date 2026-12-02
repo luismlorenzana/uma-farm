@@ -69,16 +69,41 @@ export function illustrationCues(steps: readonly Step[]): Exclude<IllustrationAs
   return out
 }
 
-/** Her scene a cue asks for, from her scenes in the art's order: the one by its id, or her first for the moment; null
- * when she has none (her bust plays). */
+const FIRST_ANNIVERSARY_BEDSIDE = 'night-anniversary-1-bed'
+const FIRST_PAJAMA_BEDSIDE = 'night-pajamas-1-bed'
+const NIGHT_SPLASH_BY_MOMENT: ReadonlyMap<string, string> = new Map([
+  ['wedding-night', FIRST_ANNIVERSARY_BEDSIDE],
+  ['wedding-night-end', FIRST_ANNIVERSARY_BEDSIDE],
+  ['night-in', FIRST_PAJAMA_BEDSIDE],
+  ['companion', FIRST_PAJAMA_BEDSIDE],
+])
+
+// Older story steps, gallery links and save receipts can name an image that the current release omits.
+const NIGHT_SPLASH_BY_LEGACY_ID: ReadonlyMap<string, string> = new Map([
+  ['wedding-night-seated', FIRST_ANNIVERSARY_BEDSIDE],
+  ['wedding-night-bedside-flustered', FIRST_ANNIVERSARY_BEDSIDE],
+  ['wedding-night-recline', FIRST_ANNIVERSARY_BEDSIDE],
+  ['wedding-night-cropped-recline-wide-loving', FIRST_ANNIVERSARY_BEDSIDE],
+  ['quiet-evening-loving', FIRST_PAJAMA_BEDSIDE],
+  ['pajamas-window', FIRST_PAJAMA_BEDSIDE],
+  ['pajamas-recline', FIRST_PAJAMA_BEDSIDE],
+  ['pajamas-cropped-recline-wide-loving', FIRST_PAJAMA_BEDSIDE],
+])
+
+/** Resolve both authored IDs and default moments. Older releases can still play their original scene. */
 export function sceneFor<T extends { id: string; moment: string }>(scenes: readonly T[], ask: IllustrationAsk): T | null {
   if (!ask) return null
-  return scenes.find((s) => (ask.by === 'id' ? s.id === ask.id : s.moment === ask.moment)) ?? null
+  const original = scenes.find(s => ask.by === 'id' ? s.id === ask.id : s.moment === ask.moment)
+  const replacement = ask.by === 'moment' ? NIGHT_SPLASH_BY_MOMENT.get(ask.moment)
+    : NIGHT_SPLASH_BY_LEGACY_ID.get(ask.id) ?? NIGHT_SPLASH_BY_MOMENT.get(original?.moment ?? ask.id)
+  return (replacement && scenes.find(scene => scene.id === replacement)) || original || null
 }
 
-/** Her gallery's tiles: every scene of hers in the art's order, unlocked once seen; the rest are locked. */
-export function galleryTiles<T extends { id: string }>(scenes: readonly T[], seen: readonly string[]): { scene: T; unlocked: boolean }[] {
-  return scenes.map((scene) => ({ scene, unlocked: seen.includes(scene.id) }))
+/** Show each active scene once. An earned receipt for a replaced illustration unlocks its bedside tile. */
+export function galleryTiles<T extends { id: string; moment: string }>(scenes: readonly T[], seen: readonly string[]): { scene: T; unlocked: boolean }[] {
+  const unlocked = new Set(seen.map(id => sceneFor(scenes, { by: 'id', id })?.id))
+  return scenes.filter(scene => sceneFor(scenes, { by: 'id', id: scene.id }) === scene)
+    .map(scene => ({ scene, unlocked: unlocked.has(scene.id) }))
 }
 
 // --- The default mapping --------------------------------------------------------------------------------------------------
@@ -101,10 +126,10 @@ export const ILLUSTRATION_RULES: Readonly<Record<IllustratedScene, { scene: stri
   wedding: { scene: 'The wedding (`wedding`)', moments: ['wedding'], where: 'From its start to its end' },
   'wedding-night': {
     scene: 'The wedding night (`wedding-night`)', moments: ['wedding-night', 'wedding-night-end'],
-    where: '`wedding-night` from its start. `wedding-night-end` as it fades: from the lines after its last choice (else that choice’s answers; with no choice, its last line) to the end',
+    where: 'The AN01 bedside splash stays up from start to end. Both cues resolve to the same image.',
   },
-  'night-in': { scene: 'A night in’s evening scene (`a-night-in`)', moments: ['night-in'], where: 'From its start to its end' },
-  companion: { scene: 'The night’s companion’s morning greeting', moments: ['companion'], where: 'Before her greeting: the morning’s narration, until her first line' },
+  'night-in': { scene: 'A night in’s evening scene (`a-night-in`)', moments: ['night-in'], where: 'The PJM01 bedside splash from start to end' },
+  companion: { scene: 'The night’s companion’s morning greeting', moments: ['companion'], where: 'The PJM01 bedside splash during the morning’s narration, until her first line' },
 }
 
 const cue = (moment: IllustratedMoment): Step => ({ illustration: momentCue(moment) })

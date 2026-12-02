@@ -659,7 +659,7 @@ outfit not drawn for her yet shows her spring portrait, so the story can name on
 | `{ "thought": "…" }` | The farmer's thought, in italics |
 | `{ "wait": 600 }` | A pause, in ms, 0–5000 |
 | `{ "place": "fishery" }` | Set the conversation setting and its place label from the next visible beat. A branch only plays its own place cues. |
-| `{ "illustration": "<her scene's id>" }` | Her illustration, full screen, from here on: one of her scenes by its id (master data's, as uma-platform's illustrations page lists hers), up until the next `illustration` step or the scene's end; `none` takes it down and brings her bust back. In her route's events only (anywhere else it's a note, and nothing shows). A scene that names one plays only its own; one that names none plays the game's moments (meeting her, a summer date at the shore, the confession's question and her yes, the wedding, the wedding night as it begins and as it fades, a night in, the morning after the night's companion: [her illustrations](game-mechanics.md#her-illustrations)). An id she has no scene for shows her bust; a value that isn't an id (lowercase words joined by `-`) is a note |
+| `{ "illustration": "<her scene's id>" }` | Her illustration, full screen, from here on: one of her scenes by its id (master data's, as uma-platform's illustrations page lists hers), up until the next `illustration` step or the scene's end; `none` takes it down and brings her bust back. In her route's events only (anywhere else it's a note, and nothing shows). A scene that names one plays only its own; one that names none plays the game's moments (meeting her, a summer date at the shore, the confession's question and her yes, the wedding, the wedding night with AN01, a night in and the companion’s morning narration with PJM01: [her illustrations](game-mechanics.md#her-illustrations)). An id she has no scene for shows her bust; a value that isn't an id (lowercase words joined by `-`) is a note |
 | `{ "flag": "shared-lunch" }` | A flag she keeps: wording only, for a later `when` |
 | `{ "when": "shared-lunch", "then": […], "else": […] }` | Steps for while the flag is set, `else` otherwise |
 | `{ "choice": [ … ] }` | A choice, any number of options (two or three read best) |
@@ -746,8 +746,9 @@ dialogue for the shared formal look. Each slot takes up to 160 characters per be
 ```
 
 Active pajama slots are 1, 2, 5, 9 and 10, with one bed splash per slot. A solo night visit uses its selected pajama or
-formal bedside splash from the opening through farewell. The script's illustration override applies to the full solo
-visit. Duo visits cue art by speaker and beat. Saved visits retain their dialogue and recorded slot. A replay of an
+formal bedside splash from the opening through farewell. Use AN01 for the original wedding night and PJM01 for
+A Quiet Evening In and the companion’s morning narration. Older cue IDs select the same bedside art. The script's
+illustration override applies to the full solo visit. Duo visits cue art by speaker and beat. Saved visits retain their dialogue and recorded slot. A replay of an
 older pajama slot uses the nearest earlier active slot for visuals.
 
 Without a script outfit override, the portrait resolver tries `pajamas-1`, `pajamas-2`, `pajamas-5`, `pajamas-9` or `pajamas-10` for pajama slots and `wedding-anniversary-1` through `wedding-anniversary-5` for formal slots.

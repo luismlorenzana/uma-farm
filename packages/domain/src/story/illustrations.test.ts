@@ -46,6 +46,43 @@ describe('the moments', () => {
     expect(sceneFor(ills.scenes, readCue('@beach'))).toBeNull()
     expect(sceneFor(ills.scenes, readCue('none'))).toBeNull()
   })
+  it('reuses AN01 and PJM01 for older night cues with or without the original manifest rows', () => {
+    const formal = { id: 'night-anniversary-1-bed', moment: 'night-anniversary-1-bed' }
+    const pajama = { id: 'night-pajamas-1-bed', moment: 'night-pajamas-1-bed' }
+    const ceremony = { id: 'wedding', moment: 'wedding' }
+    const later = { id: 'night-pajamas-2-bed', moment: 'night-pajamas-2-bed' }
+    const oldFormal = [
+      { id: 'wedding-night-seated', moment: 'wedding-night' },
+      { id: 'wedding-night-bedside-flustered', moment: 'wedding-night' },
+      { id: 'wedding-night-recline', moment: 'wedding-night-end' },
+      { id: 'wedding-night-cropped-recline-wide-loving', moment: 'wedding-night-end' },
+    ]
+    const oldPajama = [
+      { id: 'quiet-evening-loving', moment: 'night-in' },
+      { id: 'pajamas-window', moment: 'night-in' },
+      { id: 'pajamas-recline', moment: 'companion' },
+      { id: 'pajamas-cropped-recline-wide-loving', moment: 'companion' },
+    ]
+    const current = [ceremony, formal, pajama, later]
+    for (const [originals, target] of [[oldFormal, formal], [oldPajama, pajama]] as const) {
+      for (const original of originals) {
+        expect(sceneFor([...originals, ...current], readCue(original.id))).toBe(target)
+        expect(sceneFor(current, readCue(original.id))).toBe(target)
+        expect(sceneFor(current, readCue('@' + original.moment))).toBe(target)
+        expect(sceneFor(originals, readCue(original.id))).toBe(original)
+      }
+    }
+    expect(sceneFor(current, readCue('@wedding'))).toBe(ceremony)
+    expect(sceneFor(current, readCue(later.id))).toBe(later)
+    const earned = [oldFormal[3]!.id, oldPajama[0]!.id, oldPajama[2]!.id]
+    const expected = [
+      { scene: ceremony, unlocked: false }, { scene: formal, unlocked: true },
+      { scene: pajama, unlocked: true }, { scene: later, unlocked: false },
+    ]
+    expect(galleryTiles([...oldFormal, ...oldPajama, ...current], earned)).toEqual(expected)
+    expect(galleryTiles(current, earned)).toEqual(expected)
+  })
+
   it('every synthetic scene id is one the save keeps', () => {
     for (const s of SCENES) expect(ILLUSTRATION_ID.test(s.id)).toBe(true)
     expect(ILLUSTRATION_ID.test('Not-An-Id')).toBe(false)

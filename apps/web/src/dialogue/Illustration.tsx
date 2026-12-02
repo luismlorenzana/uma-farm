@@ -50,7 +50,7 @@ export function ArtHost({ onSeen, children }: { onSeen?: (owner: string, scene: 
   const fallbackPicture = useOptionalPicture([...new Set(candidates.map(candidate => candidate.path))])
   const scene = optional ? candidates.find(candidate => candidate.path === fallbackPicture?.path) : primary
   // Every picture the scene can put up loads as it starts.
-  const paths = useMemo(() => (ills && cue ? illustrationCues(cue.steps).flatMap((a) => sceneFor(ills.scenes, a)?.path ?? []) : []), [ills, cue])
+  const paths = useMemo(() => (ills && cue ? [...new Set(illustrationCues(cue.steps).flatMap(a => sceneFor(ills.scenes, a)?.path ?? []))] : []), [ills, cue])
   usePreloadPictures(optional ? [] : paths)
   const picture = usePicture(optional ? null : scene?.path ?? null)
   const privateSplash = usePrivateSplash(scene?.sha256 ?? null)

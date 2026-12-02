@@ -1,5 +1,5 @@
 import {
-  bookScenes, eventOf, festivalsOf, galleryOf, illustrationCues, ILLUSTRATION_RULES, kindsNow, occasionWith, readiness, routeRequirements, sceneFor,
+  bookScenes, eventOf, festivalsOf, galleryOf, galleryTiles, illustrationCues, ILLUSTRATION_RULES, kindsNow, occasionWith, readiness, routeRequirements, sceneFor,
   type BookReplay, type BookScene, type FarmSave, type IllustratedScene, type SceneGroup, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import type { Illustration } from '@luismlorenzana/uma-data'
@@ -25,8 +25,11 @@ function sceneArt(scene: BookScene, seen: readonly Illustration[]): Illustration
   const moment: IllustratedScene | null = script === 'arrival' ? 'meeting' : script === 'confession' ? 'confession'
     : script === 'wedding' || script === 'wedding-night' ? script : script === 'a-night-in' ? 'night-in' : script === 'morning' ? 'companion' : null
   if (!moment) return undefined
-  const allowed: readonly string[] = ILLUSTRATION_RULES[moment].moments
-  return seen.find(art => allowed.includes(art.moment))
+  for (const cue of ILLUSTRATION_RULES[moment].moments) {
+    const art = sceneFor(seen, { by: 'moment', moment: cue })
+    if (art) return art
+  }
+  return undefined
 }
 
 function Thumb({ picture, locked = false, owner }: { picture?: Illustration; locked?: boolean; owner?: string }) {
@@ -46,13 +49,14 @@ export default function LibraryScenes({ save, pack, days, id, master }: {
   const art = useIllustrationsState(id)
   const seen = galleryOf(save, id)
   const illustrations = art && art !== 'loading' ? art.scenes : []
-  const availableArt = illustrations.filter(scene => seen.includes(scene.id))
-  const missingArt = seen.filter(key => !illustrations.some(scene => scene.id === key))
+  const artTiles = galleryTiles(illustrations, seen)
+  const availableArt = artTiles.filter(tile => tile.unlocked).map(tile => tile.scene)
+  const missingArt = seen.filter(id => !sceneFor(illustrations, { by: 'id', id }))
   const choice = params.get('group') ?? 'all'
   const group = Object.hasOwn(GROUPS, choice) ? choice : 'all'
   const filter = (scene: BookScene) => group === 'all' ? scene.group !== 'archive' : scene.group === group
   const tiles = group === 'art' ? [] : scenes.filter(filter)
-  const length = group === 'art' ? illustrations.length + (art === 'loading' ? 0 : missingArt.length) : tiles.length
+  const length = group === 'art' ? artTiles.length + (art === 'loading' ? 0 : missingArt.length) : tiles.length
   const pages = Math.max(1, Math.ceil(length / SCENES_PER_PAGE))
   const page = Math.min(pages, Math.max(1, Number.parseInt(params.get('leaf') ?? '1', 10) || 1))
   const offset = (page - 1) * SCENES_PER_PAGE
@@ -96,7 +100,7 @@ export default function LibraryScenes({ save, pack, days, id, master }: {
   }, [openedScene, pack, id, availableArt.length])
   const replay = replayKey ? scenes.flatMap(scene => scene.variants).find(entry => entry.key === replayKey && ['script', 'life'].includes(entry.source)) : null
   const sources = Object.entries(GROUPS).filter(([key]) => key !== 'archive' || scenes.some(scene => scene.group === 'archive'))
-  const visibleArt = [...illustrations, ...(art !== 'loading' ? missingArt : [])].slice(offset, offset + SCENES_PER_PAGE)
+  const visibleArt = [...artTiles, ...(art !== 'loading' ? missingArt : [])].slice(offset, offset + SCENES_PER_PAGE)
 
   return <>
     <div className="lib-head"><h2>Scene Gallery</h2>
@@ -119,9 +123,9 @@ export default function LibraryScenes({ save, pack, days, id, master }: {
           <Thumb locked /><span><strong>Ready to play</strong><small>{GROUPS[scene.group]}</small></span>
         </Link> : <div key={scene.key} className="lib-scene" data-locked><Thumb locked /><span><strong>Locked scene</strong><small>{GROUPS[scene.group]}</small></span></div>
       })}
-      {group === 'art' && visibleArt.map(picture => {
-        if (typeof picture === 'string') return <div key={picture} className="lib-scene"><Thumb /><span><strong>Archived illustration</strong><small>{libraryDate(save.library?.[id]?.first[`art:${picture}`] ?? null, save.calendar)}</small></span></div>
-        const unlocked = seen.includes(picture.id)
+      {group === 'art' && visibleArt.map(tile => {
+        if (typeof tile === 'string') return <div key={tile} className="lib-scene"><Thumb /><span><strong>Archived illustration</strong><small>{libraryDate(save.library?.[id]?.first[`art:${tile}`] ?? null, save.calendar)}</small></span></div>
+        const { scene: picture, unlocked } = tile
         return unlocked
           ? <Link key={picture.id} className="lib-scene" to={artHref(picture)} state={{ back: true }} data-library-art={picture.id}>
             <Thumb picture={picture} /><span><strong>{picture.title}</strong><small>View art ›</small></span>

@@ -22,7 +22,7 @@ import { WeeklySchedule } from './WeeklySchedule'
 // under the Next card: her chapters (the pack's or the four defaults), the one she's in with its events played and to
 // come, a gate's words ("Opens when the Kitchen is built"), and what opens the next. Loaded on demand.
 import {
-  atHome, awayOn, birthdaysOf, canAsk, canPlanWedding, galleryOf, LADDER_COLOURS, ladderOf, levelWords, longGameEnabled, readiness, STAGE_NAMES, umaStage, type SaveV4, type StoryPack, type Temperament,
+  atHome, awayOn, birthdaysOf, canAsk, canPlanWedding, galleryOf, galleryTiles, LADDER_COLOURS, ladderOf, levelWords, longGameEnabled, readiness, STAGE_NAMES, umaStage, type SaveV4, type StoryPack, type Temperament,
 } from '@farm/domain'
 import { giveBetterRing } from './bench-actions'
 import { withParam } from '@luismlorenzana/uma-kit/shell'
@@ -212,12 +212,12 @@ function GallerySection({ save, id }: { save: SaveV4; id: string }) {
   const location = useLocation()
   const ills = useIllustrationsOf(id)
   if (!ills) return null
-  const seen = galleryOf(save, id)
-  const unlocked = ills.scenes.filter((s) => seen.includes(s.id)).length
+  const tiles = galleryTiles(ills.scenes, galleryOf(save, id))
+  const unlocked = tiles.filter(tile => tile.unlocked).length
   return (
     <Section title="Gallery">
       <Link to={withParam(location, 'gallery', id)} state={{ back: true }} className="flex min-h-11 items-center justify-between text-[14px]" data-gallery-count={unlocked} data-action="gallery">
-        <span className="tabular-nums">{unlocked} of {ills.scenes.length}</span>
+        <span className="tabular-nums">{unlocked} of {tiles.length}</span>
         <span className="font-semibold text-accent-strong">Open ›</span>
       </Link>
     </Section>
