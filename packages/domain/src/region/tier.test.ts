@@ -1,0 +1,181 @@
+import { describe, expect, it } from 'vitest'
+import { readPair } from '../farm/bonds'
+import { goToTown } from '../farm/actions'
+import { tillTile, plantTile, waterTile } from '../fields/fields'
+import { seedId } from '../goods/ids'
+import { castEntry } from '../story/pack'
+import { parseSave, parseSavePut } from '../save/save'
+import { upgradeRoster } from '../save/upgrade-roster'
+import { newLove, newRosterUma, newSave, type SaveV9 } from '../save/v4'
+import { professionShift, professionWorker } from '../town/professions'
+import { checkTierAddition, activeTierMembers, parseTierRoster, tierHomeTowns } from './tier'
+import { checkTierStory, projectTierStory, regionalPairPresent, tierStories } from './tier-story'
+import { activeRegionalSave, estateVisitOf, finishRegionalPlayPhase, playRegionalFarmAction, regionalFarm, spendEstateVisit } from './play'
+import { activateRegionalTier, encodeRegionalSave, openRegionalSave } from './snapshot'
+import { REGION_TOWNS, regionalPhaseKey } from './turn'
+import { BRIDGE_ID, FIRST_ID, FIXTURE_EDITION, FIXTURE_NEXT_EDITION, tierFixture, tierStoryFixture } from './tier.fixture'
+
+const stamp = '2026-12-03T00:00:00Z'
+const roundTrip = (save: SaveV9) => parseSavePut(JSON.parse(JSON.stringify({ baseRevision: 26, save }))).save as SaveV9
+
+describe('a five-town Tier 1', () => {
+  it('projects exactly 50 residents and defers bridges until both participants have arrived', async () => {
+    const source = tierStoryFixture(), tierOne = tierFixture(), tierTwo = tierFixture(['T1', 'T2'])
+    const first = projectTierStory(source, tierOne)
+    const { pack, errors } = checkTierStory(first, tierOne)
+    expect(errors).toEqual([])
+    expect(pack.cast.umas).toHaveLength(50)
+    expect(pack.world?.expansionCast).toHaveLength(40)
+    expect(JSON.stringify(first)).not.toContain(BRIDGE_ID)
+    expect(await pack.pair(FIRST_ID, BRIDGE_ID)).toBeNull()
+    expect(castEntry(pack, BRIDGE_ID)).toBeUndefined()
+    expect(() => checkTierAddition(tierTwo, tierOne)).toThrow('may not remove')
+    const next = checkTierStory(projectTierStory(source, tierTwo), tierTwo)
+    expect(next.errors).toEqual([])
+    expect(await next.pack.pair(FIRST_ID, BRIDGE_ID)).toMatchObject({ a: FIRST_ID, b: BRIDGE_ID })
+    expect(next.pack.cast.umas).toHaveLength(100)
+  })
+
+  it('rejects a hidden guest and duplicate or changed membership', () => {
+    const roster = tierFixture()
+    const files = tierStoryFixture()
+    files.routes[FIRST_ID] = { events: [{ id: 'arrival', steps: [{ say: BRIDGE_ID, line: 'An unreleased guest.' }] }] }
+    expect(() => projectTierStory(files, roster)).toThrow('inactive actor')
+    expect(() => parseTierRoster({ ...roster, members: [...roster.members, roster.members[0]] })).toThrow('Duplicate')
+    const member = roster.members[0]!
+    expect(() => checkTierAddition(roster, { ...roster, members: [{ ...member, storyId: '9980001' }, ...roster.members.slice(1)] }))
+      .toThrow('may not remove or remap')
+  })
+
+  it('keeps all offices open and never fills an empty seat with another town’s actor', () => {
+    const roster = tierFixture()
+    const { pack } = checkTierStory(projectTierStory(tierStoryFixture(), roster), roster)
+    const { forTown } = tierStories(pack, roster)
+    for (const town of REGION_TOWNS) {
+      const story = forTown(town), seats = story.town?.professions ?? []
+      expect(seats).toHaveLength(25)
+      expect(seats[0]!.partners[0]).toBeNull()
+      const late = seats[0]!.partners[1]!
+      expect(professionShift(story, late, 1)).toBe('farm')
+      expect(professionWorker(story, {}, 1, 'desk-0')).toBeNull()
+      expect(professionWorker(story, {}, 5, 'desk-0')).toBe(late)
+      expect(professionWorker(story, {}, 5, 'desk-24')).toBeNull()
+    }
+  })
+
+  it('keeps receipts dormant on cutover and restores them when their tier opens', () => {
+    const roster = tierFixture()
+    const save = upgradeRoster({
+      ...newSave('tier-existing', stamp), calendar: { day: 12 }, gold: 28_500,
+      roster: { [FIRST_ID]: newRosterUma(1), [BRIDGE_ID]: newRosterUma(1) },
+      love: {
+        [FIRST_ID]: { ...newLove(), stage: 'spouse', wed: 3, house: 0 },
+        [BRIDGE_ID]: { ...newLove(), stage: 'spouse', wed: 6, house: 0 },
+      },
+      memories: { [BRIDGE_ID]: ['f1'] }, arrivals: [FIRST_ID, BRIDGE_ID],
+      longGame: { weddings: [FIRST_ID, BRIDGE_ID], celebrations: {}, love: {} },
+    })
+    const first = roundTrip(activateRegionalTier(save, roster, FIXTURE_EDITION))
+    const visible = activeRegionalSave(openRegionalSave(first))
+    expect(first.calendar.day).toBe(12)
+    expect(first.gold).toBe(28_500)
+    expect(first.items).toEqual(save.items)
+    expect(first.memories[BRIDGE_ID]).toEqual(['f1'])
+    expect(visible.memories[BRIDGE_ID]).toBeUndefined()
+    expect(visible.longGame?.weddings).toEqual([FIRST_ID])
+    expect(first.region.estate.residents[BRIDGE_ID]).toBeUndefined()
+    expect(activateRegionalTier(first, roster, FIXTURE_EDITION)).toBe(first)
+    const second = roundTrip(activateRegionalTier(first, tierFixture(['T1', 'T2']), FIXTURE_NEXT_EDITION))
+    expect(activeRegionalSave(openRegionalSave(second)).memories[BRIDGE_ID]).toEqual(['f1'])
+    expect(second.region.estate.residents[BRIDGE_ID]).toBeDefined()
+    expect(second.region.estate.residents[FIRST_ID]).toEqual(first.region.estate.residents[FIRST_ID])
+    expect(Object.keys(second.region.homeTown)).toHaveLength(100)
+    expect(() => activateRegionalTier(second, roster, FIXTURE_EDITION)).toThrow('does not include everyone')
+  })
+
+  it('round-trips every sector and ten night visits, then runs all five crews for a year', () => {
+    const roster = tierFixture()
+    const { pack } = checkTierStory(projectTierStory(tierStoryFixture(), roster), roster)
+    const { forTown } = tierStories(pack, roster)
+    const actors = activeTierMembers(roster)
+    const fresh = upgradeRoster({
+      ...newSave('tier-five', stamp), gold: 28_500,
+      roster: Object.fromEntries(actors.map(actor => [actor.storyId, { ...newRosterUma(1), farmhand: 1, autoWork: true }])),
+      love: Object.fromEntries(actors.map(actor => [actor.storyId, actor.storyId === FIRST_ID
+        ? { ...newLove(), stage: 'spouse', wed: 1, house: 0 } : newLove()])),
+      arrivals: actors.map(actor => actor.storyId),
+    })
+    let state = openRegionalSave(activateRegionalTier(fresh, roster, FIXTURE_EDITION))
+    const next = () => { state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), forTown) }
+    const slots: number[] = []
+    for (const town of REGION_TOWNS) {
+      const tile = regionalFarm(state, town).fields.plots[0]!.tiles.findIndex(item => item.ground === 'clear')
+      slots.push(tile)
+      const place = (rule: Parameters<typeof playRegionalFarmAction>[3]) => {
+        state = playRegionalFarmAction(state, regionalPhaseKey(state.turn), town, rule)
+      }
+      place(save => plantTile(tillTile(goToTown(save), tile), tile, seedId('carrot')))
+      expect(state.turn.spent).toBe(2)
+      state = openRegionalSave(roundTrip(encodeRegionalSave(state)))
+      next()
+      expect(state.days[town]?.crew).toBeDefined()
+      place(save => save.fields.plots[0]?.tiles[tile]?.watered ? save : waterTile(save, tile))
+      next()
+    }
+    expect(state.turn).toMatchObject({ phase: 'night', day: 1, spent: 0 })
+    for (let slot = 0; slot < 10; slot++) {
+      const visit = estateVisitOf(state, FIRST_ID, pack)
+      expect(visit).not.toBeNull()
+      state = spendEstateVisit(state, regionalPhaseKey(state.turn), visit!, slot, pack)
+      if (slot === 5) state = openRegionalSave(roundTrip(encodeRegionalSave(state)))
+    }
+    expect(estateVisitOf(state, FIRST_ID, pack)).toBeNull()
+    next()
+    const saved = roundTrip(encodeRegionalSave(state))
+    expect(saved.calendar.day).toBe(2)
+    expect(saved.region.homeTown).toEqual(tierHomeTowns(roster))
+    expect(saved.longGame?.love[FIRST_ID]?.points).toBe(10)
+    expect(saved.region.visitors).toHaveLength(0)
+    for (const [i, town] of REGION_TOWNS.entries()) {
+      const farm = regionalFarm(openRegionalSave(saved), town)
+      expect(farm.fields.plots[0]?.tiles[slots[i]!]?.crop).toBe('carrot')
+    }
+    expect(() => parseSave({ ...saved, version: 7 })).toThrow()
+    const workers = new Map(REGION_TOWNS.map(town => [town, new Set<string>()]))
+    for (let day = 2; day <= 120; day++) {
+      for (const town of REGION_TOWNS) {
+        next()
+        for (const worker of state.days[town]?.crew?.lines ?? []) {
+          expect(state.homeTown[worker.id]).toBe(town)
+          workers.get(town)!.add(worker.id)
+        }
+        next()
+      }
+      next()
+      expect(state.turn.day).toBe(day + 1)
+      if (day % 30 === 0) state = openRegionalSave(roundTrip(encodeRegionalSave(state)))
+    }
+    expect([...workers.values()].map(set => set.size)).toEqual([10, 10, 10, 10, 10])
+    expect(state.save.farm.owed).toBe(0)
+    expect(state.save.gold).toBeGreaterThan(fresh.gold)
+  })
+
+  it('requires co-presence for a new shared scene and preserves a read receipt', () => {
+    const edition = tierFixture(['T1', 'T2'])
+    const { pack } = checkTierStory(projectTierStory(tierStoryFixture(), edition), edition)
+    const save = {
+      ...newSave('tier-bridge', stamp),
+      roster: { [FIRST_ID]: newRosterUma(1), [BRIDGE_ID]: newRosterUma(1) },
+      bonds: { [FIRST_ID + ':' + BRIDGE_ID]: 1000 },
+    }
+    const together = new Map([[FIRST_ID, { town: 'town-1', place: 'plaza' }], [BRIDGE_ID, { town: 'town-1', place: 'plaza' }]] as const)
+    const apart = new Map(together)
+    apart.delete(BRIDGE_ID)
+    const context = (present: typeof together) => ({ sector: 'town-1' as const, homeFarm: () => save, local: () => false, presence: () => ({ at: null, by: null }),
+      together: (a: string, b: string) => regionalPairPresent(a, b, present) })
+    expect(() => readPair({ ...save, regionalView: context(apart) }, pack, FIRST_ID, BRIDGE_ID, [1])).toThrow()
+    const read = readPair({ ...save, regionalView: context(together) }, pack, FIRST_ID, BRIDGE_ID, [1])
+    expect(read.diary.read).toContain(`pair:${FIRST_ID}-${BRIDGE_ID}:1`)
+    expect(readPair({ ...read, regionalView: context(apart) }, pack, FIRST_ID, BRIDGE_ID, [1]).diary.read).toEqual(read.diary.read)
+  })
+})

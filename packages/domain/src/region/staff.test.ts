@@ -36,7 +36,7 @@ it('scopes 125 offices and their farm shifts to 250 unique residents for every d
       const shifted = new Set(state.days[town]?.crew?.lines.map(line => line.id))
       for (const job of pack.town.professions!) {
         const provider = professionWorker(pack, state.save, day, job.id)
-        const farmhands = job.partners.filter(id => professionShift(pack, id, day) === 'farm')
+        const farmhands = job.partners.filter(id => id !== null && professionShift(pack, id, day) === 'farm')
         if (weekday === job.off) {
           expect(provider).toBeNull()
           expect(farmhands).toHaveLength(0)
@@ -45,7 +45,7 @@ it('scopes 125 offices and their farm shifts to 250 unique residents for every d
           expect(farmhands).toHaveLength(1)
           expect(shifted.has(farmhands[0]!)).toBe(true)
         }
-        for (const id of job.partners) {
+        for (const id of job.partners.filter(id => id !== null)) {
           expect(todayWorkers.has(id)).toBe(false)
           todayWorkers.add(id)
           expect(shifted.has(id)).toBe(farmhands.includes(id))
@@ -58,5 +58,5 @@ it('scopes 125 offices and their farm shifts to 250 unique residents for every d
     expect(state.turn.day).toBe(day + 1)
   }
   expect(() => regionalStaff(base, [...placements, placements[0]!])).toThrow('Invalid regional profession assignment')
-  expect(() => regionalStaff(base, placements.slice(1))).toThrow('A regional office needs two staff')
+  expect(regionalStaff(base, placements.slice(1)).town['town-1'].professions?.[0]?.partners).toEqual([null, professionals[1]])
 })

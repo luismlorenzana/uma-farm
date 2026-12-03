@@ -6,12 +6,14 @@
 // Earlier saves stop at the start-over card. Its button keeps a dirty device copy before starting fresh
 // with the original account. A newer save stops boot and sync and opens the update prompt.
 import {
-  activateForge, morningShiftDue, prepareDayChange, expandCalendar, freshV6, isOlderSave, newSave, parseSave, parseStored, SAVE_VERSION, touched, versionOf, type FarmSave, type OlderSave, type SaveEnvelope, type StoredSave,
+  activateForge, morningShiftDue, prepareDayChange, expandCalendar, freshV6, isOlderSave, newSave, parseSave, parseStored, SAVE_VERSION, touched, versionOf,
+  activateRegionalTier, canOpenRegion, encodeRegionalSave, isRegionalSave, openRegionalSave, playRegionalFarmAction, playRegionalNightAction,
+  regionalActionView, regionalPhaseKey, townInPlay, type FarmSave, type OlderSave, type SaveEnvelope, type StoredSave,
 } from '@farm/domain'
 import { create } from 'zustand'
 import { conflictEnvelope, saveApi } from '../api/client'
 import { forgetArrived } from '../story/news'
-import { keepOnCast, prepareRosterSave, prepareStorySave, prepareTownRequests, storyReady } from '../story/story'
+import { currentEdition, keepOnCast, prepareRosterSave, prepareStorySave, prepareTownRequests, setRegionalStoryTown, storyReady } from '../story/story'
 import { addSafetyCopy, readSafetyCopy, readSaveRow, readStoredRow, removeSafetyCopy, writeRosterUpgrade, writeSaveRow } from './db'
 import { reconcile } from './reconcile'
 
@@ -37,11 +39,32 @@ const INITIAL: GameState = { uid: null, status: 'idle', save: null, revision: 0,
 export const useGame = create<GameState>(() => INITIAL)
 // Everyone on the farm stays in the story's cast as a save comes in (an Uma a release dropped plays on placeholders).
 useGame.subscribe((state, before) => {
-  if (state.save !== before.save) keepOnCast(Object.keys(state.save?.roster ?? {}), state.save?.longGame?.celebrations['cohort:50'] !== undefined)
+  if (state.save !== before.save) {
+    setRegionalStoryTown(state.save?.region ? townInPlay(state.save.region.turn) ?? 'town-1' : null)
+    keepOnCast(Object.keys(state.save?.roster ?? {}), state.save?.longGame?.celebrations['cohort:50'] !== undefined)
+  }
 })
 
 /** The save once booted, or null. */
-export const useLoopSave = (): FarmSave | null => useGame((s) => s.save)
+const views = new WeakMap<FarmSave, FarmSave>()
+function gameplaySave(save: FarmSave | null): FarmSave | null {
+  if (!save || !isRegionalSave(save) || !save.region.edition) return save
+  const cached = views.get(save)
+  if (cached) return cached
+  const view = regionalActionView(openRegionalSave(save), currentEdition()?.forTown)
+  views.set(save, view)
+  return view
+}
+export const currentLoopSave = (): FarmSave | null => gameplaySave(useGame.getState().save)
+export const useLoopSave = (): FarmSave | null => useGame(s => gameplaySave(s.save))
+
+export async function openCurrentEdition(): Promise<boolean> {
+  const edition = currentEdition(), save = useGame.getState().save
+  if (!edition || !save || !isRegionalSave(save) && !canOpenRegion(save)) return false
+  const ready = activateRegionalTier(save, edition.roster, edition.id)
+  if (ready !== save) await commit(touched(ready, nowIso()))
+  return ready.region.edition === edition.id
+}
 
 /** A save from a newer app: this build can't play it, and nothing writes over it (the kit's update prompt brings the
  * build that can). */
@@ -51,6 +74,9 @@ export const NEWER_SAVE_WORDS = 'This save is from a newer version of the farm.'
  * same object comes back when nothing changed, so the store knows when to commit. */
 function playable(save: StoredSave): FarmSave {
   if (versionOf(save) > SAVE_VERSION) throw new Error(NEWER_SAVE_WORDS)
+  if (isRegionalSave(save as FarmSave) && (save as FarmSave).region?.edition && !currentEdition()) {
+    throw new Error('Connect to load this farm’s regional edition.')
+  }
   return prepareRosterSave(isOlderSave(save) ? freshV6(save) : save.version === 5 ? expandCalendar(save) : save)
 }
 
@@ -112,6 +138,7 @@ export async function boot(uid: string): Promise<{ startOver: boolean }> {
       if (rosterUpgrade) await writeRosterUpgrade({ ...row, save: prepared, dirty: true }, row.save, true)
       useGame.setState({ status: 'ready', save: prepared, revision: row.revision, dirty: row.dirty || save !== row.save, lastSyncedAt: row.lastSyncedAt ?? null })
       if (save !== row.save && !rosterUpgrade) await persist()
+      await openCurrentEdition()
       void syncNow()
       return { startOver: false }
     }
@@ -130,6 +157,7 @@ export async function boot(uid: string): Promise<{ startOver: boolean }> {
       if (rosterUpgrade) await writeRosterUpgrade({ id: 'main', uid, revision: remote.revision, save: prepared, dirty: true, lastSyncedAt }, remote.save)
       useGame.setState({ status: 'ready', save: prepared, revision: remote.revision, dirty: migrated, sync: migrated ? 'idle' : 'synced', lastSyncedAt })
       if (!rosterUpgrade) await persist()
+      await openCurrentEdition()
       if (migrated) void syncNow()
       return { startOver: false }
     }
@@ -137,6 +165,7 @@ export async function boot(uid: string): Promise<{ startOver: boolean }> {
     // A new farm meets the story in its opening: no "New story arrived" the first morning.
     forgetArrived()
     await commit(freshSave(uid))
+    await openCurrentEdition()
     return { startOver: false }
   } catch (err) {
     olderFound = null
@@ -175,6 +204,17 @@ let loadingShift = false
 
 export async function commit(save: FarmSave): Promise<void> {
   const before = useGame.getState().save
+  if (before && isRegionalSave(before) && before.region.edition && save.version !== 9 && save.today.regionalPass) {
+    const world = openRegionalSave(before), town = townInPlay(world.turn)
+    const view = currentLoopSave()
+    if (save.calendar.day !== before.calendar.day || save.today.regionalPass !== view?.today.regionalPass) {
+      throw new Error('This field or town pass has already changed.')
+    }
+    const next = town
+      ? playRegionalFarmAction(world, regionalPhaseKey(world.turn), town, () => save)
+      : playRegionalNightAction(world, save)
+    save = encodeRegionalSave(next)
+  }
   if (before && save.version < before.version) throw new Error(NEWER_SAVE_WORDS)
   if (loadingShift) throw new Error('The morning shift is still loading. Try again in a moment.')
   if (save.version === 9) {

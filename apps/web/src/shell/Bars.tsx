@@ -33,10 +33,12 @@ function ActionsChip({ save }: { save: FarmSave | null }) {
   const left = save ? actionsLeft(save) : null
   const total = save ? dayActions(save) : null
   const events = save && days ? eventActionsLeft(save, days) : 0
-  const time = left === null || total === null ? null : left === 0 ? 'Night' : left <= Math.floor(total / 2) ? 'Afternoon' : 'Morning'
-  const split = save && crewShiftEnabled(save)
+  const regional = save?.today.regionalPass
+  const time = regional ? (regional.part === 'morning' ? 'Morning' : regional.part === 'afternoon' ? 'Afternoon' : 'Night')
+    : left === null || total === null ? null : left === 0 ? 'Night' : left <= Math.floor(total / 2) ? 'Afternoon' : 'Morning'
+  const split = save && !regional && crewShiftEnabled(save)
   const phaseLeft = split && time === 'Morning' ? Math.max(0, MORNING_ACTIONS - save.today.actions) : left
-  const phaseTotal = split ? time === 'Night' ? null : MORNING_ACTIONS : total
+  const phaseTotal = regional ? time === 'Night' ? null : time === 'Morning' ? 2 : 3 : split ? time === 'Night' ? null : MORNING_ACTIONS : total
   const label = left === null ? 'Actions left' : `Actions left: ${phaseLeft}${phaseTotal === null ? '' : ` of ${phaseTotal}`}${events > 0 ? `, and ${events} bonus event actions` : ''}. ${time}`
   return (
     <span role="img" aria-label={label}
@@ -60,13 +62,16 @@ function EndDay({ set }: { set: DaySet | null }) {
   const location = useLocation()
   const reduced = useReducedMotionSetting()
   const allSet = set?.allSet ?? false
+  const turn = useGame(state => state.save?.region?.edition ? state.save.region.turn : null)
+  const title = turn ? turn.phase === 'morning' ? 'Start afternoon' : turn.phase === 'night' ? 'End day'
+    : turn.index < turn.towns.length - 1 ? 'Next town' : 'Start shared night' : allSet ? 'All set' : 'End day'
   return (
-    <Link to={withParam(location, 'sheet', 'end')} aria-label={set && !allSet ? `End the day: ${nudgeWords(set)}` : allSet ? 'All set' : 'End day'}
+    <Link to={withParam(location, 'sheet', 'end')} aria-label={turn ? title : set && !allSet ? `End the day: ${nudgeWords(set)}` : title}
       className="flex min-h-11 shrink-0 items-center justify-center px-0.5" data-bar-end>
       <span aria-hidden className="font-display relative flex h-8 items-center gap-1 rounded-full bg-accent pr-3 pl-2 text-[13px] font-bold text-accent-ink shadow-2">
         {allSet && <span data-glow={reduced ? 'still' : 'pulse'} className={`pointer-events-none absolute -inset-0.5 rounded-full shadow-[0_0_10px_3px_var(--color-accent)] ${reduced ? 'opacity-80' : 'animate-pulse'}`} />}
         <MoonIcon size={16} variant="duotone" accent="var(--color-panel)" />
-        {allSet ? 'All set' : 'End day'}
+        {title}
       </span>
     </Link>
   )

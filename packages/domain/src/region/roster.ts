@@ -7,6 +7,7 @@ export interface ExpansionPlacement {
   town: RegionTown
   class: string
   profession: string
+  seat?: 0 | 1
 }
 
 /** Validates the whole activation without loading any art or dialogue bytes. */

@@ -6,18 +6,23 @@ import { int, object, oneOf, record, SaveParseError } from './parse'
 import { parseLongGame } from './parse-long-game'
 import { parseSaveV7 } from './parse-v4'
 import { newSave, newTodayV4, type SaveV7 } from './v4'
+import { CONTENT_SHA } from '../region/tier'
 
 const ACTOR_ID = /^s?[1-9]\d*$/
 
 export function readRegionalHeader(value: unknown, path: string) {
-  const row = object(value, path, ['turn', 'homeTown', 'farms', 'days', 'shipments', 'estate', 'visitors'])
+  const row = object(value, path, ['turn', 'homeTown', 'farms', 'days', 'shipments', 'estate', 'visitors', 'edition'])
+  const edition = row.edition
+  if (edition !== undefined && (typeof edition !== 'string' || !CONTENT_SHA.test(edition))) {
+    throw new SaveParseError(path + '.edition', 'expected a verified roster digest')
+  }
   const turn = parseRegionalTurn(row.turn, path + '.turn')
   const homeTown: RegionalState['homeTown'] = {}
   for (const [id, value] of Object.entries(record(row.homeTown, path + '.homeTown'))) {
     if (!ACTOR_ID.test(id)) throw new SaveParseError(path + '.homeTown', 'expected an Uma id')
     homeTown[id] = oneOf(value, path + '.homeTown.' + id, turn.towns)
   }
-  return { row, turn, homeTown }
+  return { row, turn, homeTown, edition }
 }
 
 function parseEstate(value: unknown, path: string, save: SaveV7): Estate {
@@ -42,7 +47,7 @@ function parseEstate(value: unknown, path: string, save: SaveV7): Estate {
 }
 
 export function parseRegionalSave(header: ReturnType<typeof readRegionalHeader>, path: string, save: SaveV7): RegionalState {
-  const { row, turn, homeTown } = header
+  const { row, turn, homeTown, edition } = header
   if (turn.day !== save.calendar.day || save.longGame?.night) {
     throw new SaveParseError(path + '.turn', 'expected one shared date and night')
   }
@@ -91,8 +96,8 @@ export function parseRegionalSave(header: ReturnType<typeof readRegionalHeader>,
   const visitors = row.visitors.length ? parseLongGame({
     weddings: [], celebrations: {}, love: {}, ...save.longGame, night: { day: turn.day, visits: row.visitors },
   }, at, save, budget.night).night!.visits : []
-  if (visitors.some(visit => visit.who.some(id => !estate.residents[id]))) {
+  if (visitors.some(visit => visit.who.some(id => !estate.residents[id] || edition && !Object.hasOwn(homeTown, id)))) {
     throw new SaveParseError(at, 'expected every visitor to live at the estate')
   }
-  return { turn, farms, days, shipments, homeTown, estate, visitors }
+  return { turn, farms, days, shipments, homeTown, estate, visitors, ...(edition ? { edition } : {}) }
 }

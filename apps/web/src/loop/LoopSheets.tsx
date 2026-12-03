@@ -12,7 +12,7 @@ import { Button, Sheet, useReducedMotionSetting } from '@luismlorenzana/uma-kit/
 import { GuideButton } from '../guide/Guide'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { useGame, useLoopSave } from '../save/game'
+import { currentLoopSave, useLoopSave } from '../save/game'
 import { useStory } from '../story/story'
 import { endTheDay } from './actions'
 import { BinSheet, ShopSheet } from './GoodsSheets'
@@ -72,7 +72,7 @@ function EndDay() {
   // Tonight or the sheet, decided once the pack is in (the night waits for it anyway).
   const [tonight, setTonight] = useState<boolean | null>(null)
   useEffect(() => {
-    if (tonight === null && save && pack) setTonight(tonightOpens(save, pack))
+    if (tonight === null && save && pack) setTonight(!save.today.regionalPass && tonightOpens(save, pack))
   }, [tonight, save, pack])
   const end = useCallback(async () => {
     if (started.current || day.current === null) return
@@ -82,7 +82,7 @@ function EndDay() {
     const night = async () => {
       await endTheDay(day.current!)
       // The night's companion greets you as the morning comes up, over the morning's card.
-      const morning = useGame.getState().save
+      const morning = currentLoopSave()
       const greets = morning?.summary?.hearts.find((h) => h.kind === 'morning')
       navigate(morning?.longGame?.morning ? '/?visitMorning=1' : greets ? `/?life=morning:${greets.id}` : '/', { replace: true })
     }

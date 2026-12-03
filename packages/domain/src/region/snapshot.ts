@@ -3,15 +3,16 @@ import { SaveRuleError } from '../save/rules'
 import { type FarmSave, type SaveV9 } from '../save/v4'
 import { ESTATE_WINGS } from './estate'
 import { farmForTown, withTownFarm } from './farms'
-import { houseRegionalSpouse, startRegionalPlay, type RegionalPlay } from './play'
+import { houseRegionalSpouse, regionalActorActive, startRegionalPlay, type RegionalPlay } from './play'
 import type { RegionTown } from './turn'
+import { tierHomeTowns, type TierRoster } from './tier'
 import { CAST_REVISION } from '../story/roster-revision'
 
 const ORIGINAL = 'town-1'
 
 /** The first farm stays in the established root fields. Extra farms share one account and clock. */
 export function encodeRegionalSave(state: RegionalPlay): SaveV9 {
-  const { save, ...rest } = state
+  const { save, ...rest } = state.edition ? houseActiveSpouses(state) : state
   const { [ORIGINAL]: primary, ...farms } = state.farms
   const { [ORIGINAL]: firstDay, ...days } = state.days
   const { [ORIGINAL]: firstShipments, ...shipments } = state.shipments
@@ -41,20 +42,43 @@ export function openRegionalSave(save: SaveV9): RegionalPlay {
 }
 
 /** Switch at a new morning. The current farm keeps its date, stock, work schedules and relationship history. */
-export function migrateRegionalSave(save: FarmSave, homeTown: Record<string, RegionTown>): SaveV9 {
-  if (isRegionalSave(save)) return save
-  if (save.today.actions || save.today.eventActions || save.today.crew || save.longGame?.night || save.today.town) {
-    throw new SaveRuleError('not-ready', 'Finish this day on the original farm before opening the region.')
-  }
-  const state = startRegionalPlay(save, homeTown)
+export function canOpenRegion(save: FarmSave): boolean {
+  return !save.today.actions && !save.today.eventActions && !save.today.crew && !save.longGame?.night
+    && !save.today.town && !save.workshops.current && !save.workshops.festival?.active
+}
+
+function houseActiveSpouses(state: RegionalPlay): RegionalPlay {
   let housed = state
-  for (const [id, relationship] of Object.entries(save.love)) {
-    if (relationship.stage !== 'spouse') continue
+  for (const [id, relationship] of Object.entries(state.save.love)) {
+    if (relationship.stage !== 'spouse' || !regionalActorActive(state, id) || housed.estate.residents[id]) continue
     const available = ESTATE_WINGS.find(wing =>
       Object.values(housed.estate.residents).filter(room => room.wing === wing).length < housed.estate.capacity[wing])
     if (!available) throw new SaveRuleError('locked', 'The estate has no remaining rooms.')
-    const room = Object.values(housed.estate.residents).filter(room => room.wing === available).length + 1
+    const rooms = new Set(Object.values(housed.estate.residents).filter(room => room.wing === available).map(room => room.room))
+    let room = 1
+    while (rooms.has(room)) room++
     housed = houseRegionalSpouse(housed, id, { wing: available, room })
   }
-  return encodeRegionalSave(housed)
+  return housed
+}
+
+export function migrateRegionalSave(save: FarmSave, homeTown: Record<string, RegionTown>, edition?: string): SaveV9 {
+  if (isRegionalSave(save)) return save
+  if (!canOpenRegion(save)) {
+    throw new SaveRuleError('not-ready', 'Finish this day on the original farm before opening the region.')
+  }
+  const state = { ...startRegionalPlay(save, homeTown), ...(edition ? { edition } : {}) }
+  return encodeRegionalSave(edition ? state : houseActiveSpouses(state))
+}
+
+export function activateRegionalTier(save: FarmSave, roster: TierRoster, edition: string): SaveV9 {
+  const homeTown = tierHomeTowns(roster)
+  if (!isRegionalSave(save)) return migrateRegionalSave(save, homeTown, edition)
+  if (save.region.edition === edition) return save
+  const play = openRegionalSave(save)
+  if (play.edition && Object.entries(play.homeTown).some(([id, town]) => homeTown[id] !== town)) {
+    throw new SaveRuleError('not-ready', 'This edition does not include everyone already released on this farm.')
+  }
+  if (play.turn.index !== 0 || play.turn.phase !== 'morning' || play.turn.spent !== 0) return save
+  return encodeRegionalSave({ ...play, homeTown, edition })
 }

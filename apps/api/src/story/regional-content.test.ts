@@ -1,0 +1,51 @@
+import { createHash } from 'node:crypto'
+import { expect, it } from 'vitest'
+import { storyFilePath, type TierRelease } from '@farm/domain'
+import { RegionalContent } from './regional-content'
+
+const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
+
+it('serves only promoted regional story and master objects, including when an old object still exists', async () => {
+  const files = new Map<string, Buffer>()
+  const place = (stem: string, value: unknown, ext = 'json') => {
+    const bytes = Buffer.from(JSON.stringify(value)), sha256 = digest(bytes)
+    const [dir, key] = stem.split('/') as [string, string]
+    const path = dir === 'story' && key !== 'index' ? storyFilePath(key, sha256) : stem + '.' + sha256 + '.' + ext
+    files.set(path, bytes)
+    return { path, sha256, bytes: bytes.length }
+  }
+  const groups = [['willowmere', 'uma'], ['rookhaven', 'human'], ['larkcliff', 'aasimar'], ['emberwick', 'tiefling'], ['heronsford', 'elf']]
+  const members = groups.flatMap(([town, lane], index) => Array.from({ length: 10 }, (_, i) =>
+    ({ storyId: String(9991010 + index * 10 + i), rankerId: `fiction-${index}-${i}`, tier: 'T1', town, lane, slot: i + 1 })))
+  const roster = place('roster/selection', { version: 1, ranker: { revision: 1, sha256: 'f'.repeat(64) }, tiers: ['T1'], members })
+  const script = Object.fromEntries(members.map(actor => [actor.storyId, ['arrival']]))
+  const entries = Object.fromEntries(['cast', 'ties', ...members.map(actor => 'route-' + actor.storyId)].map(name =>
+    [name, place('story/' + name, { invented: name })]))
+  const story = place('story/index', { version: 1, release: 'deadbeef', builtAt: '2026-12-03T00:00:00Z',
+    files: entries, scripted: script, pairs: {} })
+  const asset = place('master/object', { dummy: true }, 'png')
+  const oldStory = place('story/route-9999999', { unavailable: true })
+  const oldArt = place('master/object', { unavailable: true }, 'png')
+  const master = place('master/index', { version: 'abcdefabcdef', createdAt: '2026-12-03T00:00:00Z',
+    files: [{ ...asset, path: 'art/invented.png' }] })
+  const pointer: TierRelease = { version: 1, build: 'development', save: 9, roster, story, master,
+    files: [...Object.values(entries), asset], splashHashes: [asset.sha256] }
+  files.set('active.json', Buffer.from(JSON.stringify(pointer)))
+  const fallback = { read: async () => Buffer.from('legacy file') }
+  const requests: string[] = []
+  const store = new RegionalContent({ read: async path => { requests.push(path); return files.get(path) ?? null } }, 'development')
+  expect(await store.read('active.json')).toEqual(files.get('active.json'))
+  expect(await store.read(entries.cast!.path)).toEqual(files.get(entries.cast!.path))
+  expect(await store.readMaster('files/art/invented.png', fallback)).toEqual(files.get(asset.path))
+  expect(await store.read(oldStory.path)).toBeNull()
+  expect(await store.read(oldArt.path)).toBeNull()
+  expect(await store.readMaster('files/art/old.png', fallback)).toBeNull()
+  expect(await store.standardSplashAllowed(asset.sha256)).toBe(true)
+  expect(await store.standardSplashAllowed(oldArt.sha256)).toBe(false)
+  expect(requests).not.toContain(oldStory.path)
+  expect(requests).not.toContain(oldArt.path)
+  files.set(asset.path, Buffer.from('wrong bytes'))
+  await expect(store.read(asset.path)).rejects.toThrow('promoted digest')
+  const older = new RegionalContent({ read: async path => files.get(path) ?? null }, 'older-build')
+  await expect(older.read('active.json')).rejects.toThrow('matching app build')
+})

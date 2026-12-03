@@ -76,3 +76,18 @@ The owner authors and approves art. The release team translates the Tier 1 roste
 | Device and delivery | Run repository lint, tests, privacy checks and the 180 KB gzip check. Play both landscape sizes and an installed iPhone in Balanced and Saver, warm and offline. Stage the release against its exact app build. Verify CI, compatible save reads, pointer readback and Account versions before reporting it live. |
 
 Development order is roster lock and story handoff → compiler and release/API boundaries → regional runtime and save migration → Tier 1 story and owner-approved art integration → isolated playthrough, device validation and promotion. Tier 1 production is gated on this packet's release checks. The existing single-town app remains available during development.
+
+### Local staging commands
+
+- Build invented Tier 1 content with `node scripts/story/tier-preview.mjs`. Add `--second` to test a cumulative Tier 2 package.
+- Run the local API with `AUTH_MODE=disabled`, a disposable `LOCAL_SAVE_FILE` and `REGIONAL_RELEASE_DIR` set to the printed candidate path. Use the normal signed-out development app. Keep owner-private mode off. A preview with a development pointer cannot load on the production build.
+- For the approved private edition, use `node scripts/story/tier-release.mjs --from=<story-edition> --out=<ignored-content> --roster=<annex> --tiers=T1 --master=<scoped-runtime-directory> --receipt=<approved-art-receipt> --build=<commit>`. Pass `--previous=<roster>` when adding a tier to an existing release. The master source has `manifest.json` and its release-relative files. The art receipt lists each exact path, SHA-256, its `actors`, visual `looks` and splash status, and the reviewed scene coverage.
+- Run `node scripts/story/tier-promote.mjs --candidate=<staged-directory>` for local readback. Once the approved build and content are ready, add `--promote --deployed-build=<commit> --expect-generation=<generation>`. The promotion verifies immutable files before changing the pointer in the existing private Farm bucket. The match condition prevents a stale operation from overwriting a newer release.
+
+### Synthetic playthrough
+
+Starting Spring 1 with ten already-recruited workers per town, standard auto-work and automatic surplus shipping, the
+five farms completed 120 morning shifts each. No shift used a worker from another town. The test planted a carrot in
+each town, resumed a saved pass and a saved mid-night, spent all ten estate visits, and finished the year at 265,950g
+with zero arrears from 28,500g starting cash. The same mostly idle fixture ended the year with 53,690g owed. These are
+controlled saved-roster checks. Fresh solo progression and the actual Tier 1 cast still need their release playthrough.

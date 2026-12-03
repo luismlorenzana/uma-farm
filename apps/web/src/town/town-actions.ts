@@ -7,12 +7,12 @@
 import { birthdaysOf, chatV4, giftV4, introduce, inviteToWork, touched, unlockNotes, type SaveV4, type Taste } from '@farm/domain'
 import { libraryChange } from '../library/changes'
 import { masterReady } from '../master/master'
-import { commit, useGame } from '../save/game'
+import { commit, currentLoopSave } from '../save/game'
 import { storyReady } from '../story/story'
 
 /** The save as it is now, or the refusal while the farm loads. */
 function now(): SaveV4 {
-  const save = useGame.getState().save
+  const save = currentLoopSave()
   if (!save) throw new Error('The farm is still loading.')
   return save
 }

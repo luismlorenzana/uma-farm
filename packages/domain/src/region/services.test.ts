@@ -10,7 +10,7 @@ import { noPack } from '../story/placeholders'
 import { acceptRequest, CAFE_TUTORIAL, deliverRequest, learnTroutGrill, requestCards, TROUT_GRILL } from '../town/requests'
 import { finishRegionalPlayPhase, playRegionalFarmAction, regionalFarm } from './play'
 import { encodeRegionalSave, migrateRegionalSave, openRegionalSave } from './snapshot'
-import { regionalPhaseKey } from './turn'
+import { REGION_TOWNS, regionalPhaseKey, townInPlay } from './turn'
 
 it('teaches, cooks, delivers and pays for an order on one farm without using another farm’s stock', () => {
   const ids = Array.from({ length: 5 }, (_, index) => String(9950201 + index))
@@ -54,4 +54,38 @@ it('teaches, cooks, delivers and pays for an order on one farm without using ano
   expect(saved.calendar.day).toBe(2)
   expect(saved.region.farms['town-2']!.farm.requests!.pending).toBe(0)
   expect(saved.farm.accounts?.at(-1)).toMatchObject({ townOrders: payment, shipping: 0 })
+})
+
+it('runs the Library, Kitchen and Café in every town with unattended service counters', () => {
+  const legacy = upgradeRoster({ ...newSave('regional-counters', '2026-12-03T00:00:00Z'), gold: 30_000 })
+  const pack = { ...noPack(), town: { professions: [{
+    id: 'cook', name: 'Cook', at: 'cafe', off: 'sunday' as const, partners: [null, null] as const,
+  }] } }
+  let play = openRegionalSave(migrateRegionalSave(legacy, {}))
+  const advance = () => { play = finishRegionalPlayPhase(play, regionalPhaseKey(play.turn), () => pack) }
+  let payment = 0
+  for (const town of REGION_TOWNS) {
+    expect(townInPlay(play.turn)).toBe(town)
+    const act = (action: Parameters<typeof playRegionalFarmAction>[3]) => {
+      play = playRegionalFarmAction(play, regionalPhaseKey(play.turn), town, action)
+    }
+    act(save => {
+      const stocked = discoverOutput({ ...save, buildings: { ...save.buildings, kitchen: 1 } }, 'trout')
+      return { ...stocked, items: addGoods(addGoods(stocked.items, 'trout', 1, 12), 'basil', 1, 12) }
+    })
+    act(save => learnTroutGrill(goToTown(save), true))
+    act(save => acceptRequest(save, pack, 'food', CAFE_TUTORIAL))
+    act(save => startKitchenPlay(save, [menuLine(save, TROUT_GRILL, kitchenBase(save))], null, pack))
+    act(save => finishPlay(save, null, { story: pack }).save)
+    act(save => deliverRequest(save, pack, 'food', CAFE_TUTORIAL))
+    const account = regionalFarm(play, town).farm.requests
+    expect(account?.pending).toBeGreaterThan(0)
+    payment += account?.pending ?? 0
+    advance()
+    advance()
+  }
+  expect(play.turn.phase).toBe('night')
+  advance()
+  expect(play.turn.day).toBe(2)
+  expect(play.save.farm.accounts?.at(-1)?.townOrders).toBe(payment)
 })

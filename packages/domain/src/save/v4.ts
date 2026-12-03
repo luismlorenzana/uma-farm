@@ -457,6 +457,8 @@ export interface Invite {
 
 /** Today's once-a-day acts, cleared each night, and the bond hearts the morning compares. */
 export interface TodayV4 {
+  /** Runtime view of a regional pass. Never persisted in a day's receipt. */
+  regionalPass?: { part: 'morning' | 'afternoon' | 'night'; limit: number }
   /** Split daytime actions are in use on this date. Older in-progress dates keep their previous timing. */
   dayParts?: true
   /** Actual farmhand output, carried until the night consumes it. */
@@ -760,6 +762,14 @@ export type FarmSave = Omit<SaveV6, 'version'> & {
   castRevision?: SaveV7['castRevision']
   castLegacyHousehold?: number
   relationshipCredits?: SaveV8['relationshipCredits']
+  /** Derived from a verified regional save, consumed only by gameplay selectors. */
+  regionalView?: {
+    sector: import('../region/turn').RegionTown | null
+    homeFarm(id: string): FarmSave
+    local(id: string): boolean
+    presence(id: string, day: number): { at: string | null; by: import('../town/town').HereBy | null }
+    together(a: string, b: string): boolean
+  }
 }
 export type SaveV4 = FarmSave
 

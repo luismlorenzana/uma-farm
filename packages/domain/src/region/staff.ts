@@ -1,5 +1,5 @@
 import type { StoryPack } from '../story/pack'
-import type { TownProfession } from '../town/professions'
+import type { ProfessionSeats, TownProfession } from '../town/professions'
 import type { ExpansionPlacement } from './roster'
 import { REGION_TOWNS, type RegionTown } from './turn'
 
@@ -8,28 +8,28 @@ export interface RegionalStaff {
   town: Record<RegionTown, NonNullable<StoryPack['town']>>
 }
 
-/** The same office id can exist in every town. Only its two local staff share its schedule. */
+/** Every service remains available. An unoccupied seat has no actor or relationship rewards. */
 export function regionalStaff(pack: Pick<StoryPack, 'town'>, placements: readonly ExpansionPlacement[]): RegionalStaff {
   const offices = new Map((pack.town?.professions ?? []).map(job => [job.id, job]))
   const homeTown: RegionalStaff['homeTown'] = {}
-  const partnersByTown = new Map(REGION_TOWNS.map(town => [town, new Map<string, string[]>()]))
-  for (const { actor, town, profession } of placements) {
+  const partnersByTown = new Map(REGION_TOWNS.map(town => [town, new Map<string, [string | null, string | null]>()]))
+  for (const { actor, town, profession, seat } of placements) {
     const partners = partnersByTown.get(town)
-    if (!partners || !offices.has(profession) || homeTown[actor]) throw new Error('Invalid regional profession assignment.')
-    const atOffice = partners.get(profession) ?? []
-    if (atOffice.length === 2) throw new Error('A regional office has more than two staff.')
+    const job = offices.get(profession)
+    if (!partners || !job || homeTown[actor]) throw new Error('Invalid regional profession assignment.')
+    const atOffice = partners.get(profession) ?? [null, null]
+    const early = job.partners[0] === actor
+    const late = job.partners[1] === actor
+    const slot = seat ?? (early ? 0 : late ? 1 : atOffice[0] === null ? 0 : 1)
+    if (atOffice[slot] !== null) throw new Error('A regional office seat has more than one worker.')
     homeTown[actor] = town
-    partners.set(profession, [...atOffice, actor])
+    atOffice[slot] = actor
+    partners.set(profession, atOffice)
   }
   const town = Object.fromEntries(REGION_TOWNS.map(id => {
-    const professions = [...offices.values()].flatMap(job => {
-      const pair = partnersByTown.get(id)!.get(job.id)
-      if (!pair) return []
-      const [early, late] = pair
-      if (!early || !late) throw new Error('A regional office needs two staff.')
-      // Existing shift partners retain their order even when placements are sorted by character.
-      const partners = job.partners.includes(early) && job.partners.includes(late) ? job.partners : [early, late] as const
-      return [{ ...job, partners } satisfies TownProfession]
+    const professions = [...offices.values()].map(job => {
+      const partners: ProfessionSeats = partnersByTown.get(id)!.get(job.id) ?? [null, null]
+      return { ...job, partners } satisfies TownProfession
     })
     return [id, { ...pack.town, professions }]
   })) as RegionalStaff['town']

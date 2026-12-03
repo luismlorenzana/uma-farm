@@ -1,7 +1,7 @@
 import { allocateRelationshipCredits, cancelRelationshipReservation, levelWords, relationshipFundingGap, touched, type StoryPack } from '@farm/domain'
 import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
 import { useMemo, useRef, useState } from 'react'
-import { commit, useGame, useLoopSave } from '../save/game'
+import { commit, currentLoopSave, useLoopSave } from '../save/game'
 
 type Props = {
   pack: StoryPack
@@ -36,7 +36,7 @@ export function RelationshipCredits({ pack, nameOf, initial }: Props) {
   }
   async function transfer(cancel = false) {
     if (busyRef.current) return
-    const now = useGame.getState().save
+    const now = currentLoopSave()
     if (!now?.relationshipCredits || now.relationshipCredits !== ledger) return setMessage('The balance changed. Review it and try again.')
     busyRef.current = true
     setBusy(true)

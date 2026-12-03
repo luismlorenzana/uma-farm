@@ -16,7 +16,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { ItemIcon } from '../items/ItemIcon'
 import { useMaster } from '../master/master'
-import { commit, useGame, useLoopSave } from '../save/game'
+import { commit, currentLoopSave, useLoopSave } from '../save/game'
 import { useSpecialDays, useStory } from '../story/story'
 import { CastRing } from './CastRing'
 import { goldWords } from './goods-view'
@@ -69,7 +69,7 @@ export default function FestivalSheet() {
   const act: Act = (rule) => {
     if (inFlight.current) return
     setNote('')
-    const live = useGame.getState().save
+    const live = currentLoopSave()
     if (!live || live.calendar.day !== day) return
     try {
       const next = rule(live)

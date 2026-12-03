@@ -10,13 +10,13 @@ import {
   type PlayResult, type SaveV4, type StoveTap,
 } from '@farm/domain'
 import { masterReady } from '../master/master'
-import { commit, useGame } from '../save/game'
+import { commit, currentLoopSave } from '../save/game'
 import { specialDays, storyPack, storyReady } from '../story/story'
 import { holdPlay } from './stove-session'
 import { talentsFor } from './talents'
 
 const current = (): SaveV4 => {
-  const save = useGame.getState().save
+  const save = currentLoopSave()
   if (!save) throw new Error('No farm yet.')
   return save
 }
@@ -66,10 +66,10 @@ export async function finishTheStove(taps: readonly StoveTap[] | null): Promise<
 }
 /** A play left unfinished, settled as Rough when the app finds it again: unstamped, the night's own rule run early. */
 export async function settleLeftPlay(): Promise<void> {
-  const save = useGame.getState().save
+  const save = currentLoopSave()
   if (!save?.workshops.current) return
   const ctx = await context()
-  const fresh = useGame.getState().save
+  const fresh = currentLoopSave()
   if (!fresh?.workshops.current) return
   await commit(settleUnfinished(fresh, ctx))
 }

@@ -11,7 +11,8 @@
 // the loaded seam, so the bars' date chip names the story's festival without the placeholders in the initial JS; and
 // the special days (the year's festivals and the met Umas' birthdays, master data's through the cast), so the bar's
 // actions chip shows a special day's event actions the same way.
-import type { FarmSave, Festival, SpecialDays, StoryPack } from '@farm/domain'
+import type { FarmSave, Festival, RegionTown, SpecialDays, StoryPack } from '@farm/domain'
+import type { RegionalEdition } from './regional-delivery'
 import { useSyncExternalStore } from 'react'
 
 let pack: StoryPack | null = null
@@ -21,6 +22,9 @@ let year: readonly Festival[] | undefined
 let special: SpecialDays | undefined
 let base: StoryPack | null = null
 let expansionActive = false
+let regional: RegionalEdition | null = null
+let regionalTown: RegionTown | null = null
+export const currentEdition = () => regional
 /** The loaded seam's own pieces, kept for `keepOnCast`. */
 let seam: {
   install: (pack: StoryPack) => (id: string) => string
@@ -35,7 +39,11 @@ let seam: {
 const listeners = new Set<() => void>()
 
 /** The pack once loaded, else null. */
-export const storyPack = (): StoryPack | null => pack
+export const storyPack = (): StoryPack | null => {
+  if (!pack || !regional || !regionalTown) return pack
+  const local = regional.forTown(regionalTown)
+  return { ...pack, town: local.town, world: local.world, opening: local.opening }
+}
 /** The outfit a roster id plays as: her cast entry's, else master data's default for her, else the id itself. */
 export const outfitFor = (id: string): string => resolve(id)
 /** Whether an id is one of the cast's (a roster key). */
@@ -54,8 +62,9 @@ function turnOn(next: StoryPack): void {
 /** Loads the pack once (the boot and the night wait on it, as they do on master data) and turns the resolver on. A
  * failure lets the next call try again. Resolves the pack as it stands now (`keepOnCast` may have grown its cast). */
 export function storyReady(): Promise<StoryPack> {
-  loading ??= import('./load').then(async ({ loadStoryPack, installStory, withCast, festivalsOf, specialDaysOf, activateLongGame, refreshTownRequests, isRetiredUma, upgradeRoster }) => {
+  loading ??= import('./load').then(async ({ loadStoryPack, installStory, withCast, festivalsOf, specialDaysOf, activateLongGame, refreshTownRequests, isRetiredUma, upgradeRoster, regionalEdition }) => {
     const loaded = await loadStoryPack()
+    regional = regionalEdition()
     base = loaded
     seam = { install: installStory, withCast, festivalsOf, specialDaysOf, activateLongGame, refreshTownRequests, isRetiredUma, upgradeRoster }
     turnOn(loaded)
@@ -64,7 +73,13 @@ export function storyReady(): Promise<StoryPack> {
     loading = null
     throw error
   })
-  return loading.then(() => pack!)
+  return loading.then(() => storyPack()!)
+}
+
+export function setRegionalStoryTown(town: RegionTown | null): void {
+  if (!regional || regionalTown === town) return
+  regionalTown = town
+  for (const listener of listeners) listener()
 }
 
 export const prepareTownRequests = (save: FarmSave): FarmSave => seam?.refreshTownRequests?.(save, pack) ?? save
@@ -82,7 +97,7 @@ export function prepareRosterSave(save: FarmSave): FarmSave {
  * from an older story) joins it bare and plays on placeholders, her name and face her master data's (or a lettered
  * disc). The store calls it as a save comes in; nothing changes when the cast holds them all. */
 export function keepOnCast(ids: readonly string[], ending = false): void {
-  if (!pack || !base || !seam) return
+  if (!pack || !base || !seam || regional) return
   const added = ending ? base.expansion ?? [] : []
   const current = new Set([...base.cast.umas, ...added].map(uma => uma.characterId))
   ids = base.castRevision ? ids.filter(id => !seam!.isRetiredUma(id)) : ids
@@ -96,11 +111,21 @@ export function keepOnCast(ids: readonly string[], ending = false): void {
 }
 
 /** The pack in React: null until it loads. */
+const localPacks = new WeakMap<StoryPack, Map<RegionTown, StoryPack>>()
+function currentStorySnapshot(): StoryPack | null {
+  if (!pack || !regional || !regionalTown) return pack
+  let locals = localPacks.get(pack)
+  if (!locals) { locals = new Map(); localPacks.set(pack, locals) }
+  let local = locals.get(regionalTown)
+  if (!local) { local = storyPack()!; locals.set(regionalTown, local) }
+  return local
+}
+
 export function useStory(): StoryPack | null {
   return useSyncExternalStore((listener) => {
     listeners.add(listener)
     return () => listeners.delete(listener)
-  }, () => pack, () => pack)
+  }, currentStorySnapshot, () => pack)
 }
 
 /** The year's festivals in React: the story's (`festivalsOf`) once the pack loads; undefined before, which the calendar

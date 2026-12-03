@@ -2,12 +2,12 @@ import {
   saveDishForMeals, serveTicket, settleRestaurant, startRestaurantShift, touched, type FarmSave, type StockPortions,
 } from '@farm/domain'
 import { masterReady } from '../master/master'
-import { commit, useGame } from '../save/game'
+import { commit, currentLoopSave } from '../save/game'
 import { storyReady } from '../story/story'
 import { talentsFor } from './talents'
 
 async function change(rule: (save: FarmSave) => FarmSave) {
-  const save = useGame.getState().save
+  const save = currentLoopSave()
   if (!save) return
   const next = rule(save)
   if (next !== save) await commit(touched(next, new Date().toISOString()))

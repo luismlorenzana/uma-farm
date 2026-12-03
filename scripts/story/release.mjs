@@ -125,8 +125,8 @@ function releaseFiles(files) {
  * game reads it (the index, then every route and pair). Returns the index, a summary in ids and counts, what was skipped
  * (`errors`) and the `notes`. Throws `ReleaseRefused` and writes nothing when there's no pack folder or no index to write.
  */
-export async function buildRelease({ from = SOURCE, out = OUT, builtAt = new Date().toISOString() } = {}) {
-  const read = await readPack(from)
+export async function buildRelease({ from = SOURCE, out = OUT, builtAt = new Date().toISOString(), edition, validate } = {}) {
+  const read = edition ? { files: edition, errors: [] } : await readPack(from)
   const { files, errors: skipped, notes } = releaseCheck(read.files)
   const errors = [...read.errors, ...skipped]
 
@@ -156,6 +156,7 @@ export async function buildRelease({ from = SOURCE, out = OUT, builtAt = new Dat
     })
     for (const id of Object.keys(index.scripted)) await pack.route(id)
     for (const name of Object.keys(index.pairs)) await pack.pair(...name.split('-'))
+    await validate?.({ pack, index, files, errors, notes })
   } catch (e) {
     throw new ReleaseRefused([`story.json can't be written: ${e.issues?.join('; ') ?? e.message}`])
   }

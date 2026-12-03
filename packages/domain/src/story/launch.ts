@@ -32,8 +32,8 @@ export const LAUNCH_CAST: readonly string[] = [
 export function verifyRefreshedStory(pack: StoryPack): void {
   const cast = new Set(pack.cast.umas.map(uma => uma.characterId))
   const core = new Set(REFRESHED_CAST)
-  const jobs = pack.town?.professions?.filter(job => job.partners.some(id => core.has(id))) ?? []
-  const partners = jobs.flatMap(job => job.partners)
+  const jobs = pack.town?.professions?.filter(job => job.partners.some(id => id !== null && core.has(id))) ?? []
+  const partners = jobs.flatMap(job => job.partners).filter(id => id !== null)
   const duos = pack.household?.duos ?? []
   const neighbors = new Map(REFRESHED_CAST.map(id => [id, 0]))
   const pairs = new Set<string>()
@@ -87,10 +87,10 @@ export function withLaunchProfessions(pack: StoryPack): StoryPack {
   if (!LAUNCH_CAST.every(id => inCast.has(id))) return pack
   const authored = pack.town?.professions
   const launch = new Set<string>(LAUNCH_CAST)
-  const assigned = new Set(authored?.filter(job => job.partners.every(id => launch.has(id))).flatMap(job => job.partners))
+  const assigned = new Set(authored?.filter(job => job.partners.every(id => id !== null && launch.has(id))).flatMap(job => job.partners))
   const complete = LAUNCH_CAST.every(id => assigned.has(id))
   const supported = new Set([...inCast, ...(pack.world?.expansionCast ?? [])])
-  const added = authored?.filter(job => job.partners.every(id => supported.has(id) && !launch.has(id))) ?? []
+  const added = authored?.filter(job => job.partners.every(id => id !== null && supported.has(id) && !launch.has(id))) ?? []
   return complete ? pack : { ...pack, town: { ...pack.town, professions: [...bundledProfessions(), ...added] } }
 }
 

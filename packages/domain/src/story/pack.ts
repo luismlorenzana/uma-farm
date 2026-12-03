@@ -146,7 +146,9 @@ export function readStoryPack(files: PackFiles, isGood: (id: string) => boolean 
       return false
     })
   }
-  if (town?.professions?.some(job => job.partners.some(id => !cast.umas.some(uma => uma.characterId === id)))) {
+  const castIds = new Set(cast.umas.map(uma => uma.characterId))
+  if (town?.professions?.some(job => [job.partners, ...Object.values(job.partnersByTown ?? {})]
+    .some(seats => seats?.some(id => id !== null && !castIds.has(id))))) {
     errors.push('town.json: professions must use people in cast.json; using the bundled schedule')
     const { professions: _, ...rest } = town
     town = rest

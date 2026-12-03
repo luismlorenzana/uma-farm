@@ -7,6 +7,12 @@
   font-family: inherit;
 }
 
+.region-page[data-regional-shell] {
+  position: absolute;
+  inset: 0;
+  height: auto;
+}
+
 .region-top, .region-foot {
   display: flex;
   align-items: center;

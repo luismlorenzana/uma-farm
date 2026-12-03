@@ -9,11 +9,11 @@ import {
   type Meal, type SaveV4,
 } from '@farm/domain'
 import { masterReady } from '../master/master'
-import { commit, useGame } from '../save/game'
+import { commit, currentLoopSave } from '../save/game'
 import { storyReady } from '../story/story'
 
 const current = (): SaveV4 => {
-  const save = useGame.getState().save
+  const save = currentLoopSave()
   if (!save) throw new Error('No farm yet.')
   return save
 }

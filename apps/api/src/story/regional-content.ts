@@ -1,0 +1,96 @@
+import { createHash } from 'node:crypto'
+import { resolve } from 'node:path'
+import { DirectoryFileSource, BucketFileSource, PrivatePackModule, type FileSource } from '@luismlorenzana/uma-server/content'
+import { isTierPath, parseTierRelease, tierFiles, TIER_POINTER, validateTierIndexes, type TierFile } from '@farm/domain'
+
+const json = (bytes: Uint8Array) => JSON.parse(Buffer.from(bytes).toString('utf8')) as unknown
+const encoded = (value: unknown) => Buffer.from(JSON.stringify(value))
+const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
+const match = (stored: Uint8Array | null, file: TierFile): stored is Uint8Array =>
+  stored !== null && stored.length === file.bytes && digest(stored) === file.sha256
+
+/** Uses the promoted pointer as the only authority for content paths in regional mode. */
+export class RegionalContent {
+  private cached?: { until: number; read: ReturnType<RegionalContent['open']> }
+  constructor(private readonly source: FileSource | null, private readonly build: string, private readonly now = Date.now) {}
+  get enabled(): boolean { return this.source !== null }
+
+  private async open() {
+    const raw = await this.source?.read(TIER_POINTER)
+    if (!raw) return null
+    const release = parseTierRelease(json(raw))
+    if (release.build !== this.build) throw new Error('Regional content needs the matching app build.')
+    const [roster, story, master] = await Promise.all([release.roster, release.story, release.master].map(file => this.verified(file)))
+    if (!roster || !story || !master) throw new Error('Regional release indexes are missing.')
+    validateTierIndexes(release, json(roster), json(story))
+    const manifest = json(master) as { version?: unknown; createdAt?: unknown; files?: TierFile[] }
+    if (typeof manifest.version !== 'string' || !/^[a-f0-9]{12}$/.test(manifest.version) || !Array.isArray(manifest.files)) {
+      throw new Error('The scoped master manifest is invalid.')
+    }
+    const files = new Map(tierFiles(release).map(entry => [entry.path, entry]))
+    const byHash = new Map(release.files.filter(file => file.path.startsWith('master/')).map(entry => [entry.sha256, entry]))
+    const masterFiles = new Map<string, TierFile>()
+    for (const row of manifest.files) {
+      const file = byHash.get(row.sha256)
+      if (!file || file.bytes !== row.bytes || masterFiles.has(row.path)) throw new Error('Master file is outside the scoped release.')
+      masterFiles.set(row.path, file)
+    }
+    return { raw, release, files, master, masterFiles, version: manifest.version, createdAt: manifest.createdAt }
+  }
+
+  private current() {
+    if (!this.cached || this.cached.until <= this.now()) {
+      const read = this.open()
+      this.cached = { until: this.now() + 5000, read }
+      void read.catch(() => { if (this.cached?.read === read) this.cached = undefined })
+    }
+    return this.cached.read
+  }
+
+  private async verified(file: TierFile): Promise<Uint8Array | null> {
+    const stored = await this.source?.read(file.path) ?? null
+    if (!stored) return null
+    if (!match(stored, file)) throw new Error('The stored regional file differs from the promoted digest.')
+    return stored
+  }
+
+  read = async (path: string): Promise<Uint8Array | null> => {
+    if (path !== TIER_POINTER && !isTierPath(path)) return null
+    const current = await this.current()
+    if (!current) return null
+    if (path === TIER_POINTER) return current.raw
+    const file = current.files.get(path)
+    return file ? this.verified(file) : null
+  }
+
+  async readMaster(path: string, fallback: FileSource): Promise<Uint8Array | null> {
+    if (!this.enabled) return fallback.read(path)
+    const current = await this.current()
+    if (!current) return null
+    const manifest = `manifests/v1/${current.version}.json`
+    if (path === 'channels/v1/latest.json') return encoded({
+      channel: 'latest', schemaMajor: 1, version: current.version, manifest, updatedAt: current.createdAt,
+    })
+    if (path === manifest) return current.master
+    const next = path.startsWith('files/') ? current.masterFiles.get(path.slice(6)) : undefined
+    return next ? this.verified(next) : null
+  }
+
+  async standardSplashAllowed(hash: string): Promise<boolean> {
+    return !this.enabled || (await this.current())?.release.splashHashes.includes(hash) === true
+  }
+}
+
+export function regionalContent(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd()): RegionalContent {
+  const built = env.BUILD_ID ?? 'development'
+  if (env.REGIONAL_RELEASE_ENABLED === '1' && env.STORY_BUCKET) {
+    const bucket = new BucketFileSource(env.STORY_BUCKET)
+    return new RegionalContent({ read: path => bucket.read('regional/' + path) }, built)
+  }
+  return new RegionalContent(env.REGIONAL_RELEASE_DIR ? new DirectoryFileSource(resolve(cwd, env.REGIONAL_RELEASE_DIR)) : null, built)
+}
+
+export const REGIONAL_CONTENT = regionalContent()
+export const regionalContentModule = () => PrivatePackModule.forRoot({
+  route: 'region', source: REGIONAL_CONTENT, allow: [TIER_POINTER, /(?:roster|story|master)\/[a-z0-9-]+\.[a-f0-9]{8,64}\.(?:json|webp|png)/],
+})

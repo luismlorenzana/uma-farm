@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import { AuthModule, authMode } from '@luismlorenzana/uma-server/auth'
-import { ReleaseProxyModule } from '@luismlorenzana/uma-server/content'
+import { DirectoryReleaseSource, fileSource, ReleaseProxyModule } from '@luismlorenzana/uma-server/content'
 import { Module } from '@nestjs/common'
 import { PrivateSplashModule } from './art/private-splashes'
 import { ConfigModule, ConfigService } from '@nestjs/config'
@@ -9,6 +9,10 @@ import { PingController, PING_VERIFIER, googleVerifier } from './post/ping.contr
 import { PushModule } from './push/push.module'
 import { SaveModule } from './save/save.module'
 import { storyPackModule } from './story/story-pack'
+import { REGIONAL_CONTENT, regionalContentModule } from './story/regional-content'
+
+const master = fileSource({ bucket: process.env.MASTER_BUCKET, dir: resolve(process.cwd(), process.env.MASTER_DIR ?? '../../../uma-platform/content/release') },
+  dir => new DirectoryReleaseSource(dir))
 
 // Every route sits behind the shared owner guard: a Firebase ID token for the owner's email, or the
 // fixed local user with AUTH_MODE=disabled. `@Public()` opens a route: /api/health, and the parcel ping and the push tick
@@ -24,10 +28,10 @@ import { storyPackModule } from './story/story-pack'
     }),
     ReleaseProxyModule.forRoot({
       route: 'master',
-      bucket: process.env.MASTER_BUCKET,
-      dir: resolve(process.cwd(), process.env.MASTER_DIR ?? '../../../uma-platform/content/release'),
+      source: { read: path => REGIONAL_CONTENT.readMaster(path, master) },
     }),
     storyPackModule(),
+    regionalContentModule(),
     PrivateSplashModule,
     SaveModule,
     PushModule,

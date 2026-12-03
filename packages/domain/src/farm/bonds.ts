@@ -276,7 +276,8 @@ export function readLevels(save: Pick<SaveV4, 'diary'>, a: string, b: string): n
 
 /** Its conversations opened and unread: a tie's (written, or the game's card), at or under its hearts (or `upTo`), not
  * read, lowest first. */
-export function unreadLevels(save: Pick<SaveV4, 'bonds' | 'diary'>, pack: Pick<StoryPack, 'ties'>, a: string, b: string, upTo = bondHearts(bondOf(save, a, b))): number[] {
+export function unreadLevels(save: Pick<SaveV4, 'bonds' | 'diary' | 'regionalView'>, pack: Pick<StoryPack, 'ties'>, a: string, b: string, upTo = bondHearts(bondOf(save, a, b))): number[] {
+  if (save.regionalView && !save.regionalView.together(a, b)) return []
   const levels = pairLevels(pack, a, b)
   const hearts = Math.min(upTo, bondHearts(bondOf(save, a, b)))
   return [1, 2, 3, 4, 5].filter((h) => h <= hearts && levels.has(h) && !save.diary.read.includes(pairReadId(a, b, h)))
@@ -292,7 +293,10 @@ export function readPair(save: SaveV4, pack: Pick<StoryPack, 'ties'>, a: string,
     if (!pairLevels(pack, a, b).has(h)) throw new SaveRuleError('locked', 'They have no conversation there.')
     if (h > hearts) throw new SaveRuleError('locked', 'Their bond isn’t there yet.')
     const id = pairReadId(a, b, h)
-    if (!save.diary.read.includes(id) && !ids.includes(id)) ids.push(id)
+    if (!save.diary.read.includes(id) && !ids.includes(id)) {
+      if (save.regionalView && !save.regionalView.together(a, b)) throw new SaveRuleError('not-ready', 'Meet both Umas in the same place.')
+      ids.push(id)
+    }
   }
   return ids.length === 0 ? save : { ...save, diary: { ...save.diary, read: [...save.diary.read, ...ids] } }
 }

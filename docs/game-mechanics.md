@@ -21,6 +21,11 @@ from before v5 still meets the start-over card (see [Save versions](#save-versio
 `packages/domain/src/docs/render.ts`. A test fails when one is stale, and `pnpm docs:update` rewrites them. Edit the
 prose here; change a table by changing the rule.
 
+The regional staging build runs five local daytime passes of two Morning and three Afternoon actions on one date, then
+ten visits in a shared estate night. A verified release selects the active residents, including ten per town at Tier 1.
+An office can have vacant shifts while its counter accepts service actions. Existing farm and actor receipts persist
+through cutover, and the active roster determines who appears and can earn new receipts. [Tier releases](handoff/tasks/farm-tier-releases.md)
+
 **Contents**
 
 - **[Part 1 — The farm's days and work](#part-1--the-farms-days-and-work)**

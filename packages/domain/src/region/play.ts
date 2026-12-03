@@ -1,22 +1,29 @@
 import { settleCrewShift } from '../farm/farmhands'
 import { talentsD, type TalentOf } from '../farm/talents'
 import { setOrchardFruit } from '../fields/fields'
-import { settleAccounts } from '../farm/economy'
+import { settleAccounts, upkeepOf, UPKEEP_BUILDING, UPKEEP_RESIDENT, type FoodBill } from '../farm/economy'
+import { eatTonight } from '../farm/food'
+import { packExpeditions } from '../expeditions/expeditions'
 import { settleUnfinished } from '../kitchen/kitchen'
 import { payTownOrders } from '../town/requests'
 import type { StoryPack } from '../story/pack'
 import { completeVisit, planVisit, settleVisits } from '../romance/long-game'
-import type { Visit } from '../save/long-game'
+import type { Visit, VisitKind } from '../save/long-game'
+import { isBirthday, NO_BIRTHDAYS, type Birthdays } from '../romance/days'
+import { wantsBirthdayAlone } from '../romance/homestead'
 import { noPack } from '../story/placeholders'
 import {
-  checkGoals, finishTheLoads, growCrops, payTheBin, raiseBuildings, runNight,
-  tendAnimals, turnCalendar, witherCrops,
+  checkGoals, finishTheLoads, growCrops, payTheBin, raiseBuildings, runNight, tendAnimals, turnCalendar, witherCrops,
+  farmhandsWork, ranchNightChores, nightExtras, nightChores, tickRanks, tickBonds, payLine, countWellFed,
+  householdMilestones, openRingBench, returnTheExpeditions, levelAtNight, unlockTownNotes, festivalPreparations,
 } from '../night/end-day'
 import { SaveRuleError } from '../save/rules'
 import { newTodayV4, type FarmSave, type TodayV4 } from '../save/v4'
 import { ESTATE_WINGS, moveEstateResident, type Estate, type EstateRoom } from './estate'
 import { farmForTown, startTownFarms, withTownFarm, type TownFarms } from './farms'
 import { finishRegionalPhase, REGION_BUDGETS, REGION_TOWNS, spendRegionalActions, startRegionalTurn, townInPlay, type RegionalTurn, type RegionTown } from './turn'
+import { regionalPairPresent, regionalPresence } from './tier-story'
+import { onFarmToday } from '../town/town'
 
 export interface RegionalState {
   turn: RegionalTurn
@@ -26,6 +33,74 @@ export interface RegionalState {
   homeTown: Record<string, RegionTown>
   estate: Estate
   visitors: Visit[]
+  /** When present, homeTown is the active roster. Unlisted records are retained for a later edition. */
+  edition?: string
+}
+
+export const regionalActorActive = (state: RegionalState, id: string): boolean => !state.edition || Object.hasOwn(state.homeTown, id)
+const selectActors = <T>(state: RegionalState, data: Record<string, T>): Record<string, T> =>
+  Object.fromEntries(Object.entries(data).filter(([id]) => regionalActorActive(state, id)))
+
+/** A gameplay view. The durable save retains inactive actors and exact historical receipts. */
+export function activeRegionalSave(state: RegionalPlay): FarmSave {
+  const { save } = state
+  if (!state.edition) return save
+  const active = (id: string) => regionalActorActive(state, id)
+  const pair = (ids: readonly string[]) => ids.every(active)
+  const game = save.longGame
+  return {
+    ...save,
+    roster: selectActors(state, save.roster),
+    love: selectActors(state, save.love),
+    arrivals: save.arrivals.filter(active),
+    memories: selectActors(state, save.memories),
+    gallery: selectActors(state, save.gallery),
+    library: save.library && selectActors(state, save.library),
+    town: selectActors(state, save.town),
+    bonds: Object.fromEntries(Object.entries(save.bonds).filter(([key]) => pair(key.split(':')))),
+    longGame: game && {
+      ...game, weddings: game.weddings.filter(active), love: selectActors(state, game.love),
+      duos: game.duos?.filter(pair), outings: game.outings?.filter(outing => pair(outing.who)),
+      gifts: game.gifts?.map(gift => ({ ...gift, crew: gift.crew.filter(active) })),
+      morning: game.morning && pair(game.morning.who) ? game.morning : undefined,
+      earned: game.earned && Object.fromEntries(Object.entries(game.earned).map(([id, earned]) =>
+        [id, { ...earned, guests: earned.guests.filter(active) }])),
+    },
+  }
+}
+
+function recordShared(state: RegionalPlay, after: FarmSave): FarmSave {
+  const before = state.save
+  const { regionalView: _runtime, ...clean } = after
+  if (!state.edition) return clean
+  const active = (id: string) => regionalActorActive(state, id)
+  const restore = <T>(old: Record<string, T>, updated: Record<string, T>): Record<string, T> =>
+    ({ ...Object.fromEntries(Object.entries(old).filter(([id]) => !active(id))), ...updated })
+  const dormant = (who: readonly string[]) => who.some(id => !active(id))
+  const prior = before.longGame, game = after.longGame
+  return {
+    ...clean,
+    love: restore(before.love, after.love),
+    arrivals: [...new Set([...before.arrivals.filter(id => !active(id)), ...after.arrivals])],
+    memories: restore(before.memories, after.memories),
+    gallery: restore(before.gallery, after.gallery),
+    library: before.library || after.library ? restore(before.library ?? {}, after.library ?? {}) : undefined,
+    town: restore(before.town, after.town),
+    bonds: { ...Object.fromEntries(Object.entries(before.bonds).filter(([key]) => dormant(key.split(':')))), ...after.bonds },
+    longGame: game && {
+      ...game,
+      weddings: [...new Set([...prior?.weddings ?? [], ...game.weddings])].sort((a, b) =>
+        (after.love[a]?.wed ?? before.love[a]?.wed ?? 0) - (after.love[b]?.wed ?? before.love[b]?.wed ?? 0)),
+      love: restore(prior?.love ?? {}, game.love),
+      earned: prior?.earned || game.earned ? { ...game.earned, ...prior?.earned } : undefined,
+      duos: prior?.duos || game.duos ? [...prior?.duos?.filter(dormant) ?? [], ...game.duos ?? []] : undefined,
+      outings: prior?.outings || game.outings ? [...prior?.outings?.filter(outing => dormant(outing.who)) ?? [], ...game.outings ?? []] : undefined,
+      gifts: game.gifts?.map(gift => {
+        const historical = prior?.gifts?.find(row => row.day === gift.day && row.key === gift.key)
+        return { ...gift, crew: [...new Set([...gift.crew, ...historical?.crew.filter(id => !active(id)) ?? []])] }
+      }),
+    },
+  }
 }
 
 export interface RegionalPlay extends RegionalState {
@@ -46,23 +121,63 @@ export function startRegionalPlay(save: FarmSave, homeTown: Record<string, Regio
 export function regionalFarm(state: RegionalPlay, town: RegionTown): FarmSave {
   const farm = state.farms[town]
   if (!farm) throw new SaveRuleError('bad-job', 'That farm isn’t active.')
-  const roster = Object.fromEntries(Object.entries(state.save.roster)
+  const active = activeRegionalSave(state)
+  const roster = Object.fromEntries(Object.entries(active.roster)
     .filter(([id]) => (state.homeTown[id] ?? 'town-1') === town))
   const today = state.days[town] ?? newTodayV4()
+  const local = withTownFarm(active, farm)
   return {
-    ...withTownFarm(state.save, farm), roster, today,
+    ...local, roster, today,
+    farm: { ...local.farm, owed: active.farm.owed, short: active.farm.short },
     diary: { ...state.save.diary, shipped: state.shipments[town] ?? {} },
   }
 }
 
+export function regionalActionView(state: RegionalPlay, storyFor?: (town: RegionTown) => StoryPack): FarmSave {
+  const town = townInPlay(state.turn)
+  const view = regionalFarm(state, town ?? 'town-1')
+  const { phase, budget } = state.turn
+  const limit = phase === 'night' ? view.today.actions : view.today.actions + REGION_BUDGETS[budget][phase] - state.turn.spent
+  const cache = new Map<number, ReturnType<typeof regionalPresence>>()
+  const forDay = (day: number) => {
+    const prior = cache.get(day)
+    if (prior) return prior
+    const current = storyFor ? regionalPresence(state, storyFor, day) : new Map()
+    cache.set(day, current)
+    return current
+  }
+  return {
+    ...view, roster: activeRegionalSave(state).roster,
+    today: { ...view.today, regionalPass: { part: phase, limit } },
+    ...(storyFor ? { regionalView: {
+      sector: town,
+      homeFarm: id => regionalFarm(state, state.homeTown[id] ?? 'town-1'),
+      local: id => town !== null && state.homeTown[id] === town,
+      presence: (id, day) => {
+        const here = forDay(day).get(id)
+        return here && town !== null && here.town === town ? { at: here.place, by: 'routine' as const } : { at: null, by: null }
+      },
+      together: (a, b) => {
+        if (phase === 'night') return !!state.estate.residents[a] && !!state.estate.residents[b]
+        const at = forDay(state.turn.day)
+        if (at.get(a)?.town === town && regionalPairPresent(a, b, at)) return true
+        return town !== null && state.homeTown[a] === town && state.homeTown[b] === town
+          && onFarmToday(view, storyFor(town), a) && onFarmToday(view, storyFor(town), b)
+      },
+    } } : {}),
+  }
+}
+
 function recordFarm(state: RegionalPlay, town: RegionTown, farm: FarmSave): RegionalPlay {
+  const { regionalPass: _view, ...today } = farm.today
+  const shared = recordShared(state, { ...farm, roster: { ...state.save.roster, ...farm.roster } })
   return {
     ...state,
-    save: { ...state.save, gold: farm.gold, roster: { ...state.save.roster, ...farm.roster },
+    save: { ...shared, ...farmForTown(state.save), gold: farm.gold,
       diary: { ...farm.diary, shipped: state.save.diary.shipped },
       farm: { ...state.save.farm, loans: farm.farm.loans } },
     farms: { ...state.farms, [town]: farmForTown(farm) },
-    days: { ...state.days, [town]: farm.today },
+    days: { ...state.days, [town]: today },
     shipments: { ...state.shipments, [town]: farm.diary.shipped },
   }
 }
@@ -71,24 +186,48 @@ export function playRegionalFarmAction(
   state: RegionalPlay, expectedPhase: string, town: RegionTown, act: (farm: FarmSave) => FarmSave,
 ): RegionalPlay {
   if (town !== townInPlay(state.turn)) throw new SaveRuleError('not-ready', 'This farm’s daytime pass is closed.')
-  const before = regionalFarm(state, town)
+  const before = regionalActionView(state)
   const after = act(before)
   const turn = spendRegionalActions(state.turn, expectedPhase, after.today.actions - before.today.actions)
   return { ...recordFarm(state, town, after), turn }
 }
 
-const FARM_NIGHT = [payTheBin, growCrops, tendAnimals, finishTheLoads, witherCrops]
+/** Read receipts, household decisions and other free actions can be committed from the estate. */
+export function playRegionalNightAction(state: RegionalPlay, view: FarmSave): RegionalPlay {
+  const before = regionalActionView(state)
+  if (state.turn.phase !== 'night' || view.today.actions !== before.today.actions || view.calendar.day !== before.calendar.day) {
+    throw new SaveRuleError('no-actions', 'This action is unavailable at the estate.')
+  }
+  return recordFarm(state, 'town-1', view)
+}
+
+const FARM_NIGHT = [payTheBin, farmhandsWork, growCrops, tendAnimals, ranchNightChores, finishTheLoads,
+  nightExtras, nightChores, tickRanks, tickBonds, payLine, countWellFed, witherCrops]
 
 export function finishRegionalPlayPhase(
   state: RegionalPlay, expectedPhase: string, storyFor?: (town: RegionTown) => StoryPack, talentOf: TalentOf = talentsD,
 ): RegionalPlay {
   let requestRevenue = 0
   let restaurantRevenue = 0
+  let upkeep = 0
+  const food: FoodBill = { pantry: 0, takeout: 0, spoiled: 0, fed: 0, staff: null }
   const result = finishRegionalPhase(state, state.turn, expectedPhase, {
     finishMorning: (current, town) => recordFarm(current, town, settleCrewShift(regionalFarm(current, town), talentOf, storyFor?.(town) ?? null)),
     settleFarm: (current, town) => {
       const farm = settleUnfinished(regionalFarm(current, town), { story: storyFor?.(town) ?? null, talentOf })
-      const orders = payTownOrders(runNight(farm, {}, FARM_NIGHT.map(run => ({ run }))))
+      const localTrips = farm.expeditions.filter(trip => (current.homeTown[trip.party[0]!] ?? 'town-1') === town)
+      const fed = eatTonight(packExpeditions({ ...farm, expeditions: localTrips }), farm.today.crew?.lines.map(row => row.id) ?? [], town === 'town-1')
+      food.pantry += fed.pantry
+      food.takeout += fed.takeout
+      food.spoiled += fed.spoiled
+      food.fed += fed.fed.length
+      const costs = upkeepOf(farm)
+      upkeep += UPKEEP_BUILDING * costs.places + (town === 'town-1' ? UPKEEP_BUILDING * costs.houses : 0)
+      const orders = payTownOrders(runNight({ ...fed.save, expeditions: farm.expeditions.map(trip => {
+        const index = localTrips.indexOf(trip)
+        return index === -1 ? trip : fed.save.expeditions[index] ?? trip
+      }) },
+        { story: storyFor?.(town) ?? null, talentOf }, FARM_NIGHT.map(run => ({ run }))))
       requestRevenue += orders.gold
       const service = farm.workshops.restaurant?.last
       if (service?.day === current.turn.day) restaurantRevenue += service.sales + service.tips
@@ -97,8 +236,14 @@ export function finishRegionalPlayPhase(
     advanceDate: (current, nextDate) => {
       // The five farms earn independently. The shared account sweeps that income once.
       const income = current.save.gold - state.save.gold + restaurantRevenue
-      const billed = settleAccounts(settleVisits(current.save, null), income, null, restaurantRevenue, requestRevenue).save
-      const shared = runNight(billed, {}, [{ run: turnCalendar }])
+      const visible = activeRegionalSave(current)
+      const residents = Object.keys(current.estate.residents).filter(id => regionalActorActive(current, id)).length
+      const billed = settleAccounts(settleVisits(visible, null), income, food, restaurantRevenue, requestRevenue, upkeep + residents * UPKEEP_RESIDENT).save
+      const primary = storyFor?.('town-1') ?? null
+      const nextDay = runNight(billed, { story: primary, talentOf }, [
+        returnTheExpeditions, levelAtNight, turnCalendar, householdMilestones, festivalPreparations,
+      ].map(run => ({ run })))
+      const shared = recordShared(current, { ...nextDay, roster: { ...current.save.roster, ...nextDay.roster } })
       if (shared.calendar.day !== nextDate) throw new Error('The regional date is out of sync.')
       let next = { ...current, save: shared }
       for (const town of current.turn.towns) {
@@ -107,7 +252,8 @@ export function finishRegionalPlayPhase(
           farm: { ...local.farm, ...(town === 'town-1' ? { owed: billed.farm.owed, short: billed.farm.short,
             income: billed.farm.income, accounts: billed.farm.accounts, financeLog: billed.farm.financeLog } : {}) },
         }
-        next = recordFarm(next, town, runNight(setOrchardFruit(farm), {}, [{ run: raiseBuildings }, { run: checkGoals }]))
+        next = recordFarm(next, town, runNight(setOrchardFruit(farm), { story: storyFor?.(town) ?? null, talentOf },
+          [raiseBuildings, checkGoals, openRingBench, unlockTownNotes].map(run => ({ run }))))
       }
       return { ...next, days: {}, visitors: [] }
     },
@@ -116,32 +262,43 @@ export function finishRegionalPlayPhase(
 }
 
 export function houseRegionalSpouse(state: RegionalPlay, id: string, room: EstateRoom): RegionalPlay {
+  if (!regionalActorActive(state, id)) throw new SaveRuleError('locked', 'This resident is unavailable.')
   return { ...state, estate: moveEstateResident(state.save, state.estate, id, room) }
 }
 
-const birthdayAlone = () => false
-
-function forEstateVisit(state: RegionalPlay, id: string): FarmSave | null {
-  const relationship = state.save.love[id]
-  const room = state.estate.residents[id]
-  if (state.turn.phase !== 'night' || relationship?.stage !== 'spouse' || !room || !ESTATE_WINGS.includes(room.wing)) return null
+function forEstateVisit(state: RegionalPlay, who: Visit['who']): FarmSave | null {
+  const save = activeRegionalSave(state)
+  const love = { ...save.love }
+  if (state.turn.phase !== 'night') return null
+  for (const id of who) {
+    const relationship = love[id], room = state.estate.residents[id]
+    if (relationship?.stage !== 'spouse' || !room || !ESTATE_WINGS.includes(room.wing)) return null
+    love[id] = { ...relationship, house: 0 }
+  }
   return {
-    ...state.save, today: newTodayV4(), love: { ...state.save.love, [id]: { ...relationship, house: 0 } },
-    longGame: { weddings: [], celebrations: {}, love: {}, ...state.save.longGame, night: { day: state.turn.day, visits: state.visitors } },
+    ...save, today: newTodayV4(), love,
+    longGame: { weddings: [], celebrations: {}, love: {}, ...save.longGame, night: { day: state.turn.day, visits: state.visitors } },
   }
 }
 
-export function estateVisitOf(state: RegionalPlay, id: string): Visit | null {
-  const save = forEstateVisit(state, id)
-  return save ? planVisit(save, noPack(), [id], 'pajamas', birthdayAlone, undefined, undefined, REGION_BUDGETS[state.turn.budget].night) : null
+export function estateVisitOf(
+  state: RegionalPlay, id: string, pack = noPack(), kind: VisitKind = 'pajamas', birthdays: Birthdays = NO_BIRTHDAYS, partner?: string,
+): Visit | null {
+  const who: Visit['who'] = partner ? [id, partner] : [id]
+  const save = forEstateVisit(state, who)
+  const solo = (actor: string) => wantsBirthdayAlone(pack, actor) && isBirthday(birthdays, actor, state.turn.day, state.save.calendar)
+  return save ? planVisit(save, pack, who, kind, solo, birthdays, undefined, REGION_BUDGETS[state.turn.budget].night) : null
 }
 
 /** The estate keeps one evening budget, using the existing rewards and replay receipt rules. */
-export function spendEstateVisit(state: RegionalPlay, expectedPhase: string, visit: Visit, slot: number): RegionalPlay {
-  const projected = forEstateVisit(state, visit.who[0])
+export function spendEstateVisit(
+  state: RegionalPlay, expectedPhase: string, visit: Visit, slot: number, pack = noPack(), birthdays: Birthdays = NO_BIRTHDAYS,
+): RegionalPlay {
+  const projected = forEstateVisit(state, visit.who)
   if (!projected) throw new SaveRuleError('locked', 'Visit an estate resident during the shared night.')
   const turn = spendRegionalActions(state.turn, expectedPhase, 1)
-  const completed = completeVisit(projected, noPack(), visit, slot, birthdayAlone, undefined, REGION_BUDGETS[state.turn.budget].night)
+  const solo = (actor: string) => wantsBirthdayAlone(pack, actor) && isBirthday(birthdays, actor, state.turn.day, state.save.calendar)
+  const completed = completeVisit(projected, pack, visit, slot, solo, birthdays, REGION_BUDGETS[state.turn.budget].night)
   const { night, ...longGame } = completed.longGame!
-  return { ...state, turn, save: { ...state.save, longGame }, visitors: night!.visits }
+  return { ...state, turn, save: recordShared(state, { ...activeRegionalSave(state), roster: state.save.roster, longGame }), visitors: night!.visits }
 }

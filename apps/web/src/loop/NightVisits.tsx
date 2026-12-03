@@ -220,7 +220,7 @@ function useSharedVisitArt(visit: Visit, enabled: boolean) {
   return { ready, loading: hostArt === 'loading' || partnerArt === 'loading' }
 }
 
-function NewVisitScene(props: NewVisitProps) {
+export function NewVisitScene(props: NewVisitProps) {
   const { visit, onClose } = props
   const { ready, loading } = useSharedVisitArt(visit, true)
   const [expired, setExpired] = useState(false)

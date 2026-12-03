@@ -15,11 +15,11 @@
 // illustrations at `?gallery=<id>`, from her profile; the Kitchen at `?sheet=kitchen`, the Cooking Contest's entry at
 // `?sheet=contest`, and the stove at `?stove=1` while a play this session started is under way. A play at the stove left behind (the app closed mid-play, or its screen left) settles as Rough
 // as the shell finds it (`kitchen-actions.ts`).
-import { sceneDue } from '@farm/domain'
+import { OPENING_SCENE_ID, sceneDue, townInPlay, type OpeningSceneId } from '@farm/domain'
 import { AppFrame, useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
 import { lazy, Suspense, useEffect } from 'react'
-import { Outlet, useLocation, useSearchParams } from 'react-router'
-import { useGame } from '../save/game'
+import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
+import { useGame, useLoopSave } from '../save/game'
 import { playHeld } from '../loop/stove-session'
 import { castIds, useStory } from '../story/story'
 import { FarmBar, FarmRail, railPageOf } from './Bars'
@@ -65,7 +65,11 @@ export function Shell() {
   const sheet = search.get('sheet')
   const naming = useGame((s) => s.save?.farmer.name === '')
   useStory() // a scene's order waits for the pack
-  const scene = useGame((s) => (s.save ? sceneDue(s.save, castIds()) : null))
+  const save = useLoopSave()
+  const region = useGame(s => s.save?.region?.edition ? s.save.region : undefined)
+  const town = region && townInPlay(region.turn)
+  const opening: OpeningSceneId = town && town !== 'town-1' ? `scene:region:${town}` : OPENING_SCENE_ID
+  const scene = save ? sceneDue(save, castIds(), opening) : null
   const read = search.get('read')
   const playing = search.get('event') ?? search.get('ask') ?? search.get('memory')
   const album = search.get('album')
@@ -82,11 +86,12 @@ export function Shell() {
   const free = farm && !naming && !scene
   // A play at the stove left behind (the app closed mid-play, or its screen left) settles as Rough.
   const stove = search.get('stove')
-  const underWay = useGame((s) => s.save?.workshops.current?.seed ?? null)
+  const underWay = save?.workshops.current?.seed ?? null
   useEffect(() => {
     if (underWay === null || playHeld(underWay)) return
     void import('../loop/kitchen-actions').then((m) => m.settleLeftPlay()).catch(() => undefined)
   }, [underWay, stove])
+  if (region && visits && !visitReplay && !visitMorning) return <Navigate to="/valley?view=estate" replace />
   return (
     <AppFrame
       landscape="rail-and-bar"

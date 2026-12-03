@@ -8,6 +8,7 @@ import { resolve } from 'node:path'
 import { PrivatePackModule, type PackAllow } from '@luismlorenzana/uma-server/content'
 import { CAST_STORY_INDEX } from '@farm/domain'
 import type { DynamicModule } from '@nestjs/common'
+import { REGIONAL_CONTENT } from './regional-content'
 
 /** What the route serves: `story.json`, and `story/<name>.<hash8>.json` (`scripts/story/release.mjs`'s
  * names). Character art's pattern joins it with that art. */
@@ -20,6 +21,7 @@ export function storyPackModule(env: Record<string, string | undefined> = proces
     route: 'content',
     bucket: env.STORY_BUCKET || undefined,
     dir: resolve(cwd, env.STORY_DIR || '../../content/story-release'),
+    ...(REGIONAL_CONTENT.enabled ? { source: { read: async () => null } } : {}),
     allow: STORY_ALLOW,
   })
 }

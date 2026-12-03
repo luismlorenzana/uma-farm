@@ -95,7 +95,7 @@ function OpeningPlayer({ scene }: { scene: OpeningSceneId }) {
   const finish = () => {
     if (leaving) return
     setLeaving(true)
-    if (location.pathname !== '/') navigate('/', { replace: true })
+    if (!save.today.regionalPass && location.pathname !== '/') navigate('/', { replace: true })
     void readSceneOnce(scene).catch(() => setLeaving(false))
   }
   const shown = lines ?? []
