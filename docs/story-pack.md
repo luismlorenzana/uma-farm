@@ -22,6 +22,8 @@ reaches the game is the first part, [below](#how-the-story-reaches-the-game); ho
 [the game mechanics](game-mechanics.md#the-cast-and-the-story-pack). The page view is
 [story-pack.html](pages/story-pack.html).
 
+For the regional expansion, use the [five-town story format for FX5](five-town-story-format.md). It is the authoring contract for the upcoming regional reader.
+
 ## How the story reaches the game
 
 The story session is free. It builds the world, the backgrounds and the characters however it wants, and much of it may
