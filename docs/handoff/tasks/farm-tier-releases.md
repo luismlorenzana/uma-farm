@@ -2,7 +2,7 @@
 
 Ship Tier 1 as the first five-town release. It contains the ten Tier 1 members of each playable Ranker lane. Every town and farm opens in that release, with ten residents per town and one shared estate. Later tiers add their own cast and story to the same save. The release team selects each tier explicitly.
 
-Use the [story-session brief](../farm-tier-story-brief.md) for writing. Use the [FX5 format](../../five-town-story-format.md) for town and location fields. This packet describes planned behavior. Production still runs the refreshed single-town cast.
+Use the [story-session brief](../farm-tier-story-brief.md) for writing. Use the [FX5 format](../../five-town-story-format.md) for town and location fields. The regional implementation is staged on the Tier 1 draft branch. Production still runs the refreshed single-town cast.
 
 ## Tier 1 scope
 
@@ -83,6 +83,7 @@ Development order is roster lock and story handoff → compiler and release/API 
 - Run the local API with `AUTH_MODE=disabled`, a disposable `LOCAL_SAVE_FILE` and `REGIONAL_RELEASE_DIR` set to the printed candidate path. Use the normal signed-out development app. Keep owner-private mode off. A preview with a development pointer cannot load on the production build.
 - For the approved private edition, use `node scripts/story/tier-release.mjs --from=<story-edition> --out=<ignored-content> --roster=<annex> --tiers=T1 --master=<scoped-runtime-directory> --receipt=<approved-art-receipt> --build=<commit>`. Pass `--previous=<roster>` when adding a tier to an existing release. The master source has `manifest.json` and its release-relative files. The art receipt lists each exact path, SHA-256, its `actors`, visual `looks` and splash status, and the reviewed scene coverage.
 - Run `node scripts/story/tier-promote.mjs --candidate=<staged-directory>` for local readback. Once the approved build and content are ready, add `--promote --deployed-build=<commit> --expect-generation=<generation>`. The promotion verifies immutable files before changing the pointer in the existing private Farm bucket. The match condition prevents a stale operation from overwriting a newer release.
+- For the initial rollout, deploy the compatible app with `REGIONAL_RELEASE_ENABLED` unset, stage and read back the pointer for that build, then enable the regional reader. A regional reader serves only the active edition, so enabling it before the pointer is in place interrupts content delivery. Verify the existing app until activation and the scoped Account versions immediately after activation.
 
 ### Synthetic playthrough
 
@@ -91,3 +92,5 @@ five farms completed 120 morning shifts each. No shift used a worker from anothe
 each town, resumed a saved pass and a saved mid-night, spent all ten estate visits, and finished the year at 265,950g
 with zero arrears from 28,500g starting cash. The same mostly idle fixture ended the year with 53,690g owed. These are
 controlled saved-roster checks. Fresh solo progression and the actual Tier 1 cast still need their release playthrough.
+
+The Tier 2 fixture verified that the save can open the next 50 characters without remapping the first 50, restores a previously inactive receipt and admits a newly eligible pair. The current FX5 candidate still fails projection on an inactive actor reference in `umas`. Promotion also requires the reviewed standard-art receipt and device checks against the exact release.

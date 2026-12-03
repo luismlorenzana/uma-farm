@@ -23,6 +23,8 @@ import { FARM_REGIONS, REGIONS, type FarmRegion } from './farm-regions'
 import { WorldPlate } from './WorldPlate'
 import RegionalOfficeServices from './RegionalOfficeServices'
 import { isRoom } from './room-specs'
+import { masterReady } from '../master/master'
+import { talentsFor } from '../loop/talents'
 import { currentEdition, specialDays, useStory } from '../story/story'
 import './region-page.css'
 
@@ -196,12 +198,12 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   const phase = regionalPhaseKey(state.turn)
   const farm = mode === 'farm' ? regionalFarm(state, town) : null
   const focused = district || section || wing
-  async function change(rule: (current: RegionalPlay) => RegionalPlay): Promise<boolean> {
+  async function change(rule: (current: RegionalPlay) => RegionalPlay | Promise<RegionalPlay>): Promise<boolean> {
     if (saving.current) return false
     saving.current = true
     setPending(true)
     try {
-      const next = rule(account ? state : latest.current)
+      const next = await rule(account ? state : latest.current)
       const packed = encodeRegionalSave(next)
       if (account) await account.commit(packed)
       else {
@@ -228,6 +230,10 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   const phaseLabel = state.turn.phase === 'night' ? 'Shared night' : nameTown(phaseTown!) + ' · ' + (state.turn.phase === 'morning' ? 'Morning' : 'Afternoon')
   const nextLabel = state.turn.phase === 'night' ? 'Start next day' : state.turn.phase === 'morning'
     ? 'Start afternoon' : state.turn.index === REGION_TOWNS.length - 1 ? 'Start shared night' : 'Next town'
+  const advance = () => change(async current => {
+    const talents = edition && current.turn.phase !== 'afternoon' ? talentsFor(await masterReady()) : undefined
+    return finishRegionalPlayPhase(current, phase, storyFor, talents)
+  })
   const sceneLines = scene ? visitBeats(sharedStory, scene.visit).flatMap(beat => beat.steps.flatMap(step =>
     'say' in step ? [step.line] : 'narrate' in step ? [step.narrate] : [])) : []
   return <main className="region-page" data-regional-playtest data-regional-shell={edition ? true : undefined}>
@@ -237,7 +243,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
         <strong data-region-date>{SEASON_NAMES[date.season]} {date.day} · Year {date.year}</strong>
         <span data-region-phase>{phaseLabel} · {left} actions</span>
       </div>
-      <button type="button" className="region-control region-next" disabled={!!scene || pending} onClick={() => change(current => finishRegionalPlayPhase(current, phase, storyFor))}>{nextLabel}</button>
+      <button type="button" className="region-control region-next" disabled={!!scene || pending} onClick={advance}>{nextLabel}</button>
     </header>
     <div className="region-content">
       {office ? <div className="region-office-stage" data-office-room={office.id}>
