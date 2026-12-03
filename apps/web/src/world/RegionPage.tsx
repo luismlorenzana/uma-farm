@@ -1,0 +1,330 @@
+import {
+  chop, dateOf, dateSchedule, encodeRegionalSave, estateVisitOf, ESTATE_WINGS, finishRegionalPlayPhase, fish, forage, goodCount, greaterLoveOf, harvestTile, houseRegionalSpouse,
+  launchCast, LAUNCH_CAST, newLove, newRosterUma, newSave, noPack, openRegionalSave, parseRegionalTurn, parseSave, payBuild,
+  plantTile, playRegionalFarmAction, professionShift, professionWorker, REGION_TOWNS, regionalActionsLeft, regionalFarm, regionalPhaseKey, regionalStaff,
+  SEASON_NAMES, seedId, spendEstateVisit, startRegionalPlay, tillTile, townInPlay, upgradeRoster, visitBeats, waterTile, withLaunchProfessions,
+  type EstateWing, type FarmSave, type RegionalPlay, type RegionTown, type SaveV9, type Visit,
+} from '@farm/domain'
+import { useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { Link, useSearchParams } from 'react-router'
+import overview from './region-art/overview.jpg'
+import estateArt from './region-art/estate.jpg'
+import river from './region-art/river.jpg'
+import orchard from './region-art/orchard.jpg'
+import woodland from './region-art/woodland.jpg'
+import ridge from './region-art/ridge.jpg'
+import riverFarm from './region-art/river-farm.jpg'
+import orchardFarm from './region-art/orchard-farm.jpg'
+import woodlandFarm from './region-art/woodland-farm.jpg'
+import ridgeFarm from './region-art/ridge-farm.jpg'
+import firstTown from '../town/art/town.jpg'
+import fieldsArt from './farm-overview.webp'
+import { FARM_REGIONS, REGIONS, type FarmRegion } from './farm-regions'
+import { WorldPlate } from './WorldPlate'
+import RegionalOfficeServices from './RegionalOfficeServices'
+import { isRoom } from './room-specs'
+import './region-page.css'
+
+const PREVIEW_SLOT = 'farm.region-development.v1'
+type Point = readonly [number, number]
+type District = 'inn' | 'square' | 'civic' | 'market' | 'workshops' | 'waterfront' | 'cafe'
+const TOWNS: Record<RegionTown, { name: string; picture: string; farmArt: string; town: Point; farm: Point }> = {
+  'town-1': { name: 'Original Town', picture: firstTown, farmArt: fieldsArt, town: [50, 12], farm: [50, 27] },
+  'town-2': { name: 'River Town', picture: river, farmArt: riverFarm, town: [84, 30], farm: [67, 40] },
+  'town-3': { name: 'Orchard Town', picture: orchard, farmArt: orchardFarm, town: [75, 77], farm: [64, 62] },
+  'town-4': { name: 'Woodland Town', picture: woodland, farmArt: woodlandFarm, town: [24, 77], farm: [36, 62] },
+  'town-5': { name: 'Ridge Town', picture: ridge, farmArt: ridgeFarm, town: [16, 28], farm: [33, 39] },
+}
+const FARM_POINTS: Record<FarmRegion, Point> = {
+  farm: [46, 30], forest: [18, 26], pond: [20, 66], barns: [80, 25], living: [80, 55], work: [52, 73],
+}
+const DISTRICTS: readonly { id: District; name: string; at: Point }[] = [
+  { id: 'inn', name: 'Inn', at: [19, 26] }, { id: 'square', name: 'Square', at: [50, 27] },
+  { id: 'civic', name: 'Civic offices', at: [82, 24] }, { id: 'market', name: 'Market', at: [22, 50] },
+  { id: 'workshops', name: 'Workshops', at: [73, 50] }, { id: 'cafe', name: 'Café', at: [22, 75] },
+  { id: 'waterfront', name: 'Waterfront', at: [67, 77] },
+]
+const WING_POINTS: readonly Point[] = [[50, 19], [75, 35], [72, 67], [28, 67], [25, 35]]
+const FIXTURE_NAMES: Record<string, string> = { '9900001': 'Aster', '9900002': 'Brin' }
+const PREVIEW_PACK = withLaunchProfessions(launchCast(noPack(), LAUNCH_CAST))
+const PROFESSIONS = PREVIEW_PACK.town?.professions ?? []
+const PLACEMENTS = REGION_TOWNS.flatMap((town, sector) => PROFESSIONS.flatMap(({ id }, job) =>
+  [0, 1].map(partner => ({
+    actor: sector < 2 && job === 0 && partner === 0 ? String(9900001 + sector) : String(9930001 + sector * 50 + job * 2 + partner),
+    town, profession: id, class: String(job * 2 + partner),
+  })),
+))
+const STAFF = regionalStaff(PREVIEW_PACK, PLACEMENTS)
+export const previewHomeTowns = STAFF.homeTown
+const PREVIEW_STORY = Object.fromEntries(REGION_TOWNS.map(town => [town, {
+  ...launchCast(noPack(), PLACEMENTS.filter(row => row.town === town).map(row => row.actor)), town: STAFF.town[town],
+}]))
+const previewStory = (town: RegionTown) => PREVIEW_STORY[town]!
+const previewName = (id: string) => FIXTURE_NAMES[id] ?? 'Resident ' + (Number(id) - 9930000)
+
+function jobDistrict(id: string, at: string): District {
+  if (id === 'innkeeper') return 'inn'
+  if (at === 'library') return 'civic'
+  if (at === 'harbour') return 'waterfront'
+  if (at === 'smith' || at === 'track') return 'workshops'
+  if (at === 'cafe') return 'cafe'
+  if (at === 'market' || at === 'store' || at === 'rancher') return 'market'
+  return 'square'
+}
+
+function freshPreview(): RegionalPlay {
+  const seed = newSave('region-playtest', '2026-12-02T12:00:00Z')
+  const ids = Object.keys(FIXTURE_NAMES)
+  const save: FarmSave = {
+    ...seed, farmer: { name: 'Robin' }, calendar: { day: 2 },
+    roster: Object.fromEntries(ids.map(id => [id, {
+      ...newRosterUma(1), farmhand: 1, tasks: [{ kind: 'forage' as const, area: 'woods' as const }],
+    }])),
+    love: Object.fromEntries(ids.map(id => [id, { ...newLove(), stage: 'spouse', wed: 1 }])),
+  }
+  const world = startRegionalPlay(upgradeRoster(save), STAFF.homeTown)
+  return ids.reduce((state, id, i) => houseRegionalSpouse(state, id, { wing: ESTATE_WINGS[i]!, room: 1 }), world)
+}
+
+function readPreview(): RegionalPlay {
+  const raw = localStorage.getItem(PREVIEW_SLOT)
+  if (!raw) return freshPreview()
+  const stored = JSON.parse(raw) as SaveV9 | RegionalPlay
+  if ('version' in stored) return openRegionalSave(parseSave(stored) as SaveV9)
+  const data = stored
+  const turn = parseRegionalTurn(data.turn)
+  const save = upgradeRoster(parseSave(data.save))
+  if (turn.day !== save.calendar.day || REGION_TOWNS.some(town => !data.farms?.[town])) throw new Error('The preview day could not be restored.')
+  return { ...data, turn, save, homeTown: STAFF.homeTown }
+}
+
+const pointStyle = ([x, y]: Point): CSSProperties => ({ left: x + '%', top: y + '%' })
+
+function MapPlate({ src, label, children, aspect = 1.5 }: { src: string; label: string; children: ReactNode; aspect?: number }) {
+  return <div className="region-map-space">
+    <div className="region-map-plate" aria-label={label} style={{ '--region-aspect': aspect } as CSSProperties}>
+      <img src={src} alt="" draggable={false} />
+      {children}
+    </div>
+  </div>
+}
+
+type FarmAction = (farm: FarmSave) => FarmSave
+
+function FarmDetails({ farm, section, disabled, act, path }: {
+  farm: FarmSave; section: FarmRegion; disabled: boolean; act(rule: FarmAction): void; path: string
+}) {
+  const [plotTile, setPlotTile] = useState<number | null>(null)
+  const tiles = farm.fields.plots[0]!.tiles
+  const chosen = plotTile ?? Math.max(0, tiles.findIndex(tile => tile.ground === 'clear' || tile.ground === 'tilled'))
+  const tile = tiles[chosen]!
+  const canWork = (label: string, handler: FarmAction, locked = false) =>
+    <button className="region-control" disabled={disabled || locked} type="button" onClick={() => act(handler)}>{label}</button>
+  if (section === 'farm') return <>
+    <p>{goodCount(farm.items, seedId('carrot'))} carrot seeds · {goodCount(farm.items, 'carrot')} carrots in stock</p>
+    <div className="region-field" aria-label="Field plot">
+      {tiles.map((spot, index) => <button type="button" key={index} aria-pressed={chosen === index}
+        data-tile={index} data-ground={spot.ground} data-crop={spot.crop ?? undefined}
+        aria-label={`Tile ${index + 1}, ${spot.crop ?? spot.ground}`} onClick={() => setPlotTile(index)}>
+        {spot.crop ? spot.ready ? '🥕' : spot.watered ? '💧' : '🌱' : spot.ground === 'clear' ? '·' : spot.ground === 'tilled' ? '≋' : '✦'}
+      </button>)}
+    </div>
+    <div className="region-controls">
+      {canWork('Till', save => tillTile(save, chosen), tile.ground !== 'clear')}
+      {canWork('Plant carrot', save => plantTile(save, chosen, seedId('carrot')), tile.ground !== 'tilled' || !!tile.crop)}
+      {canWork('Water', save => waterTile(save, chosen), !tile.crop || !!tile.watered || !!tile.ready)}
+      {canWork('Harvest', save => harvestTile(save, chosen).save, !tile.ready)}
+    </div>
+  </>
+  if (section === 'forest') return <div className="region-controls">
+    {canWork('Forage in the woods', save => forage(save, 'woods').save)}
+    {canWork('Chop wood', save => chop(save, 'woods').save)}
+  </div>
+  if (section === 'pond') return <div className="region-controls">{canWork('Fish at the pond', save => fish(save, 'pond').save)}</div>
+  if (section === 'barns') return <p>{farm.ranch.animals.length} animals · {farm.ranch.silo} feed</p>
+  if (section === 'living') return <Link className="region-control" to={path + "?view=estate"}>Open shared estate</Link>
+  return <>
+    <p>{farm.farm.builds.length ? 'Construction due next morning' : 'Workshops and construction'}</p>
+    {canWork('Order the Mill', save => payBuild(save, 'mill'), !!farm.buildings.mill || farm.farm.builds.includes('mill'))}
+  </>
+}
+
+export default function RegionPage({ account }: { account?: { save: SaveV9; commit(save: SaveV9): Promise<void> } } = {}) {
+  const path = account ? '/region/account' : '/region'
+  const saving = useRef(false)
+  const [pending, setPending] = useState(false)
+  const [initial] = useState(() => {
+    try { return { value: account ? openRegionalSave(account.save) : readPreview(), error: '' } }
+    catch { return { value: freshPreview(), error: 'The previous preview couldn’t be restored.' } }
+  })
+  const [preview, setPreview] = useState(initial.value)
+  const state = account ? openRegionalSave(account.save) : preview
+  const [selectedActor, setSelectedActor] = useState<string | null>(null)
+  const [scene, setScene] = useState<{ visit: Visit; slot: number; line: number } | null>(null)
+  const latest = useRef(initial.value)
+  const [message, setMessage] = useState(initial.error)
+  const [params] = useSearchParams()
+  const locationTown = params.get('town')
+  const town = REGION_TOWNS.find(id => id === locationTown) ?? 'town-1'
+  const phaseTown = townInPlay(state.turn)
+  const mode = params.get('view')
+  const district = DISTRICTS.find(entry => entry.id === params.get('district'))
+  const story = previewStory(town)
+  const offices = district ? STAFF.town[town].professions!.filter(job => jobDistrict(job.id, job.at) === district.id) : []
+  const office = offices.find(job => job.id === params.get('office'))
+  const provider = office ? professionWorker(story, state.save, state.turn.day, office.id) : null
+  const officeFarm = office ? regionalFarm(state, town) : null
+  const onShift = officeFarm && provider && town === phaseTown && state.turn.phase !== 'night'
+    && dateSchedule(officeFarm, story, provider)[state.turn.phase].activity === 'town' ? provider : null
+  const section = REGIONS.find(id => id === params.get('area'))
+  const wing = ESTATE_WINGS.find(id => id === params.get('wing'))
+  const date = dateOf(state.turn.day, state.save.calendar)
+  const left = regionalActionsLeft(state.turn)
+  const phase = regionalPhaseKey(state.turn)
+  const farm = mode === 'farm' ? regionalFarm(state, town) : null
+  const focused = district || section || wing
+  async function change(rule: (current: RegionalPlay) => RegionalPlay): Promise<boolean> {
+    if (saving.current) return false
+    saving.current = true
+    setPending(true)
+    try {
+      const next = rule(account ? state : latest.current)
+      const packed = encodeRegionalSave(next)
+      if (account) await account.commit(packed)
+      else {
+        localStorage.setItem(PREVIEW_SLOT, JSON.stringify(packed))
+        latest.current = next
+        setPreview(next)
+      }
+      setMessage('')
+      return true
+    } catch (error) {
+      setMessage(error instanceof Error ? error.message : 'The action couldn’t be completed.')
+      return false
+    } finally {
+      saving.current = false
+      setPending(false)
+    }
+  }
+  function hotspot(to: string, label: string, point: Point, key: string, active = false) {
+    return <Link key={key} to={to} className="region-hotspot" style={pointStyle(point)} data-region-target={key}
+      data-active={active || undefined} aria-current={active ? 'location' : undefined}><span>{label}</span></Link>
+  }
+  const townLink = (id: RegionTown, kind: 'town' | 'farm' = 'town') => path + '?view=' + kind + '&town=' + id
+  const townName = TOWNS[town].name
+  const phaseLabel = state.turn.phase === 'night' ? 'Shared night' : TOWNS[phaseTown!].name + ' · ' + (state.turn.phase === 'morning' ? 'Morning' : 'Afternoon')
+  const nextLabel = state.turn.phase === 'night' ? 'Start next day' : state.turn.phase === 'morning'
+    ? 'Start afternoon' : state.turn.index === REGION_TOWNS.length - 1 ? 'Start shared night' : 'Next town'
+  const sceneLines = scene ? visitBeats(noPack(), scene.visit).flatMap(beat => beat.steps.flatMap(step =>
+    'say' in step ? [step.line] : 'narrate' in step ? [step.narrate] : [])) : []
+  return <main className="region-page" data-regional-playtest>
+    <header className="region-top">
+      <Link className="region-control" to={path}>Region map</Link>
+      <div className="region-status">
+        <strong data-region-date>{SEASON_NAMES[date.season]} {date.day} · Year {date.year}</strong>
+        <span data-region-phase>{phaseLabel} · {left} actions</span>
+      </div>
+      <button type="button" className="region-control region-next" disabled={!!scene || pending} onClick={() => change(current => finishRegionalPlayPhase(current, phase, previewStory))}>{nextLabel}</button>
+    </header>
+    <div className="region-content">
+      {office ? <div className="region-office-stage" data-office-room={office.id}>
+        <WorldPlate save={officeFarm!} place={office.at} room={isRoom(office.at) ? office.at : 'estate-office'}
+          cast={onShift ? [{ id: onShift, name: previewName(onShift), outfit: 'spring' }] : []} open={setSelectedActor} />
+      </div> : mode === 'town' ? <MapPlate src={TOWNS[town].picture} label={townName}>
+        {DISTRICTS.map(item => hotspot(townLink(town) + '&district=' + item.id, item.name, item.at, item.id, district?.id === item.id))}
+      </MapPlate> : mode === 'farm' ? <MapPlate src={TOWNS[town].farmArt} label={townName + ' farm'} aspect={town === 'town-1' ? 16 / 9 : 1.5}>
+        {REGIONS.map(id => hotspot(townLink(town, 'farm') + '&area=' + id, id === 'living' ? 'Estate gate' : FARM_REGIONS[id].label,
+          town === 'town-1' ? FARM_REGIONS[id].at : FARM_POINTS[id], id, section === id))}
+      </MapPlate> : mode === 'estate' ? <MapPlate src={estateArt} label="Shared estate">
+        {ESTATE_WINGS.map((id, i) => hotspot(path + '?view=estate&wing=' + id, 'Wing ' + (i + 1), WING_POINTS[i]!, id, wing === id))}
+      </MapPlate> : <MapPlate src={overview} label="Five towns, farms, and the central estate">
+        {REGION_TOWNS.flatMap((id, i) => [
+          hotspot(townLink(id), TOWNS[id].name, TOWNS[id].town, id, phaseTown === id),
+          hotspot(townLink(id, 'farm'), 'Farm ' + (i + 1), TOWNS[id].farm, 'farm-' + (i + 1)),
+        ])}
+        {hotspot(path + '?view=estate', 'Shared estate', [50, 48], 'estate', state.turn.phase === 'night')}
+      </MapPlate>}
+      {focused && <aside className="region-detail" aria-label="Selected destination">
+        <Link className="region-control region-close" to={office && district ? townLink(town) + '&district=' + district.id
+          : district ? townLink(town) : section ? townLink(town, 'farm') : path + '?view=estate'}>Close</Link>
+        {district && <>
+          <h2>{office?.name ?? district.name}</h2>
+          <p>{townName}</p>
+          {office && <div data-region-staff={onShift ?? ''}>
+            <p>{onShift ? previewName(onShift) + ' is on duty' : !provider ? 'Closed today' : 'No one on duty this pass'}</p>
+            {selectedActor === onShift && onShift && <p>{previewName(onShift)} covers the {office.name.toLowerCase()} shift in {townName}.</p>}
+            <ul className="region-offices" aria-label="Office schedule">{office.partners.map(id => {
+              const shift = professionShift(story, id, state.turn.day)
+              return <li key={id}>{previewName(id)} · {shift === 'town' ? 'Town shift' : shift === 'farm' ? 'Farm day' : 'Day off'}</li>
+            })}</ul>
+          </div>}
+          {office && officeFarm && <RegionalOfficeServices key={town + office.id} office={office.id} save={officeFarm} pack={story}
+            active={phaseTown === town} busy={pending} left={left}
+            change={rule => change(current => playRegionalFarmAction(current, phase, town, rule))} />}
+          {!office && <ul className="region-offices">{offices.map(job => <li key={job.id}>
+            <Link className="region-office-link" data-region-office={job.id} to={townLink(town) + '&district=' + district.id + '&office=' + job.id}>{job.name} ›</Link>
+          </li>)}</ul>}
+        </>}
+        {section && farm && <>
+          <h2>{FARM_REGIONS[section].label}</h2>
+          <p>{townName}{phaseTown !== town && ' · Daytime pass closed'}{farm.today.crew && ' · Morning crew finished'}</p>
+          <FarmDetails key={town + section} farm={farm} section={section} path={path} disabled={phaseTown !== town || left === 0 || pending}
+            act={rule => change(current => playRegionalFarmAction(current, phase, town, rule))} />
+        </>}
+        {wing && <Wing state={state} wing={wing} visit={id => {
+          const current = account ? state : latest.current
+          const visit = estateVisitOf(current, id)
+          if (visit) setScene({ visit, slot: current.visitors.length, line: 0 })
+        }}
+          assign={(id, room) => change(current => houseRegionalSpouse(current, id, { wing, room }))} />}
+      </aside>}
+      {scene && <div className="region-visit-overlay" role="dialog" aria-modal="true" aria-label="Night visit">
+        <div className="region-visit-dialog">
+          <h2>{FIXTURE_NAMES[scene.visit.who[0]] ?? 'Night visit'}</h2>
+          <p aria-live="polite">{sceneLines[scene.line]}</p>
+          <div className="region-controls">
+            <button type="button" className="region-control" onClick={() => setScene(null)}>Leave</button>
+            {scene.line + 1 < sceneLines.length
+              ? <button type="button" className="region-control region-next" onClick={() => setScene({ ...scene, line: scene.line + 1 })}>Continue</button>
+              : <button type="button" className="region-control region-next" disabled={pending} onClick={async () => {
+                if (await change(current => spendEstateVisit(current, phase, scene.visit, scene.slot))) setScene(null)
+              }}>Goodnight</button>}
+          </div>
+        </div>
+      </div>}
+      {message && <p className="region-message" role="status">{message}</p>}
+    </div>
+    <footer className="region-foot">
+      <span>{account ? "Development account" : "Local playtest"}</span>
+      {mode === 'town' && <Link to={townLink(town, 'farm')}>To farm ›</Link>}
+      {mode === 'farm' && <Link to={townLink(town)}>To town ›</Link>}
+      {state.turn.phase === 'night' && mode !== 'estate' && <Link to={path + "?view=estate"}>Night visits ›</Link>}
+      {mode === 'estate' && <span>{state.visitors.length} visits tonight</span>}
+    </footer>
+  </main>
+}
+
+function Wing({ state, wing, visit, assign }: {
+  state: RegionalPlay; wing: EstateWing; visit(id: string): void; assign(id: string, room: number): void
+}) {
+  const residents = Object.entries(state.estate.residents).filter(([, room]) => room.wing === wing)
+  const [selected, select] = useState('')
+  const open = Array.from({ length: state.estate.capacity[wing] }, (_, index) => index + 1)
+    .find(room => !residents.some(([, occupied]) => occupied.room === room))
+  return <>
+    <h2>Wing {ESTATE_WINGS.indexOf(wing) + 1}</h2>
+    <p>{residents.length} residents</p>
+    <ul className="region-offices">{residents.map(([id, room]) => <li key={id}>
+      {FIXTURE_NAMES[id] ?? 'Resident'} · Room {room.room} · {greaterLoveOf(state.save, id).points} Greater Love{' '}
+      {state.turn.phase === 'night' && <button className="region-control" type="button" disabled={regionalActionsLeft(state.turn) === 0} onClick={() => visit(id)}>Visit</button>}
+    </li>)}</ul>
+    {open && <div className="region-controls">
+      <select aria-label="Spouse" value={selected} onChange={event => select(event.target.value)}>
+        <option value="">Choose spouse</option>
+        {Object.entries(state.save.love).filter(([, love]) => love.stage === 'spouse').map(([id]) =>
+          <option key={id} value={id}>{FIXTURE_NAMES[id] ?? 'Resident'}</option>)}
+      </select>
+      <button className="region-control" type="button" disabled={!selected} onClick={() => assign(selected, open)}>Assign room {open}</button>
+    </div>}
+  </>
+}

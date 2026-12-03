@@ -6,7 +6,7 @@
 // fixture: 90001–90006, named Aster to Fable) and an invented pack with a town.json; master data and the server are
 // stubs.
 import 'fake-indexeddb/auto'
-import { addGoods, farmDay, GOLD_PER_POINT, GOLD_SHIPPED, newLove, runNight, newRosterUma, newSave, readScene, readStoryPack, storyOf, townDay, type SaveV4, type StoryPack } from '@farm/domain'
+import { addGoods, farmDay, GOLD_PER_POINT, GOLD_SHIPPED, newLove, newRelationshipCredits, runNight, newRosterUma, newSave, readScene, readStoryPack, storyOf, townDay, type SaveV4, type StoryPack } from '@farm/domain'
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
@@ -72,6 +72,21 @@ function Where() {
   path = `${location.pathname}${location.search}`
   return null
 }
+it('reserves credits from People for a character with no relationship yet', async () => {
+  const base = farm()
+  useGame.setState({ save: { ...base, version: 8, relationshipCredits: newRelationshipCredits(250), today: { ...base.today, actions: 10 } } })
+  await render(<TownPage />, '/town?view=people')
+  await click($$('button').find(button => words(button) === 'Relationship Credits'))
+  const recipient = document.querySelector('select')!
+  await act(async () => {
+    recipient.value = '90001'
+    recipient.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await click($$('button').find(button => words(button) === 'Reserve credits'))
+  expect(save().relationshipCredits).toMatchObject({ available: 50, pending: { '90001': 200 } })
+  expect(save().today.actions).toBe(10)
+  expect(save().love['90001']).toBeUndefined()
+})
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)) })
 async function render(node: ReactNode, at: string) {
   await act(async () => root.render(

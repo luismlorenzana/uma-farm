@@ -78,7 +78,9 @@ export default function StovePlayer() {
 
 type Phase = 'count' | 'play' | 'ask' | 'settling' | 'done'
 
-function StoveScreen({ play, onClose }: { play: PlayInProgress; onClose: () => void }) {
+export function StoveScreen({ play, onClose, settle = finishTheStove }: {
+  play: PlayInProgress; onClose: () => void; settle?(taps: readonly StoveTap[] | null): Promise<PlayResult>
+}) {
   const year = useStoryYear() ?? FESTIVALS
   // The festival's name for the Contest's dish (the story's, when it renames or moves it).
   const title = play.play === 'batch' ? 'At the stove' : play.play === 'contest' ? contestOn(play.day, year)?.name ?? 'Cooking Contest' : 'The Kitchen'
@@ -103,13 +105,13 @@ function StoveScreen({ play, onClose }: { play: PlayInProgress; onClose: () => v
     finished.current = true
     setPhase('settling')
     try {
-      setResult(await finishTheStove(with_))
+      setResult(await settle(with_))
       setPhase('done')
     } catch (e) {
       setError(e instanceof Error ? e.message : 'That didn’t work.')
       setPhase('done')
     }
-  }, [])
+  }, [settle])
 
   // The count, then the clock, a frame at a time.
   useEffect(() => {

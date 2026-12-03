@@ -15,6 +15,7 @@
 // you: on the farm when she lives there (a spouse in her room) or it's her farm day, else in town where she is today, once you've gone into town
 // (`whereYouMeet`, `town.ts`). Her profile follows the same rule; her Ready event plays from anywhere.
 import { actionCost, actionsLeft, canSpendForEvent, type ActionId, type SpecialDays } from '../farm/actions'
+import { relationshipEventCost } from '../romance/events'
 import { goodOf, isSeedId } from '../goods/ids'
 import { DATE_FROM, eveningAffordable, eveningCost, eveningHere, eveningRole, HANGOUT_FROM, kindsNow } from '../romance/evening'
 import { FRIEND_FROM, isFarmhand, workBlock } from '../romance/loop'
@@ -95,6 +96,6 @@ export function herMenu(save: SaveV4, pack: MenuPack, id: string, days: SpecialD
     item('gift', actionCost('gift'), gifted ? 'Gift given today ✓' : (save.today.eventFunding ? !canSpendForEvent(save, actionCost('gift'), days, `birthday:${id}`) : left < actionCost('gift')) ? 'No actions left today.' : (hasGifts(save) ? null : 'Nothing in the Warehouse to give'), gifted),
     item('evening', eveningCost(), evening, evening === EVENING_SPENT),
     item('work', actionCost('invite'), work, isFarmhand(save, id)),
-    ...(ready.ready ? [item('event', actionCost('event'), canSpendForEvent(save, actionCost('event'), days) ? null : 'No actions left today.')] : []),
+    ...(ready.ready ? [item('event', relationshipEventCost(save, id), canSpendForEvent(save, relationshipEventCost(save, id), days) ? null : 'No actions left today.')] : []),
   ]
 }

@@ -21,6 +21,7 @@ import { costOf, sceneSteps, walkScene } from './love'
 import { choosePlan, chooseScore } from './plays/choose'
 import { playSeed } from './plays/grade'
 import { readiness } from './ready'
+import { allocateRelationshipCredits, newRelationshipCredits, relationshipRefund } from './relationship-credits'
 
 const AT = '2026-11-11T10:00:00.000Z'
 const PACK = storyPackFrom(STAND_IN_FILES)
@@ -41,6 +42,27 @@ const outcome = (rung: string, picks: number[], plays: PlayScore[] = []): EventO
 const readyFor = (save: SaveV4, stage: Love['stage'], level: number, rung: string, extra = 0): SaveV4 => withLove(save, { stage, level, points: costOf(rung) + extra })
 
 describe('playEvent', () => {
+  it('plays a funded Friendship heart with no actions, debits once, and preserves organic points', () => {
+    const base = withLove(farm(), { points: 150 })
+    const funded = allocateRelationshipCredits(newRelationshipCredits(190), new Set([ONE]), ONE, 50, base.love[ONE])
+    const save = { ...base, relationshipCredits: funded, today: { ...base.today, actions: 10 } }
+    const event = outcome('f1', [0], [{ kind: 'pick', score: 95 }])
+    expect(readiness(save, PACK, ONE).ready).toBe(true)
+    const { save: after } = playEvent(save, PACK, ONE, event)
+    expect(after.today.actions).toBe(10)
+    expect(after.today.eventActions).toBe(save.today.eventActions)
+    expect(after.love[ONE]).toMatchObject({ level: 1, points: 110 })
+    expect(after.relationshipCredits).toMatchObject({ available: 140, spent: 50, funding: {} })
+    expect(() => playEvent(after, PACK, ONE, event)).toThrow()
+  })
+
+  it('reconstructs completed Friendship hearts even after reaching romance', () => {
+    const friendship = withLove(farm(), { stage: 'friendship', level: 4, points: 150 })
+    expect(relationshipRefund({ [ONE]: friendship.love[ONE]! })).toEqual({ friendship: 1190, allOrdinary: 1190 })
+    const romance = withLove(friendship, { stage: 'romance', level: 3, points: 90 })
+    expect(relationshipRefund({ [ONE]: romance.love[ONE]! })).toEqual({ friendship: 3800, allOrdinary: 4610 })
+  })
+
   it('Friendship 1: +50, the best choice +30 and a Perfect +30 into her bar after the cost; F1, its perk, its Memory, today', () => {
     const save = readyFor(farm(), 'friendship', 0, 'f1', 40)
     expect(readiness(save, PACK, ONE).ready).toBe(true)
@@ -170,6 +192,16 @@ describe('playEvent', () => {
     expect(after.love[ONE]).toMatchObject({ stage: 'romance', level: 1 })
     expect(card.unlock).toEqual({ kind: 'perk', perk: 'She has a name for you now.' })
     expect(card.perk).toBe('dates')
+  })
+
+  it('plays a funded Romance heart after the day’s actions are used', () => {
+    const base = withLove(farm(), { stage: 'romance', level: 0, points: 125 })
+    const ledger = allocateRelationshipCredits(newRelationshipCredits(500), new Set([ONE]), ONE, 75, base.love[ONE])
+    const save = { ...base, relationshipCredits: ledger, today: { ...base.today, actions: 10 } }
+    const { save: after } = playEvent(save, PACK, ONE, outcome('r1', [0], [{ kind: 'pick', score: 100 }]))
+    expect(after.today.actions).toBe(10)
+    expect(after.love[ONE]).toMatchObject({ stage: 'romance', level: 1 })
+    expect(after.relationshipCredits).toMatchObject({ available: 425, spent: 75 })
   })
 })
 

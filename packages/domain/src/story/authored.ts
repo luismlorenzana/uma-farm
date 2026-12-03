@@ -981,7 +981,7 @@ function readLife(u: Record<string, unknown>, it: string, f: Findings, ctx: Pick
 /** cast.json: who the pack holds, in its order, each with what's given of her and her life in town. A character is master
  * data's (her `characterId`) or a sister (`s<outfitId>`, with her `name`). The welcome list and her trigger to meet are
  * retired (meeting her is introducing yourself in town): both are still read, and noted. */
-export function checkCast(raw: unknown, ctx: Pick<StoryContext, 'isGood' | 'exported' | 'town' | 'festivals' | 'locations'> = {}): Read<Cast> {
+export function checkCast(raw: unknown, ctx: Pick<StoryContext, 'isGood' | 'exported' | 'town' | 'festivals' | 'locations'> & { expansion?: ReadonlySet<string> } = {}): Read<Cast> {
   const f = findings()
   if (raw === undefined) { f.notes.push('No cast: the pack holds no characters'); return { value: { umas: [] }, ...f } }
   if (!isObject(raw)) { f.errors.push('Not a cast file (an object with umas); no characters are read'); return { value: { umas: [] }, ...f } }
@@ -1002,15 +1002,16 @@ export function checkCast(raw: unknown, ctx: Pick<StoryContext, 'isGood' | 'expo
     seen.add(id)
     if (ctx.exported && !ctx.exported.has(id)) f.notes.push(`${it}: not in the Studio export`)
     const sister = isSister(id)
+    const expansion = ctx.expansion?.has(id) === true
     if (ctx.town?.has(id)) f.notes.push(`${it}: she’s one of the town’s people too, so she keeps her role in town and is never out among the rest`)
     if (sister && u.outfitId != null && u.outfitId !== sisterOutfit(id)) f.notes.push(`${it}: a sister plays her own outfit, ${sisterOutfit(id)}; outfitId is ignored`)
-    if (!sister && u.name !== undefined) f.notes.push(`${it}: her name is master data’s; a name is read for a sister only`)
+    if (!sister && !expansion && u.name !== undefined) f.notes.push(`${it}: her name is master data’s; a name is read for a sister only`)
     if (sister && u.name === undefined) f.notes.push(`${it}: a sister with no name shows as her elder’s sister`)
     if (u.arrives !== undefined) f.notes.push(`${it}: arrives is retired: you meet her by introducing yourself in town, so it’s dropped`)
     const entry = kept<CastEntry>(u, {
       outfitId: sister ? undefined : field(u, 'outfitId', (v) => (typeof v === 'string' && CHARACTER_ID.test(v) ? v : undefined), it, f, 'is an outfit id'),
       spot: field(u, 'spot', (v) => (oneOf(SPOT_IDS, v) ? v : undefined), it, f, `is one of the town’s spots: ${SPOT_IDS.join(', ')}`),
-      name: sister ? field(u, 'name', (v) => {
+      name: sister || expansion ? field(u, 'name', (v) => {
         if (shown(v, LINE_LIMITS.name, `${it} name`, f, 'name')) return v
         f.errors.pop()
         return undefined
@@ -1022,7 +1023,7 @@ export function checkCast(raw: unknown, ctx: Pick<StoryContext, 'isGood' | 'expo
       chapters: u.chapters === undefined ? undefined : readChapters(u.chapters, it, f, sub),
       ...readLife(u, it, f, ctx),
     })
-    if (u.outfitId == null && !sister) f.notes.push(`${it}: no outfit, so she plays her default outfit from master data`)
+    if (u.outfitId == null && !sister && !expansion) f.notes.push(`${it}: no outfit, so she plays her default outfit from master data`)
     if (u.paragraph !== undefined && typeof u.paragraph === 'string') f.notes.push(...lineNotes(u.paragraph, it))
     return [entry]
   })

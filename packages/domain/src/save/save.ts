@@ -2,17 +2,20 @@
 // The envelope, the parse and the conflict rule are copied from uma-rpg's `save/save.ts` at 30a322a, cut to the farm's
 // one account. No change ever moves `account.updatedAt` but a player's own (`touched`).
 //
-// V6 expands the calendar. V7 records the active cast revision. Both upgrades run on the device.
+// V6 expands the calendar. V7 records the active cast revision. V8 carries relationship credits.
 // Saves from before v5 provide the account for a fresh farm. A newer version is refused.
-import { object, parseAccount, count, SaveParseError } from './parse'
+import { object, parseAccount, count, record, SaveParseError } from './parse'
 import { parseSaveV5, parseSaveV6, parseSaveV7 } from './parse-v4'
+import { parseRegionalSave, readRegionalHeader } from './parse-region'
+import { parseRelationshipCredits } from '../romance/relationship-credits'
+import { nextRung } from '../romance/ladder'
 import { legacyDateDay, turnOfDateDay } from '../farm/calendar'
 import type { FarmSave, SaveV5, SaveV6 } from './v4'
 
 export { SaveParseError }
 
-/** The highest supported version. The API also accepts v6 until a farm upgrades. */
-export const SAVE_VERSION = 7
+/** The highest supported version. The API accepts v6 and v7 until a farm upgrades. */
+export const SAVE_VERSION = 9
 
 export interface Account {
   /** The Firebase uid the save belongs to. */
@@ -85,8 +88,32 @@ export function parseSave(value: unknown, path = 'save'): FarmSave {
   refuseNewer(value, path)
   const version = versionOf(value)
   if (version === 6) return parseSaveV6(value, path)
-  if (version !== SAVE_VERSION) throw new SaveParseError(`${path}.version`, `expected ${SAVE_VERSION}${version === 5 ? ': update the farm to convert this save' : version >= 1 ? ': an older save starts over on the device' : ''}`)
-  return parseSaveV7(value, path)
+  if (version === 7) return parseSaveV7(value, path)
+  if (version !== 8 && version !== 9) throw new SaveParseError(`${path}.version`, `expected ${SAVE_VERSION}${version === 5 ? ': update the farm to convert this save' : version >= 1 ? ': an older save starts over on the device' : ''}`)
+  const data = record(value, path)
+  const { relationshipCredits: raw, ...base } = data
+  const regionPath = path + '.region'
+  const header = version === 9 ? readRegionalHeader(data.region, regionPath) : undefined
+  if (header) delete base.region
+  const save = parseSaveV7({ ...base, version: 7 }, path,
+    header && (id => (header.homeTown[id] ?? 'town-1') === 'town-1'))
+  const relationshipCredits = raw === undefined && header ? undefined : parseSaveCredits(raw, path, save)
+  return header
+    ? { ...save, version: 9, region: parseRegionalSave(header, regionPath, save), ...(relationshipCredits ? { relationshipCredits } : {}) }
+    : { ...save, version: 8, relationshipCredits }
+}
+
+function parseSaveCredits(raw: unknown, path: string, save: FarmSave) {
+  const relationshipCredits = parseRelationshipCredits(raw, path + '.relationshipCredits')
+  for (const [id, funded] of Object.entries(relationshipCredits.funding)) {
+    if (!save.love[id] || !save.arrivals.includes(id) || nextRung(save.love[id]!) !== funded.rung) {
+      throw new SaveParseError(path + '.relationshipCredits.funding.' + id, 'expected funding for her current heart')
+    }
+  }
+  for (const id of Object.keys(relationshipCredits.pending)) {
+    if (save.arrivals.includes(id)) throw new SaveParseError(path + '.relationshipCredits.pending.' + id, 'her arrival was already played')
+  }
+  return relationshipCredits
 }
 
 /** Reads a save as stored, on the server or a device: v5 through v7 parsed strictly, or an older save's version and account (the

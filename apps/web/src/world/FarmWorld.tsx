@@ -50,6 +50,7 @@ function Overview({ save, pack }: { save: FarmSave; pack: StoryPack | null }) {
       {festival && <Link to={agendaLink(save.calendar.day)} state={BACK} data-farm-festival>🏆 {festival.name}</Link>}
       {REGIONS.map(region => <Link key={region} to={regionUrl(region)} state={BACK}>{FARM_REGIONS[region].label}</Link>)}
       <Link to="/town" state={BACK}>Town</Link>
+      {import.meta.env.DEV && <Link to="/region" state={BACK}>Region playtest</Link>}
     </nav>
   </section>
 }

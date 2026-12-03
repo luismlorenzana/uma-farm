@@ -42,6 +42,8 @@ function paramsTo(location: { pathname: string; search: string }, set: Readonly<
   const search = next.toString()
   return `${location.pathname}${search ? `?${search}` : ''}`
 }
+import { RelationshipCredits } from '../library/RelationshipCredits'
+
 type NameOf = (id: string) => string
 
 export default function TownPage() {
@@ -73,6 +75,7 @@ export default function TownPage() {
         <button type="button" onClick={()=>leave('/')} aria-label="Back to the farm">‹ Farm</button>
         {params.has('district') && !params.has('at') && <button type="button" data-town-overview onClick={()=>navigate(paramsTo(location,{district:null}),{state:{back:true}})}>All town</button>}
         <button type="button" onClick={()=>setView('people')}>People</button>
+        {import.meta.env.DEV && <Link to="/region">Region playtest</Link>}
         <Link to={withParam(location,'sheet','shop')} state={{back:true}} data-action="shop">Shop</Link>
         <GuideButton topic="town" label="About the town" />
       </aside>}
@@ -289,6 +292,7 @@ function People({ save, pack, day, nameOf, onOpen }: { save: SaveV4; pack: Story
   return (
     <div className="@container space-y-2" data-people={all.length}>
       <div className="flex items-center gap-2">
+        <RelationshipCredits pack={pack} nameOf={nameOf} />
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find by name" aria-label="Find by name" enterKeyHint="search"
           className="h-11 min-w-0 flex-1 rounded-md border border-hairline bg-panel px-3 text-[16px] text-ink placeholder:text-ink-faint" data-search />
         <Tabs label="Sort" value={sort} onChange={setSort} options={PEOPLE_SORTS} />

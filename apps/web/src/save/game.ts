@@ -6,7 +6,7 @@
 // Earlier saves stop at the start-over card. Its button keeps a dirty device copy before starting fresh
 // with the original account. A newer save stops boot and sync and opens the update prompt.
 import {
-  activateForge, morningShiftDue, prepareDayChange, expandCalendar, freshV6, isOlderSave, newSave, parseStored, SAVE_VERSION, touched, versionOf, type FarmSave, type OlderSave, type SaveEnvelope, type StoredSave,
+  activateForge, morningShiftDue, prepareDayChange, expandCalendar, freshV6, isOlderSave, newSave, parseSave, parseStored, SAVE_VERSION, touched, versionOf, type FarmSave, type OlderSave, type SaveEnvelope, type StoredSave,
 } from '@farm/domain'
 import { create } from 'zustand'
 import { conflictEnvelope, saveApi } from '../api/client'
@@ -175,8 +175,25 @@ let loadingShift = false
 
 export async function commit(save: FarmSave): Promise<void> {
   const before = useGame.getState().save
-  if (before?.version === 7 && save.version !== 7) throw new Error(NEWER_SAVE_WORDS)
+  if (before && save.version < before.version) throw new Error(NEWER_SAVE_WORDS)
   if (loadingShift) throw new Error('The morning shift is still loading. Try again in a moment.')
+  if (save.version === 9) {
+    save = parseSave(save)
+    if (before && before.version < 9) {
+      const { uid, revision, lastSyncedAt } = useGame.getState()
+      if (!uid || uid !== save.account.uid) throw new Error('Open the farm account before moving to the region.')
+      const original = await readSaveRow(uid)
+      if (!original || original.revision !== revision || useGame.getState().save !== before) {
+        throw new Error('The farm changed before the region could be opened. Try again.')
+      }
+      await writeRosterUpgrade({ id: 'main', uid, revision, save, dirty: true, lastSyncedAt },
+        original.save, true, () => useGame.getState().save === before)
+    }
+    useGame.setState({ save, dirty: true })
+    await persist()
+    scheduleSync()
+    return
+  }
   if (!save.forge) save = { ...save, forge: activateForge(before ?? save).forge }
   if (before) save = prepareDayChange(before, save)
   if (morningShiftDue(save)) {
@@ -236,6 +253,7 @@ async function syncPass(): Promise<void> {
       const local = useGame.getState()
       const step = reconcile(local, remote)
       if (step.kind === 'none') break
+      if (step.kind === 'hold') throw new Error('The device has unsynced changes from before the save upgrade.')
       if (step.kind === 'adopt') {
         if (useGame.getState().save !== local.save) {
           again = true // changed meanwhile: decide again next pass
@@ -301,7 +319,7 @@ export async function restoreSafetyCopy(id: number): Promise<boolean> {
   try {
     const stored = parseStored(copy.save)
     // A copy from before v5 would only start over again: it isn't restored.
-    if (isOlderSave(stored)) return false
+    if (isOlderSave(stored) || (save.version >= 8 && stored.version < save.version)) return false
     const { start, expandedAt } = save.calendar
     if (stored.calendar.day < Math.max(start ?? 1, expandedAt ?? 1)) return false
     // The clock setting belongs to this cloud farm, including when restoring its unsynced progress.

@@ -351,6 +351,7 @@ or restart the first Spring at day 1. Run `pnpm --filter @farm/domain build` fir
 - `node scripts/farm-save-maintenance.mjs spring-1`
 - `node scripts/farm-save-maintenance.mjs gold 500`
 - `node scripts/farm-save-maintenance.mjs stock carrot@1 9`
+- `node scripts/farm-save-maintenance.mjs relationship-preview` reports the relationship refund and scheduled wedding counts for the current revision. The preview is read only.
 
 Add `--apply <preview-revision> <verified-deployed-commit>` for an owner-authorized write. Both the live revision and
 the document's update time must match. Firestore stores the full prior revision and the adjustment in one commit.

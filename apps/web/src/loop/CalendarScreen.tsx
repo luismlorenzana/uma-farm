@@ -12,7 +12,7 @@
 // festival and the day of the year. The days are read live (`seasonDays`); looking is free. Loaded on demand.
 import { byRelationship } from './relationship-order'
 import {
-  actionCost, actionsLeft, agendaLink, canPlanWedding, canSpendForEvent, celebrationDate, celebrationTitle, CONTEST_ID, dateDayOf, dateOf, dayActions, DAYS_PER_YEAR, eventActionsLeft, EXPEDITION_REGIONS, farmDay, festivalsOf,
+  actionCost, actionsLeft, agendaLink, canPlanWedding, canSpendForEvent, celebrationDate, celebrationTitle, CONTEST_ID, dateDayOf, dateOf, dayActions, DAYS_PER_YEAR, eventActionsLeft, EXPEDITION_REGIONS, farmDay, festivalsOf, relationshipEventCost,
   householdReady, isFarmContest, nextFestival, NO_BIRTHDAYS, noPack, NIGHT_VISITS, nightVisitCount, occasionFund, planWedding, playedToday, SEASON_NAMES, SEASONS, seasonDays, weekdayOf, weekdayShort,
   type CalendarDay, type DayFace, type FarmSave, type Season, type SpecialDays, type StoryPack,
 } from '@farm/domain'
@@ -378,9 +378,10 @@ function FaceRow({ face, day, save, days, name, focused }: {
   const cost = actionCost('event')
   const fund = next ? occasionFund(next, face.id, days) : undefined
   const can = canSpendForEvent(save, cost, days, fund)
-  const canReady = canSpendForEvent(save, cost, days)
+  const readyCost = relationshipEventCost(save, face.id)
+  const canReady = canSpendForEvent(save, readyCost, days)
   const funding = (!save.today.eventFunding || fund) && eventActionsLeft(save, days, fund) >= cost ? 'bonus' : 'regular'
-  const readyFunding = !save.today.eventFunding && eventActionsLeft(save, days) >= cost ? 'bonus' : 'regular'
+  const readyFunding = readyCost === 0 ? 'credits' : !save.today.eventFunding && eventActionsLeft(save, days) >= readyCost ? 'bonus' : 'regular'
   const canVisit = now && face.night && nightVisitCount(save) < NIGHT_VISITS
   return (
     <li className={`flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 py-1 ${focused ? 'rounded-sm bg-accent/10 px-1' : ''}`}
@@ -401,8 +402,8 @@ function FaceRow({ face, day, save, days, name, focused }: {
             className="grid min-h-11 shrink-0 place-items-center rounded-sm bg-[#c2385e] px-2.5 text-[13px] font-bold text-white">Play · {funding === 'bonus' ? '♥1' : '1'}</Link>
           : <span className="shrink-0 text-[12px] text-ink-faint" data-no-actions>No actions</span>)}
         {face.reasons.includes('ready') && (canReady
-          ? <Link to={withParam(location, 'event', face.id)} state={{ back: true }} aria-label={`Play ${name}’s event · 1 ${readyFunding} action`} data-action="play-event" data-funding={readyFunding}
-            className="grid min-h-11 shrink-0 place-items-center rounded-sm border-2 border-[#c2385e] px-2 text-[13px] font-bold text-[#c2385e]">Event · {readyFunding === 'bonus' ? '♥1' : '1'}</Link>
+          ? <Link to={withParam(location, 'event', face.id)} state={{ back: true }} aria-label={`Play ${name}’s event · ${readyCost === 0 ? 'free' : `1 ${readyFunding} action`}`} data-action="play-event" data-funding={readyFunding}
+            className="grid min-h-11 shrink-0 place-items-center rounded-sm border-2 border-[#c2385e] px-2 text-[13px] font-bold text-[#c2385e]">Event · {readyCost === 0 ? 'Free' : readyFunding === 'bonus' ? '♥1' : '1'}</Link>
           : !next && <span className="shrink-0 text-[12px] text-ink-faint" data-no-actions>No actions</span>)}
         {canVisit && <Link to={`/?visits=${face.id}`} state={{ back: true }} aria-label={`Night visits with ${name}`}
           className="grid min-h-11 shrink-0 place-items-center rounded-sm border border-hairline-strong px-2 text-[13px] font-bold text-accent">Night ›</Link>}

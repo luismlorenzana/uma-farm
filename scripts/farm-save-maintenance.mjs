@@ -2,7 +2,9 @@
 import { execFileSync } from 'node:child_process'
 import { isDeepStrictEqual } from 'node:util'
 import { createRequire } from 'node:module'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { realpathSync } from 'node:fs'
+import { gunzipSync, gzipSync } from 'node:zlib'
 
 const require = createRequire(import.meta.url)
 const database = 'projects/uma-rpg/databases/farm/documents'
@@ -39,12 +41,20 @@ export function adjustment(raw, operation, rules, at) {
   return next
 }
 
+function savedText(field) {
+  if (typeof field?.bytesValue === 'string') return gunzipSync(Buffer.from(field.bytesValue, 'base64'), { maxOutputLength: 16 * 1024 * 1024 }).toString('utf8')
+  if (typeof field?.stringValue !== 'string') throw Error('The cloud save payload is unreadable.')
+  return field.stringValue
+}
+
 export function maintenanceWrites(doc, next) {
   const revision = Number(doc.fields.revision.integerValue)
   const uid = next.account.uid
   if (doc.name !== `${database}/saves/${uid}` || !doc.updateTime || !Number.isSafeInteger(revision + 1) || revision < 1) {
     throw Error('The cloud save’s identity or revision is unexpected.')
   }
+  const json = JSON.stringify(next)
+  const save = Buffer.byteLength(json) > 900_000 ? { bytesValue: gzipSync(json).toString('base64') } : { stringValue: json }
   const stamp = fieldPath => [{ fieldPath, setToServerValue: 'REQUEST_TIME' }]
   return [
     {
@@ -53,7 +63,7 @@ export function maintenanceWrites(doc, next) {
       updateTransforms: stamp('backedUpAt'),
     },
     {
-      update: { name: doc.name, fields: { save: { stringValue: JSON.stringify(next) }, revision: { integerValue: String(revision + 1) } } },
+      update: { name: doc.name, fields: { save, revision: { integerValue: String(revision + 1) } } },
       updateMask: { fieldPaths: ['save', 'revision'] },
       currentDocument: { updateTime: doc.updateTime },
       updateTransforms: stamp('updatedAt'),
@@ -73,7 +83,10 @@ function options(args) {
     case 'spring-1': operation = { kind: 'restart' }; break
     case 'gold': operation = { kind, gold: whole(rest.shift()) }; break
     case 'stock': operation = { kind, key: rest.shift(), count: whole(rest.shift()) }; break
-    default: throw Error('Use spring-1, gold <amount>, or stock <item>@<stars> <count>. Add --apply <revision> <deployed-commit> to write.')
+    case 'relationship-preview':
+      if (rest.length) throw Error('The relationship preview is read only.')
+      return { operation: { kind }, apply: undefined }
+    default: throw Error('Use spring-1, gold <amount>, stock <item>@<stars> <count>, or relationship-preview.')
   }
   if (!rest.length) return { operation }
   const [flag, revision, build] = rest
@@ -99,7 +112,20 @@ async function main(args) {
   if (list.documents?.length !== 1 || list.nextPageToken) throw Error('Expected exactly one owner save in the farm database.')
   const [doc] = list.documents
   const revision = Number(doc.fields.revision.integerValue)
-  const raw = JSON.parse(doc.fields.save.stringValue)
+  const raw = JSON.parse(savedText(doc.fields.save))
+  if (operation.kind === 'relationship-preview') {
+    const save = rules.parseSave(raw)
+    const love = Object.values(save.love)
+    const counts = Object.fromEntries(rules.LOVE_STAGES.map(stage => [stage, love.filter(row => row.stage === stage).length]))
+    console.log(JSON.stringify({
+      preview: true, revision, turn: save.calendar.day, counts,
+      refund: rules.relationshipRefund(save.love),
+      weddingsScheduled: love.filter(row => row.weddingDay !== undefined).length,
+      occupiedSpouseRooms: love.filter(row => row.stage === 'spouse' && row.house !== undefined).length,
+      alreadyHasCredits: save.relationshipCredits !== undefined,
+    }))
+    return
+  }
   const next = adjustment(raw, operation, rules, new Date().toISOString())
   const writes = maintenanceWrites(doc, next)
   const before = rules.dateOf(raw.calendar.day, raw.calendar)
@@ -119,14 +145,14 @@ async function main(args) {
     cloudJson(`${origin}/saves/${uid}`, headers),
     cloudJson(`${origin}/saveBackups/${uid}-maintenance-r${revision}`, headers),
   ])
-  if (backup.fields.save.stringValue !== doc.fields.save.stringValue) throw Error('The write committed, but the backup could not be verified.')
-  if (Number(stored.fields.revision.integerValue) !== revision + 1 || stored.fields.save.stringValue !== JSON.stringify(next)) {
+  if (!isDeepStrictEqual(backup.fields.save, doc.fields.save)) throw Error('The write committed, but the backup could not be verified.')
+  if (Number(stored.fields.revision.integerValue) !== revision + 1 || savedText(stored.fields.save) !== JSON.stringify(next)) {
     throw Error('The write committed, but the save changed again before verification. Inspect it before retrying.')
   }
   console.log(JSON.stringify({ applied: true, kind: operation.kind, revision: revision + 1, before, after, backedUp: true, ...resource }))
 }
 
-if (process.argv[1] && pathToFileURL(process.argv[1]).href === pathToFileURL(fileURLToPath(import.meta.url)).href) {
+if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {
   main(process.argv.slice(2)).catch(error => {
     console.error(error.message)
     process.exitCode = 1

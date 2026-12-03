@@ -1,0 +1,142 @@
+.region-page {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100dvh;
+  color: #f5eedb;
+  background: #121a14;
+  font-family: inherit;
+}
+
+.region-top, .region-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .6rem;
+  padding: .25rem max(.65rem, env(safe-area-inset-right)) .25rem max(.65rem, env(safe-area-inset-left));
+}
+
+.region-status { display: grid; gap: 0; min-width: 0; text-align: center; font-size: .875rem; }
+.region-status span, .region-foot { color: #c9cfbb; }
+.region-foot { min-height: 1.5rem; font-size: .75rem; }
+.region-foot a { color: #f5eedb; font-weight: 600; }
+
+.region-content { position: relative; container-type: size; min-height: 0; }
+.region-map-space { display: grid; place-items: center; height: 100%; }
+.region-map-plate {
+  position: relative;
+  aspect-ratio: var(--region-aspect);
+  width: min(100%, calc(100cqh * var(--region-aspect)));
+  max-height: 100%;
+}
+
+.region-map-plate > img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
+.region-hotspot, .region-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 0 .55rem;
+  border: 1px solid #858c70;
+  border-radius: .55rem;
+  color: inherit;
+  background: #1d2b1e;
+  font-size: .8125rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.region-hotspot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  min-width: 44px;
+  border: 0;
+  border-radius: .3rem;
+  white-space: nowrap;
+  background: transparent;
+}
+.region-hotspot span {
+  align-self: end;
+  padding: .16rem .35rem;
+  border: 1px solid #c1c8a890;
+  border-radius: .28rem;
+  background: #172519ed;
+  box-shadow: 0 1px 4px #191910b0;
+  pointer-events: none;
+}
+.region-hotspot[data-active] span, .region-next { background: #f1d185; color: #262012; border-color: #f7e3a7; }
+.region-hotspot:hover span { border-color: #fff0be; }
+.region-control:disabled { opacity: .48; }
+.region-hotspot:focus-visible, .region-control:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.region-detail {
+  position: absolute;
+  inset: .35rem .45rem .35rem auto;
+  width: min(18.75rem, 48%);
+  padding: .5rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid #82906a;
+  border-radius: .65rem;
+  background: #172318f7;
+  box-shadow: 0 2px 9px #1017109c;
+}
+
+.region-detail h2 { margin: .2rem 0; color: #f3d690; font-size: 1.05rem; }
+.region-detail p { margin: .25rem 0 .5rem; font-size: .8125rem; }
+.region-offices { padding: 0; margin: .25rem 0 .5rem; list-style: none; }
+.region-offices li { min-height: 1.7rem; padding: .22rem .1rem; border-bottom: 1px solid #46523c; font-size: .8125rem; }
+.region-office-link { display: flex; align-items: center; min-height: 44px; color: inherit; }
+.region-office-stage { display: flex; position: absolute; inset: .35rem min(19.5rem, 49%) .35rem .45rem; }
+.region-controls { display: flex; flex-wrap: wrap; gap: .3rem; }
+.region-controls select { min-height: 44px; border-radius: .35rem; color: inherit; background: #263426; }
+.region-close { position: sticky; top: 0; z-index: 1; float: right; }
+.region-field { display: grid; grid-template-columns: repeat(8, 1fr); gap: .15rem; margin: .2rem 0 .4rem; }
+.region-field button {
+  aspect-ratio: 1;
+  min-width: 0;
+  border: 1px solid #627653;
+  border-radius: .2rem;
+  background: #253a27;
+  color: #c5d0a7;
+}
+.region-field button[data-ground=tilled] { background: #50402c; }
+.region-field button[aria-pressed=true] { border-color: #f1d185; outline: 1px solid #f1d185; }
+.region-visit-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  padding: .85rem;
+  background: #101511da;
+}
+.region-visit-dialog {
+  display: grid;
+  gap: .75rem;
+  width: min(29rem, 100%);
+  padding: 1rem;
+  border: 1px solid #9e9676;
+  border-radius: .65rem;
+  background: #24271e;
+}
+.region-visit-dialog h2, .region-visit-dialog p { margin: 0; }
+.region-visit-dialog h2 { color: #f3d690; font-size: 1.2rem; }
+.region-visit-dialog .region-controls { justify-content: flex-end; }
+.region-message {
+  position: absolute;
+  inset: auto auto .15rem 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 90%;
+  margin: 0;
+  padding: .4rem .6rem;
+  border-radius: .5rem;
+  background: #251c16;
+  color: #ffe1b1;
+}
+
+@media (max-width: 575px) {
+  .region-status { font-size: .75rem; }
+  .region-hotspot { font-size: .7rem; min-height: 32px; padding-inline: .32rem; }
+  .region-detail { width: min(18rem, 57%); }
+}

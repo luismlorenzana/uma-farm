@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
-import { parseStored, versionOf, type SaveEnvelope, type SaveV4 } from '@farm/domain'
+import { isOlderSave, parseStored, versionOf, type SaveEnvelope, type SaveV4 } from '@farm/domain'
 import { EMPTY_ENVELOPE, RevisionConflict, type SaveRepository } from './save.repository'
 
 type FileShape = Record<string, { revision: number; save: unknown }>
@@ -46,11 +46,14 @@ export class LocalSaveRepository implements SaveRepository {
       const data = await this.read()
       const row = data[uid]
       const current: SaveEnvelope = row ? { revision: row.revision, save: parseStored(row.save) } : EMPTY_ENVELOPE
-      if (current.revision !== baseRevision || save.version < versionOf(row?.save) || ((current.save?.version === 6 || current.save?.version === 7) && current.save.forge && !save.forge)) throw new RevisionConflict(current)
+      if (current.revision !== baseRevision || save.version < versionOf(row?.save) || (current.save && 'forge' in current.save && current.save.forge && !save.forge)) throw new RevisionConflict(current)
+      if (current.save && 'relationshipCredits' in current.save && current.save.relationshipCredits && !save.relationshipCredits) {
+        throw new RevisionConflict(current)
+      }
       if (current.save && 'calendar' in current.save && save.calendar.start !== current.save.calendar.start) {
         throw new RevisionConflict(current)
       }
-      if ((current.save?.version === 6 || current.save?.version === 7) && (save.calendar.expandedAt !== current.save.calendar.expandedAt
+      if ((current.save && !isOlderSave(current.save) && current.save.version !== 5) && (save.calendar.expandedAt !== current.save.calendar.expandedAt
         || save.calendar.finishingContest !== current.save.calendar.finishingContest)) throw new RevisionConflict(current)
       const next = { revision: baseRevision + 1, save }
       data[uid] = next

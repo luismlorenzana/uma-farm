@@ -2,7 +2,7 @@
 // lens), a sister (the pack's name, else her elder's, as her sister), one of the town's roles (the Uma who plays it,
 // else the role in words: "The smith"), or any other character of master data's. Names come from master data and the
 // pack at run time, never from git. Loaded with the screens that name people.
-import { CAST, eventOf, isCastId, isSister, sisterNameOf, sisterOutfit, speakerId, type PlayedEvent, type StoryPack } from '@farm/domain'
+import { CAST, castEntry, eventOf, isCastId, isSister, sisterNameOf, sisterOutfit, speakerId, type PlayedEvent, type StoryPack } from '@farm/domain'
 import { masterReady, type MasterView } from '../master/master'
 import { unknownName } from './story'
 
@@ -23,6 +23,8 @@ export const whoIs = (pack: StoryPack | null, who: string): string => (pack ? sp
 export function nameOfAnyone(view: NamesView | null, pack: StoryPack | null, who: string): string {
   const id = whoIs(pack, who)
   if (isCastId(id)) return CAST[id].role
+  const authored = pack?.world?.expansionCast?.includes(id) ? castEntry(pack, id)?.name : undefined
+  if (authored) return authored
   const row = view?.album.get(id)?.name
   if (row) return row
   if (isSister(id)) {
