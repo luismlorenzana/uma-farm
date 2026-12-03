@@ -60,9 +60,9 @@ The ranch, mines, sea, expeditions, Restaurant, contests, Library, Forge and lon
 - Accessibility review, including VoiceOver, reduced motion and text size.
 - Browser playthrough in CI.
 
-### Later: release packs
+### Five towns and tier releases
 
-Add sets of Umas beyond the 50-person launch cast after the core game is steady. The next packet will define how packs are selected, published and opened on existing farms.
+The first regional release opens five towns and farms with ten Tier 1 characters in each town. Later tiers add their own cast, story, art and shared interactions through separate release decisions. [Tier 1 release packet](handoff/tasks/farm-tier-releases.md) · [Story handoff](handoff/farm-tier-story-brief.md)
 
 ### Later: parcels to the other games
 
