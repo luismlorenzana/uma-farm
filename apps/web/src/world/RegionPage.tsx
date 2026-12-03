@@ -3,7 +3,7 @@ import {
   launchCast, LAUNCH_CAST, newLove, newRosterUma, newSave, noPack, openRegionalSave, parseRegionalTurn, parseSave, payBuild,
   plantTile, playRegionalFarmAction, professionShift, professionWorker, REGION_TOWNS, regionalActionsLeft, regionalFarm, regionalPhaseKey, regionalStaff,
   SEASON_NAMES, seedId, spendEstateVisit, startRegionalPlay, tillTile, townInPlay, upgradeRoster, visitBeats, waterTile, withLaunchProfessions,
-  regionalActorActive, regionalPresence, type EstateWing, type FarmSave, type RegionalPlay, type RegionTown, type SaveV9, type Visit, type VisitKind,
+  regionalActorActive, regionalPresence, stayAtEstate, type EstateWing, type FarmSave, type RegionalPlay, type RegionTown, type SaveV9, type Visit, type VisitKind,
 } from '@farm/domain'
 import { lazy, Suspense, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useSearchParams } from 'react-router'
@@ -329,6 +329,8 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
       {mode === 'farm' && <Link to={townLink(town)}>To town ›</Link>}
       {state.turn.phase === 'night' && mode !== 'estate' && <Link to={path + "?view=estate"}>Night visits ›</Link>}
       {mode === 'estate' && <span>{state.visitors.length} visits tonight</span>}
+      {mode === 'estate' && state.turn.phase === 'night' && left === 0 && <button type="button" className="region-control"
+        disabled={state.stay || pending} onClick={() => void change(stayAtEstate)}>{state.stay ? 'Staying tonight' : 'Stay after the last visit'}</button>}
     </footer>
   </main>
 }

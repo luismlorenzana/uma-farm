@@ -75,6 +75,10 @@ export function projectTierStory(source: PackFiles, roster: TierRoster): PackFil
     partnersByTown: Object.fromEntries(TOWN_LANES.slice(1).map(([place]) =>
       [place, seats(record(job.partnersByTown)[place] ?? [null, null])])),
   }))
+  const scene = (value: unknown) => {
+    const source = record(value)
+    return source.each === undefined ? source : { ...source, each: keyed(source.each, id => ids.has(id)) }
+  }
   const output: PackFiles = {
     cast: { version: 1, umas },
     ties: { version: 1, ties: rows(ties.ties).filter(edge => [edge.a, edge.b].every(id => ids.has(String(id)) || shared.has(id))) },
@@ -86,6 +90,11 @@ export function projectTierStory(source: PackFiles, roster: TierRoster): PackFil
     opening: source.opening,
     household: {
       ...house,
+      ...(house.scenes === undefined ? {} : { scenes: rows(house.scenes).map(scene) }),
+      ...(house.finale === undefined ? {} : { finale: scene(house.finale) }),
+      ...(house.celebrations === undefined ? {} : { celebrations: Object.fromEntries(
+        Object.entries(record(house.celebrations)).map(([key, value]) => [key, scene(value)]),
+      ) }),
       houseLines: keyed(house.houseLines, id => ids.has(id)),
       duos: (Array.isArray(house.duos) ? house.duos as unknown[] : []).filter(pair =>
         Array.isArray(pair) && pair.length === 2 && pair.every(id => ids.has(String(id)))),

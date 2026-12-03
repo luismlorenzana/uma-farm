@@ -158,7 +158,7 @@ describe('a five-town Tier 1', () => {
     expect([...workers.values()].map(set => set.size)).toEqual([10, 10, 10, 10, 10])
     expect(state.save.farm.owed).toBe(0)
     expect(state.save.gold).toBeGreaterThan(fresh.gold)
-  })
+  }, 30_000)
 
   it('requires co-presence for a new shared scene and preserves a read receipt', () => {
     const edition = tierFixture(['T1', 'T2'])

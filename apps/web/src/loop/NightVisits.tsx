@@ -39,7 +39,8 @@ export default function NightVisits({ replay, morning }: { replay: string | null
   const memory = owner && index && /^\d+$/.test(index) ? greaterLoveOf(save, owner).memories[Number(index)] : undefined
   const outing = owner && index && /^e\d+$/.test(index) ? save.longGame?.outings?.[Number(index.slice(1))] : undefined
   const playMorning = morning || beat === 'morning'
-  const found = morning ? save.longGame?.morning : memory && (playMorning ? morningOfMemory(save, memory) : memory)
+  const candidate = morning ? save.longGame?.morning : memory && (playMorning ? morningOfMemory(save, memory) : memory)
+  const found = candidate?.who.every(id => !!save.roster[id]) ? candidate : undefined
   return createPortal(<MasterGate skeleton={null}>{master => {
     const birthdays = birthdaysOf(pack, master.birthdays)
     const birthday: BirthdayCheck = (farm, id) => wantsBirthdayAlone(pack, id) && isBirthday(birthdays, id, farm.calendar.day, farm.calendar)

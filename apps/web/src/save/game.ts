@@ -7,8 +7,7 @@
 // with the original account. A newer save stops boot and sync and opens the update prompt.
 import {
   activateForge, morningShiftDue, prepareDayChange, expandCalendar, freshV6, isOlderSave, newSave, parseSave, parseStored, SAVE_VERSION, touched, versionOf,
-  activateRegionalTier, canOpenRegion, encodeRegionalSave, isRegionalSave, openRegionalSave, playRegionalFarmAction, playRegionalNightAction,
-  regionalActionView, regionalPhaseKey, townInPlay, type FarmSave, type OlderSave, type SaveEnvelope, type StoredSave,
+  type FarmSave, type OlderSave, type SaveEnvelope, type SaveV9, type StoredSave,
 } from '@farm/domain'
 import { create } from 'zustand'
 import { conflictEnvelope, saveApi } from '../api/client'
@@ -37,10 +36,13 @@ export interface GameState {
 const INITIAL: GameState = { uid: null, status: 'idle', save: null, revision: 0, dirty: false, sync: 'idle', lastSyncedAt: null, replacedAt: null }
 
 export const useGame = create<GameState>(() => INITIAL)
+const isRegionalSave = (save: FarmSave): save is SaveV9 => save.version === 9 && save.region !== undefined && save.castRevision !== undefined
+let regionalRuntime: typeof import('./regional-game') | null = null
 // Everyone on the farm stays in the story's cast as a save comes in (an Uma a release dropped plays on placeholders).
 useGame.subscribe((state, before) => {
   if (state.save !== before.save) {
-    setRegionalStoryTown(state.save?.region ? townInPlay(state.save.region.turn) ?? 'town-1' : null)
+    const turn = state.save?.region?.turn
+    setRegionalStoryTown(turn ? turn.phase === 'night' ? 'town-1' : turn.towns[turn.index] ?? null : null)
     keepOnCast(Object.keys(state.save?.roster ?? {}), state.save?.longGame?.celebrations['cohort:50'] !== undefined)
   }
 })
@@ -48,10 +50,10 @@ useGame.subscribe((state, before) => {
 /** The save once booted, or null. */
 const views = new WeakMap<FarmSave, FarmSave>()
 function gameplaySave(save: FarmSave | null): FarmSave | null {
-  if (!save || !isRegionalSave(save) || !save.region.edition) return save
+  if (!save || !isRegionalSave(save) || !save.region.edition || !regionalRuntime) return save
   const cached = views.get(save)
   if (cached) return cached
-  const view = regionalActionView(openRegionalSave(save), currentEdition()?.forTown)
+  const view = regionalRuntime.viewRegionalSave(save, currentEdition()?.forTown)
   views.set(save, view)
   return view
 }
@@ -60,8 +62,10 @@ export const useLoopSave = (): FarmSave | null => useGame(s => gameplaySave(s.sa
 
 export async function openCurrentEdition(): Promise<boolean> {
   const edition = currentEdition(), save = useGame.getState().save
-  if (!edition || !save || !isRegionalSave(save) && !canOpenRegion(save)) return false
-  const ready = activateRegionalTier(save, edition.roster, edition.id)
+  if (!edition || !save) return false
+  regionalRuntime ??= await import('./regional-game')
+  if (!isRegionalSave(save) && !regionalRuntime.canOpenRegion(save)) return false
+  const ready = regionalRuntime.activateRegionalTier(save, edition.roster, edition.id)
   if (ready !== save) await commit(touched(ready, nowIso()))
   return ready.region.edition === edition.id
 }
@@ -125,6 +129,7 @@ export async function boot(uid: string): Promise<{ startOver: boolean }> {
   olderFound = null
   try {
     await storyReady()
+    if (currentEdition()) regionalRuntime ??= await import('./regional-game')
     const row = await readSaveRow(uid)
     if (row) {
       if (versionOf(row.save) > SAVE_VERSION) throw new Error(NEWER_SAVE_WORDS)
@@ -205,15 +210,8 @@ let loadingShift = false
 export async function commit(save: FarmSave): Promise<void> {
   const before = useGame.getState().save
   if (before && isRegionalSave(before) && before.region.edition && save.version !== 9 && save.today.regionalPass) {
-    const world = openRegionalSave(before), town = townInPlay(world.turn)
-    const view = currentLoopSave()
-    if (save.calendar.day !== before.calendar.day || save.today.regionalPass !== view?.today.regionalPass) {
-      throw new Error('This field or town pass has already changed.')
-    }
-    const next = town
-      ? playRegionalFarmAction(world, regionalPhaseKey(world.turn), town, () => save)
-      : playRegionalNightAction(world, save)
-    save = encodeRegionalSave(next)
+    if (!regionalRuntime) throw new Error('The regional game is still loading.')
+    save = regionalRuntime.applyRegionalView(before, save, currentLoopSave())
   }
   if (before && save.version < before.version) throw new Error(NEWER_SAVE_WORDS)
   if (loadingShift) throw new Error('The morning shift is still loading. Try again in a moment.')

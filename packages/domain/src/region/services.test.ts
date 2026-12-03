@@ -57,11 +57,17 @@ it('teaches, cooks, delivers and pays for an order on one farm without using ano
 })
 
 it('runs the Library, Kitchen and Café in every town with unattended service counters', () => {
-  const legacy = upgradeRoster({ ...newSave('regional-counters', '2026-12-03T00:00:00Z'), gold: 30_000 })
+  const residents = Object.fromEntries(REGION_TOWNS.flatMap((town, sector) => Array.from({ length: 10 }, (_, slot) =>
+    [String(9950301 + sector * 10 + slot), town] as const)))
+  const legacy = upgradeRoster({
+    ...newSave('regional-counters', '2026-12-03T00:00:00Z'), gold: 30_000,
+    roster: Object.fromEntries(Object.keys(residents).map(id => [id, newRosterUma(1)])),
+    love: Object.fromEntries(Object.keys(residents).map(id => [id, newLove()])),
+  })
   const pack = { ...noPack(), town: { professions: [{
     id: 'cook', name: 'Cook', at: 'cafe', off: 'sunday' as const, partners: [null, null] as const,
   }] } }
-  let play = openRegionalSave(migrateRegionalSave(legacy, {}))
+  let play = openRegionalSave(migrateRegionalSave(legacy, residents))
   const advance = () => { play = finishRegionalPlayPhase(play, regionalPhaseKey(play.turn), () => pack) }
   let payment = 0
   for (const town of REGION_TOWNS) {

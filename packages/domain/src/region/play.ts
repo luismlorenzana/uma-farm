@@ -33,6 +33,7 @@ export interface RegionalState {
   homeTown: Record<string, RegionTown>
   estate: Estate
   visitors: Visit[]
+  stay?: true
   /** When present, homeTown is the active roster. Unlisted records are retained for a later edition. */
   edition?: string
 }
@@ -227,7 +228,7 @@ export function finishRegionalPlayPhase(
         const index = localTrips.indexOf(trip)
         return index === -1 ? trip : fed.save.expeditions[index] ?? trip
       }) },
-        { story: storyFor?.(town) ?? null, talentOf }, FARM_NIGHT.map(run => ({ run }))))
+        { story: storyFor?.(town), talentOf }, FARM_NIGHT.map(run => ({ run }))))
       requestRevenue += orders.gold
       const service = farm.workshops.restaurant?.last
       if (service?.day === current.turn.day) restaurantRevenue += service.sales + service.tips
@@ -238,8 +239,14 @@ export function finishRegionalPlayPhase(
       const income = current.save.gold - state.save.gold + restaurantRevenue
       const visible = activeRegionalSave(current)
       const residents = Object.keys(current.estate.residents).filter(id => regionalActorActive(current, id)).length
-      const billed = settleAccounts(settleVisits(visible, null), income, food, restaurantRevenue, requestRevenue, upkeep + residents * UPKEEP_RESIDENT).save
-      const primary = storyFor?.('town-1') ?? null
+      const last = current.stay ? current.visitors.at(-1) : undefined
+      const visit = last ? forEstateVisit(current, last.who) : null
+      const stayed = visit?.longGame?.night ? settleVisits({
+        ...visit, longGame: { ...visit.longGame, night: { ...visit.longGame.night, stay: true } },
+      }, last!.who[0]) : settleVisits(visible, null)
+      const billed = settleAccounts({ ...visible, longGame: stayed.longGame }, income, food, restaurantRevenue, requestRevenue,
+        upkeep + residents * UPKEEP_RESIDENT).save
+      const primary = storyFor?.('town-1')
       const nextDay = runNight(billed, { story: primary, talentOf }, [
         returnTheExpeditions, levelAtNight, turnCalendar, householdMilestones, festivalPreparations,
       ].map(run => ({ run })))
@@ -252,10 +259,11 @@ export function finishRegionalPlayPhase(
           farm: { ...local.farm, ...(town === 'town-1' ? { owed: billed.farm.owed, short: billed.farm.short,
             income: billed.farm.income, accounts: billed.farm.accounts, financeLog: billed.farm.financeLog } : {}) },
         }
-        next = recordFarm(next, town, runNight(setOrchardFruit(farm), { story: storyFor?.(town) ?? null, talentOf },
+        next = recordFarm(next, town, runNight(setOrchardFruit(farm), { story: storyFor?.(town), talentOf },
           [raiseBuildings, checkGoals, openRingBench, unlockTownNotes].map(run => ({ run }))))
       }
-      return { ...next, days: {}, visitors: [] }
+      const { stay: _spent, ...settled } = next
+      return { ...settled, days: {}, visitors: [] }
     },
   })
   return { ...result.state, turn: result.turn }
@@ -301,4 +309,11 @@ export function spendEstateVisit(
   const completed = completeVisit(projected, pack, visit, slot, solo, birthdays, REGION_BUDGETS[state.turn.budget].night)
   const { night, ...longGame } = completed.longGame!
   return { ...state, turn, save: recordShared(state, { ...activeRegionalSave(state), roster: state.save.roster, longGame }), visitors: night!.visits }
+}
+
+export function stayAtEstate(state: RegionalPlay): RegionalPlay {
+  if (state.turn.phase !== 'night' || state.visitors.length !== REGION_BUDGETS[state.turn.budget].night) {
+    throw new SaveRuleError('not-ready', 'Stay after the last visit.')
+  }
+  return { ...state, stay: true }
 }
