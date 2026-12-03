@@ -4,18 +4,18 @@
 // Town, `/town` (`?view=people` the People list); and the farm's book, `/book`. `/roster` lands on the
 // Hearts tab's Work view. Every page but Account loads on demand; anything else goes to the farm.
 import { lazy, Suspense, type ReactNode } from 'react'
-import { createBrowserRouter, Navigate, useLocation, useSearchParams, type RouteObject } from 'react-router'
-import { Root } from './Root'
-import { useGame } from '../save/game'
+import { createBrowserRouter, Navigate, useLocation, type RouteObject } from 'react-router'
 
+const Root = lazy(() => import('./Root').then(module => ({ default: module.Root })))
 const Shell = lazy(() => import('../shell/Shell').then(module => ({ default: module.Shell })))
 const FarmMap = lazy(() => import('../loop/FarmMap'))
+const FarmEntry = lazy(() => import('./RouteEntries').then(module => ({ default: module.FarmEntry })))
 const FieldScreen = lazy(() => import('../loop/FieldScreen'))
 const HeartsPage = lazy(() => import('../loop/HeartsPage'))
 const LibraryPage = lazy(() => import('../library/LibraryPage'))
 const DiaryPage = lazy(() => import('../loop/DiaryPage'))
 const WarehousePage = lazy(() => import('../loop/WarehousePage'))
-const TownPage = lazy(() => import('../town/TownPage'))
+const TownEntry = lazy(() => import('./RouteEntries').then(module => ({ default: module.TownEntry })))
 const BookPage = lazy(() => import('../book/BookPage'))
 const GuidePage = lazy(() => import('../guide/GuidePage'))
 const AccountView = lazy(() => import('../home/AccountView').then(module => ({ default: module.AccountView })))
@@ -25,18 +25,6 @@ const RegionAccountPreview = import.meta.env.DEV && import.meta.env.VITE_FARM_ST
   ? lazy(() => import('../world/RegionalAccountPreview')) : null
 
 const loading = (page: ReactNode) => <Suspense fallback={<p className="p-4 text-ink-soft">Loading…</p>}>{page}</Suspense>
-
-function FarmEntry() {
-  const regional = useGame(state => !!state.save?.region?.edition)
-  const location = useLocation()
-  return regional ? <Navigate to={'/valley' + location.search} replace /> : <FarmMap />
-}
-
-function TownEntry() {
-  const regional = useGame(state => !!state.save?.region?.edition)
-  const [params] = useSearchParams()
-  return regional && params.size === 0 ? <RegionalEntry entry="town" /> : <TownPage />
-}
 
 /** `/roster`: the Hearts tab's Work view, her `?uma=` kept. */
 function RosterRoute() {
@@ -66,7 +54,7 @@ export const ROUTES: RouteObject[] = [
 export const router = createBrowserRouter([
   ...(RegionPreview ? [{ path: 'region', element: loading(<RegionPreview />) }] : []),
   {
-    element: <Root />,
+    element: loading(<Root />),
     children: [
       ...(RegionAccountPreview ? [{ path: 'region/account', element: loading(<RegionAccountPreview />) }] : []),
       { element: loading(<Shell />), children: ROUTES },
