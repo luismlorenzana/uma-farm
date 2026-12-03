@@ -8,6 +8,7 @@ import { buildRelease, readPack } from './release.mjs'
 const tier = await import('../../packages/domain/src/region/tier.ts')
 const content = await import('../../packages/domain/src/region/tier-release.ts')
 const { checkTierStory, projectTierStory } = await import('../../packages/domain/src/region/tier-story.ts')
+const { umaStatus } = await import('../../packages/domain/src/story/complete.ts')
 const SHA = bytes => createHash('sha256').update(bytes).digest('hex')
 const JSON_BYTES = value => Buffer.from(JSON.stringify(value) + '\n')
 const RESERVED = /(?:^|[\\/.])(?:private|owner-private|owner-only|private-variants|private-art-outbox|art-private|secrets)(?:[\\/.]|$)/i
@@ -107,6 +108,13 @@ export async function compileTierRelease({ from, out, roster, master, receipt, b
   const edition = projectTierStory(source.files, roster)
   const checked = checkTierStory(edition, roster)
   if (checked.errors.length > 0) throw new Error(checked.errors.join('\n'))
+  if (build !== 'development') {
+    const incomplete = tier.activeTierMembers(roster).flatMap(({ storyId }) => {
+      const { parts: { route } } = umaStatus(checked.files, storyId)
+      return route.missing || route.default ? [`${storyId}: ${route.missing} missing, ${route.default} scaffolded`] : []
+    })
+    if (incomplete.length > 0) throw new Error(`Complete the required Tier routes before release.\n${incomplete.join('\n')}`)
+  }
   await mkdir(root, { recursive: true })
   const stage = await mkdtemp(join(root, 'candidate-'))
   await mkdir(join(stage, 'master'))

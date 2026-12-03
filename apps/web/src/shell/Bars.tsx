@@ -7,7 +7,7 @@
 //   the day's last action is spent, End the day opens by itself ("Out of actions").
 // - **The rail,** down the left: Farm · Town · People · Book · Diary. A farm place's page (the Warehouse …)
 //   keeps Farm lit.
-import { actionsLeft, crewShiftEnabled, MORNING_ACTIONS, dateOf, dayActions, daySetState, eventActionsLeft, festivalOn, SEASON_NAMES, type DaySet, type FarmSave, type Season } from '@farm/domain'
+import { actionsLeft, crewShiftEnabled, MORNING_ACTIONS, dateOf, dayActions, daySetState, eventActionsLeft, festivalOn, REGION_BUDGETS, regionalActionsLeft, SEASON_NAMES, type DaySet, type FarmSave, type Season } from '@farm/domain'
 import { AccountBar, BottomBar, withParam, type AccountBarProps, type BarTab, type CurrencyChip } from '@luismlorenzana/uma-kit/shell'
 import {
   BookIcon, CarrotIcon, CoinIcon, HeartIcon, MoonIcon, StopwatchIcon, useReducedMotionSetting, VenueIcon,
@@ -30,7 +30,8 @@ const blank = <span className="inline-block h-3 w-5 rounded-full bg-sunken" />
  * after them ("+3", a heart): only her events spend them. */
 function ActionsChip({ save }: { save: FarmSave | null }) {
   const days = useSpecialDays()
-  const left = save ? actionsLeft(save) : null
+  const turn = useGame(state => state.save?.region?.edition ? state.save.region.turn : null)
+  const left = turn ? regionalActionsLeft(turn) : save ? actionsLeft(save) : null
   const total = save ? dayActions(save) : null
   const events = save && days ? eventActionsLeft(save, days) : 0
   const regional = save?.today.regionalPass
@@ -38,7 +39,7 @@ function ActionsChip({ save }: { save: FarmSave | null }) {
     : left === null || total === null ? null : left === 0 ? 'Night' : left <= Math.floor(total / 2) ? 'Afternoon' : 'Morning'
   const split = save && !regional && crewShiftEnabled(save)
   const phaseLeft = split && time === 'Morning' ? Math.max(0, MORNING_ACTIONS - save.today.actions) : left
-  const phaseTotal = regional ? time === 'Night' ? null : time === 'Morning' ? 2 : 3 : split ? time === 'Night' ? null : MORNING_ACTIONS : total
+  const phaseTotal = turn ? REGION_BUDGETS[turn.budget][turn.phase] : split ? time === 'Night' ? null : MORNING_ACTIONS : total
   const label = left === null ? 'Actions left' : `Actions left: ${phaseLeft}${phaseTotal === null ? '' : ` of ${phaseTotal}`}${events > 0 ? `, and ${events} bonus event actions` : ''}. ${time}`
   return (
     <span role="img" aria-label={label}

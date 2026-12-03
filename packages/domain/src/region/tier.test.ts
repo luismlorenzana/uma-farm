@@ -9,8 +9,8 @@ import { upgradeRoster } from '../save/upgrade-roster'
 import { newLove, newRosterUma, newSave, type SaveV9 } from '../save/v4'
 import { professionShift, professionWorker } from '../town/professions'
 import { checkTierAddition, activeTierMembers, parseTierRoster, tierHomeTowns } from './tier'
-import { checkTierStory, projectTierStory, regionalPairPresent, tierStories } from './tier-story'
-import { activeRegionalSave, estateVisitOf, finishRegionalPlayPhase, playRegionalFarmAction, regionalFarm, spendEstateVisit } from './play'
+import { checkTierStory, projectTierStory, regionalPresence, tierStories } from './tier-story'
+import { activeRegionalSave, estateVisitOf, finishRegionalPlayPhase, playRegionalFarmAction, regionalActionView, regionalFarm, spendEstateVisit } from './play'
 import { activateRegionalTier, encodeRegionalSave, openRegionalSave } from './snapshot'
 import { REGION_TOWNS, regionalPhaseKey } from './turn'
 import { BRIDGE_ID, FIRST_ID, FIXTURE_EDITION, FIXTURE_NEXT_EDITION, tierFixture, tierStoryFixture } from './tier.fixture'
@@ -166,19 +166,22 @@ describe('a five-town Tier 1', () => {
   it('requires co-presence for a new shared scene and preserves a read receipt', () => {
     const edition = tierFixture(['T1', 'T2'])
     const { pack } = checkTierStory(projectTierStory(tierStoryFixture(), edition), edition)
-    const save = {
+    const { forTown } = tierStories(pack, edition)
+    const save = upgradeRoster({
       ...newSave('tier-bridge', stamp),
       roster: { [FIRST_ID]: newRosterUma(1), [BRIDGE_ID]: newRosterUma(1) },
+      love: { [FIRST_ID]: newLove(), [BRIDGE_ID]: newLove() },
       bonds: { [FIRST_ID + ':' + BRIDGE_ID]: 1000 },
-    }
-    const together = new Map([[FIRST_ID, { town: 'town-1', place: 'plaza' }], [BRIDGE_ID, { town: 'town-1', place: 'plaza' }]] as const)
-    const apart = new Map(together)
-    apart.delete(BRIDGE_ID)
-    const context = (present: typeof together) => ({ sector: 'town-1' as const, homeFarm: () => save, local: () => false, presence: () => ({ at: null, by: null }),
-      together: (a: string, b: string) => regionalPairPresent(a, b, present) })
-    expect(() => readPair({ ...save, regionalView: context(apart) }, pack, FIRST_ID, BRIDGE_ID, [1])).toThrow()
-    const read = readPair({ ...save, regionalView: context(together) }, pack, FIRST_ID, BRIDGE_ID, [1])
+    })
+    let state = openRegionalSave(activateRegionalTier(save, edition, FIXTURE_NEXT_EDITION))
+    const before = regionalActionView(state, forTown)
+    expect(() => readPair(before, pack, FIRST_ID, BRIDGE_ID, [1])).toThrow()
+    expect(regionalPresence(state, forTown).get(FIRST_ID)).toEqual({ town: 'town-2', place: 'plaza' })
+    expect(regionalPresence(state, forTown, 2).has(FIRST_ID)).toBe(false)
+    state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), forTown)
+    state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), forTown)
+    const read = readPair(regionalActionView(state, forTown), pack, FIRST_ID, BRIDGE_ID, [1])
     expect(read.diary.read).toContain(`pair:${FIRST_ID}-${BRIDGE_ID}:1`)
-    expect(readPair({ ...read, regionalView: context(apart) }, pack, FIRST_ID, BRIDGE_ID, [1]).diary.read).toEqual(read.diary.read)
+    expect(readPair({ ...before, diary: read.diary }, pack, FIRST_ID, BRIDGE_ID, [1]).diary.read).toEqual(read.diary.read)
   })
 })

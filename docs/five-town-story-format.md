@@ -90,7 +90,7 @@ Example at `opening.json.towns.rookhaven`:
 { "steps": [{ "place": "gate" }, { "narrate": "Example first-morning line." }] }
 ```
 
-All five towns are available in sector order from the first regional day once the regional release is active. There is no separate Farm Rank or per-town unlock field. The development preview already starts all five sectors together. The local opening player still needs integration.
+All five towns are available in sector order from the first regional day once the regional release is active. There is no separate Farm Rank or per-town unlock field. The game reads each local opening on the first pass through its sector and records a separate receipt for that sector.
 
 ## 6. Jobs, visits, and pair talks
 
@@ -118,7 +118,7 @@ Cross-town classmates can use their existing `pairs/<a>-<b>.json` when they meet
 
 ## 7. Her chapters
 
-Keep the existing shape in `cast.json.umas[].chapters[].gate`. Evaluate farm requirements against her home farm, even while she is on a visit or the farmer is viewing another farm. Conditions on shared relationship receipts remain shared. The development branch already projects local buildings, rank, stock, and shipment history through `regionalFarm` in `region/play.ts`. The authored gate caller still needs to use that projection.
+Keep the existing shape in `cast.json.umas[].chapters[].gate`. The game evaluates farm requirements against her home farm, even while she is on a visit or the farmer is viewing another farm. Conditions on shared relationship receipts remain shared. The chapter and event checks read the home farm projection from `region/play.ts`.
 
 Example for a Rookhaven Uma:
 
@@ -154,7 +154,7 @@ Keep one `town.json.people[]` list with the existing `characterId` and `game` ro
 
 FX5 authors one complete regional candidate. `world.json.expansionCast` lists all 200 newcomer IDs. Every ID resolves to exactly one `cast.json.umas[]` entry with a town, a bible and a route. Example field: `"expansionCast": ["9900001", "9900002"]`. The regional branch's current activation check also requires all 200, 50 actors per sector, 50 complete classes, 25 fully staffed offices per town, and approved base art.
 
-GX10 delivery now follows **50 characters per main tier**, ten in each of the five towns, including ten Umas in Willowmere. The release builder will select active membership from the pinned Ranker tiers and project `world.json.expansionCast` to the active newcomers. The town format is shared across tiers. The [tier release packet](handoff/tasks/farm-tier-releases.md) defines sparse office staffing and when cross-tier content becomes playable.
+GX10 delivery follows **50 characters per main tier**, ten in each of the five towns, including ten Umas in Willowmere. The release builder selects active membership from the pinned Ranker tiers and projects `world.json.expansionCast` to the active newcomers. The town format is shared across tiers. The [tier release packet](handoff/tasks/farm-tier-releases.md) defines sparse office staffing and when cross-tier content becomes playable.
 
 ## FX5 acceptance
 

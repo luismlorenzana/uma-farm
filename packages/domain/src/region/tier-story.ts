@@ -2,7 +2,7 @@ import { professionShift, type ProfessionSeats } from '../town/professions'
 import { checkOpening, type CastEntry, type RoutineStop } from '../story/authored'
 import { packContext, readStoryPack, type PackFiles, type StoryPack } from '../story/pack'
 import { awayOn } from '../expeditions/presence'
-import { dateOf } from '../farm/calendar'
+import { dateOf, turnOnDate } from '../farm/calendar'
 import type { FarmSave } from '../save/v4'
 import { regionalStaff } from './staff'
 import { activeTierMembers, PRIMARY_TOWN, storyTown, TOWN_LANES, townSector, type StoryTown, type TierRoster } from './tier'
@@ -166,7 +166,7 @@ export function regionalPairPresent(a: string, b: string, presence: ReadonlyMap<
   return a !== b && !!first && first.town === second?.town && first.place === second.place
 }
 
-export function regionalVisit(
+function scheduledRegionalVisit(
   entry: CastEntry, save: FarmSave, home: RegionTown, homeTowns: Readonly<Record<string, RegionTown>>,
   storyFor: (town: RegionTown) => StoryPack,
 ): RoutineStop | undefined {
@@ -183,6 +183,32 @@ export function regionalVisit(
     const hostEntry = storyFor(destination).cast.umas.find(actor => actor.characterId === host)
     return !!hostEntry && [hostEntry.job, ...(hostEntry.routine ?? []).filter(row => !row.host)].some(row =>
       row?.at === stop.at && (row.days?.includes(day) ?? true) && (row.seasons?.includes(season) ?? true))
+  })
+}
+
+export function regionalVisit(
+  entry: CastEntry, save: FarmSave, home: RegionTown, homeTowns: Readonly<Record<string, RegionTown>>,
+  storyFor: (town: RegionTown) => StoryPack,
+): RoutineStop | undefined {
+  const visit = scheduledRegionalVisit(entry, save, home, homeTowns, storyFor)
+  const destination = visit?.host ? homeTowns[visit.host] : undefined
+  if (!destination) return undefined
+  const host = storyFor(destination).cast.umas.find(actor => actor.characterId === visit?.host)
+  return host && !scheduledRegionalVisit(host, save, destination, homeTowns, storyFor) ? visit : undefined
+}
+
+function movedOuting(
+  actor: CastEntry, save: FarmSave, town: RegionTown, homeTowns: Readonly<Record<string, RegionTown>>,
+  storyFor: (town: RegionTown) => StoryPack,
+): boolean {
+  const date = dateOf(save.calendar.day, save.calendar)
+  return (actor.routine ?? []).some(stop => {
+    const day = stop.days?.[0]
+    if (day === undefined || day === date.day || stop.replaces !== date.day || !stop.seasons?.includes(date.season)) return false
+    const visitDay = turnOnDate({ ...date, day }, save.calendar)
+    if (visitDay === null) return false
+    const future = { ...save, calendar: { ...save.calendar, day: visitDay } }
+    return regionalVisit(actor, future, town, homeTowns, storyFor) === stop
   })
 }
 
@@ -205,7 +231,7 @@ export function regionalPresence(state: RegionalPlay, storyFor: (town: RegionTow
     const schedule = dateSchedule(current, local, id, day)
     const at = shift === 'town' && state.turn.phase !== 'night' && schedule[state.turn.phase].activity === 'town'
       ? local.town?.professions?.find(job => job.partners.includes(id))?.at
-      : whereOn(local, id, day, current.calendar).at
+      : movedOuting(actor, current, home, state.homeTown, storyFor) ? actor.home : whereOn(local, id, day, current.calendar).at
     if (at) presence.set(id, { town: home, place: at })
   }
   return presence

@@ -41,6 +41,9 @@ export function tierStoryFixture(): PackFiles {
   return {
     cast: { version: 1, umas: TIER_MEMBERS.map(member => ({
       characterId: member.storyId, name: 'Resident ' + member.storyId.slice(-3), town: member.town, spot: 'plaza',
+      ...(member.storyId === a ? { routine: [{ at: 'library', days: [2], seasons: ['spring'] },
+        { at: 'plaza', host: b, town: 'rookhaven', days: [1], seasons: ['spring'], replaces: 2 }] }
+        : member.storyId === b ? { routine: [{ at: 'plaza', days: [1], seasons: ['spring'] }] } : {}),
     })) },
     ties: { version: 1, ties: [{ a, b, kind: 'friends' }] },
     town: { people: [], locations: [], professions },
