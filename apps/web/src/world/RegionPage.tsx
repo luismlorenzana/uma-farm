@@ -266,7 +266,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
           {office && <div data-region-staff={onShift ?? ''}>
             <p>{onShift ? names(onShift) + ' is on duty' : 'Service counter'}</p>
             {selectedActor && present.includes(selectedActor) && <Link to={'/town?view=people&talk=' + selectedActor}>Talk with {names(selectedActor)}</Link>}
-            <ul className="region-offices" aria-label="Office schedule">{office.partners.filter(id => id !== null && regionalActorActive(state, id)).map(id => {
+            <ul className="region-offices" aria-label="Office schedule">{office.partners.filter((id): id is string => id !== null && regionalActorActive(state, id)).map(id => {
               const shift = professionShift(story, id, state.turn.day)
               return <li key={id}>{names(id)} · {shift === 'town' ? 'Town shift' : shift === 'farm' ? 'Farm day' : 'Day off'}</li>
             })}</ul>
