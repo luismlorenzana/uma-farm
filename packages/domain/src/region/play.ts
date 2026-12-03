@@ -5,7 +5,7 @@ import { settleAccounts, upkeepOf, UPKEEP_BUILDING, UPKEEP_RESIDENT, type FoodBi
 import { eatTonight } from '../farm/food'
 import { packExpeditions } from '../expeditions/expeditions'
 import { settleUnfinished } from '../kitchen/kitchen'
-import { payTownOrders } from '../town/requests'
+import { CAFE_TUTORIAL_DONE, payTownOrders } from '../town/requests'
 import type { StoryPack } from '../story/pack'
 import { completeVisit, planVisit, settleVisits } from '../romance/long-game'
 import type { Visit, VisitKind } from '../save/long-game'
@@ -127,10 +127,15 @@ export function regionalFarm(state: RegionalPlay, town: RegionTown): FarmSave {
     .filter(([id]) => (state.homeTown[id] ?? 'town-1') === town))
   const today = state.days[town] ?? newTodayV4()
   const local = withTownFarm(active, farm)
+  const landmarks = active.diary.milestones
+  const milestones = town === 'town-1' ? landmarks : [
+    ...landmarks.filter(id => id !== CAFE_TUTORIAL_DONE),
+    ...(landmarks.includes(`${town}:${CAFE_TUTORIAL_DONE}`) ? [CAFE_TUTORIAL_DONE] : []),
+  ]
   return {
     ...local, roster, today,
     farm: { ...local.farm, owed: active.farm.owed, short: active.farm.short },
-    diary: { ...state.save.diary, shipped: state.shipments[town] ?? {} },
+    diary: { ...active.diary, shipped: state.shipments[town] ?? {}, milestones },
   }
 }
 
@@ -172,10 +177,14 @@ export function regionalActionView(state: RegionalPlay, storyFor?: (town: Region
 function recordFarm(state: RegionalPlay, town: RegionTown, farm: FarmSave): RegionalPlay {
   const { regionalPass: _view, ...today } = farm.today
   const shared = recordShared(state, { ...farm, roster: { ...state.save.roster, ...farm.roster } })
+  const milestones = town === 'town-1' ? farm.diary.milestones : [...new Set([
+    ...state.save.diary.milestones,
+    ...farm.diary.milestones.map(id => id === CAFE_TUTORIAL_DONE ? `${town}:${id}` : id),
+  ])]
   return {
     ...state,
     save: { ...shared, ...farmForTown(state.save), gold: farm.gold,
-      diary: { ...farm.diary, shipped: state.save.diary.shipped },
+      diary: { ...farm.diary, shipped: state.save.diary.shipped, milestones },
       farm: { ...state.save.farm, loans: farm.farm.loans } },
     farms: { ...state.farms, [town]: farmForTown(farm) },
     days: { ...state.days, [town]: today },
