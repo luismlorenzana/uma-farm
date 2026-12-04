@@ -4,20 +4,20 @@ Start here for the shipped game and the work still open. [Game mechanics](game-m
 
 ## What this game is
 
-Uma Farm is the owner's private, landscape Home Screen game. Start by tending the farm and meeting the Umas in town. Invite friends to join the crew. As they take over daily work, the farmer has more time for town, outings and married life. Farms keep progressing after the closing celebration. Existing saves upgrade to v7 after the refreshed roster loads, with device safety copies and cloud sync.
+Uma Farm is the owner's private, landscape Home Screen game. Start by tending the farm and meeting the Umas in town. Invite friends to join the crew. As they take over daily work, the farmer has more time for town, outings and married life. Farms keep progressing after the closing celebration. Existing farms open the five-town edition as save v9 at an unspent morning, with device safety copies and cloud sync.
 
 ## Where we are
 
 | Part | Shipped game |
 |---|---|
-| Days and calendar | Seasons have 30 days. Five Morning actions are followed by the crew shift and five Afternoon actions. Night opens up to five shared spouse visits. Town travel is free. Calendar and Work Calendar use six columns and two rows per page. [Days and actions](game-mechanics.md#a-day-ten-actions) · [Calendar](game-mechanics.md#the-calendar-screen) |
+| Days and calendar | Seasons have 30 days. Each of five daytime passes has two Morning actions, a local crew shift, and three Afternoon actions. The estate shares ten night visits across the valley. Town travel is free. Calendar and Work Calendar use six columns and two rows per page. [Days and actions](game-mechanics.md#part-1--the-farms-days-and-work) · [Calendar](game-mechanics.md#the-calendar-screen) |
 | Farm, town and rooms | Painted Farm and Town overviews lead into farm sections, town districts and destinations. Indoor rooms have a fixed-facing HD-2D camera, Walk and Close views, 64×88 sprite cells, and Balanced as the default with Saver available. The farm has eight playable HD-2D plots with a Grid view. [Home](game-mechanics.md#home-the-farm-map) · [Town](game-mechanics.md#the-town) |
 | Production and work | The farm grows 51 seasonal crops and orchard plants, raises seven species, fishes, gathers and processes graded goods. Work and its calendar show coordinated jobs, demand and missed coverage. The crew can buy approved supplies and use equipped Tool Rack copies. [Catalogue](game-mechanics.md#the-catalogue) · [Farmhands](game-mechanics.md#farmhands) |
 | Farm Rank and finance | What Next links to the next action, production and building prerequisites, credit, rooms and relationships. The mayor offers up to three shared loans with partial repayment. Standard surplus policies ship excess stock automatically. [What Next](game-mechanics.md#what-next) · [Upkeep and loans](game-mechanics.md#upkeep-and-loans) |
 | Food and cooking | The farm kitchen covers daily meals. The Kitchen cooks its original catalogue and learned Restaurant dishes. The Restaurant has eight stages and 120 recipes tied to exact-grade ingredient discoveries. Dishes can be sold, used in other recipes or saved for meals. [Food](game-mechanics.md#food) · [Restaurant](game-mechanics.md#the-restaurant) |
-| Town and events | Fifty Umas from story release 26 fill 25 paired professions with staggered days off. Friends can work farm shifts and married Umas move from the Inn while keeping their weekly schedules. Library → Kitchen → Café connects to the shared Requests board. The Festival agenda links Calendar, Start Day, Town, What Next and Work Calendar to the day’s events, four Festival Ground contests and the Cooking Contest. [Town professions](game-mechanics.md#town-professions-and-the-week) · [Festival agenda](game-mechanics.md#festival-agenda) |
+| Town and events | Tier 1 has ten residents per town with 25 office definitions and staggered days off. Counters stay open during unstaffed shifts. Friends can work farm shifts, and married Umas move from the Inn to the shared estate while keeping their weekly schedules. Library → Kitchen → Café connects to the shared Requests board. The Festival agenda links the day's events and contests. [Town professions](game-mechanics.md#town-professions-and-the-week) · [Festival agenda](game-mechanics.md#festival-agenda) |
 | Relationships and marriage | Talks, gifts, outings and chapters develop each relationship. Routes have alternate scenes when a farm prerequisite blocks the original. A wedding date is chosen after a proposal. The Ring Bench offers ten rings. The Forge makes tools and four heirlooms. [Her chapters](game-mechanics.md#her-chapters) · [Forge](game-mechanics.md#the-forge-workshop) |
-| Married life | Greater Love opens numbered night looks. True Love opens solo or duo visits where eligible. The story roster has 75 pairs. The 50th wedding opens the closing celebration in that year, with the Greater Festival on the same date the following year. [Greater Love and True Love](game-mechanics.md#greater-love-and-true-love) · [Celebrations](game-mechanics.md#celebrations-and-the-greater-festival) |
+| Married life | Greater Love opens numbered night looks. True Love opens solo or duo visits where eligible in the active edition. The 50th wedding opens the closing celebration in that year, with the Greater Festival on the same date the following year. [Greater Love and True Love](game-mechanics.md#greater-love-and-true-love) · [Celebrations](game-mechanics.md#celebrations-and-the-greater-festival) |
 | Library, story and art | Books open on Relationship, with sorting for met Umas and a By tier view. The books track scenes, art, histories, discoveries and jewelry. All 50 launch Umas have dialogue portraits, scene art and three walking wardrobes. Story and art arrive as private releases. Scene cards use small previews, and scenes and replays use full-size artwork. [Library](game-mechanics.md#uma-library) · [Story releases](story-pack.md#how-the-story-reaches-the-game) |
 | Guidance and recovery | Contextual Farm guides and the Menu explain decisions in place. Account shows build and release versions, cloud sync status and device safety copies. [Farm guides](game-mechanics.md#farm-guides) · [Save architecture](technical/architecture.md#dexie) |
 
@@ -60,9 +60,9 @@ The ranch, mines, sea, expeditions, Restaurant, contests, Library, Forge and lon
 - Accessibility review, including VoiceOver, reduced motion and text size.
 - Browser playthrough in CI.
 
-### Five towns and tier releases
+### Later tier editions
 
-The first regional release opens five towns and farms with ten Tier 1 characters in each town. Later tiers add their own cast, story, art and shared interactions through separate release decisions. [Tier 1 release packet](handoff/tasks/farm-tier-releases.md) · [Story handoff](handoff/farm-tier-story-brief.md)
+Later tiers add their own cast, story, art and shared interactions through separate release decisions. [Farm tier releases](tier-releases.md) · [Story handoff](handoff/farm-tier-story-brief.md)
 
 ### Later: parcels to the other games
 

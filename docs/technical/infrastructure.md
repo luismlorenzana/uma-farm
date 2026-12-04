@@ -95,7 +95,7 @@ Keep `REGIONAL_RELEASE_ENABLED` unset until the approved Farm pointer and its im
 With the variable at `1`, the readiness check fails if the scoped indexes cannot be loaded. A pointer records the
 reviewed build and its regional save and content compatibility revision. Compatible code updates keep serving the
 same approved pointer. A rollback uses a compatible web release and API revision and retains the current pointer and
-saves. [Tier release procedure](../handoff/tasks/farm-tier-releases.md#5-release-checks-and-promotion)
+saves. [Tier release procedure](../tier-releases.md#production-and-device-checks)
 
 ## Production saves
 

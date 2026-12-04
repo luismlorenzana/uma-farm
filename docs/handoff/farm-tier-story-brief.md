@@ -26,4 +26,4 @@ Deliver the accepted candidate, a membership list, and a decision table for ever
 
 Include a count by town, unresolved references, rejected or skipped pieces, explicit fallback choices, and the full game-reader check on the delivery tree. W74's corresponding package lives under `candidates/fx/editions/tier-1/package/` in the Farm story directory.
 
-Later tiers follow the same procedure. Author the added characters' complete stories and their bridges to previously released actors. Keep the Tier 1 edition separately reproducible. Leave unreleased material in the private candidate. The Farm game session compiles and promotes the release with the matching build and assets. [Release packet](tasks/farm-tier-releases.md)
+Later tiers follow the same procedure. Author the added characters' complete stories and their bridges to previously released actors. Keep the Tier 1 edition separately reproducible. Leave unreleased material in the private candidate. The Farm game session compiles and promotes the release with the matching build and assets. [Farm tier releases](../tier-releases.md)

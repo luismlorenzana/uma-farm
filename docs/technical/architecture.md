@@ -4,11 +4,11 @@ How uma-farm is built and run. The game's rules are in [the game mechanics docum
 value (the project, the services, the database, the buckets, the accounts and their roles) is in
 [infrastructure.md](infrastructure.md), the one place to read or change them.
 
-The regional candidate uses a single hash-pinned `active.json` and its roster, story and scoped master indexes. The API
+The live regional edition uses a single hash-pinned `active.json` and its roster, story and scoped master indexes. The API
 checks the installed build and exact file membership before it serves a regional object. The device keeps the last
 validated pointer for an offline launch with those same cached files. Regional staging is opt-in through
-`REGIONAL_RELEASE_DIR`; a future promotion uses `REGIONAL_RELEASE_ENABLED` and the `regional/` prefix in Farm's
-existing story bucket. [Tier release staging](../handoff/tasks/farm-tier-releases.md#local-staging-commands)
+`REGIONAL_RELEASE_DIR`. Production uses `REGIONAL_RELEASE_ENABLED` and the `regional/` prefix in Farm's existing
+story bucket. [Tier release staging](../tier-releases.md#build-and-readback)
 
 ## The pieces
 
