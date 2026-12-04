@@ -79,8 +79,8 @@ export default defineConfig(({ mode }) => {
           navigateFallbackDenylist: [/^\/api\//, /^\/__\//],
           runtimeCaching: [
             {
-              // Scene paintings and room models load on demand and remain available on cached visits.
-              urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/[\w-]+\.(?:webp|glb)$/.test(url.pathname),
+              // Maps, scene paintings and room models remain available on cached visits.
+              urlPattern: ({ url, sameOrigin }) => sameOrigin && /^\/assets\/[\w-]+\.(?:jpe?g|webp|glb)$/.test(url.pathname),
               handler: 'CacheFirst',
               options: { cacheName: 'farm-scene-art', expiration: { maxEntries: 70, maxAgeSeconds: 30 * 86400 } },
             },

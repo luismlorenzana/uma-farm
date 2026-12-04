@@ -218,7 +218,7 @@ Database `uma-farm`, schema version 1, loaded on demand when device I/O starts.
 | `farm-master-files` | Versioned release manifests | Cache first, eight entries. On activation, remove legacy raw file copies. |
 | `farm-master-channel` | Master data channel pointer | Network first, four-second timeout. |
 | `farm-master` | Verified immutable master data and story files | One copy per hash. Private pictures share a 128 MiB oldest-first budget. Boot and story JSON stay available offline. |
-| `farm-scene-art` | Local WebP backgrounds and GLB models | On demand, up to 70 entries for 30 days. |
+| `farm-scene-art` | Local JPEG maps, WebP backgrounds, and GLB models | On demand, up to 70 entries for 30 days. |
 | `farm-look-renderer` | The lazy Three renderer | On demand, up to two versions. |
 
 The content client verifies SHA-256 and byte length before storing immutable files and after a disk hit. Browser HTTP caching is bypassed for authenticated master-file downloads. Existing verified entries remain reusable after the app update. If an image leaves the budget, opening it again fetches the same private, verified file. Gallery cards fetch up to 320-pixel previews. Full-screen art and replays read the original full-size paths.
