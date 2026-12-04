@@ -3,6 +3,7 @@ import { ESTATE_WINGS, type Estate } from '../region/estate'
 import type { RegionalState } from '../region/play'
 import { REGION_BUDGETS, parseRegionalTurn } from '../region/turn'
 import { int, object, oneOf, record, SaveParseError } from './parse'
+import { keys } from './parse-loop'
 import { parseLongGame } from './parse-long-game'
 import { parseSaveV7 } from './parse-v4'
 import { newSave, newTodayV4, type SaveV7 } from './v4'
@@ -11,7 +12,7 @@ import { CONTENT_SHA } from '../region/tier'
 const ACTOR_ID = /^s?[1-9]\d*$/
 
 export function readRegionalHeader(value: unknown, path: string) {
-  const row = object(value, path, ['turn', 'homeTown', 'farms', 'days', 'shipments', 'estate', 'visitors', 'edition', 'stay'])
+  const row = object(value, path, ['turn', 'homeTown', 'farms', 'days', 'shipments', 'farmMilestones', 'estate', 'visitors', 'edition', 'stay'])
   const edition = row.edition
   if (edition !== undefined && (typeof edition !== 'string' || !CONTENT_SHA.test(edition))) {
     throw new SaveParseError(path + '.edition', 'expected a verified roster digest')
@@ -58,6 +59,14 @@ export function parseRegionalSave(header: ReturnType<typeof readRegionalHeader>,
   const farms: RegionalState['farms'] = {}
   const days: RegionalState['days'] = {}
   const shipments: RegionalState['shipments'] = {}
+  const farmMilestones: NonNullable<RegionalState['farmMilestones']> = {}
+  const milestonesPath = path + '.farmMilestones'
+  const rawMilestones = row.farmMilestones === undefined ? {} : object(row.farmMilestones, milestonesPath, turn.towns)
+  for (const town of turn.towns) {
+    if (rawMilestones[town] !== undefined) {
+      farmMilestones[town] = [...new Set(keys(rawMilestones[town], milestonesPath + '.' + town))]
+    }
+  }
   const estate = parseEstate(row.estate, path + '.estate', save)
   const foundation = newSave(save.account.uid, save.account.createdAt)
   for (const town of secondary) {
@@ -102,5 +111,6 @@ export function parseRegionalSave(header: ReturnType<typeof readRegionalHeader>,
   if (row.stay !== undefined && (row.stay !== true || turn.phase !== 'night' || visitors.length !== budget.night)) {
     throw new SaveParseError(path + '.stay', 'expected a completed night at the estate')
   }
-  return { turn, farms, days, shipments, homeTown, estate, visitors, ...(edition ? { edition } : {}), ...(row.stay ? { stay: true as const } : {}) }
+  return { turn, farms, days, shipments, homeTown, estate, visitors, farmMilestones,
+    ...(edition ? { edition } : {}), ...(row.stay ? { stay: true as const } : {}) }
 }

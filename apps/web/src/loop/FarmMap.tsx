@@ -298,7 +298,7 @@ function FarmScreen({ save, peek }: { save: FarmSave; peek: FarmPlace | undefine
                       : <PlacePeek save={save} place={peek} />}
         </PeekPanel>
       )}
-      <Morning save={save} open={!covered} />
+      {!save.today.regionalPass && <Morning save={save} open={!covered} />}
     </>
   )
 }

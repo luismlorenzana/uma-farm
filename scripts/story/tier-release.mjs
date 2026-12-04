@@ -129,7 +129,7 @@ export async function compileTierRelease({ from, out, roster, master, receipt, b
     return { path, bytes: bytes.length, sha256 }
   }
   const release = content.parseTierRelease({
-    version: 1, build, save: 9,
+    version: 1, build, compatibility: content.TIER_COMPATIBILITY, save: 9,
     roster: await writeIndex('roster/selection', roster),
     story: await writeIndex('story/index', story.index),
     master: await writeIndex('master/index', art.index),

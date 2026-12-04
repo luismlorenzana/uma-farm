@@ -53,6 +53,7 @@ const RestaurantSheet = lazy(() => import('../loop/RestaurantSheet'))
 const ContestSheet = lazy(() => import('../loop/Contest'))
 const FestivalSheet = lazy(() => import('../loop/FestivalSheet'))
 const StovePlayer = lazy(() => import('../loop/StovePlayer'))
+const ValleyMorning = lazy(() => import('../world/ValleyMorning'))
 
 const SHEETS = ['end', 'calendar', 'bin', 'shop', 'rank', 'next'] as const
 type LoopSheet = typeof SHEETS[number]
@@ -84,6 +85,7 @@ export function Shell() {
   const gallery = search.get('gallery')
   const farm = useGame((s) => s.save !== null)
   const free = farm && !naming && !scene
+  const valleyMorning = region && region.turn.index === 0 && region.turn.phase === 'morning' && save?.summary?.day === save?.calendar.day
   // A play at the stove left behind (the app closed mid-play, or its screen left) settles as Rough.
   const stove = search.get('stove')
   const underWay = save?.workshops.current?.seed ?? null
@@ -102,6 +104,9 @@ export function Shell() {
         <>
           {sheet === 'menu' && <Suspense fallback={null}><MenuSheet open onClose={() => leave(withParam(location, 'sheet', null))} /></Suspense>}
           {free && !region && <Suspense fallback={null}><OutOfActions /></Suspense>}
+          {free && valleyMorning && save?.summary && location.pathname === '/valley' && !sheet && !read && !playing
+            && !household && !occasion && !life && !visitMorning && !visitReplay && !gallery && !level && !evening &&
+            <Suspense fallback={null}><ValleyMorning save={save} /></Suspense>}
           {isLoopSheet(sheet) && !naming && !scene && <Suspense fallback={null}><LoopSheets key={sheet} sheet={sheet} /></Suspense>}
           {naming && <Suspense fallback={null}><NameSheet /></Suspense>}
           {scene && <Suspense fallback={null}><ScenePlayer key={scene} scene={scene} /></Suspense>}

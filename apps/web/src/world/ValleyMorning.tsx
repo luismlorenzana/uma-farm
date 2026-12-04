@@ -1,0 +1,63 @@
+import {
+  agendaLink, calendarDay, canSpendForEvent, festivalsOf, householdTitle, NO_BIRTHDAYS, relationshipEventCost, rungName,
+  type FarmSave,
+} from '@farm/domain'
+import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
+import { Link } from 'react-router'
+import { dismissSummary } from '../loop/actions'
+import { readyLines } from '../loop/hearts-view'
+import { gold } from '../loop/money-words'
+import { shortDate } from '../loop/words'
+import { useMaster } from '../master/master'
+import { namer } from '../story/people'
+import { useSpecialDays, useStory } from '../story/story'
+import { withTownScope, useValley } from './town-scope'
+
+export default function ValleyMorning({ save }: { save: FarmSave }) {
+  const valley = useValley()
+  const pack = useStory()
+  const special = useSpecialDays()
+  const master = useMaster()
+  if (!valley || !pack || !save.summary) return null
+  const days = special ?? { festivals: festivalsOf(pack), birthdays: NO_BIRTHDAYS }
+  const day = calendarDay(save, pack, days, save.calendar.day)
+  const nameOf = namer(master.status === 'ready' ? master.view : null, pack)
+  const labels = new Map(valley.names.map(town => [town.id, town.name]))
+  const ready = readyLines(save, pack).filter(row => canSpendForEvent(save, relationshipEventCost(save, row.id), days))
+  const local = ready.filter(row => valley.region.homeTown[row.id] === valley.current)
+  const later = ready.filter(row => valley.region.homeTown[row.id] !== valley.current)
+  const occasions = day.faces.filter(face => face.occasions.length || face.night
+    || face.reasons.includes('birthday') || face.reasons.includes('anniversary'))
+  const bill = save.farm.accounts?.at(-1)
+  const cell = 'flex min-h-11 items-center justify-between gap-2 border-b border-hairline px-1 text-[14px]'
+  return <Sheet open onClose={() => void dismissSummary()} size="wide" title={`Morning · ${shortDate(save.calendar.day, save.calendar)}`}
+    label="Valley morning" footer={<Button className="w-full" onClick={() => void dismissSummary()} data-action="start-day">Start the day</Button>}>
+    <div className="space-y-2 pb-1" data-valley-morning={save.calendar.day}>
+      <section aria-label="Events today" data-section="events-today">
+        <h3 className="text-micro">Events today</h3>
+        {save.longGame?.morning && <Link className={cell} to="/valley?visitMorning=1">Wake up with {save.longGame.morning.who.map(nameOf).join(' and ')} ›</Link>}
+        {day.festival && <Link className={cell} to={agendaLink(save.calendar.day, '/valley')}>{day.festival.name} <span>Details ›</span></Link>}
+        {day.celebrations.map(celebration => <Link key={celebration} className={cell}
+          to={agendaLink(save.calendar.day, '/valley')}>{householdTitle(celebration)} <span>Details ›</span></Link>)}
+        {occasions.length > 0 && <Link className={cell} to={agendaLink(save.calendar.day, '/valley')}>
+          {occasions.map(face => nameOf(face.id)).slice(0, 3).join(', ')}{occasions.length > 3 && ` +${occasions.length - 3}`} <span>Occasions ›</span>
+        </Link>}
+        {local.slice(0, 5).map(row => <Link key={row.id} className={cell} to={`/valley?event=${row.id}`} state={{ back: true }}>
+          {nameOf(row.id)} · {rungName(row.rung)} <span>Play ›</span>
+        </Link>)}
+        {local.length > 5 && <Link className={cell} to={withTownScope('/hearts?filter=ready', valley.current)}>More ready events ›</Link>}
+        {later.length > 0 && <details className="text-[13px]">
+          <summary className="min-h-11 cursor-pointer py-2">{later.length} ready in other towns</summary>
+          <ul>{later.map(row => <li key={row.id} className="py-1">{nameOf(row.id)} · {labels.get(valley.region.homeTown[row.id]!)}</li>)}</ul>
+        </details>}
+        {!day.festival && !day.celebrations.length && !ready.length && !occasions.length && !save.longGame?.morning &&
+          <p className="py-1 text-[13px] text-ink-soft">No events ready. <Link to="/valley?sheet=calendar" className="font-semibold text-accent">Calendar ›</Link></p>}
+      </section>
+      {bill && <details className="rounded-md border border-hairline px-2.5">
+        <summary className="min-h-11 cursor-pointer py-2 font-semibold">Valley report</summary>
+        <p className="text-[13px]">{gold(bill.shipping)} shipping · {gold(bill.food)} food · {gold(bill.upkeep)} upkeep.</p>
+        <Link className={cell} to="/book">Ledger ›</Link>
+      </details>}
+    </div>
+  </Sheet>
+}

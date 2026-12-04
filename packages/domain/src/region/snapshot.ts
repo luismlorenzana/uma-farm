@@ -2,7 +2,7 @@ import { parseSave } from '../save/save'
 import { SaveRuleError } from '../save/rules'
 import { type FarmSave, type SaveV9 } from '../save/v4'
 import { ESTATE_WINGS } from './estate'
-import { farmForTown, withTownFarm } from './farms'
+import { farmForTown, withTownFarm, withValleyFinances } from './farms'
 import { houseRegionalSpouse, regionalActorActive, startRegionalPlay, type RegionalPlay } from './play'
 import type { RegionTown } from './turn'
 import { tierHomeTowns, type TierRoster } from './tier'
@@ -17,8 +17,10 @@ export function encodeRegionalSave(state: RegionalPlay): SaveV9 {
   const { [ORIGINAL]: firstDay, ...days } = state.days
   const { [ORIGINAL]: firstShipments, ...shipments } = state.shipments
   if (!primary || !save.castRevision) throw new SaveRuleError('not-ready', 'Load the verified farm cast before opening the region.')
+  const original = withTownFarm(save, primary)
   const packed = parseSave({
-    ...withTownFarm(save, primary),
+    ...original,
+    farm: withValleyFinances(original.farm, save.farm),
     today: firstDay ?? save.today,
     diary: { ...save.diary, shipped: firstShipments ?? {} },
     version: 9, region: { ...rest, farms, days, shipments },
@@ -32,12 +34,17 @@ export function isRegionalSave(save: FarmSave): save is SaveV9 {
 
 export function openRegionalSave(save: SaveV9): RegionalPlay {
   const { region, ...base } = save
+  const sequence = Math.max(save.farm.counts['credit-sequence'] ?? 0,
+    ...Object.values(region.farms).map(farm => farm.farm.counts['credit-sequence'] ?? 0),
+    ...save.farm.loans.map(loan => /^credit:\d+$/.test(loan.for) ? Number(loan.for.slice(7)) : 0))
+  const farm = sequence ? { ...base.farm, counts: { ...base.farm.counts, 'credit-sequence': sequence } } : base.farm
   return {
     ...region,
-    save: { ...base, version: save.relationshipCredits ? 8 : 7 },
+    save: { ...base, farm, version: save.relationshipCredits ? 8 : 7 },
     farms: { ...region.farms, [ORIGINAL]: farmForTown(save) },
     days: { ...region.days, [ORIGINAL]: save.today },
     shipments: { ...region.shipments, [ORIGINAL]: save.diary.shipped },
+    farmMilestones: { [ORIGINAL]: save.diary.milestones.filter(id => !id.startsWith('town-')), ...region.farmMilestones },
   }
 }
 

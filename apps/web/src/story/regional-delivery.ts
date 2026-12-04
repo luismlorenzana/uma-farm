@@ -1,5 +1,5 @@
 import {
-  CAST_REVISION, parseTierRelease, releasedStoryPack, tierStories, validateTierIndexes,
+  acceptsTierBuild, CAST_REVISION, parseTierRelease, releasedStoryPack, tierStories, validateTierIndexes,
   type RegionTown, type StoryPack, type TierFile, type TierRoster,
 } from '@farm/domain'
 import { parseReleaseManifest, verifyReleaseVersion } from '@luismlorenzana/uma-data'
@@ -20,7 +20,7 @@ const read = async (file: TierFile) => {
 
 async function open(raw: unknown): Promise<RegionalEdition> {
   const release = parseTierRelease(raw)
-  if (import.meta.env.PROD && !release.build.startsWith(__APP_BUILD_ID__)) throw new Error('Update the Farm to open the regional edition.')
+  if (import.meta.env.PROD && !acceptsTierBuild(release, __APP_BUILD_ID__)) throw new Error('Update the Farm to open the regional edition.')
   const [rosterJson, storyJson, masterJson] = await Promise.all([release.roster, release.story, release.master].map(read))
   const { roster, story } = validateTierIndexes(release, rosterJson, storyJson)
   const master = parseReleaseManifest(masterJson, 'regional master')

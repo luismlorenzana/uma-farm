@@ -84,7 +84,9 @@ function EndRegionalPass({ valley }: { valley: NonNullable<ReturnType<typeof use
     setPending(true)
     try {
       await endTheDay(current.day)
-      navigate(current.phase === 'afternoon' && current.index + 1 === current.towns.length ? '/valley?view=estate' : '/valley', { replace: true })
+      const next = current.phase === 'night' && currentLoopSave()?.longGame?.morning ? '/valley?visitMorning=1'
+        : current.phase === 'afternoon' && current.index + 1 === current.towns.length ? '/valley?view=estate' : '/valley'
+      navigate(next, { replace: true })
     } catch (err) {
       advancing.current = false
       setPending(false)

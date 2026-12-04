@@ -6,7 +6,8 @@ import {
   regionalActorActive, regionalPresence, stayAtEstate, type EstateWing, type FarmSave, type RegionalPlay, type RegionTown, type SaveV9, type Visit, type VisitKind,
 } from '@farm/domain'
 import { lazy, Suspense, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
+import { withParam } from '@luismlorenzana/uma-kit/shell'
 import overview from './region-art/overview.jpg'
 import estateArt from './region-art/estate.jpg'
 import river from './region-art/river.jpg'
@@ -174,6 +175,8 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   const latest = useRef(initial.value)
   const [message, setMessage] = useState(initial.error)
   const [params] = useSearchParams()
+  const location = useLocation()
+  const navigate = useNavigate()
   const locationTown = params.get('town')
   const phaseTown = townInPlay(state.turn)
   const town = REGION_TOWNS.find(id => id === locationTown) ?? phaseTown ?? 'town-1'
@@ -243,7 +246,10 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
         <strong data-region-date>{SEASON_NAMES[date.season]} {date.day} · Year {date.year}</strong>
         <span data-region-phase>{phaseLabel} · {left} actions</span>
       </div>
-      <button type="button" className="region-control region-next" disabled={!!scene || pending} onClick={advance}>{nextLabel}</button>
+      <button type="button" className="region-control region-next" disabled={!!scene || pending} onClick={() => {
+        if (edition) navigate(withParam(location, 'sheet', 'end'), { state: { back: true } })
+        else void advance()
+      }}>{nextLabel}</button>
     </header>
     <div className="region-content">
       {office ? <div className="region-office-stage" data-office-room={office.id}>

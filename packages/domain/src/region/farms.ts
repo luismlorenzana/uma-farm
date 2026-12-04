@@ -10,6 +10,16 @@ export const TOWN_FARM_FIELDS = [
 export type TownFarm = Pick<FarmSave, typeof TOWN_FARM_FIELDS[number]> & { farm: Omit<FarmSave['farm'], 'loans'> }
 export type TownFarms = Partial<Record<RegionTown, TownFarm>>
 
+/** Wallet-related records follow the valley across farm switches. Shipping and rank counters stay local. */
+export function withValleyFinances(local: FarmSave['farm'], shared: FarmSave['farm']): FarmSave['farm'] {
+  const sequence = shared.counts['credit-sequence']
+  return {
+    ...local, loans: shared.loans, owed: shared.owed, short: shared.short, income: shared.income,
+    accounts: shared.accounts, financeLog: shared.financeLog,
+    counts: sequence === undefined ? local.counts : { ...local.counts, 'credit-sequence': sequence },
+  }
+}
+
 /** The account wallet and loans, relationships, rooms, and civil calendar stay above the individual farms. */
 export function farmForTown(save: FarmSave): TownFarm {
   const { loans: _, ...farm } = save.farm

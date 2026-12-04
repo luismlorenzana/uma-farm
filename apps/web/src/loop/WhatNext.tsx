@@ -4,16 +4,17 @@ import {
   creditLeft, buildOrders, pinSupplyProject, RING_DEPOSIT, STANDARD_RING_COST, heldRings, KITCHEN_LEVELS, nextFarmRank, placeBuilt, plotLock, plotLockWords, plotName, readiness,
   animalLock, extensionCost, handsTonight, houseOpensWords, HOUSE_COSTS, nextLot, readyTiles, roomsInAll, rungName, STATION_LEVELS, STATIONS, umaMilestones, workKey,
   eatTonight, festivalsOf, NO_BIRTHDAYS, payTownOrders, knownRestaurantRecipes, longGameEnabled, NIGHT_VISITS, nightVisitCount, setCrewSupplyGoal, settleAccounts,
-  automaticLumberGoal, lumberGoal, supplyGoals, supplySource, type SupplyGoal,
+  automaticLumberGoal, forecastRegionalNight, isRegionalSave, lumberGoal, openRegionalSave, regionalActionsLeft,
+  regionalFarm, REGION_BUDGETS, supplyGoals, supplySource, type RegionTown, type SupplyGoal,
   type BuildPlace, type BuildNeed, type FarmSave, type FarmPlaceId,
 } from '@farm/domain'
 import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
 import { Link } from 'react-router'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { ItemIcon } from '../items/ItemIcon'
-import { useLoopSave } from '../save/game'
-import { useSpecialDays, useStory } from '../story/story'
-import { useValley } from '../world/town-scope'
+import { useGame, useLoopSave } from '../save/game'
+import { currentEdition, useSpecialDays, useStory } from '../story/story'
+import { regionalStepLabel, useValley } from '../world/town-scope'
 import { FestivalNotice } from './EventAgenda'
 import { useMaster } from '../master/master'
 import { namer } from '../story/people'
@@ -227,7 +228,7 @@ function AnimalGoal({ save, kind }: { save: FarmSave; kind: (typeof ANIMAL_KINDS
   </li>
 }
 
-function RanchAndHousing({ save }: { save: FarmSave }) {
+function RanchAndHousing({ save, estate }: { save: FarmSave; estate?: { free: number } }) {
   const lot = nextLot(save)
   const rooms = roomsInAll(save)
   const waiting = Object.values(save.love).filter(love => love.stage === 'spouse' && love.house === undefined).length
@@ -247,7 +248,11 @@ function RanchAndHousing({ save }: { save: FarmSave }) {
         </p>}
       </div>
     </details>
-    <div className="rounded border border-hairline bg-panel p-2 text-[13px]" data-next-housing>
+    {estate ? <div className="rounded border border-hairline bg-panel p-2 text-[13px]" data-next-housing>
+      <strong>Shared estate · {estate.free} rooms free</strong>
+      <p>Assign spouses to rooms in any wing.</p>
+      <Action to="/valley?view=estate">Open the estate</Action>
+    </div> : <div className="rounded border border-hairline bg-panel p-2 text-[13px]" data-next-housing>
       <strong>Homestead · {rooms.rooms - rooms.taken} rooms free</strong>
       {waiting > 0 && <p>{waiting} waiting for a room</p>}
       {lot && <>
@@ -257,7 +262,7 @@ function RanchAndHousing({ save }: { save: FarmSave }) {
       </>}
       {extension > 0 && <p>Extend {save.homestead.houses[extension]!.name} for {gold(extensionCost(extension))} · adds two rooms.</p>}
       <Action to="/?sheet=homestead">Open Homestead</Action>
-    </div>
+    </div>}
   </section>
 }
 
@@ -296,27 +301,35 @@ function Lumber({ save }: { save: FarmSave }) {
   </section>
 }
 
-function Focus({ save }: { save: FarmSave }) {
+function Focus({ save, town }: { save: FarmSave; town?: RegionTown }) {
   const pack = useStory()
   const master = useMaster()
   const nameOf = namer(master.status === 'ready' ? master.view : null, pack)
   const { of } = useTalents()
-  const forecast = useMemo(() => handsTonight(save, save, of, pack), [save, of, pack])
+  const raw = useGame(state => state.save)
+  const world = useMemo(() => town && raw && isRegionalSave(raw) ? openRegionalSave(raw) : null, [raw, town])
+  const farm = useMemo(() => world && town ? regionalFarm(world, town) : save, [save, world, town])
+  const valleyNight = useMemo(() => world ? forecastRegionalNight(world, currentEdition()?.forTown, of) : null, [world, of])
+  const forecast = useMemo(() => handsTonight(farm, farm, of, pack), [farm, of, pack])
   const remaining = workNeeds(forecast.save, pack)
   const staffed = forecast.lines.length
   const automated = forecast.lines.filter(line => save.roster[line.id]?.autoWork).length
-  const candidate = pack && Object.keys(save.love).filter(id => save.roster[id] && save.love[id]?.stage !== 'spouse')
+  const candidate = pack && Object.keys(save.love).filter(id => farm.roster[id] && save.love[id]?.stage !== 'spouse')
     .sort(byRelationship(save)).find(id => readiness(save, pack, id).ready)
   const spouse = Object.keys(save.love).filter(id => save.love[id]?.stage === 'spouse').sort(byRelationship(save))[0]
   const pinned = supplyGoals(save)
   const active = pinned.find(goal => goal.key === save.forge?.crewGoal) ?? pinned[0]
   const dueWedding = candidate && save.love[candidate]?.stage === 'wedding'
-  const suggestion = nextAction(save, save.today.crew ? 0 : staffed, automated, {
+  const suggested = nextAction(save, save.today.crew ? 0 : staffed, automated, {
     event: candidate ? { id: candidate, name: nameOf(candidate), wedding: Boolean(dueWedding) } : undefined,
-    nightVisits: Boolean(spouse && longGameEnabled(save, pack) && nightVisitCount(save) < NIGHT_VISITS),
+    nightVisits: !world && Boolean(spouse && longGameEnabled(save, pack) && nightVisitCount(save) < NIGHT_VISITS),
     tracked: active, ripeAfterCrew: readyTiles(forecast.save), crewShips: forecast.jobs?.some(job => job.key === 'ship-surplus'),
     needsWork: Boolean(!save.today.crew && staffed && remaining.some(need => !need.blocked && ['water', 'harvest', 'care'].includes(need.task.kind))),
   })
+  const suggestion = world && suggested.title === 'Finish the day' ? {
+    ...suggested, title: regionalStepLabel(world.turn), label: regionalStepLabel(world.turn),
+    detail: 'Continue the current date in the valley.',
+  } : suggested
   const rank = farmRankOf(save.farm.points)
   const next = nextFarmRank(save.farm.points)
   const projects = BUILD_PLACES.filter(project => project.opens.game && project.opens.rank <= rank && !['built', 'tonight'].includes(buildLock(save, project.id)?.by ?? ''))
@@ -328,7 +341,7 @@ function Focus({ save }: { save: FarmSave }) {
   const orders = payTownOrders(table.save)
   const service = orders.save.workshops.restaurant?.last
   const sales = service?.day === save.calendar.day ? service.sales + service.tips : 0
-  const picked = settleAccounts({ ...orders.save, gold: orders.save.gold + shipping }, shipping + orders.gold + sales, {
+  const picked = valleyNight ?? settleAccounts({ ...orders.save, gold: orders.save.gold + shipping }, shipping + orders.gold + sales, {
     takeout: table.takeout, pantry: table.pantry, spoiled: table.spoiled, fed: table.fed.length, staff: table.staff,
   }, sales, orders.gold).save
   const bill = picked.farm.accounts?.at(-1)
@@ -338,6 +351,7 @@ function Focus({ save }: { save: FarmSave }) {
   const equip = save.forge?.rack?.length ?? 0
   const rooms = roomsInAll(save)
   const queued = save.farm.builds.length
+  const untilNight = world ? `${REGION_BUDGETS[world.turn.budget].night} visits at shared night` : `${NIGHT_VISITS - nightVisitCount(save)} visits left`
   return <div className="space-y-3">
     <section className="space-y-1 rounded-lg border border-accent/50 bg-panel px-3 py-2" aria-label="Recommended next action" data-next-action>
       <div className="flex flex-wrap items-center justify-between gap-x-3">
@@ -360,16 +374,18 @@ function Focus({ save }: { save: FarmSave }) {
         <StarterSteps save={save} />
         <RestockList save={save} />
       </FocusDetails>
-      <FocusDetails label="Money and credit" note={`${gold(save.gold)} on hand · ${net >= 0 ? '+' : '−'}${gold(Math.abs(net))} tonight`}>
-        <p className="text-sm" data-next-night-gold>{gold(shipping)} bin sales{orders.gold > 0 && ` · ${gold(orders.gold)} orders`} · {gold(bill?.food ?? 0)} food · {gold(bill?.upkeep ?? 0)} upkeep · {gold(bill?.loans ?? 0)} repayments.</p>
-        <p className="text-[13px] text-ink-soft">{gold(picked.gold)} projected cash after bills and the current crew shift. {picked.farm.owed > 0 && `${gold(picked.farm.owed)} still owed.`}</p>
-        <div className="flex flex-wrap gap-x-3 text-sm"><Action to="/book">Farm accounts</Action><Action to="/?sheet=bin">Shipping Bin</Action>
+      <FocusDetails label={world ? 'Valley money and credit' : 'Money and credit'} note={`${gold(save.gold)} on hand · ${net >= 0 ? '+' : '−'}${gold(Math.abs(net))} tonight`}>
+        <p className="text-sm" data-next-night-gold>{world ? gold(bill?.shipping ?? 0) + ' valley shipping' : gold(shipping) + ' bin sales'}{(world ? bill?.townOrders : orders.gold) ? ` · ${gold(world ? bill?.townOrders ?? 0 : orders.gold)} orders` : ''} · {gold(bill?.food ?? 0)} food · {gold(bill?.upkeep ?? 0)} upkeep · {gold(bill?.loans ?? 0)} repayments.</p>
+        <p className="text-[13px] text-ink-soft">{gold(picked.gold)} projected after {world ? 'all remaining shifts and shared bills' : 'bills and the current crew shift'}. {picked.farm.owed > 0 && `${gold(picked.farm.owed)} still owed.`}</p>
+        <div className="flex flex-wrap gap-x-3 text-sm"><Action to="/book">{world ? 'Valley accounts' : 'Farm accounts'}</Action><Action to="/?sheet=bin">Shipping Bin</Action>
           <Action to="/town?at=mayor&sheet=mayor">{gold(creditLeft(save))} credit left</Action></div>
         {save.farm.loans.map(loan => <p key={loan.for} className="text-[13px]">{loan.credit?.title ?? loan.for} · {loanWords(save, loan)}</p>)}
       </FocusDetails>
-      <FocusDetails label="Buildings and homes" note={queued ? `${queued} ready overnight` : `${save.ranch.animals.length} animals · ${rooms.rooms - rooms.taken} rooms free`}>
+      <FocusDetails label={world ? 'Farm buildings and animals' : 'Buildings and homes'} note={queued ? `${queued} ready overnight` : `${save.ranch.animals.length} animals${world ? '' : ' · ' + (rooms.rooms - rooms.taken) + ' rooms free'}`}>
         {!placeBuilt(save, 'coop') && <p className="text-[13px]">Coop and chickens open at Farm Rank 2. The Barn opens at Rank 3.</p>}
-        <div className="flex flex-wrap gap-x-3 text-sm"><Action to={rancher}>Rancher</Action><Action to="/?sheet=homestead">Homestead</Action></div>
+        <div className="flex flex-wrap gap-x-3 text-sm"><Action to={rancher}>Rancher</Action>
+          {world ? <><Action to="/valley?view=estate">Shared estate</Action><Action to="/book?transfer=1">Send goods</Action></> : <Action to="/?sheet=homestead">Homestead</Action>}
+        </div>
         {next && <div>
           <p className="text-sm">Farm Rank {next.rank} · {number(next.points - save.farm.points)} points left</p>
           <GoalBar label={`Farm Rank ${next.rank}`} have={save.farm.points} target={next.points} />
@@ -385,11 +401,11 @@ function Focus({ save }: { save: FarmSave }) {
         </div>
         <p className="text-[13px] text-ink-soft">Restaurant recipes need discoveries at the listed grades. Check tools before expanding the crew’s work.</p>
       </FocusDetails>
-      <FocusDetails label="Relationships and jewelry" note={candidate ? `${nameOf(candidate)} · scene ready` : spouse ? `${nameOf(spouse)} · ${NIGHT_VISITS - nightVisitCount(save)} visits left` : 'Work toward the first wedding'}>
+      <FocusDetails label="Relationships and jewelry" note={candidate ? `${nameOf(candidate)} · scene ready` : spouse ? untilNight : 'Work toward the first wedding'}>
         <div className="flex flex-wrap gap-x-3 text-sm">
           <Action to={candidate ? `/library?uma=${candidate}` : '/library'}>Uma Library</Action>
           {spouse && <Action to={`/library?uma=${spouse}&page=jewelry`}>Jewelry</Action>}
-          {spouse && longGameEnabled(save, pack) && <Action to="/?visits=1">Night visits</Action>}
+          {spouse && longGameEnabled(save, pack) && <Action to={world ? '/valley?view=estate' : '/?visits=1'}>Night visits</Action>}
         </div>
         {save.forge?.heirlooms.filter(order => order.ready && !order.gifted).map(order => <p key={order.recipient + order.piece} className="text-sm">
           <Action to={`/library?uma=${order.recipient}&page=jewelry`}>{HEIRLOOMS[order.piece].name} ready for {nameOf(order.recipient)}</Action>
@@ -455,7 +471,7 @@ function TrackedGoal({ save, goal, nightGold }: { save: FarmSave; goal: SupplyGo
   </section>
 }
 
-function FarmPath({ save }: { save: FarmSave }) {
+function FarmPath({ save, regional }: { save: FarmSave; regional: boolean }) {
   const rank = farmRankOf(save.farm.points)
   return <div className="space-y-3">
     {FARM_RANK_POINTS.map((points, i) => {
@@ -481,15 +497,15 @@ function FarmPath({ save }: { save: FarmSave }) {
     })}
     <section className="space-y-2" aria-label="Relationship milestones">
       <h3 className="font-display text-base font-semibold">Relationship milestones</h3>
-      {umaMilestones(save).filter(milestone => milestone.kind !== 'house').map(milestone => <p key={milestone.kind === 'row' ? 'row-' + milestone.row : milestone.kind} className="text-[13px]">
+      {umaMilestones(save).filter(milestone => milestone.kind !== 'house' && (!regional || milestone.kind !== 'row')).map(milestone => <p key={milestone.kind === 'row' ? 'row-' + milestone.row : milestone.kind} className="text-[13px]">
         {milestone.kind === 'row' ? 'Homestead row ' + milestone.row : milestone.kind === 'bench' ? 'Ring bench after first Romance 8' : 'Requests board at five Umas met'} · {milestone.done ? 'Reached' : `${milestone.have}/${milestone.need}`}
       </p>)}
-      <details className="rounded-md border border-hairline px-3">
+      {!regional && <details className="rounded-md border border-hairline px-3">
         <summary className="min-h-11 py-2 font-semibold">Homestead houses</summary>
         <ul className="space-y-1 pb-2 text-[13px]">{HOUSE_COSTS.map((cost, i) => <li key={i}>House {i + 1} · {gold(cost)} · Wedding {i + 1}{i > 0 ? ` and House ${i} built` : ''}. Extend for {gold(cost / 2)}.</li>)}</ul>
-      </details>
-      <p className="text-[13px]">Every five weddings brings a household celebration. The 50th wedding opens the Greater Festival.</p>
-      <Action to="/?sheet=homestead">Homestead</Action>
+      </details>}
+      <p className="text-[13px]">Every five weddings brings a celebration. The 50th wedding opens the finale. The Greater Festival follows one year later.</p>
+      <Action to={regional ? '/valley?view=estate' : '/?sheet=homestead'}>{regional ? 'Shared estate' : 'Homestead'}</Action>
     </section>
   </div>
 }
@@ -500,6 +516,8 @@ export default function WhatNext({ onClose }: { onClose: () => void }) {
   const save = useLoopSave()
   const valley = useValley()
   const farm = valley?.names.find(town => town.id === valley.current)
+  const estate = valley ? { free: Object.values(valley.region.estate.capacity).reduce((sum, rooms) => sum + rooms, 0)
+    - Object.keys(valley.region.estate.residents).length } : undefined
   const [view, setView] = useState<'today' | 'ranch' | 'path'>('today')
   const top = useRef<HTMLDivElement>(null)
   const go = (selection: 'today' | 'ranch' | 'path') => {
@@ -510,17 +528,19 @@ export default function WhatNext({ onClose }: { onClose: () => void }) {
   return <Sheet open onClose={onClose} size="wide" title={farm ? `What Next? · ${farm.farm}` : 'What Next?'} label="What Next?" >
     <div ref={top} className="space-y-3 pb-2">
       {valley && !farm ? <div className="grid justify-items-start gap-1.5">
-        <p>Shared night is underway.</p><Action to="/valley?view=estate">Visit the estate</Action>
+        <p>Shared night · {regionalActionsLeft(valley.region.turn)}/{REGION_BUDGETS[valley.region.turn.budget].night} visits left</p>
+        <Action to="/valley?view=estate">Visit the estate</Action>
+        <Action to="/valley?sheet=end">Start next day</Action>
       </div> : view === 'today' ? <>
         <FestivalNotice save={save} days={days} story={story} within={7} dismissible />
-        <Focus save={save} />
+        <Focus save={save} town={farm?.id} />
         <div className="flex flex-wrap gap-1" role="group" aria-label="Farm guides">
           <Button size="md" variant="secondary" onClick={() => go('ranch')}>Ranch &amp; homes</Button>
           <Button size="md" variant="secondary" onClick={() => go('path')}>Farm path</Button>
         </div>
       </> : <>
         <Button size="md" variant="secondary" onClick={() => go('today')}>‹ Focus now</Button>
-        {view === 'ranch' ? <RanchAndHousing save={save} /> : <FarmPath save={save} />}
+        {view === 'ranch' ? <RanchAndHousing save={save} estate={estate} /> : <FarmPath save={save} regional={!!valley} />}
       </>}
     </div>
   </Sheet>

@@ -14,7 +14,7 @@ import { useIllustrationsState } from '../dialogue/illustrations'
 import { seeIllustrationOnce, seeIllustrationsOnce } from './actions'
 import { SceneLookProvider } from '../dialogue/Bust'
 import { MasterGate } from '../master/MasterGate'
-import { useLoopSave } from '../save/game'
+import { currentLoopSave, useLoopSave } from '../save/game'
 import { namer } from '../story/people'
 import { useStory } from '../story/story'
 import { changeHomestead } from './homestead-actions'
@@ -33,7 +33,14 @@ export default function NightVisits({ replay, morning }: { replay: string | null
   const location = useLocation()
   const focus = new URLSearchParams(location.search).get('visits')
   const leave = useLeave()
-  const close = () => leave(withParam(location, morning ? 'visitMorning' : replay ? 'visitReplay' : 'visits', null))
+  const close = async () => {
+    const opened = save?.longGame?.morning
+    if (morning && save?.today.regionalPass && opened && currentLoopSave()?.longGame?.morning === opened) {
+      await changeHomestead(current => current.longGame?.morning === opened
+        ? { ...current, longGame: { ...current.longGame, morning: undefined } } : current)
+    }
+    leave(withParam(location, morning ? 'visitMorning' : replay ? 'visitReplay' : 'visits', null))
+  }
   if (!save || !pack || !longGameEnabled(save, pack)) return null
   const [owner, index, beat] = replay?.split(':') ?? []
   const memory = owner && index && /^\d+$/.test(index) ? greaterLoveOf(save, owner).memories[Number(index)] : undefined

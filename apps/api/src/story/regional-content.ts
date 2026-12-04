@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { DirectoryFileSource, BucketFileSource, PrivatePackModule, type FileSource } from '@luismlorenzana/uma-server/content'
-import { isTierPath, parseTierRelease, tierFiles, TIER_POINTER, validateTierIndexes, type TierFile } from '@farm/domain'
+import { acceptsTierBuild, isTierPath, parseTierRelease, tierFiles, TIER_POINTER, validateTierIndexes, type TierFile } from '@farm/domain'
 
 const json = (bytes: Uint8Array) => JSON.parse(Buffer.from(bytes).toString('utf8')) as unknown
 const encoded = (value: unknown) => Buffer.from(JSON.stringify(value))
@@ -19,7 +19,7 @@ export class RegionalContent {
     const raw = await this.source?.read(TIER_POINTER)
     if (!raw) return null
     const release = parseTierRelease(json(raw))
-    if (release.build !== this.build) throw new Error('Regional content needs the matching app build.')
+    if (!acceptsTierBuild(release, this.build)) throw new Error('Regional content needs a compatible app build.')
     const [roster, story, master] = await Promise.all([release.roster, release.story, release.master].map(file => this.verified(file)))
     if (!roster || !story || !master) throw new Error('Regional release indexes are missing.')
     validateTierIndexes(release, json(roster), json(story))
@@ -36,6 +36,10 @@ export class RegionalContent {
       masterFiles.set(row.path, file)
     }
     return { raw, release, files, master, masterFiles, version: manifest.version, createdAt: manifest.createdAt }
+  }
+
+  async ready(): Promise<boolean> {
+    return !this.enabled || (await this.current()) !== null
   }
 
   private current() {

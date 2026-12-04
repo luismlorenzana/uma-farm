@@ -25,6 +25,7 @@ import { WorkBoard } from './WorkBoard'
 import MealDishes from '../loop/MealDishes'
 
 const WorkCalendar = lazy(() => import('./WorkCalendar'))
+const StockTransfer = lazy(() => import('./StockTransfer'))
 
 const n = (value: number): string => value.toLocaleString('en-US')
 
@@ -74,7 +75,8 @@ function Book({ save, pack, regional }: { save: FarmSave; pack: StoryPack | null
   sector: RegionTown; select: ReactNode; calendarPicker: ReactNode; finances: FarmSave; current: boolean
 } }) {
   const location = useLocation()
-  const workOnly = new URLSearchParams(location.search).get('view') === 'work'
+  const params = new URLSearchParams(location.search)
+  const workOnly = params.get('view') === 'work'
   const rank = farmRankOf(save.farm.points)
   const goods = stockTotal(save.items)
   const canEdit = !regional || regional.current
@@ -93,6 +95,8 @@ function Book({ save, pack, regional }: { save: FarmSave; pack: StoryPack | null
         </Link>
         {(workOnly || regional) && <Link to={withParam(location, 'workCalendar', '1')} state={{ back: true }}
           className="inline-flex min-h-11 items-center rounded-md border border-hairline px-3 text-[13px] font-semibold">Work calendar</Link>}
+        {!workOnly && regional && canEdit && <Link to={withParam(location, 'transfer', '1')} state={{ back: true }}
+          className="inline-flex min-h-11 items-center rounded-md border border-hairline px-3 text-[13px] font-semibold">Send goods</Link>}
         <GuideButton topic="staff" title="The farm’s book" label="About the book">
           <p>The farm’s accounts at a glance: its money, the work board, its gold, its Farm Rank, what it holds, who’s on it today and what you can build.</p>
           <p>Each night, after the bin pays, the farm pays its upkeep: a little for each place and house you’ve built, and each spouse living on the farm. A farmhand costs her meals on her farm days.</p>
@@ -109,15 +113,16 @@ function Book({ save, pack, regional }: { save: FarmSave; pack: StoryPack | null
       </Link>}
       {canEdit ? <WorkBoard key={regional?.sector} save={save} />
         : <p className="rounded-md border border-hairline p-2 text-[13px]" data-work-readonly>Work orders open during this farm’s daytime pass.</p>}
-      {new URLSearchParams(location.search).has('workCalendar') && <Suspense fallback={null}><WorkCalendar save={save}
+      {params.has('workCalendar') && <Suspense fallback={null}><WorkCalendar save={save}
         town={regional?.sector} townPicker={regional?.calendarPicker} pack={pack} readOnly={!canEdit} /></Suspense>}
+      {regional && params.has('transfer') && <Suspense fallback={null}><StockTransfer /></Suspense>}
       {!workOnly && <ul className="grid gap-2 @lg:grid-cols-2 @3xl:grid-cols-3" data-book-cards>
         <Card to={canEdit ? withParam(location, 'sheet', 'bin') : undefined} title={regional ? 'Shipping bin' : 'Gold'}
           figure={`${n(regional ? binTotal(save.bin, dateDayOf(save.calendar.day, save.calendar), save.farm.market) : save.gold)}g`} line="The bin pays tonight" data="gold" />
         <Card to={canEdit ? withParam(location, 'sheet', 'rank') : undefined} title="Farm Rank" figure={rank} line={`${n(save.farm.points)} points`} data="rank" />
         <Card to={canEdit ? '/warehouse' : undefined} title="Goods" figure={n(goods)} line="In the Warehouse" data="goods" />
         <Card to={regional ? withTownScope('/book?view=work', regional.sector) : '/hearts?view=work'} title="On the farm today" figure={here} line={`${n(met)} met`} data="work" />
-        <Card to={canEdit ? '/diary' : undefined} title="To build" figure={now} line="At this Farm Rank" data="projects" />
+        <Card to={regional || canEdit ? withTownScope('/diary', regional?.sector) : undefined} title="To build" figure={now} line="At this Farm Rank" data="projects" />
       </ul>}
     </main>
   )

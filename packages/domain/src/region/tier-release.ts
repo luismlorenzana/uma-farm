@@ -2,11 +2,14 @@ import { CONTENT_SHA, parseTierRoster, type TierRoster } from './tier'
 import { parseStoryIndex, type StoryIndex } from '../story/release'
 
 export const TIER_PROTOCOL = 1
+/** Builds that can read the same edition indexes and regional saves share this revision. */
+export const TIER_COMPATIBILITY = 1
 export const TIER_POINTER = 'active.json'
 export interface TierFile { path: string; sha256: string; bytes: number }
 export interface TierRelease {
   version: 1
   build: string
+  compatibility?: typeof TIER_COMPATIBILITY
   save: 9
   roster: TierFile
   story: TierFile
@@ -34,6 +37,7 @@ export function parseTierRelease(raw: unknown): TierRelease {
   const row = (raw ?? {}) as Partial<TierRelease>
   if (row.version !== TIER_PROTOCOL || row.save !== 9 || typeof row.build !== 'string'
     || !/^(?:[a-f0-9]{40}|development)$/.test(row.build) || !Array.isArray(row.files) || row.files.length > 20_000
+    || (row.compatibility !== undefined && row.compatibility !== TIER_COMPATIBILITY)
     || !Array.isArray(row.splashHashes) || row.splashHashes.some(hash => typeof hash !== 'string' || !CONTENT_SHA.test(hash))) {
     throw new Error('Unknown Farm release protocol.')
   }
@@ -45,7 +49,13 @@ export function parseTierRelease(raw: unknown): TierRelease {
     || row.splashHashes.some(hash => !files.some(entry => entry.sha256 === hash && /\.(?:png|webp)$/.test(entry.path)))) {
     throw new Error('Invalid or duplicate Farm release index path.')
   }
-  return { version: 1, save: 9, build: row.build, roster, story, master, files, splashHashes: row.splashHashes }
+  return { version: 1, save: 9, build: row.build, compatibility: row.compatibility, roster, story, master, files, splashHashes: row.splashHashes }
+}
+
+/** Legacy staged pointers are build-pinned. Development pointers can never open in production. */
+export function acceptsTierBuild(release: TierRelease, build: string): boolean {
+  if (release.build === 'development' || build === 'development') return release.build === build
+  return release.compatibility === TIER_COMPATIBILITY || release.build.startsWith(build)
 }
 
 export const tierFiles = (release: TierRelease): TierFile[] => [release.roster, release.story, release.master, ...release.files]

@@ -41,6 +41,20 @@ farm selector for stock, rank, work and work calendars. Work edits apply to the 
 calendars show their records and forecasts for planning. The day button names the next step in the current pass. Only
 ending the shared night advances the calendar date.
 
+Each farm earns Farm Rank from its own shipping, discoveries, crew milestones and contest results. The original farm
+keeps its earned rank on upgrade. The Diary stores each farm's milestones and keeps the valley's earned history.
+An achievement's gold is paid into the shared wallet once, even if another farm later earns its own rank credit.
+
+The Diary's farm selector shows that farm's history, discovered town notes, projects and rank. Projects can be opened
+for building during that farm's daytime pass. Use the Ledger's **Send goods** during the source farm's pass to move an
+exact-grade lot directly into another farm's Warehouse for no actions or gold. Manual stock reserves and lots promised
+to Requests, expeditions or a selected festival exhibit stay protected.
+
+After the shared night, **Start the day** leads with ready relationship events, occasions and the festival agenda.
+The optional Valley report links to accounts. Staying after the final estate visit plays the morning scene before the
+summary. What Next uses the active farm's crew, rank and projects, forecasts the shared wallet after all remaining
+shifts and bills, and shows the remaining estate visit budget at night.
+
 **Contents**
 
 - **[Part 1 — The farm's days and work](#part-1--the-farms-days-and-work)**

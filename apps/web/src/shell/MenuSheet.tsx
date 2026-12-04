@@ -69,7 +69,7 @@ function LoopMenu() {
   return (
     <>
       {valley && <p className="mb-2 text-[13px] text-ink-soft" data-menu-location>{current ? `${current.name} · ${valley.region.turn.phase === 'morning' ? 'Morning' : 'Afternoon'}` : 'Shared night'}</p>}
-      <PlaceMenu groups={valleyGroups} extra={[...(!valley || current ? [NEXT] : []), GUIDES, ACCOUNT]} />
+      <PlaceMenu groups={valleyGroups} extra={[NEXT, GUIDES, ACCOUNT]} />
       <div className="mt-3 flex items-center justify-between gap-3 rounded-md border border-hairline px-3 py-1" data-setting="ask-end-day">
         <span className="text-[14px] font-semibold">Ask before ending the day</span>
         {/* A 44 pt target around the track, as the Notifications switch. */}

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { expect, it } from 'vitest'
-import { storyFilePath, type TierRelease } from '@farm/domain'
+import { storyFilePath, TIER_COMPATIBILITY, type TierRelease } from '@farm/domain'
 import { RegionalContent } from './regional-content'
 
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
@@ -47,5 +47,18 @@ it('serves only promoted regional story and master objects, including when an ol
   files.set(asset.path, Buffer.from('wrong bytes'))
   await expect(store.read(asset.path)).rejects.toThrow('promoted digest')
   const older = new RegionalContent({ read: async path => files.get(path) ?? null }, 'older-build')
-  await expect(older.read('active.json')).rejects.toThrow('matching app build')
+  await expect(older.read('active.json')).rejects.toThrow('compatible app build')
+
+  files.set('active.json', Buffer.from(JSON.stringify({ ...pointer, build: 'a'.repeat(40), compatibility: TIER_COMPATIBILITY })))
+  const makeRevision = (build: string) => new RegionalContent({ read: async path => files.get(path) ?? null }, build.repeat(40))
+  const deployed = makeRevision('a'), update = makeRevision('b'), rollback = makeRevision('a')
+  for (const revision of [deployed, update, rollback]) {
+    expect(await revision.ready()).toBe(true)
+    expect(await revision.read(entries.cast!.path)).toEqual(files.get(entries.cast!.path))
+    expect(await revision.read(oldStory.path)).toBeNull()
+  }
+  files.set('active.json', Buffer.from(JSON.stringify({ ...pointer, build: 'a'.repeat(40), compatibility: TIER_COMPATIBILITY + 1 })))
+  await expect(makeRevision('c').ready()).rejects.toThrow('Unknown Farm release protocol')
+  files.delete('active.json')
+  expect(await makeRevision('d').ready()).toBe(false)
 })

@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { activateRegionalTier, checkTierStory, newLove, newRosterUma, newSave, projectTierStory, tierStories, upgradeRoster } from '@farm/domain'
+import { activateRegionalTier, addGoods, checkTierStory, encodeRegionalSave, finishRegionalPlayPhase, isRegionalSave, newLove, newRosterUma, newSave, openRegionalSave, projectTierStory, regionalPhaseKey, tierStories, upgradeRoster } from '@farm/domain'
 import { KitStage } from '@luismlorenzana/uma-kit/ui'
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -21,7 +21,10 @@ vi.mock('../master/master', async (original) => ({
 
 const { default: LibraryPage } = await import('../library/LibraryPage')
 const { default: BookPage } = await import('../book/BookPage')
-const { useGame, resetGame, openCurrentEdition } = await import('../save/game')
+const { default: DiaryPage } = await import('../loop/DiaryPage')
+const { default: WhatNext } = await import('../loop/WhatNext')
+const { default: ValleyMorning } = await import('./ValleyMorning')
+const { useGame, resetGame, openCurrentEdition, useLoopSave } = await import('../save/game')
 const { storyReady } = await import('../story/story')
 const { albumFixture } = await import('../album/testing')
 
@@ -57,7 +60,8 @@ beforeEach(async () => {
   fixture.view = (await albumFixture()).view
   await storyReady()
   const ids = [...active.map(member => member.storyId), BRIDGE_ID]
-  const save = upgradeRoster({ ...newSave('test-valley-ux', '2026-12-03T00:00:00Z'),
+  const fresh = newSave('test-valley-ux', '2026-12-03T00:00:00Z')
+  const save = upgradeRoster({ ...fresh, items: addGoods(fresh.items, 'pine-plank', 3, 2),
     farmer: { name: 'Robin' },
     roster: Object.fromEntries(ids.map(id => [id, { ...newRosterUma(1), farmhand: 1 }])),
     love: Object.fromEntries(ids.map((id, i) => [id, { ...newLove(), level: i % 5 }])),
@@ -73,6 +77,7 @@ beforeEach(async () => {
 afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
+  resetGame()
   vi.unstubAllGlobals()
 })
 
@@ -108,4 +113,52 @@ it('keeps the work board local and offers read-only forecasts for another farm',
   expect($('[data-work-readonly]')).toBeTruthy()
   await select('Ledger farm', 'town-1')
   expect($('[data-hands]')?.dataset.hands).toBe('10')
+})
+
+it('switches Diary farm, history and projects without redirecting build actions', async () => {
+  await render(<DiaryPage />, '/diary')
+  expect($('[data-farm-name]')?.textContent).toBe('Home Farm')
+  expect($('[data-rank-link]')).toBeTruthy()
+  await select('Diary farm', 'town-2')
+  expect($('[data-farm-name]')?.textContent).toBe('Farm 2')
+  expect($('a[data-project]')).toBeNull()
+  expect($('[data-rank-link]')).toBeNull()
+  expect($('[data-diary-valley]')).toBeTruthy()
+})
+
+it('sends the selected grade directly from the active Ledger, with no action charged', async () => {
+  await render(<BookPage />, '/book?transfer=1')
+  await vi.waitFor(() => expect($('[data-stock-transfer]')).toBeTruthy())
+  await select('Destination farm', 'town-3')
+  const lot = document.querySelector('option[value="pine-plank@3"]')?.closest('select')
+  expect(lot).toBeTruthy()
+  await act(async () => {
+    Object.assign(lot!, { value: 'pine-plank@3' })
+    lot!.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await click('[data-send-stock]')
+  await vi.waitFor(() => expect($('[data-transfer-success]')?.textContent).toContain('★3 sent to Farm 3'))
+  const saved = useGame.getState().save!
+  expect(saved.items['pine-plank']).toEqual([0, 0, 1, 0, 0])
+  expect(saved.region?.farms['town-3']?.items['pine-plank']).toEqual([0, 0, 1, 0, 0])
+  expect(saved.region?.turn.spent).toBe(0)
+})
+
+it('shows local What Next work and a shared forecast, then a dismissible event-first morning', async () => {
+  await render(<WhatNext onClose={() => undefined} />, '/valley?sheet=next')
+  expect($('[data-next-night-gold]')?.textContent).toContain('valley shipping')
+  const saved = useGame.getState().save!
+  if (!isRegionalSave(saved)) throw new Error('Expected the regional test edition.')
+  let state = openRegionalSave(saved)
+  while (state.turn.day === 1) state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), fixture.edition?.forTown)
+  await act(async () => useGame.setState({ save: encodeRegionalSave(state) }))
+  function Morning() {
+    const view = useLoopSave()
+    return view && <ValleyMorning save={view} />
+  }
+  await render(<Morning />, '/valley')
+  expect($('[data-valley-morning]')?.dataset.valleyMorning).toBe('2')
+  expect($('[data-section="events-today"]')).toBeTruthy()
+  await click('[data-action="start-day"]')
+  await vi.waitFor(() => expect($('[data-valley-morning]')).toBeNull())
 })

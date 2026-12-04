@@ -83,6 +83,8 @@ import type {
 /** What the night reads beyond the save: the talents the app reads from master data, the story pack and the
  * birthdays. */
 export interface NightContext {
+  /** Regional farm milestones grant local rank credit and pay the shared wallet once. */
+  rewardedMilestones?: ReadonlySet<string>
   /** Each Uma's talent in an activity: rank points (step 6), her night chores' and morning items' stars. D for
    * everyone when left out (tests). */
   readonly talentOf?: TalentOf
@@ -391,7 +393,7 @@ export const unlockTownNotes: NightStep = (night) => {
 /** Step 8: the Diary pays the milestones and rows reached (a depth milestone by the areas and spots worked today, read
  * from the day as it was left), and the Farm Rank's points are recomputed. */
 export const checkGoals: NightStep = (night) => {
-  const { save, tonight } = checkGoalsNight(night.save, [...new Set([...night.before.today.gathered, ...night.notes.handsGathered])])
+  const { save, tonight } = checkGoalsNight(night.save, [...new Set([...night.before.today.gathered, ...night.notes.handsGathered])], night.context.rewardedMilestones)
   const awarded = awardRareSeeds(save)
   return { ...night, save: awarded.save, notes: { ...night.notes, goals: tonight, seedPrizes: awarded.crops } }
 }

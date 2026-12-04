@@ -45,6 +45,7 @@ At runtime use the selected roster as the single active-cast source. The current
 - Use the active roster for People, Library, relationship filters, the map, gifts, dates, weddings, library discoveries, night visits, pair and duo availability, events, and birthdays. Require co-presence for shared conversations when applicable. Add later tiers without resetting receipts or moving earlier residents. Use stable pair and event keys for unlocks and replays.
 - Present five town Library collections and an All Towns view, with one book per Uma. Keep town, sort, relationship filter and shelf when opening a book and returning. Show her actual home town's weekly schedule and the estate's shared night budget. Apply the same town choices to People and Hearts, and label active-town visitors.
 - Keep the Valley menu, town maps, both calendars, and the Ledger linked by town. The regular Calendar shares one date, filters local events and retains valley celebrations. The work calendar can preview any farm. Work orders edit the active farm during its daytime pass. Keep gold, loans and nightly accounts at valley scope and farm stock, rank and work at farm scope.
+- Track rank milestones per farm and pay each achievement's gold once into the shared wallet. Give the Diary a farm selector with read-only off-pass projects, and let the active Ledger send exact-grade stock to another farm without spending an action. At dawn, open a single event-first summary and resume any estate wake-up scene. What Next forecasts the valley settlement with the active farm's local job list and the shared night budget.
 - Keep the 50-spouse soft ending reachable with the Tier 1 roster. Test every five-spouse celebration, the 50th marriage in its own year, and the Greater Festival one year later. Check that farming, requests and town progress continue after the celebration. A new tier adds a new relationship option and has no effect on a celebration already earned.
 
 ## 3. Carry existing saves through the change
@@ -86,7 +87,8 @@ Development order is roster lock and story handoff → compiler and release/API 
 - Run the local API with `AUTH_MODE=disabled`, a disposable `LOCAL_SAVE_FILE` and `REGIONAL_RELEASE_DIR` set to the printed candidate path. Use the normal signed-out development app. Keep owner-private mode off. A preview with a development pointer cannot load on the production build.
 - For the approved private edition, use `node scripts/story/tier-release.mjs --from=<story-edition> --out=<ignored-content> --roster=<annex> --tiers=T1 --master=<scoped-runtime-directory> --receipt=<approved-art-receipt> --build=<commit>`. Pass `--previous=<roster>` when adding a tier to an existing release. The compiler checks all required route pieces and rejects missing and scaffolded events. The master source has `manifest.json` and its release-relative files. The art receipt lists each exact path, SHA-256, its `actors`, visual `looks` and splash status, and the reviewed scene coverage.
 - Run `node scripts/story/tier-promote.mjs --candidate=<staged-directory>` for local readback. Once the approved build and content are ready, add `--promote --deployed-build=<commit> --expect-generation=<generation>`. The promotion verifies immutable files before changing the pointer in the existing private Farm bucket. The match condition prevents a stale operation from overwriting a newer release.
-- For the initial rollout, deploy the compatible app with `REGIONAL_RELEASE_ENABLED` unset, stage and read back the pointer for that build, then enable the regional reader. A regional reader serves only the active edition, so enabling it before the pointer is in place interrupts content delivery. Verify the existing app until activation and the scoped Account versions immediately after activation.
+- For the initial rollout, keep the repository variable `REGIONAL_RELEASE_ENABLED` unset while the compatible baseline is staged. Upload and read back the approved pointer for the exact build, then set the variable to `1` and run the verified deploy. The API revision has no live traffic while its tagged readiness probe checks the content indexes and confirms the private API guard. A missing or incompatible pointer leaves traffic on the current revision. Verify the existing app until activation and the scoped Account versions immediately after activation.
+- A new pointer records its reviewed build and the regional save/content compatibility revision. Subsequent app-only updates on the same compatibility revision use the approved pointer as it stands. Test an update and rollback to a regional-compatible app/API pair before activation. Roll back only to a build that reads the current regional save and edition. These checks never rewind an active player's save or remove a published tier.
 
 ### Synthetic playthrough
 
@@ -94,7 +96,7 @@ Starting Spring 1 with ten already-recruited workers per town, standard auto-wor
 five farms completed 120 morning shifts each. No shift used a worker from another town. The test planted a carrot in
 each town, resumed a saved pass and a saved mid-night, spent all ten estate visits, and finished the year at 265,950g
 with zero arrears from 28,500g starting cash. The same mostly idle fixture ended the year with 53,690g owed. These are
-controlled saved-roster checks. Fresh solo progression and the actual Tier 1 cast still need their release playthrough.
+controlled saved-roster checks.
 
 The Tier 2 fixture verified that the save can open the next 50 characters without remapping the first 50, restores a previously inactive receipt and admits a newly eligible pair. W74 passed the story compiler. Promotion still requires the reviewed standard-art receipt and device checks against the exact release.
 
@@ -107,3 +109,12 @@ residents. The five passes and the shared evening advanced the date once. The pr
 On a fresh calendar, 149 of W74's 150 visits had a free Morning or Afternoon window and placed both participants at the
 authored stop. On Summer 2 the Heronsford visitor works Morning and the Larkcliff host works Afternoon. The game keeps the
 ordinary outing for that visit. The scoped master and approved art are the next packaging gate.
+
+### W74 fresh solo playthrough
+
+The disposable run started with 500g and no workers. It played all five farms each date, using the 2 + 3 action budget,
+and saved and reloaded at each season boundary. The first year closed at 89,740g with zero arrears and all five farms
+at Rank 2. The run tended 29 plantings and harvested 19 of them. One full authored courtship used mostly talks,
+available gifts and the authored event outcomes. Romance 8 completed on day 294, a financed Copper Ring was ordered
+on day 295, and the proposal and calendar wedding completed on days 352 and 353. The save placed the spouse in the
+estate. This is one solo route and spending pattern. The approved-edition phone and deployment checks remain open.
