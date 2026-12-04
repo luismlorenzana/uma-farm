@@ -51,7 +51,7 @@ async function stageMaster(directory, receipt, stage, roster, development) {
   const files = new Map(), splashes = new Set()
   const art = new Map()
   const logicalPaths = new Set()
-  for (const entry of manifest.files) {
+  async function stageFile(entry) {
     if (logicalPaths.has(entry.path)) throw new Error('Duplicate scoped master path.')
     logicalPaths.add(entry.path)
     const approval = approved.get(entry.path)
@@ -83,9 +83,12 @@ async function stageMaster(directory, receipt, stage, roster, development) {
     }
     const path = 'master/object.' + entry.sha256 + ext
     if (!files.has(path)) {
-      await writeFile(join(stage, path), bytes, { flag: 'wx' })
       files.set(path, { path, bytes: entry.bytes, sha256: entry.sha256 })
+      await writeFile(join(stage, path), bytes, { flag: 'wx' })
     }
+  }
+  for (let at = 0; at < manifest.files.length; at += 24) {
+    await Promise.all(manifest.files.slice(at, at + 24).map(stageFile))
   }
   if (!development && [...coverage].some(([id, looks]) => LOOKS.some(look => !looks.has(look))
     || ['dialoguePortraits', 'illustrations', 'characterSprites'].some(family => !art.get(family)?.has(id)))) {
@@ -94,7 +97,11 @@ async function stageMaster(directory, receipt, stage, roster, development) {
   if (!development && receipt.sceneCoverageApproved !== true) throw new Error('The approved Tier scene coverage receipt is required.')
   const version = SHA(Buffer.from(manifest.files.map(file => file.sha256).sort().join(''))).slice(0, 12)
   const index = { ...manifest, version, sources: { farm: 'tier-release' } }
-  return { index, files: [...files.values()], splashes: [...splashes] }
+  return {
+    index,
+    files: [...files.values()].sort((a, b) => a.path.localeCompare(b.path)),
+    splashes: [...splashes].sort(),
+  }
 }
 
 export async function compileTierRelease({ from, out, roster, master, receipt, build = 'development', previous }) {

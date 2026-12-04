@@ -34,10 +34,14 @@ async function main() {
   const pointer = await standardFile(root, TIER_POINTER)
   const release = parseTierRelease(json(pointer))
   const verification = new Map()
-  for (const entry of tierFiles(release)) {
-    const bytes = await standardFile(root, entry.path)
-    if (bytes.length !== entry.bytes || sum(bytes) !== entry.sha256) throw new Error('Staged bytes changed: ' + entry.path)
-    verification.set(entry.path, sum(bytes, 'md5', 'base64'))
+  const files = tierFiles(release)
+  for (let at = 0; at < files.length; at += 24) {
+    const checks = await Promise.all(files.slice(at, at + 24).map(async entry => {
+      const bytes = await standardFile(root, entry.path)
+      if (bytes.length !== entry.bytes || sum(bytes) !== entry.sha256) throw new Error('Staged bytes changed: ' + entry.path)
+      return [entry.path, sum(bytes, 'md5', 'base64')]
+    }))
+    for (const [path, checksum] of checks) verification.set(path, checksum)
   }
   const { roster } = validateTierIndexes(release, json(await standardFile(root, release.roster.path)), json(await standardFile(root, release.story.path)))
   console.log(`Verified ${roster.tiers.join(', ')} for ${release.build}. ${verification.size} immutable objects.`)
