@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { activateRegionalTier, addGoods, checkTierStory, encodeRegionalSave, finishRegionalPlayPhase, isRegionalSave, newLove, newRelationshipCredits, newRosterUma, newSave, openRegionalSave, projectTierStory, regionalPhaseKey, tierStories, upgradeRoster } from '@farm/domain'
+import { activateRegionalTier, addGoods, CAST_REVISION, checkTierStory, encodeRegionalSave, finishRegionalPlayPhase, isRegionalSave, newLove, newRelationshipCredits, newRosterUma, newSave, openRegionalSave, projectTierStory, regionalPhaseKey, tierStories, upgradeRoster } from '@farm/domain'
 import { KitStage } from '@luismlorenzana/uma-kit/ui'
 import { act, Suspense, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -59,7 +59,8 @@ const click = async (selector: string) => {
 
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  const { pack } = checkTierStory(projectTierStory(tierStoryFixture(), roster), roster)
+  const { pack: authored } = checkTierStory(projectTierStory(tierStoryFixture(), roster), roster)
+  const pack = { ...authored, castRevision: CAST_REVISION, coreCast: active.map(member => member.storyId) }
   fixture.edition = { id: FIXTURE_EDITION, roster, pack, forTown: tierStories(pack, roster).forTown }
   fixture.view = (await albumFixture()).view
   await storyReady()
