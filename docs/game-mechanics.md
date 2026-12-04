@@ -5136,13 +5136,11 @@ and each one seen is kept in **her gallery** ([her gallery](#her-gallery)).
 
 #### Her portraits
 
-Master data's private `dialogue-portraits` family holds them, keyed by her character id: **a portrait per outfit** (525 ×
-700, her face neutral), with where the face sits on it, and **a face per expression** (224 × 224, with alpha), drawn to
-sit over any of her portraits. The game draws the face over the portrait at that portrait's face position, unscaled,
-in straight alpha. Her portraits load the first time she's on a stage, then each picture by its path: checked against
-the release and cached on the device by its hash, so a scene plays offline once seen. Twelve Umas have portraits so
-far, each with her outfits and her faces; the next follow in the Uma Ranker's order. An outfit or a face not drawn for her yet falls
-back (below), so a story can name one before its art exists.
+The private `dialogue-portraits` family holds **one neutral portrait per outfit** at 525 × 700, with the position of
+its 224 × 224 face layer. The game uses the face layer approved for the outfit it draws. Older releases can supply
+a shared face per expression. The game composites the selected face unscaled in straight alpha. Each picture loads
+by path, is checked against the release, and stays in the device cache by hash so a scene can replay offline after
+it has been seen. An unavailable outfit or expression follows the fallback rules below.
 
 #### Outfits by context
 

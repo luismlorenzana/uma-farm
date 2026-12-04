@@ -69,6 +69,15 @@ describe('a line’s pick', () => {
       outfit: 'spring', base: PORTRAITS.bases.spring, expression: 'neutral', face: null,
     })
   })
+  it('uses the approved face for the actual outfit, including a fallback base', () => {
+    const wardrobe = syntheticDialoguePortraits(ID, ['spring', 'pajamas-1'], ['loving', 'tender'])
+    const spring = wardrobe.faces.tender!
+    const night = wardrobe.faces.loving!
+    const scoped = { ...wardrobe, faces: { 'look-spring-tender': spring, 'look-pajamas-1-tender': night } }
+    expect(portraitPick(scoped, 'pajamas-playful', 'tender')).toMatchObject({ outfit: 'pajamas-1', face: night, expression: 'tender' })
+    expect(portraitPick(scoped, 'fall', 'tender')).toMatchObject({ outfit: 'spring', face: spring, expression: 'tender' })
+    expect(portraitPick(scoped, 'spring', 'angry')).toMatchObject({ outfit: 'spring', face: null, expression: 'neutral' })
+  })
 })
 
 describe('the blank bust', () => {

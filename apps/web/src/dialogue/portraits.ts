@@ -88,7 +88,10 @@ export function portraitPick(p: DialoguePortraits, outfit: ArtOutfit, emote: unk
   // Older story cues can keep their outfit names after this character's base art is retired.
   const replacement = selected === 'pajamas-playful' ? 'pajamas-1' : selected === 'wedding-night' ? 'wedding-anniversary-1' : selected
   const key = p.bases[selected] ? selected : replacement
-  return dialoguePortraitFor(p, key, faceFor(emote, (e) => p.faces[e] !== undefined))
+  const base = dialoguePortraitFor(p, key, 'neutral')
+  const face = (expression: string) => p.faces[`look-${base.outfit}-${expression}`] ?? p.faces[expression]
+  const expression = faceFor(emote, (value) => face(value) !== undefined)
+  return expression === 'neutral' ? base : { ...base, expression, face: face(expression) ?? null }
 }
 
 /** Warms these pictures (the next line's base and face): loaded, decoded and held while the line before it shows. */
