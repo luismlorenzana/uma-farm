@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { activateRegionalTier, addGoods, checkTierStory, encodeRegionalSave, finishRegionalPlayPhase, isRegionalSave, newLove, newRosterUma, newSave, openRegionalSave, projectTierStory, regionalPhaseKey, tierStories, upgradeRoster } from '@farm/domain'
 import { KitStage } from '@luismlorenzana/uma-kit/ui'
-import { act, type ReactNode } from 'react'
+import { act, Suspense, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -18,12 +18,14 @@ vi.mock('../master/master', async (original) => ({
   ...await original<typeof import('../master/master')>(), useMaster: () => ({ status: 'ready', view: fixture.view }),
   setMasterLens: () => undefined,
 }))
+vi.mock('../loop/FarmMap', () => ({ default: () => <div data-local-farm /> }))
 
 const { default: LibraryPage } = await import('../library/LibraryPage')
 const { default: BookPage } = await import('../book/BookPage')
 const { default: DiaryPage } = await import('../loop/DiaryPage')
 const { default: WhatNext } = await import('../loop/WhatNext')
 const { default: ValleyMorning } = await import('./ValleyMorning')
+const { FarmEntry } = await import('../app/RouteEntries')
 const { useGame, resetGame, openCurrentEdition, useLoopSave } = await import('../save/game')
 const { storyReady } = await import('../story/story')
 const { albumFixture } = await import('../album/testing')
@@ -79,6 +81,11 @@ afterEach(async () => {
   host.remove()
   resetGame()
   vi.unstubAllGlobals()
+})
+
+it('opens a local HD-2D farm section in a regional save', async () => {
+  await render(<Suspense fallback={null}><FarmEntry /></Suspense>, '/?region=farm')
+  await vi.waitFor(() => expect($('[data-local-farm]')).toBeTruthy())
 })
 
 it('opens five collections, preserves the shelf through book pages, and keeps dormant books out', async () => {

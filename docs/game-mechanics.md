@@ -671,6 +671,8 @@ Back returns to where you were.
 #### Home: the farm map
 
 Home opens on the painted farm map. Tap a marked area or its matching shortcut. Each area opens a local HD-2D scene with a straight overhead path, tappable entrances and a destination list. Drag to pan or tap Zoom in to look closer. The list stays available when 3D is unavailable.
+In the valley, the active farm's map opens these same scenes and uses that farm's plots, buildings and workers.
+Other farms can be checked from their maps between passes. The Estate gate opens the shared estate from any farm.
 
 | Area | What you can open |
 |---|---|

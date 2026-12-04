@@ -20,7 +20,7 @@ import woodlandFarm from './region-art/woodland-farm.jpg'
 import ridgeFarm from './region-art/ridge-farm.jpg'
 import firstTown from '../town/art/town.jpg'
 import fieldsArt from './farm-overview.webp'
-import { FARM_REGIONS, REGIONS, type FarmRegion } from './farm-regions'
+import { FARM_REGIONS, REGIONS, regionUrl, type FarmRegion } from './farm-regions'
 import { WorldPlate } from './WorldPlate'
 import RegionalOfficeServices from './RegionalOfficeServices'
 import { isRoom } from './room-specs'
@@ -258,8 +258,13 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
       </div> : mode === 'town' ? <MapPlate src={TOWNS[town].picture} label={townName}>
         {DISTRICTS.map(item => hotspot(townLink(town) + '&district=' + item.id, item.name, item.at, item.id, district?.id === item.id))}
       </MapPlate> : mode === 'farm' ? <MapPlate src={TOWNS[town].farmArt} label={farmName(town)} aspect={town === 'town-1' ? 16 / 9 : 1.5}>
-        {REGIONS.map(id => hotspot(townLink(town, 'farm') + '&area=' + id, id === 'living' ? 'Estate gate' : FARM_REGIONS[id].label,
-          town === 'town-1' ? FARM_REGIONS[id].at : FARM_POINTS[id], id, section === id))}
+        {REGIONS.map(id => hotspot(
+          edition && id === 'living' ? path + '?view=estate'
+            : edition && town === phaseTown ? regionUrl(id)
+            : townLink(town, 'farm') + '&area=' + id,
+          id === 'living' ? 'Estate gate' : FARM_REGIONS[id].label,
+          town === 'town-1' ? FARM_REGIONS[id].at : FARM_POINTS[id], id, section === id,
+        ))}
       </MapPlate> : mode === 'estate' ? <MapPlate src={estateArt} label="Shared estate">
         {ESTATE_WINGS.map((id, i) => hotspot(path + '?view=estate&wing=' + id, 'Wing ' + (i + 1), WING_POINTS[i]!, id, wing === id))}
       </MapPlate> : <MapPlate src={overview} label="Five towns, farms, and the central estate">

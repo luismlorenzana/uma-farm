@@ -10,7 +10,8 @@ export function FarmEntry() {
   const regional = useGame(state => !!state.save?.region?.edition)
   const location = useLocation()
   const params = new URLSearchParams(location.search)
-  return regional && !params.has('peek') && !params.has('tile') ? <Navigate to={'/valley' + location.search} replace /> : <FarmMap />
+  const localFarm = ['region', 'peek', 'tile'].some(key => params.has(key))
+  return regional && !localFarm ? <Navigate to={'/valley' + location.search} replace /> : <FarmMap />
 }
 
 export function TownEntry() {
