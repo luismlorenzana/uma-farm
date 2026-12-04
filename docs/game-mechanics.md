@@ -21,6 +21,40 @@ from before v5 still meets the start-over card (see [Save versions](#save-versio
 `packages/domain/src/docs/render.ts`. A test fails when one is stale, and `pnpm docs:update` rewrites them. Edit the
 prose here; change a table by changing the rule.
 
+The regional staging build runs five local daytime passes of two Morning and three Afternoon actions on one date, then
+ten visits in a shared estate night. A verified release selects the active residents, including ten per town at Tier 1.
+An office can have vacant shifts while its counter accepts service actions. Existing farm and actor receipts persist
+through cutover, and the active roster determines who appears and can earn new receipts. [Tier releases](handoff/tasks/farm-tier-releases.md)
+
+On a scheduled cross-town visit, the visitor and host appear together at the authored stop in their shared free Morning
+or Afternoon window. If their work or expedition schedules prevent the visit, the visitor keeps her regular outing.
+
+The Uma Library has a collection for each town and an All Towns view. Each Uma keeps one book and its receipts.
+The town, sort and relationship filter stay selected while reading. Tier sorting uses the published roster's town and
+tier, with five books per row. People and Hearts can filter by town. People shows visitors in the active town and opens
+books for known Umas in other towns. A book uses her home town for the weekly schedule and the shared estate for night
+visits.
+
+The Valley menu links to all five towns, the shared estate, the Library, People, and both calendars. The Calendar
+shares one date and can show one town's events or the whole valley. The Ledger has one set of valley accounts and a
+farm selector for stock, rank, work and work calendars. Work edits apply to the active daytime farm. Other farms'
+calendars show their records and forecasts for planning. The day button names the next step in the current pass. Only
+ending the shared night advances the calendar date.
+
+Each farm earns Farm Rank from its own shipping, discoveries, crew milestones and contest results. The original farm
+keeps its earned rank on upgrade. The Diary stores each farm's milestones and keeps the valley's earned history.
+An achievement's gold is paid into the shared wallet once, even if another farm later earns its own rank credit.
+
+The Diary's farm selector shows that farm's history, discovered town notes, projects and rank. Projects can be opened
+for building during that farm's daytime pass. Use the Ledger's **Send goods** during the source farm's pass to move an
+exact-grade lot directly into another farm's Warehouse for no actions or gold. Manual stock reserves and lots promised
+to Requests, expeditions or a selected festival exhibit stay protected.
+
+After the shared night, **Start the day** leads with ready relationship events, occasions and the festival agenda.
+The optional Valley report links to accounts. Staying after the final estate visit plays the morning scene before the
+summary. What Next uses the active farm's crew, rank and projects, forecasts the shared wallet after all remaining
+shifts and bills, and shows the remaining estate visit budget at night.
+
 **Contents**
 
 - **[Part 1 — The farm's days and work](#part-1--the-farms-days-and-work)**
@@ -408,6 +442,10 @@ each Uma who has it written. A day with no scene written for anyone is a marked 
   Play says "No actions left today." before it plays, and she stays Ready for tomorrow. Ask her, a Memory, the
   wedding night, moving in and the night's companion's morning greeting take none. An evening never spends a special
   day's event actions: its two are the day's own.
+- **Relationship Credits** appear in Town People and on an Uma's Library relationship page when the save has a credit
+  balance. One credit funds one point on her next Friendship or Romance heart. A funded heart that needs those points
+  plays without using an action. Reservations for an unmet Uma apply after her first meeting. Other relationship
+  milestones keep their normal requirements.
 - **Nothing reads the device's clock.** A load is ready the next morning and a watered tile grows at night, so reopening
   the app moves nothing.
 - **Your changes are stamped with the real time**, which syncing between devices compares; that stamp never moves the
@@ -633,6 +671,8 @@ Back returns to where you were.
 #### Home: the farm map
 
 Home opens on the painted farm map. Tap a marked area or its matching shortcut. Each area opens a local HD-2D scene with a straight overhead path, tappable entrances and a destination list. Drag to pan or tap Zoom in to look closer. The list stays available when 3D is unavailable.
+In the valley, the active farm's map opens these same scenes and uses that farm's plots, buildings and workers.
+Other farms can be checked from their maps between passes. The Estate gate opens the shared estate from any farm.
 
 | Area | What you can open |
 |---|---|
@@ -5098,13 +5138,11 @@ and each one seen is kept in **her gallery** ([her gallery](#her-gallery)).
 
 #### Her portraits
 
-Master data's private `dialogue-portraits` family holds them, keyed by her character id: **a portrait per outfit** (525 ×
-700, her face neutral), with where the face sits on it, and **a face per expression** (224 × 224, with alpha), drawn to
-sit over any of her portraits. The game draws the face over the portrait at that portrait's face position, unscaled,
-in straight alpha. Her portraits load the first time she's on a stage, then each picture by its path: checked against
-the release and cached on the device by its hash, so a scene plays offline once seen. Twelve Umas have portraits so
-far, each with her outfits and her faces; the next follow in the Uma Ranker's order. An outfit or a face not drawn for her yet falls
-back (below), so a story can name one before its art exists.
+The private `dialogue-portraits` family holds **one neutral portrait per outfit** at 525 × 700, with the position of
+its 224 × 224 face layer. The game uses the face layer approved for the outfit it draws. Older releases can supply
+a shared face per expression. The game composites the selected face unscaled in straight alpha. Each picture loads
+by path, is checked against the release, and stays in the device cache by hash so a scene can replay offline after
+it has been seen. An unavailable outfit or expression follows the fallback rules below.
 
 #### Outfits by context
 
@@ -7806,11 +7844,13 @@ sits outside the opening screens, so it shows even when the app stopped while op
 
 | Version | What it is | What a player meets |
 |---|---|---|
+| v8 | The refreshed cast with a Relationship Credits ledger | A credit-bearing save keeps its balance through sync. A device with unsynced changes from before the credit migration holds them locally. |
+| v7 | The refreshed cast | The app plays and uploads this version. |
 | v6 | The farm on the 30-day calendar | The app plays and uploads this version |
 | v5 | The same farm on the 12-day calendar | The phone converts it automatically and uploads through the existing revision check |
 | v4 | The farm of blocks and Umas' jobs, before the day of actions | **The start-over card,** then a new farm on v6 |
 | v1, v2, v3 | Older formats, from before the farm started over the first time | **The start-over card,** then a new farm on v6 |
-| Newer than v6 | — | Refused: this build doesn't read it |
+| Newer than v8 | — | Requires a newer build |
 
 - **Why a new version, not a v4 change.** The field's blocks became tiles, the work board's jobs and the stations'
   multi-day jobs became the day's actions and a station's one load, and `today` counts the actions: a played v4 can't

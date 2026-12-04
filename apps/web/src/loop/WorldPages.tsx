@@ -8,11 +8,9 @@ import { Panel } from '@luismlorenzana/uma-kit/ui'
 import { useEffect } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { withParam } from '@luismlorenzana/uma-kit/shell'
-import { useStory } from '../story/story'
 
 /** The farm and Town notes, each when the world writes it; nothing before the pack loads. */
-export default function WorldPages({ save }: { save: FarmSave }) {
-  const pack = useStory()
+export default function WorldPages({ save, pack }: { save: FarmSave; pack: StoryPack | null }) {
   if (!pack) return null
   return (
     <>

@@ -116,7 +116,8 @@ export function chapterNow(save: SaveV4, pack: Pick<StoryPack, 'cast'> & Partial
   const love = save.love[id]
   const rung = love ? nextRung(love) : null
   const current = rung === null ? null : chapterAt(chapters, rung)
-  const held = love && rung !== null && current?.gate && !NIGHT_RUNGS.includes(rung) && !chapterBegun(current, love) && !gateHolds(save, current.gate, festivalsOf(pack))
+  const held = love && rung !== null && current?.gate && !NIGHT_RUNGS.includes(rung) && !chapterBegun(current, love)
+    && !gateHolds(save.regionalView?.homeFarm(id) ?? save, current.gate, festivalsOf(pack))
   return { chapters, current, waits: held ? current!.gate : null }
 }
 

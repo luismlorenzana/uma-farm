@@ -90,7 +90,7 @@ Example at `opening.json.towns.rookhaven`:
 { "steps": [{ "place": "gate" }, { "narrate": "Example first-morning line." }] }
 ```
 
-All five towns are available in sector order from the first regional day once the regional release is active. There is no separate Farm Rank or per-town unlock field. The development preview already starts all five sectors together. The local opening player still needs integration.
+All five towns are available in sector order from the first regional day once the regional release is active. There is no separate Farm Rank or per-town unlock field. The game reads each local opening on the first pass through its sector and records a separate receipt for that sector.
 
 ## 6. Jobs, visits, and pair talks
 
@@ -112,13 +112,13 @@ Example routine row for a Rookhaven newcomer in Spring:
 
 Count distinct season dates whose effective `job` or `routine` stop puts her away from home. W48's authoring pattern is two job dates and two routine dates. The replacement preserves **four authored town days and 26 other days in each 30-day season**. A home-only day is one of the 26. Weekly office shifts and actual crew turns are separate gameplay. They can add presence in town or keep a character on her farm. The five daytime passes share one calendar date.
 
-Validate the authored year before publication. The host needs an effective local stop at the same place on the visit date and cannot be visiting elsewhere then. The destination must match the seasonal ring step. The visitor must give up an actual authored outing and cannot have two effective social stops on the visit date. Plan one visit for every newcomer per season. The game can suppress a visit when a work shift, expedition, or an unavailable host prevents it. This protects the office and crew schedules and prevents a character from appearing in two towns. For a later partial release, a visit to an inactive destination or host leaves the ordinary outing in the schedule.
+Validate the authored year before publication. The host needs an effective local stop at the same place on the visit date and cannot be visiting elsewhere then. The destination must match the seasonal ring step. The visitor must give up an actual authored outing and cannot have two effective social stops on the visit date. Plan one visit for every newcomer per season. The game places both characters at the authored stop during a shared free Morning or Afternoon window. Work and expeditions keep their time. A visit without a shared window, or with an inactive destination or host, leaves the ordinary outing in the schedule.
 
 Cross-town classmates can use their existing `pairs/<a>-<b>.json` when they meet at the same town and place, or together at the estate, with the ordinary tie and bond requirements met. Keep `a`, `b`, `levels[].hearts` and any `levels[].place`. `place` is the scene cue. There is one pair file across the valley. Existing earned Library and Diary replays keep their pair IDs and existing playback rules.
 
 ## 7. Her chapters
 
-Keep the existing shape in `cast.json.umas[].chapters[].gate`. Evaluate farm requirements against her home farm, even while she is on a visit or the farmer is viewing another farm. Conditions on shared relationship receipts remain shared. The development branch already projects local buildings, rank, stock, and shipment history through `regionalFarm` in `region/play.ts`. The authored gate caller still needs to use that projection.
+Keep the existing shape in `cast.json.umas[].chapters[].gate`. The game evaluates farm requirements against her home farm, even while she is on a visit or the farmer is viewing another farm. Conditions on shared relationship receipts remain shared. The chapter and event checks read the home farm projection from `region/play.ts`.
 
 Example for a Rookhaven Uma:
 
@@ -154,7 +154,7 @@ Keep one `town.json.people[]` list with the existing `characterId` and `game` ro
 
 FX5 authors one complete regional candidate. `world.json.expansionCast` lists all 200 newcomer IDs. Every ID resolves to exactly one `cast.json.umas[]` entry with a town, a bible and a route. Example field: `"expansionCast": ["9900001", "9900002"]`. The regional branch's current activation check also requires all 200, 50 actors per sector, 50 complete classes, 25 fully staffed offices per town, and approved base art.
 
-GX10 delivery now follows **50 characters per main tier**, ten in each of the five towns, including ten Umas in Willowmere. The release builder will select active membership from the pinned Ranker tiers and project `world.json.expansionCast` to the active newcomers. The town format is shared across tiers. The [tier release packet](handoff/tasks/farm-tier-releases.md) defines sparse office staffing and when cross-tier content becomes playable.
+GX10 delivery follows **50 characters per main tier**, ten in each of the five towns, including ten Umas in Willowmere. The release builder selects active membership from the pinned Ranker tiers and projects `world.json.expansionCast` to the active newcomers. The town format is shared across tiers. The [tier release packet](handoff/tasks/farm-tier-releases.md) defines sparse office staffing and when cross-tier content becomes playable.
 
 ## FX5 acceptance
 

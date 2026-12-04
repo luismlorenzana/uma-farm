@@ -6,6 +6,7 @@ import { goodCount } from '../save/warehouse'
 import type { StoryTrigger, Trigger } from '../story/authored'
 import type { StoryPack } from '../story/pack'
 import { bar, NIGHT_RUNGS, WAITING_RUNGS } from './love'
+import { relationshipPointsForEvent } from './relationship-credits'
 import { routeRequirements, type RouteRequirement } from './route-variants'
 
 
@@ -66,7 +67,8 @@ export interface Readiness {
 export function readiness(save: SaveV4, pack: Pick<StoryPack, 'bibles' | 'cast'> & Partial<Pick<StoryPack, 'world'>>, id: string): Readiness {
   const love = save.love[id]
   if (!love || !save.roster[id]) throw new SaveRuleError('not-owned', 'You haven’t met her yet.')
-  const now = bar(love)
+  const funded = relationshipPointsForEvent(save.relationshipCredits, id, love)
+  const now = bar(funded ? { ...love, points: love.points + funded } : love)
   const rung = now.rung
   const wait = (w: Wait): Readiness => ({ rung, ready: false, waits: w })
   if (rung === null) return wait({ kind: 'done' })

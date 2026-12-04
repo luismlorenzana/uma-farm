@@ -33,6 +33,7 @@ env:
   # The story pack's private bucket. No default: until the repository variable is set, Cloud Run gets an
   # empty value, which names no bucket, so /api/content/… answers 404.
   STORY_BUCKET: ${{ vars.STORY_BUCKET }}
+  REGIONAL_RELEASE_ENABLED: ${{ vars.REGIONAL_RELEASE_ENABLED }}
   PUSH_AUDIENCE: ${{ vars.PUSH_AUDIENCE }}
   FARM_API_URL: ${{ vars.FARM_API_URL }}
   POST_CALLERS: ${{ vars.POST_CALLERS }}
@@ -117,8 +118,10 @@ jobs:
       - name: Push API image
         run: docker push "${API_IMAGE}"
 
-      - id: deploy-api
-        name: Deploy API to Cloud Run
+      - name: Build web application
+        run: pnpm --filter @farm/web build
+
+      - name: Stage API revision without traffic
         uses: google-github-actions/deploy-cloudrun@v3
         with:
           project_id: ${{ env.GCP_PROJECT_ID }}
@@ -126,7 +129,9 @@ jobs:
           service: ${{ env.CLOUD_RUN_SERVICE }}
           image: ${{ env.API_IMAGE }}
           labels: app=farm
-          # App-level auth (Firebase ID token + owner allowlist) guards every route but /api/health.
+          no_traffic: true
+          tag: farm-candidate
+          # App-level auth guards the content and saves. The probe exposes only build and readiness.
           flags: >-
             --allow-unauthenticated
             --service-account=${{ env.RUNTIME_SERVICE_ACCOUNT }}
@@ -139,6 +144,7 @@ jobs:
             FIRESTORE_DATABASE=${{ env.FIRESTORE_DATABASE }}
             MASTER_BUCKET=${{ env.MASTER_BUCKET }}
             STORY_BUCKET=${{ env.STORY_BUCKET }}
+            REGIONAL_RELEASE_ENABLED=${{ env.REGIONAL_RELEASE_ENABLED }}
             ALLOWED_ORIGIN=${{ env.HOSTING_URL }}
             ALLOWED_EMAIL=${{ vars.ALLOWED_EMAIL }}
             BUILD_ID=${{ github.sha }}
@@ -148,15 +154,26 @@ jobs:
           secrets: |
             VAPID_KEYS=farm-vapid:latest
 
-      - name: Verify API readiness and auth guard
+      - id: verify-candidate
+        name: Verify candidate readiness and auth guard
+        shell: bash
         run: |
-          curl --fail --silent --show-error --retry 10 --retry-delay 3 "${{ steps.deploy-api.outputs.url }}/api/health" > /dev/null
-          test "$(curl --silent "${{ steps.deploy-api.outputs.url }}/api/health" | python3 -c 'import json,sys; print(json.load(sys.stdin)["build"])')" = "${GITHUB_SHA}"
-          test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "${{ steps.deploy-api.outputs.url }}/api/save")" = "401"
-          test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' -X POST "${{ steps.deploy-api.outputs.url }}/api/post/ping")" = "401"
+          target=$(gcloud run services describe "${CLOUD_RUN_SERVICE}" --region "${GCP_REGION}" --project "${GCP_PROJECT_ID}" \
+            --format=json | jq -ec '.status.traffic[] | select(.tag == "farm-candidate")')
+          candidate=$(jq -er '.url' <<< "$target")
+          revision=$(jq -er '.revisionName' <<< "$target")
+          regional=false
+          if [ "${REGIONAL_RELEASE_ENABLED}" = "1" ]; then regional=true; fi
+          curl --fail --silent --show-error --retry 10 --retry-delay 3 "${candidate}/api/ready" \
+            | jq -e --arg build "${GITHUB_SHA}" --argjson regional "${regional}" '.ok and .build == $build and .regional == $regional'
+          test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' "${candidate}/api/save")" = "401"
+          test "$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' -X POST "${candidate}/api/post/ping")" = "401"
+          printf 'revision=%s\n' "$revision" >> "$GITHUB_OUTPUT"
 
-      - name: Build web application
-        run: pnpm --filter @farm/web build
+      - name: Route API traffic to the verified revision
+        env:
+          CANDIDATE_REVISION: ${{ steps.verify-candidate.outputs.revision }}
+        run: gcloud run services update-traffic "${CLOUD_RUN_SERVICE}" --region "${GCP_REGION}" --project "${GCP_PROJECT_ID}" --to-revisions "${CANDIDATE_REVISION}=100" --quiet
 
       - name: Deploy web to Firebase Hosting
         run: pnpm dlx firebase-tools@15.22.4 deploy --only hosting:uma-farm --project="${GCP_PROJECT_ID}" --non-interactive

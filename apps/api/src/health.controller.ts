@@ -1,5 +1,6 @@
 import { Public } from '@luismlorenzana/uma-server/auth'
-import { Controller, Get } from '@nestjs/common'
+import { Controller, Get, ServiceUnavailableException } from '@nestjs/common'
+import { REGIONAL_CONTENT } from './story/regional-content'
 
 // Served at /api/health. Not /healthz: Cloud Run's front end reserves some paths ending in "z".
 @Controller()
@@ -8,5 +9,14 @@ export class HealthController {
   @Get('health')
   health() {
     return { ok: true, build: process.env.BUILD_ID ?? 'local' }
+  }
+
+  @Public()
+  @Get('ready')
+  async ready() {
+    if (!await REGIONAL_CONTENT.ready().catch(() => false)) {
+      throw new ServiceUnavailableException('Farm release is unavailable.')
+    }
+    return { ...this.health(), regional: REGIONAL_CONTENT.enabled }
   }
 }

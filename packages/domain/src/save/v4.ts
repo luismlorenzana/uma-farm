@@ -457,6 +457,8 @@ export interface Invite {
 
 /** Today's once-a-day acts, cleared each night, and the bond hearts the morning compares. */
 export interface TodayV4 {
+  /** Runtime view of a regional pass. Never persisted in a day's receipt. */
+  regionalPass?: { part: 'morning' | 'afternoon' | 'night'; limit: number }
   /** Split daytime actions are in use on this date. Older in-progress dates keep their previous timing. */
   dayParts?: true
   /** Actual farmhand output, carried until the night consumes it. */
@@ -748,7 +750,27 @@ export interface SaveV6 {
 /** The save's old name, kept so the code that reads the save didn't move with the version: the same type. */
 export type SaveV5 = Omit<SaveV6, 'version' | 'calendar'> & { version: 5; calendar: Pick<FarmClock, 'day' | 'start'> }
 export type SaveV7 = Omit<SaveV6, 'version'> & { version: 7; castRevision: typeof import('../story/roster-revision').CAST_REVISION; castLegacyHousehold?: number }
-export type FarmSave = Omit<SaveV6, 'version'> & { version: 6 | 7; castRevision?: SaveV7['castRevision']; castLegacyHousehold?: number }
+export type SaveV8 = Omit<SaveV7, 'version'> & { version: 8; relationshipCredits: import('../romance/relationship-credits').RelationshipCredits }
+export type SaveV9 = Omit<SaveV7, 'version'> & {
+  version: 9
+  region: import('../region/play').RegionalState
+  relationshipCredits?: SaveV8['relationshipCredits']
+}
+export type FarmSave = Omit<SaveV6, 'version'> & {
+  version: 6 | 7 | 8 | 9
+  region?: SaveV9['region']
+  castRevision?: SaveV7['castRevision']
+  castLegacyHousehold?: number
+  relationshipCredits?: SaveV8['relationshipCredits']
+  /** Derived from a verified regional save, consumed only by gameplay selectors. */
+  regionalView?: {
+    sector: import('../region/turn').RegionTown | null
+    homeFarm(id: string): FarmSave
+    local(id: string): boolean
+    presence(id: string, day: number): { at: string | null; by: import('../town/town').HereBy | null }
+    together(a: string, b: string): boolean
+  }
+}
 export type SaveV4 = FarmSave
 
 /** Her route the day she joins: Friendship 0, no points. */

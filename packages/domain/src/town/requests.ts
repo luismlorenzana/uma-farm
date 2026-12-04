@@ -21,7 +21,7 @@ export type RequestSlot = typeof REQUEST_SLOTS[number]
 export const TROUT_GRILL = 'dish-fish-2'
 export const CAFE_TUTORIAL = 'cafe-trout-grill'
 const TUTORIAL = CAFE_TUTORIAL
-const TUTORIAL_DONE = 'cafe-first-delivery'
+export const CAFE_TUTORIAL_DONE = 'cafe-first-delivery'
 
 interface Definition {
   id: string
@@ -95,7 +95,7 @@ function offered(save: FarmSave, slot: RequestSlot, pack: SchedulePack | null): 
   const day = save.calendar.day
   const week = weekOf(day)
   const definitions: readonly Definition[] = TOWN_REQUESTS[slot]
-  const tutorial = slot === 'food' && !save.diary.milestones.includes(TUTORIAL_DONE)
+  const tutorial = slot === 'food' && !save.diary.milestones.includes(CAFE_TUTORIAL_DONE)
     && eligible(save, definitions[0]!) ? definitions[0]! : null
   const pool = definitions.filter(def => def.id !== TUTORIAL)
   const first = week % pool.length
@@ -178,8 +178,8 @@ export function deliverRequest<S extends FarmSave>(save: S, pack: SchedulePack |
   const quote = payout(save, old)
   const items = quote.goods.reduce((stock, row) => takeGoods(stock, row.id, row.stars, row.count), save.items)
   const next = spendActions(save, 1)
-  const milestones = id === TUTORIAL && !save.diary.milestones.includes(TUTORIAL_DONE)
-    ? [...save.diary.milestones, TUTORIAL_DONE] : save.diary.milestones
+  const milestones = id === TUTORIAL && !save.diary.milestones.includes(CAFE_TUTORIAL_DONE)
+    ? [...save.diary.milestones, CAFE_TUTORIAL_DONE] : save.diary.milestones
   const counts = { ...save.farm.counts, [GOLD_SHIPPED]: (save.farm.counts[GOLD_SHIPPED] ?? 0) + quote.base }
   return record({ ...next, items, diary: { ...save.diary, milestones }, farm: { ...save.farm, counts } },
     slot, { ...old, closed: save.calendar.day, status: 'delivered', payment: quote.payment }, quote.payment)

@@ -8,7 +8,7 @@ import {
 import { EVENING_KINDS, type SaveV4 } from './v4'
 import { parseStockKey } from './warehouse'
 
-export function parseLongGame(value: unknown, path: string, save: SaveV4): LongGame {
+export function parseLongGame(value: unknown, path: string, save: SaveV4, nightLimit = NIGHT_VISITS): LongGame {
   const today = save.calendar.day
   const ids = new Set(Object.keys(save.roster))
   const spouses = new Set(Object.keys(save.love).filter(id => save.love[id]?.stage === 'spouse' && save.love[id]?.wed))
@@ -76,13 +76,13 @@ export function parseLongGame(value: unknown, path: string, save: SaveV4): LongG
   if (raw.night !== undefined) {
     const night = object(raw.night, path, ['day', 'visits', 'stay', ...(save.version === 7 ? ['removed', 'blockedStay'] : [])])
     const day = int(night.day, path, today, today)
-    const removed = night.removed === undefined ? 0 : int(night.removed, path, 1, NIGHT_VISITS)
-    const visits = list(night.visits, path, removed ? 0 : 1, NIGHT_VISITS - removed).map(value => visitOf(value))
+    const removed = night.removed === undefined ? 0 : int(night.removed, path, 1, nightLimit)
+    const visits = list(night.visits, path, removed ? 0 : 1, nightLimit - removed).map(value => visitOf(value))
     if (visits.some(visit => visit.day !== day)) fail(path, 'expected tonight’s visits')
     if (night.blockedStay !== undefined && (night.blockedStay !== true || !removed || night.stay !== undefined
-        || removed + visits.length !== NIGHT_VISITS)) fail(path, 'invalid retired final visit')
-    if (night.stay !== undefined && (night.stay !== true || !visits.length || visits.length + removed !== NIGHT_VISITS)) {
-      fail(path, 'a stay follows the fifth visit')
+        || removed + visits.length !== nightLimit)) fail(path, 'invalid retired final visit')
+    if (night.stay !== undefined && (night.stay !== true || !visits.length || visits.length + removed !== nightLimit)) {
+      fail(path, 'a stay follows the final visit')
     }
     game.night = { day, visits, ...(night.stay === true ? { stay: true } : {}),
       ...(removed ? { removed } : {}), ...(night.blockedStay === true ? { blockedStay: true } : {}) }

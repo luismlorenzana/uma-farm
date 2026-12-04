@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { Storage } from '@google-cloud/storage'
 import { authMode } from '@luismlorenzana/uma-server/auth'
 import { Controller, Get, Header, Inject, Module, NotFoundException, Param, StreamableFile } from '@nestjs/common'
+import { REGIONAL_CONTENT } from '../story/regional-content'
 
 const UNIVERSE = 'farm-life'
 const COLLECTION = 'farm-runtime'
@@ -86,6 +87,7 @@ export class PrivateSplashController {
   @Header('X-Content-Type-Options', 'nosniff')
   @Header('Cross-Origin-Resource-Policy', 'same-origin')
   async get(@Param('normalHash') normalHash: string): Promise<StreamableFile> {
+    if (!await REGIONAL_CONTENT.standardSplashAllowed(normalHash)) throw new NotFoundException()
     const image = await this.store.image(normalHash)
     if (!image) throw new NotFoundException()
     return new StreamableFile(image, { type: 'image/png', length: image.length })

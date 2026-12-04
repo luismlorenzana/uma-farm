@@ -139,7 +139,7 @@ export async function writeRosterUpgrade(row: SaveRow, source: StoredSave, fromD
       await main.put(row)
     })
   } catch {
-    throw new Error('This device couldn’t keep a verified copy before updating the roster. Try again.')
+    throw new Error('This device couldn’t keep a verified copy before upgrading this save. Try again.')
   }
 }
 

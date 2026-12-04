@@ -164,10 +164,11 @@ export interface LifeWhen { days?: number[]; seasons?: Season[] }
 /** Her part-time job: what she does, in a few words, and where (a location of the town map), on its days. */
 export interface HerJob extends LifeWhen { what?: string; at: string }
 /** One stop of her routine: where she is (a location of the town map), when. */
-export interface RoutineStop extends LifeWhen { at: string }
+export interface RoutineStop extends LifeWhen { at: string; town?: string; host?: string; replaces?: number }
 /** One character of the cast. Only her `characterId` (master data's) is needed; everything else is optional. */
 export interface CastEntry {
   characterId: string
+  town?: string
   /** The one outfit she plays as. */
   outfitId?: string
   calling?: Calling
@@ -219,7 +220,7 @@ export interface TownPerson { characterId: string; does?: string; game?: string 
 export interface TownSpot { id: SpotId; name?: string; blurb?: string; keeper?: string }
 /** A location the story adds to the town map: a home, a workplace or another spot, by an id of its own (lowercase words
  * joined by `-`), with its name and a line. */
-export interface TownLocation { id: string; name: string; line?: string; kind?: LocationKind }
+export interface TownLocation { id: string; name: string; line?: string; kind?: LocationKind; towns?: Record<string, { line: string }> }
 /** town.json: the town's people, its spots, and the locations the story adds. Every part optional. */
 export interface Town { version?: 1; people?: TownPerson[]; spots?: TownSpot[]; locations?: TownLocation[]; professions?: TownProfession[] }
 
@@ -462,7 +463,7 @@ export interface Household {
 
 /** opening.json: the start's lines, played once on day 1 after the farmer's name, then Home. Lines only, in a route's
  * steps (`say`, `narrate`, `thought`, `wait`, and `place` for the title line), any number. `about` is the story's own. */
-export interface Opening { about?: string; steps: Step[] }
+export interface Opening { about?: string; steps: Step[]; towns?: Record<string, Opening> }
 /** The steps the opening plays: lines and pauses, never a pick. */
 export const OPENING_STEPS = ['say', 'narrate', 'thought', 'wait', 'place'] as const
 
@@ -490,6 +491,7 @@ export interface World {
   version?: 1
   calendarDays?: 30
   expansionCast?: string[]
+  towns?: Record<string, { names: WorldNames; places?: World['places']; notes?: World['notes']; history?: string[] }>
   names?: WorldNames
   /** The farm's past, a few lines: the Diary's first page, "The farm". */
   history?: string[]
@@ -981,7 +983,7 @@ function readLife(u: Record<string, unknown>, it: string, f: Findings, ctx: Pick
 /** cast.json: who the pack holds, in its order, each with what's given of her and her life in town. A character is master
  * data's (her `characterId`) or a sister (`s<outfitId>`, with her `name`). The welcome list and her trigger to meet are
  * retired (meeting her is introducing yourself in town): both are still read, and noted. */
-export function checkCast(raw: unknown, ctx: Pick<StoryContext, 'isGood' | 'exported' | 'town' | 'festivals' | 'locations'> = {}): Read<Cast> {
+export function checkCast(raw: unknown, ctx: Pick<StoryContext, 'isGood' | 'exported' | 'town' | 'festivals' | 'locations'> & { expansion?: ReadonlySet<string> } = {}): Read<Cast> {
   const f = findings()
   if (raw === undefined) { f.notes.push('No cast: the pack holds no characters'); return { value: { umas: [] }, ...f } }
   if (!isObject(raw)) { f.errors.push('Not a cast file (an object with umas); no characters are read'); return { value: { umas: [] }, ...f } }
@@ -1002,15 +1004,16 @@ export function checkCast(raw: unknown, ctx: Pick<StoryContext, 'isGood' | 'expo
     seen.add(id)
     if (ctx.exported && !ctx.exported.has(id)) f.notes.push(`${it}: not in the Studio export`)
     const sister = isSister(id)
+    const expansion = ctx.expansion?.has(id) === true
     if (ctx.town?.has(id)) f.notes.push(`${it}: she’s one of the town’s people too, so she keeps her role in town and is never out among the rest`)
     if (sister && u.outfitId != null && u.outfitId !== sisterOutfit(id)) f.notes.push(`${it}: a sister plays her own outfit, ${sisterOutfit(id)}; outfitId is ignored`)
-    if (!sister && u.name !== undefined) f.notes.push(`${it}: her name is master data’s; a name is read for a sister only`)
+    if (!sister && !expansion && u.name !== undefined) f.notes.push(`${it}: her name is master data’s; a name is read for a sister only`)
     if (sister && u.name === undefined) f.notes.push(`${it}: a sister with no name shows as her elder’s sister`)
     if (u.arrives !== undefined) f.notes.push(`${it}: arrives is retired: you meet her by introducing yourself in town, so it’s dropped`)
     const entry = kept<CastEntry>(u, {
       outfitId: sister ? undefined : field(u, 'outfitId', (v) => (typeof v === 'string' && CHARACTER_ID.test(v) ? v : undefined), it, f, 'is an outfit id'),
       spot: field(u, 'spot', (v) => (oneOf(SPOT_IDS, v) ? v : undefined), it, f, `is one of the town’s spots: ${SPOT_IDS.join(', ')}`),
-      name: sister ? field(u, 'name', (v) => {
+      name: sister || expansion ? field(u, 'name', (v) => {
         if (shown(v, LINE_LIMITS.name, `${it} name`, f, 'name')) return v
         f.errors.pop()
         return undefined
@@ -1022,7 +1025,7 @@ export function checkCast(raw: unknown, ctx: Pick<StoryContext, 'isGood' | 'expo
       chapters: u.chapters === undefined ? undefined : readChapters(u.chapters, it, f, sub),
       ...readLife(u, it, f, ctx),
     })
-    if (u.outfitId == null && !sister) f.notes.push(`${it}: no outfit, so she plays her default outfit from master data`)
+    if (u.outfitId == null && !sister && !expansion) f.notes.push(`${it}: no outfit, so she plays her default outfit from master data`)
     if (u.paragraph !== undefined && typeof u.paragraph === 'string') f.notes.push(...lineNotes(u.paragraph, it))
     return [entry]
   })
@@ -1185,18 +1188,35 @@ function readProfessions(raw: unknown, locations: readonly TownLocation[], f: Fi
       || typeof job.name !== 'string' || !job.name.trim() || job.name.length > LINE_LIMITS.job
       || typeof job.at !== 'string' || !places.has(job.at) || !oneOf(WEEKDAYS, job.off)
       || !Array.isArray(job.partners) || job.partners.length !== 2) return reject('expected { id, name, at, off, partners }')
-    const [a, b] = job.partners
-    if (typeof a !== 'string' || typeof b !== 'string' || !STORY_ID.test(a) || !STORY_ID.test(b)
-      || a === b || partners.has(a) || partners.has(b) || ids.has(job.id)) return reject(`${job.id} needs a unique job and two distinct members`)
+    const seats = (rawSeats: unknown, assigned: Set<string>): TownProfession['partners'] | undefined => {
+      if (!Array.isArray(rawSeats) || rawSeats.length !== 2) return undefined
+      const [early, late] = rawSeats as unknown[]
+      const valid = (id: unknown): id is string | null => id === null || typeof id === 'string' && STORY_ID.test(id) && !assigned.has(id)
+      if (!valid(early) || !valid(late) || early !== null && early === late) return undefined
+      if (early !== null) assigned.add(early)
+      if (late !== null) assigned.add(late)
+      return [early, late]
+    }
+    const assigned = seats(job.partners, partners)
+    if (!assigned || ids.has(job.id)) return reject(`${job.id} needs a unique job and two distinct seats`)
     const role = job.role
     if (role !== undefined && (typeof role !== 'string' || !isCastId(role) || role === 'hollis-pryor' || roles.has(role))) {
       return reject(`${job.id} has an invalid or repeated role`)
     }
     ids.add(job.id)
-    partners.add(a)
-    partners.add(b)
     if (role) roles.add(role)
-    result.push({ id: job.id, name: job.name.trim(), at: job.at, off: job.off, partners: [a, b], ...(role ? { role } : {}) })
+    let partnersByTown: TownProfession['partnersByTown']
+    if (job.partnersByTown !== undefined) {
+      if (!isObject(job.partnersByTown)) return reject(`${job.id} needs a town-to-seats map`)
+      partnersByTown = {}
+      for (const [town, pair] of Object.entries(job.partnersByTown)) {
+        const local = seats(pair, partners)
+        if (!WORLD_ID.test(town) || !local) return reject(`${job.id} has an invalid town or duplicate worker`)
+        partnersByTown[town] = local
+      }
+    }
+    result.push({ id: job.id, name: job.name.trim(), at: job.at, off: job.off, partners: assigned,
+      ...(partnersByTown ? { partnersByTown } : {}), ...(role ? { role } : {}) })
   }
   return result
 }

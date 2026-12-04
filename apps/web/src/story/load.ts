@@ -8,7 +8,7 @@
 // (`scripts/check-size.mjs`'s `DEV_ONLY_MODULES`). Loaded on demand, with the pack, so none of it reaches the initial JS.
 import {
   birthdaysOf, castEntry, festivalsOf, isCastId, isSister, LAUNCH_CAST, launchCast, masterCastFrom, outfitOf, sisterNameOf, speakerId, STAND_IN_FILES, storyOf, storyPackFrom, type MasterCast, type MasterOutfit,
-  CAST_STORY_INDEX, isRetiredUma, refreshedStory, verifyRefreshedStory, withLaunchProfessions, type SpecialDays, type StoryPack,
+  CAST_REVISION, CAST_STORY_INDEX, isRetiredUma, refreshedStory, verifyRefreshedStory, withLaunchProfessions, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import type { OutfitRowBase } from '@luismlorenzana/uma-kit/roster'
 import { CONTENT } from '../content/client'
@@ -17,6 +17,8 @@ import { deviceIndexStore, LAST_INDEX_KEY, loadReleasedPack } from './delivery'
 export { refreshTownRequests, upgradeRoster } from '@farm/domain'
 import { keepArrived } from './news'
 import { unknownName } from './story'
+import { prepareRegionalEdition } from './regional-delivery'
+export { regionalEdition } from './regional-delivery'
 
 /** Keeps a roster's Umas on the cast (`story.ts`'s `keepOnCast`), and the year's festivals (`story.ts`'s
  * `useStoryYear`), loaded with the seam. */
@@ -31,7 +33,18 @@ let birthdays: MasterView['birthdays'] = new Map()
 /** The story pack the game plays: the released one (else none), with master data's placeholders, its cast kept to the
  * launch cast (`launch`, the Ranker's Tier 1–5; the tests name their own). */
 export async function loadStoryPack(launch?: readonly string[]): Promise<StoryPack> {
-  if (import.meta.env.DEV && import.meta.env.VITE_FARM_STORY === 'stand-in') return storyPackFrom(STAND_IN_FILES)
+  if (import.meta.env.DEV && import.meta.env.VITE_FARM_STORY === 'stand-in') {
+    const fixture = storyPackFrom(STAND_IN_FILES)
+    return import.meta.env.VITE_REGION_SAVE_PLAYTEST === '1' ? { ...fixture, castRevision: CAST_REVISION } : fixture
+  }
+  if (!launch) {
+    const regional = await prepareRegionalEdition()
+    if (regional) {
+      const view = await masterReady()
+      birthdays = view.birthdays
+      return storyOf(regional.pack, masterCast(view))
+    }
+  }
   const arrived = (index: { number?: number }) => { if (index.number) keepArrived({ number: index.number }) }
   const readLegacy = () => loadReleasedPack(CONTENT, deviceIndexStore(), { missing: async () => null, arrived })
   const readStory = async () => {
@@ -54,8 +67,8 @@ export async function loadStoryPack(launch?: readonly string[]): Promise<StoryPa
   const core = base.coreCast ?? baseline
   const extras = new Set((all.world?.expansionCast ?? []).filter(id => !core.includes(id) && (!base.castRevision || !isRetiredUma(id))))
   const expansion = all.cast.umas.filter(uma => extras.has(uma.characterId))
-  const expansionProfessions = all.town?.professions?.filter(job => job.partners.every(id => extras.has(id)))
-  const town = base.town?.professions ? { ...base.town, professions: base.town.professions.filter(job => job.partners.every(id => core.includes(id))) } : base.town
+  const expansionProfessions = all.town?.professions?.filter(job => job.partners.every(id => id !== null && extras.has(id)))
+  const town = base.town?.professions ? { ...base.town, professions: base.town.professions.filter(job => job.partners.every(id => id !== null && core.includes(id))) } : base.town
   return { ...base, town, expansion, expansionProfessions }
 }
 
@@ -89,11 +102,13 @@ export function castLens(pack: StoryPack): (view: MasterView) => MasterView {
   return (view) => {
     const album = new Map(view.album)
     const stats = new Map(view.stats)
-    for (const { characterId } of pack.cast.umas) {
+    const expansion = new Set(pack.world?.expansionCast)
+    for (const { characterId, name: castName } of pack.cast.umas) {
       const outfit = outfitOf(pack, characterId)
       const row = view.album.get(outfit)
       // A sister's name is the pack's (else her elder's, as her sister): her outfit's row names her elder.
-      const name = isSister(characterId) ? sisterNameOf(pack, characterId, row?.name || null) : null
+      const name = isSister(characterId) ? sisterNameOf(pack, characterId, row?.name || null)
+        : expansion.has(characterId) ? castName ?? null : null
       album.set(characterId, row ? { ...row, id: characterId, ...(name ? { name } : {}) } : unknownRow(characterId, name))
       const stat = view.stats.get(outfit)
       if (stat) stats.set(characterId, stat)

@@ -20,6 +20,7 @@ import { useMaster } from '../master/master'
 import { useGame } from '../save/game'
 import { whoIs } from '../story/people'
 import { useStory } from '../story/story'
+import { HerPicture } from './Avatar'
 import { BLANK_BASE, BlankBust, blankTint, type BlankTint } from './blank'
 import { portraitArt, portraitPick, usePortraitsState, usePreload, type PortraitPick } from './portraits'
 
@@ -108,6 +109,9 @@ function SceneBlank({ id, name, emote }: { id: string; name: string; emote: stri
 export function PersonBust({ who, name, size }: { who: string; name: string; size: number }) {
   const story = useStory()
   const id = whoIs(story, who)
+  if (story?.world?.expansionCast?.includes(id)) {
+    return <span className="block max-w-full" style={{ width: size }} role="img" aria-label={name}><HerPicture id={id} name={name} /></span>
+  }
   return isCastId(id) ? <RoleDisc id={id} size={Math.round(size * 0.74)} /> : <UmaBust outfitId={id} label={name} size={size} />
 }
 

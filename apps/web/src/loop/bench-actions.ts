@@ -2,10 +2,10 @@
 // player's change over the save as it is now, committed once and stamped; a refused rule throws its words. Apart from
 // `actions.ts` so the bench's rules load with its sheet. Loaded on demand.
 import { BENCH_SCENE, giveRing, readScene, touched, type SaveV4 } from '@farm/domain'
-import { commit, useGame } from '../save/game'
+import { commit, currentLoopSave } from '../save/game'
 
 const current = (): SaveV4 => {
-  const save = useGame.getState().save
+  const save = currentLoopSave()
   if (!save) throw new Error('No farm yet.')
   return save
 }

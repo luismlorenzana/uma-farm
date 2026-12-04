@@ -13,7 +13,7 @@
 // is the ring bench's once it stands. A place's name and its quick look's line are the pack's `world.json` where it
 // gives them, else the game's own (`placeWordsOf`). Loaded on demand.
 import {
-  actionCost, agendaLink, calendarDay, canSpendForEvent, contestBlock, contestDefault, CONTEST_ID, eventActionsLeft,
+  agendaLink, calendarDay, canSpendForEvent, contestBlock, contestDefault, CONTEST_ID, eventActionsLeft, relationshipEventCost,
   festivalEntryLock, festivalsOf, householdReady, isFarmContest, nextFestival, NO_BIRTHDAYS, noPack,
   benchOpen, HEIRLOOMS, TOOL_NAMES, toolTierName, chapterTitle, farmPlace, fieldCounts, FIELD_COLUMNS, herChapters, homesteadShown, isBuildPlace, placeBuilt, placeOpen, placeWordsOf, stationBuilt,
   type BuildPlace, type FarmPlace, type FarmSave,
@@ -298,7 +298,7 @@ function FarmScreen({ save, peek }: { save: FarmSave; peek: FarmPlace | undefine
                       : <PlacePeek save={save} place={peek} />}
         </PeekPanel>
       )}
-      <Morning save={save} open={!covered} />
+      {!save.today.regionalPass && <Morning save={save} open={!covered} />}
     </>
   )
 }
@@ -363,10 +363,9 @@ function Morning({ save, open }: { save: FarmSave; open: boolean }) {
   const today = useMemo(() => summary ? calendarDay(save, pack ?? noPack(), days, save.calendar.day) : null, [summary, save, pack, days])
   if (!summary || !today) return null
   const calendar = '/?sheet=calendar'
-  const canPlay = canSpendForEvent(save, actionCost('event'), days)
   const hearts = parts.find(part => part.section === 'hearts')?.lines ?? []
   const active = (line: SummaryLine) => !!line.invite || line.key.startsWith('household:')
-    || canPlay && line.key.startsWith('ready:')
+    || line.key.startsWith('ready:') && canSpendForEvent(save, relationshipEventCost(save, line.key.slice('ready:'.length)), days)
   const events = hearts.filter(active)
   const festival = today.festival
   if (festival) {

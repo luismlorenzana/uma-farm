@@ -5,20 +5,21 @@
 // someone can spend it (or anyone is married: the night's companion), and the night is a fade to dusk and back up on the
 // morning (`night-fade.ts`), where the night's companion greets you (`?life=morning:<id>`).
 import {
-  daySetState, ENTRY_POINTS, FARM_RANK_POINTS, farmPointsOf, FESTIVAL_PLACE_POINTS, farmRankOf, farmRankOpens, GOLD_PER_POINT, MILESTONE_POINTS, nextFarmRank, tonightOpens,
+  daySetState, ENTRY_POINTS, FARM_RANK_POINTS, farmPointsOf, FESTIVAL_PLACE_POINTS, farmRankOf, farmRankOpens, GOLD_PER_POINT, MILESTONE_POINTS, nextFarmRank, regionalActionsLeft, regionalPhaseKey, tonightOpens,
 } from '@farm/domain'
 import { useLeave } from '@luismlorenzana/uma-kit/shell'
 import { Button, Sheet, useReducedMotionSetting } from '@luismlorenzana/uma-kit/ui'
 import { GuideButton } from '../guide/Guide'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
-import { useGame, useLoopSave } from '../save/game'
+import { currentLoopSave, useGame, useLoopSave } from '../save/game'
 import { useStory } from '../story/story'
 import { endTheDay } from './actions'
 import { BinSheet, ShopSheet } from './GoodsSheets'
 import { useAskBeforeEnd } from './ask'
 import { withNightFade } from './night-fade'
 import { nudgeWords } from './words'
+import { regionalStepLabel, useValley } from '../world/town-scope'
 
 const Tonight = lazy(() => import('./Tonight'))
 const CalendarScreen = lazy(() => import('./CalendarScreen'))
@@ -45,6 +46,7 @@ function useClose(): () => void {
     params.delete('weddingPlan')
     params.delete('calendarDay')
     params.delete('calendarUma')
+    params.delete('calendarTown')
     const rest = params.toString()
     leave(`${location.pathname}${rest ? `?${rest}` : ''}`)
   }
@@ -58,6 +60,55 @@ function useClose(): () => void {
  * once as the sheet opens (so a played evening doesn't end the day by itself), and the night fades through dusk.
  */
 function EndDay() {
+  const valley = useValley()
+  return valley ? <EndRegionalPass valley={valley} /> : <EndSingleTownDay />
+}
+
+function EndRegionalPass({ valley }: { valley: NonNullable<ReturnType<typeof useValley>> }) {
+  const { turn } = valley.region
+  const title = regionalStepLabel(turn)
+  const remaining = regionalActionsLeft(turn)
+  const ask = useAskBeforeEnd()
+  const navigate = useNavigate()
+  const close = useClose()
+  const advancing = useRef(false)
+  const [error, setError] = useState<string | null>(null)
+  const [pending, setPending] = useState(false)
+  const phase = regionalPhaseKey(turn)
+  const advance = useCallback(async () => {
+    if (advancing.current) return
+    const current = useGame.getState().save?.region?.turn
+    if (!current || regionalPhaseKey(current) !== phase) return navigate('/valley', { replace: true })
+    advancing.current = true
+    setError(null)
+    setPending(true)
+    try {
+      await endTheDay(current.day)
+      const next = current.phase === 'night' && currentLoopSave()?.longGame?.morning ? '/valley?visitMorning=1'
+        : current.phase === 'afternoon' && current.index + 1 === current.towns.length ? '/valley?view=estate' : '/valley'
+      navigate(next, { replace: true })
+    } catch (err) {
+      advancing.current = false
+      setPending(false)
+      setError(err instanceof Error ? err.message : 'That didn’t work. Try again.')
+    }
+  }, [navigate, phase])
+  useEffect(() => { if (!ask || remaining === 0) void advance() }, [ask, remaining, advance])
+  if ((!ask || remaining === 0) && !error) return null
+  const town = valley.names.find(name => name.id === valley.current)
+  const unit = turn.phase === 'night' ? 'night visits' : 'actions'
+  const description = turn.phase === 'morning' ? `Finish the morning shift at ${town?.farm}.`
+    : turn.phase === 'night' ? 'Finish the shared night and advance the date.' : `${town?.name}’s daytime pass closes.`
+  return <Sheet open onClose={close} label={title} title={title} footer={<div className="grid grid-cols-2 gap-2">
+    <Button variant="secondary" onClick={close}>Back</Button>
+    <Button onClick={() => void advance()} disabled={pending} data-action="end-anyway">{error ? 'Try again' : title}</Button>
+  </div>}>
+    <p data-end-line>{description}</p><p className="text-[13px] text-ink-soft">Unused {unit} · {remaining}</p>
+    {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
+  </Sheet>
+}
+
+function EndSingleTownDay() {
   const save = useLoopSave()
   const ask = useAskBeforeEnd()
   const navigate = useNavigate()
@@ -72,7 +123,7 @@ function EndDay() {
   // Tonight or the sheet, decided once the pack is in (the night waits for it anyway).
   const [tonight, setTonight] = useState<boolean | null>(null)
   useEffect(() => {
-    if (tonight === null && save && pack) setTonight(tonightOpens(save, pack))
+    if (tonight === null && save && pack) setTonight(!save.today.regionalPass && tonightOpens(save, pack))
   }, [tonight, save, pack])
   const end = useCallback(async () => {
     if (started.current || day.current === null) return
@@ -82,7 +133,7 @@ function EndDay() {
     const night = async () => {
       await endTheDay(day.current!)
       // The night's companion greets you as the morning comes up, over the morning's card.
-      const morning = useGame.getState().save
+      const morning = currentLoopSave()
       const greets = morning?.summary?.hearts.find((h) => h.kind === 'morning')
       navigate(morning?.longGame?.morning ? '/?visitMorning=1' : greets ? `/?life=morning:${greets.id}` : '/', { replace: true })
     }

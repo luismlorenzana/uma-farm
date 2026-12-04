@@ -5,7 +5,7 @@
 // festivals and the met Umas' birthdays). Apart from `actions.ts` so the events' rules load with the player. Loaded on
 // demand.
 import { askHer, GAME_DAYS, recordOriginalRoute, playEvent, playOccasion, touched, type Answer, type EventCard, type EventOutcome, type SpecialDays } from '@farm/domain'
-import { commit, useGame } from '../save/game'
+import { commit, currentLoopSave } from '../save/game'
 import { libraryChange } from '../library/changes'
 import { specialDays, storyReady } from '../story/story'
 
@@ -21,7 +21,7 @@ async function days(): Promise<SpecialDays> {
 export async function playHerEvent(id: string, outcome: EventOutcome): Promise<EventCard> {
   const pack = await storyReady()
   const special = await days()
-  const save = useGame.getState().save
+  const save = currentLoopSave()
   if (!save) throw new Error('No farm yet.')
   const done = playEvent(save, pack, id, outcome, special)
   await commit(touched(libraryChange(save, done.save, pack, special), new Date().toISOString()))
@@ -33,7 +33,7 @@ export async function playHerEvent(id: string, outcome: EventOutcome): Promise<E
 export async function playOccasionOnce(id: string, occasion: string): Promise<void> {
   const pack = await storyReady()
   const special = await days()
-  const save = useGame.getState().save
+  const save = currentLoopSave()
   if (!save) throw new Error('No farm yet.')
   await commit(touched(libraryChange(save, playOccasion(save, pack, id, special, occasion), pack, special), new Date().toISOString()))
 }
@@ -41,7 +41,7 @@ export async function playOccasionOnce(id: string, occasion: string): Promise<vo
 /** Records the first viewing of an unlocked original. No action or relationship reward. */
 export async function seeOriginalRoute(id: string, rung: string): Promise<void> {
   const pack = await storyReady()
-  const save = useGame.getState().save
+  const save = currentLoopSave()
   if (!save) return
   const next = recordOriginalRoute(save, pack, id, rung)
   if (next !== save) await commit(touched(next, new Date().toISOString()))
@@ -49,7 +49,7 @@ export async function seeOriginalRoute(id: string, rung: string): Promise<void> 
 
 /** Ask her: her answer, once a day, paying nothing; Yes moves her to romance. One stamped change. */
 export async function askHerOnce(id: string, answer: Answer): Promise<void> {
-  const save = useGame.getState().save
+  const save = currentLoopSave()
   if (!save) throw new Error('No farm yet.')
   await commit(touched(libraryChange(save, askHer(save, id, answer)), new Date().toISOString()))
 }

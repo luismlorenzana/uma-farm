@@ -5,11 +5,11 @@
 import { answerInvite, birthdaysOf, festivalsOf, isBirthday, spendDuoEvening, spendEvening, touched, wantsBirthdayAlone, type EveningCard, type EveningKind } from '@farm/domain'
 import { libraryChange } from '../library/changes'
 import { masterReady } from '../master/master'
-import { commit, useGame } from '../save/game'
+import { commit, currentLoopSave } from '../save/game'
 import { storyReady } from '../story/story'
 
 const current = () => {
-  const save = useGame.getState().save
+  const save = currentLoopSave()
   if (!save) throw new Error('No farm yet.')
   return save
 }

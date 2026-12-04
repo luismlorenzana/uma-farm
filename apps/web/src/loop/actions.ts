@@ -19,15 +19,16 @@ import {
   sendExpedition, removeOrchard, saveCropSeeds, setFieldPlan, setCropReserve, type CropId, type FieldPlan, type RegionId, type RanchHome, type Season,
   setCollectionCap, setFishingMode, setStationPlan, setStockReserve, setSurplusPlan, recordLibrary, festivalsOf,
   type CollectionCap, type FishMode, type FishingSpotId, type StationTarget, type SurplusPlan,
+  encodeRegionalSave, finishRegionalPlayPhase, isRegionalSave, openRegionalSave, regionalPhaseKey,
 } from '@farm/domain'
 import { masterReady } from '../master/master'
 import { libraryChange } from '../library/changes'
-import { commit, useGame } from '../save/game'
+import { commit, currentLoopSave, openCurrentEdition, useGame } from '../save/game'
 import { arrivedRelease, forgetArrived } from '../story/news'
-import { storyReady } from '../story/story'
+import { currentEdition, storyReady } from '../story/story'
 import { talentsFor } from './talents'
 
-const loopSave = (): FarmSave | null => useGame.getState().save
+const loopSave = (): FarmSave | null => currentLoopSave()
 const nowIso = () => new Date().toISOString()
 
 /**
@@ -36,6 +37,7 @@ const nowIso = () => new Date().toISOString()
  * already moved past `day`, changes nothing. A story release new to this device goes in the morning's New today, once.
  */
 export async function endTheDay(day: number): Promise<boolean> {
+  if (await advanceValley(day)) return true
   const [view, story] = await Promise.all([masterReady(), storyReady()])
   const save = loopSave()
   if (!save || save.calendar.day !== day) return false
@@ -46,11 +48,28 @@ export async function endTheDay(day: number): Promise<boolean> {
   const next = endDay(working, { talentOf: talentsFor(view), story, birthdays, release }, nowIso())
   const recorded = libraryChange(save, next, story, { festivals: festivalsOf(story), birthdays })
   await commit({ ...recorded, today: { ...recorded.today, dayParts: true } })
+  await openCurrentEdition()
   if (release) forgetArrived(release.number)
   return true
 }
 
-export const enterDayPart = (part: 'afternoon' | 'night') => change(save => passDayPart(save, part))
+async function advanceValley(day: number): Promise<boolean> {
+  const raw = useGame.getState().save, edition = currentEdition()
+  if (!raw || !isRegionalSave(raw) || !raw.region.edition || !edition || raw.calendar.day !== day) return false
+  const view = await masterReady()
+  if (useGame.getState().save !== raw) return true
+  const state = openRegionalSave(raw)
+  const next = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), edition.forTown, talentsFor(view))
+  await commit(touched(encodeRegionalSave(next), nowIso()))
+  if (next.turn.day !== state.turn.day) await openCurrentEdition()
+  return true
+}
+
+export async function enterDayPart(part: 'afternoon' | 'night') {
+  const save = loopSave()
+  if (save && await advanceValley(save.calendar.day)) return
+  await change(before => passDayPart(before, part))
+}
 
 /** Puts the morning summary away: a player's change. */
 export async function dismissSummary(): Promise<void> {
@@ -200,7 +219,8 @@ export async function readSceneOnce(id: OpeningSceneId): Promise<void> {
 
 /** A farmhand's tasks on the work board, in your order: free. */
 export const setCrewAutomation = (ids: readonly string[], enabled: boolean) => change(s => setAutoWork(s, ids, enabled))
-export const enableUnassignedCrew = () => change(s => setAutoWork(s, Object.keys(s.roster).filter(id => !s.roster[id]?.tasks?.length), true))
+export const enableUnassignedCrew = () => change(s => setAutoWork(s, Object.keys(s.roster).filter(id =>
+  !s.roster[id]?.tasks?.length && (!s.regionalView || s.regionalView.local(id))), true))
 export const setHandTasks = (id: string, tasks: readonly FarmTask[]) => change((s) => setTasks(s, id, tasks))
 export const copyHandTasks = (id: string, orders: readonly FarmTask[]) => change((s) => {
   const tasks = [...s.roster[id]?.tasks ?? []]

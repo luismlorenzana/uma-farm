@@ -358,6 +358,9 @@ export function cupPreview(save: FarmSave, entries: readonly CupEntry[], story: 
 }
 
 export function enterCup<S extends FarmSave>(save: S, entries: readonly CupEntry[], context: ContestContext): S {
+  if (save.regionalView && save.regionalView.sector !== 'town-1') {
+    throw new SaveRuleError('locked', 'Enter the Harvest Cup during the Willowmere pass.')
+  }
   requireOpen(festivalEntryLock(save, 'harvest-cup', context.days))
   save = festivalEntryStock(save, 'harvest-cup')
   const preview = cupPreview(save, entries, context.story)

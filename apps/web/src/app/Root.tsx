@@ -6,11 +6,13 @@
 // panel from the right edge. The update prompt keeps clear of the side safe areas too (`clearSides`), where the notch
 // and the home bar sit. Held upright, the "Turn your phone sideways" card covers it (`Upright.tsx`).
 import { useAuth } from '@luismlorenzana/uma-kit/auth'
+import { AlbumArtProvider } from '@luismlorenzana/uma-kit/album'
 import { BootGates } from '@luismlorenzana/uma-kit/places'
 import { KitStage } from '@luismlorenzana/uma-kit/ui'
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Outlet } from 'react-router'
 import { setPrivateSplashMode } from '../dialogue/private-splashes'
+import { ALBUM_ART } from '../master/album-art'
 import { boot, NEWER_SAVE_WORDS, startSyncTriggers } from '../save/game'
 import { signInEnabled } from './firebase-config'
 import { Upright } from './Upright'
@@ -57,7 +59,7 @@ export function Root() {
           <Suspense fallback={null}><FarmUpdateNotice /></Suspense>
           <BootGates auth={auth} boot={bootFor} firstLaunch={(done) => <Suspense fallback={null}><StartOverCard onDone={done} /></Suspense>}
             words={{ name: 'Uma Farm', tagline: 'Gather, process, make.', ...(newer ? { bootFailed: NEWER_SAVE_WORDS } : {}) }}>
-            <Outlet />
+            <AlbumArtProvider art={ALBUM_ART}><Outlet /></AlbumArtProvider>
           </BootGates>
         </KitStage>
       </div>

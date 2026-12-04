@@ -9,14 +9,15 @@
 // Between them, the work board (`WorkBoard`): each farmhand's day and tasks. Its cards sit two to a row where they fit.
 // Loaded on demand.
 import {
-  atHome, awayOn, averageIncome, binTotal, dateDayOf, farmProjects, farmRankOf, halfPace, INCOME_NIGHTS, knownRestaurantRecipes, loansOwed, onFarmToday, placeBuilt, settleAccounts, stockTotal, tableTonight, TAKEOUT_PRICE, upkeepOf, worksOn, type FarmSave,
+  atHome, awayOn, averageIncome, binTotal, dateDayOf, farmProjects, farmRankOf, halfPace, INCOME_NIGHTS, isRegionalSave, knownRestaurantRecipes, loansOwed, onFarmToday, openRegionalSave, placeBuilt, regionalFarm, settleAccounts, stockTotal, tableTonight, TAKEOUT_PRICE, upkeepOf, worksOn, type FarmSave, type RegionTown, type StoryPack,
 } from '@farm/domain'
 import { withParam } from '@luismlorenzana/uma-kit/shell'
 import { GuideButton } from '../guide/Guide'
-import { lazy, Suspense, type ReactNode } from 'react'
-import { Link, useLocation } from 'react-router'
-import { useLoopSave } from '../save/game'
+import { lazy, Suspense, useMemo, type ReactNode } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router'
+import { useGame, useLoopSave } from '../save/game'
 import { useStory } from '../story/story'
+import { isTownSector, storyInTown, TownPicker, townScope, useValley, withTownScope, type TownScope } from '../world/town-scope'
 import { gold, loanWords, projectName, projectNames, upkeepLines } from '../loop/money-words'
 import { useTalents } from '../loop/talents'
 import { dateWords, plural } from '../loop/words'
@@ -24,51 +25,78 @@ import { WorkBoard } from './WorkBoard'
 import MealDishes from '../loop/MealDishes'
 
 const WorkCalendar = lazy(() => import('./WorkCalendar'))
+const StockTransfer = lazy(() => import('./StockTransfer'))
 
 const n = (value: number): string => value.toLocaleString('en-US')
 
 export default function BookPage() {
   const save = useLoopSave()
-  if (!save) return null
-  return <Book save={save} />
+  const source = useGame(state => state.save)
+  const story = useStory()
+  const valley = useValley()
+  const location = useLocation()
+  const [params, set] = useSearchParams()
+  const scope = valley ? townScope(params.get('town'), valley.current, 'town-1') : null
+  const sector = isTownSector(scope) ? scope : valley?.current ?? 'town-1'
+  const farm = useMemo(() => source && isRegionalSave(source) && valley ? regionalFarm(openRegionalSave(source), sector) : save, [source, valley, sector, save])
+  const local = useMemo(() => story && valley ? storyInTown(story, sector) : story, [story, valley, sector])
+  if (!farm) return null
+  const pickFarm = (next: TownScope) => {
+    if (next === 'all') return
+    const query = new URLSearchParams(params)
+    query.set('town', next)
+    for (const key of ['hand', 'task', 'order', 'festivalCrew']) query.delete(key)
+    set(query, { replace: true, state: location.state })
+  }
+  return <Book save={farm} pack={local} regional={valley && source ? {
+    sector, finances: source, current: valley.current === sector,
+    select: <TownPicker names={valley.names} value={sector} all={false} farms label="Ledger farm" pick={pickFarm} />,
+    calendarPicker: <TownPicker names={valley.names} value={sector} all={false} farms label="Work calendar farm" pick={pickFarm} />,
+  } : undefined} />
 }
 
 /** One card: a heading, its figure and a line, the whole card a tap to its place. */
-function Card({ to, title, figure, line, data }: { to: string; title: string; figure: ReactNode; line: string; data: string }) {
+function Card({ to, title, figure, line, data }: { to?: string; title: string; figure: ReactNode; line: string; data: string }) {
+  const style = 'flex min-h-[76px] items-center gap-2 rounded-md border border-hairline bg-panel px-3 py-2 shadow-1'
+  const content = <span className="min-w-0 flex-1">
+    <span className="text-micro block">{title}</span>
+    <span className="font-display block text-[20px] font-bold text-ink tabular-nums" data-figure>{figure}</span>
+    <span className="block truncate text-[12px] text-ink-soft" data-line>{line}</span>
+  </span>
   return (
     <li>
-      <Link to={to} state={{ back: true }} className="flex min-h-[76px] items-center gap-2 rounded-md border border-hairline bg-panel px-3 py-2 shadow-1" data-book={data}>
-        <span className="min-w-0 flex-1">
-          <span className="text-micro block">{title}</span>
-          <span className="font-display block text-[20px] font-bold text-ink tabular-nums" data-figure>{figure}</span>
-          <span className="block truncate text-[12px] text-ink-soft" data-line>{line}</span>
-        </span>
-        <span aria-hidden className="shrink-0 text-ink-faint">›</span>
-      </Link>
+      {to ? <Link to={to} state={{ back: true }} className={style} data-book={data}>{content}<span aria-hidden className="shrink-0 text-ink-faint">›</span></Link>
+        : <div className={style} data-book={data}>{content}</div>}
     </li>
   )
 }
 
-function Book({ save }: { save: FarmSave }) {
+function Book({ save, pack, regional }: { save: FarmSave; pack: StoryPack | null; regional?: {
+  sector: RegionTown; select: ReactNode; calendarPicker: ReactNode; finances: FarmSave; current: boolean
+} }) {
   const location = useLocation()
-  const workOnly = new URLSearchParams(location.search).get('view') === 'work'
+  const params = new URLSearchParams(location.search)
+  const workOnly = params.get('view') === 'work'
   const rank = farmRankOf(save.farm.points)
   const goods = stockTotal(save.items)
-  const pack = useStory()
+  const canEdit = !regional || regional.current
   // On the farm today: the spouses in their rooms, and the farmhands on their farm day.
   const here = Object.keys(save.roster).filter(id => pack ? onFarmToday(save, pack, id)
     : !awayOn(save, id, save.calendar.day) && (atHome(save, id) || worksOn(save, null, id))).length
   const met = Object.keys(save.roster).length
   const now = farmProjects(save).now.length
   return (
-    <main className="@container absolute inset-0 space-y-3 overflow-y-auto overscroll-contain p-4" data-page="book">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="font-display text-[22px] font-bold text-ink">Farm Book</h1>
-        <Link to={workOnly ? '/book' : '/book?view=work'} className="ml-auto inline-flex min-h-11 items-center rounded-md border border-hairline px-3 text-[13px] font-semibold">
+    <main className="@container absolute inset-0 space-y-3 overflow-y-auto overscroll-contain p-4" data-page="book" data-ledger-town={regional?.sector}>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-display text-[22px] font-bold text-ink">{regional ? 'Ledger' : 'Farm Book'}</h1>
+        {regional?.select}
+        <Link to={withTownScope(workOnly ? '/book' : '/book?view=work', regional?.sector)} className="ml-auto inline-flex min-h-11 items-center rounded-md border border-hairline px-3 text-[13px] font-semibold">
           {workOnly ? 'Accounts' : 'Work board'}
         </Link>
-        {workOnly && <Link to={withParam(location, 'workCalendar', '1')} state={{ back: true }}
+        {(workOnly || regional) && <Link to={withParam(location, 'workCalendar', '1')} state={{ back: true }}
           className="inline-flex min-h-11 items-center rounded-md border border-hairline px-3 text-[13px] font-semibold">Work calendar</Link>}
+        {!workOnly && regional && canEdit && <Link to={withParam(location, 'transfer', '1')} state={{ back: true }}
+          className="inline-flex min-h-11 items-center rounded-md border border-hairline px-3 text-[13px] font-semibold">Send goods</Link>}
         <GuideButton topic="staff" title="The farm’s book" label="About the book">
           <p>The farm’s accounts at a glance: its money, the work board, its gold, its Farm Rank, what it holds, who’s on it today and what you can build.</p>
           <p>Each night, after the bin pays, the farm pays its upkeep: a little for each place and house you’ve built, and each spouse living on the farm. A farmhand costs her meals on her farm days.</p>
@@ -78,22 +106,38 @@ function Book({ save }: { save: FarmSave }) {
           <p>Tap a card to open its place.</p>
         </GuideButton>
       </div>
-      {!workOnly && <Money save={save} />}
-      {!workOnly && (save.eventJournal?.results?.length ?? 0) > 0 && <Link to="/book?sheet=events&eventView=results" state={{ back: true }}
+      {!workOnly && (regional ? <ValleyAccounts save={regional.finances} /> : <Money save={save} />)}
+      {!workOnly && canEdit && (save.eventJournal?.results?.length ?? 0) > 0 && <Link to="/book?sheet=events&eventView=results" state={{ back: true }}
         className="flex min-h-11 items-center justify-between rounded-md border border-hairline bg-panel px-3 text-[13px] font-semibold">
         Festival prizes <span>{gold(save.eventJournal!.results!.reduce((sum, row) => sum + row.gold, 0))} ›</span>
       </Link>}
-      <WorkBoard save={save} />
-      {new URLSearchParams(location.search).has('workCalendar') && <Suspense fallback={null}><WorkCalendar save={save} /></Suspense>}
+      {canEdit ? <WorkBoard key={regional?.sector} save={save} />
+        : <p className="rounded-md border border-hairline p-2 text-[13px]" data-work-readonly>Work orders open during this farm’s daytime pass.</p>}
+      {params.has('workCalendar') && <Suspense fallback={null}><WorkCalendar save={save}
+        town={regional?.sector} townPicker={regional?.calendarPicker} pack={pack} readOnly={!canEdit} /></Suspense>}
+      {regional && params.has('transfer') && <Suspense fallback={null}><StockTransfer /></Suspense>}
       {!workOnly && <ul className="grid gap-2 @lg:grid-cols-2 @3xl:grid-cols-3" data-book-cards>
-        <Card to={withParam(location, 'sheet', 'bin')} title="Gold" figure={`${n(save.gold)}g`} line="The bin pays tonight" data="gold" />
-        <Card to={withParam(location, 'sheet', 'rank')} title="Farm Rank" figure={rank} line={`${n(save.farm.points)} points`} data="rank" />
-        <Card to="/warehouse" title="Goods" figure={n(goods)} line="In the Warehouse" data="goods" />
-        <Card to="/hearts?view=work" title="On the farm today" figure={here} line={`${n(met)} met`} data="work" />
-        <Card to="/diary" title="To build" figure={now} line="At this Farm Rank" data="projects" />
+        <Card to={canEdit ? withParam(location, 'sheet', 'bin') : undefined} title={regional ? 'Shipping bin' : 'Gold'}
+          figure={`${n(regional ? binTotal(save.bin, dateDayOf(save.calendar.day, save.calendar), save.farm.market) : save.gold)}g`} line="The bin pays tonight" data="gold" />
+        <Card to={canEdit ? withParam(location, 'sheet', 'rank') : undefined} title="Farm Rank" figure={rank} line={`${n(save.farm.points)} points`} data="rank" />
+        <Card to={canEdit ? '/warehouse' : undefined} title="Goods" figure={n(goods)} line="In the Warehouse" data="goods" />
+        <Card to={regional ? withTownScope('/book?view=work', regional.sector) : '/hearts?view=work'} title="On the farm today" figure={here} line={`${n(met)} met`} data="work" />
+        <Card to={regional || canEdit ? withTownScope('/diary', regional?.sector) : undefined} title="To build" figure={now} line="At this Farm Rank" data="projects" />
       </ul>}
     </main>
   )
+}
+
+function ValleyAccounts({ save }: { save: FarmSave }) {
+  return <section className="space-y-2 rounded-md border border-hairline bg-panel p-3" aria-label="Valley accounts" data-valley-accounts>
+    <h2 className="font-display text-[18px] font-bold">Valley accounts</h2>
+    <div className="grid grid-cols-3 gap-2 text-[13px]">
+      <p>Cash <b className="block tabular-nums">{gold(save.gold)}</b></p>
+      <p>Arrears <b className="block tabular-nums">{gold(save.farm.owed)}</b></p>
+      <p>Loans <b className="block tabular-nums">{gold(loansOwed(save))}</b></p>
+    </div>
+    <Accounts save={save} />
+  </section>
 }
 
 /** One of the money's three figures. */

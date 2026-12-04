@@ -3,7 +3,7 @@ import { CELEBRATIONS, NIGHT_VISITS, celebrationDate, type LongGame, type Visit 
 import { celebrationGuests, weddingOrder } from '../romance/long-game'
 import { parseSaveV7 } from './parse-v4'
 import type { HeartLine, WorkLine } from '../night/summary'
-import type { FarmSave, SaveV6, SaveV7 } from './v4'
+import type { FarmSave, SaveV6, SaveV7, SaveV8, SaveV9 } from './v4'
 
 const active = (id: string) => !isRetiredUma(id)
 const nullable = (id: string | null) => id !== null && active(id) ? id : null
@@ -133,7 +133,8 @@ function migrateSummary(summary: NonNullable<SaveV6['summary']>, count: number):
 
 /** Retire the old cast on the device only. Keep stock and completed spending in place.
  * Today's expedition dishes are reservations, so removing an empty departure releases them without minting stock. */
-export function upgradeRoster(save: FarmSave): SaveV7 {
+export function upgradeRoster(save: FarmSave): SaveV7 | SaveV8 | SaveV9 {
+  if (save.version >= 8) return save as SaveV8 | SaveV9
   if (save.version === 7) {
     if (save.castRevision !== CAST_REVISION) return parseSaveV7(save)
     return save as SaveV7

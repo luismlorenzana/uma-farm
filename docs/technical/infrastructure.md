@@ -84,6 +84,19 @@ covers only `(default)`. Everything else stays inside the free tiers it shares w
 - `farm-vapid`, the second of six free secret versions;
 - `gs://uma-farm-content`: about 3 MB a version, under 50 MB with history, and a few hundred reads a month, so $0.
 
+## Regional app updates
+
+The deploy workflow builds the web app, stages a tagged Cloud Run revision with zero traffic, and checks that
+`/api/ready` returns the expected build and regional mode. Save and parcel endpoints must still refuse unsigned
+requests. Only the verified revision receives API traffic. The readiness response carries build and mode, and
+exposes no content or save data.
+
+Keep `REGIONAL_RELEASE_ENABLED` unset until the approved Farm pointer and its immutable objects have passed readback.
+With the variable at `1`, the readiness check fails if the scoped indexes cannot be loaded. A pointer records the
+reviewed build and its regional save and content compatibility revision. Compatible code updates keep serving the
+same approved pointer. A rollback uses a compatible web release and API revision and retains the current pointer and
+saves. [Tier release procedure](../handoff/tasks/farm-tier-releases.md#5-release-checks-and-promotion)
+
 ## Production saves
 
 These rules come from uma-rpg's 2026-10-30 incident, where a hand grant wiped unsynced progress:

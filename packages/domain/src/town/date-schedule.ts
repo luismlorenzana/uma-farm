@@ -12,10 +12,12 @@ type Slot = { activity: 'town' | 'farm' | 'free' | 'away'; label: string }
 
 export function currentDatePeriod(save: Pick<FarmSave, 'calendar' | 'today'>): DatePeriod | null {
   if (actionsLeft(save) === 0) return null
+  if (save.today.regionalPass) return save.today.regionalPass.part === 'night' ? null : save.today.regionalPass.part
   return save.today.actions < MORNING_ACTIONS ? 'morning' : 'afternoon'
 }
 
 export function outingActionsLeft(save: Pick<FarmSave, 'calendar' | 'today'>): number {
+  if (save.today.regionalPass) return actionsLeft(save)
   if (save.today.dayParts && currentDatePeriod(save) === 'morning') return MORNING_ACTIONS - save.today.actions
   return actionsLeft(save)
 }

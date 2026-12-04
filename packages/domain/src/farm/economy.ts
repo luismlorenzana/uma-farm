@@ -230,11 +230,13 @@ export interface FoodBill {
  * nights. Takeout, upkeep and arrears reserve their cash first. Each loan draws in order from the night's remaining
  * income and spare cash. When a bill is short, the farm pays takeout first and counts consecutive short nights.
  */
-export function settleAccounts<S extends FarmSave>(save: S, income: number, food: FoodBill | null = null, restaurant = 0, townOrders = 0): { save: S; lines: MoneyLine[] } {
+export function settleAccounts<S extends FarmSave>(
+  save: S, income: number, food: FoodBill | null = null, restaurant = 0, townOrders = 0, upkeep = upkeepOf(save).gold,
+): { save: S; lines: MoneyLine[] } {
   const lines: MoneyLine[] = townOrders ? [{ kind: 'town-orders', gold: townOrders }] : []
   let gold = save.gold
   const takeout = (food?.takeout ?? 0) * TAKEOUT_PRICE
-  const due = upkeepOf(save).gold + save.farm.owed
+  const due = upkeep + save.farm.owed
   let share = Math.min(income, Math.max(0, gold - takeout - due))
   let account = save
   const pay = (loan: Loan, amount: number) => {

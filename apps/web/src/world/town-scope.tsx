@@ -1,0 +1,62 @@
+import { REGION_TOWNS, townInPlay, type RegionalTurn, type RegionTown, type StoryPack } from '@farm/domain'
+import { useMemo } from 'react'
+import { useGame } from '../save/game'
+import { currentEdition } from '../story/story'
+
+export type TownScope = RegionTown | 'all'
+export const isTownSector = (value: unknown): value is RegionTown => REGION_TOWNS.some(town => town === value)
+
+export function useValley() {
+  const region = useGame(state => state.save?.region?.edition ? state.save.region : undefined)
+  const edition = currentEdition()
+  return useMemo(() => {
+    if (!region || !edition) return null
+    const names = REGION_TOWNS.map(id => {
+      const words = edition.forTown(id).world?.names
+      return { id, name: words?.town ?? id, farm: words?.farm ?? words?.town ?? id }
+    })
+    return { region, names, current: townInPlay(region.turn),
+      members: edition.roster.members.filter(member => !!region.homeTown[member.storyId]) }
+  }, [region, edition])
+}
+
+export function townScope(value: string | null, current: RegionTown | null | undefined, otherwise: TownScope = 'all'): TownScope {
+  return value === 'all' || isTownSector(value) ? value : current ?? otherwise
+}
+
+export function regionalHref(view: 'town' | 'farm', town?: RegionTown | null): string {
+  return `/valley?view=${view}${town ? `&town=${town}` : ''}`
+}
+
+export function regionalStepLabel(turn: RegionalTurn): string {
+  if (turn.phase === 'morning') return 'Start afternoon'
+  if (turn.phase === 'night') return 'Start next day'
+  return turn.index + 1 < turn.towns.length ? 'Next town' : 'Start shared night'
+}
+
+export function withTownScope(to: string, scope?: TownScope | null): string {
+  if (!scope) return to
+  const [path, query] = to.split('?')
+  const next = new URLSearchParams(query)
+  next.set('town', scope)
+  return `${path}?${next}`
+}
+
+export function storyInTown(pack: StoryPack, town: TownScope | null | undefined): StoryPack {
+  const local = isTownSector(town) ? currentEdition()?.forTown(town) : undefined
+  return local ? { ...pack, town: local.town, world: local.world, opening: local.opening } : pack
+}
+
+export function TownPicker({ names, value, pick, label = 'Town', all = 'All towns', farms = false, className = '' }: {
+  names: NonNullable<ReturnType<typeof useValley>>['names']; value: TownScope; pick(scope: TownScope): void
+  label?: string; all?: string | false; farms?: boolean; className?: string
+}) {
+  return <select aria-label={label} value={value} data-town-picker className={`min-h-11 min-w-0 max-w-full rounded-md border border-hairline-strong bg-panel px-2 text-[13px] font-semibold ${className}`}
+    onChange={event => {
+      const next = event.target.value
+      if (isTownSector(next) || (all !== false && next === 'all')) pick(next)
+    }}>
+    {all !== false && <option value="all">{all}</option>}
+    {names.map(({ id, name, farm }) => <option key={id} value={id}>{farms ? farm : name}</option>)}
+  </select>
+}

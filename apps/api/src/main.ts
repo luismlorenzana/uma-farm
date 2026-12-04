@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core'
 import { ConfigService } from '@nestjs/config'
 import type { NestExpressApplication } from '@nestjs/platform-express'
 import { AppModule } from './app.module'
+import { SAVE_JSON_LIMIT } from './save/document-json'
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule)
@@ -10,7 +11,7 @@ async function bootstrap() {
   // Production is same-origin (Hosting rewrites /api/** to Cloud Run); dev goes through Vite's proxy.
   const origin = config.get<string>('ALLOWED_ORIGIN') ?? 'http://localhost:5194'
   app.enableCors({ origin: origin.split(',').map((o) => o.trim()), credentials: false })
-  app.useBodyParser('json', { limit: '1mb' })
+  app.useBodyParser('json', { limit: SAVE_JSON_LIMIT })
   app.setGlobalPrefix('api')
   const port = Number(config.get('PORT') ?? 8080)
   await app.listen(port, '0.0.0.0')

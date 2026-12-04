@@ -110,13 +110,13 @@ export const rowComplete = (save: Pick<FarmSave, 'diary'>, row: DiaryRow): boole
 
 /** Pays every milestone and row reached and not yet paid: its gold now, its id in
  * `diary.milestones`. Milestones in their order, then rows. Never stamps. */
-export function payDiary<S extends FarmSave>(save: S, depths: DepthsTonight = new Set()): { save: S; paid: string[] } {
+export function payDiary<S extends FarmSave>(save: S, depths: DepthsTonight = new Set(), rewarded?: ReadonlySet<string>): { save: S; paid: string[] } {
   const held = new Set(save.diary.milestones)
   const milestones = MILESTONES.filter((m) => !held.has(m.id) && milestoneReached(save, m, depths))
   const rows = DIARY_ROWS.filter((r) => !held.has(r.id) && rowComplete(save, r))
   const paid = [...milestones.map((m) => m.id), ...rows.map((r) => r.id)]
   if (paid.length === 0) return { save, paid }
-  const gold = milestones.reduce((n, m) => n + m.gold, 0) + ROW_GOLD * rows.length
+  const gold = paid.reduce((total, id) => total + (rewarded?.has(id) ? 0 : paidGold(id)), 0)
   const next = earnGold({ ...save, diary: { ...save.diary, milestones: [...save.diary.milestones, ...paid] } }, gold)
   return { save: next, paid }
 }
@@ -140,9 +140,9 @@ export interface GoalsTonight {
 
 /** Night step 8's `checkGoals`: the Diary pays what's reached (a depth by the areas and spots worked today), and the
  * Farm Rank is recomputed. */
-export function checkGoalsNight<S extends FarmSave>(save: S, gathered: readonly string[]): { save: S; tonight: GoalsTonight } {
+export function checkGoalsNight<S extends FarmSave>(save: S, gathered: readonly string[], rewarded?: ReadonlySet<string>): { save: S; tonight: GoalsTonight } {
   const before = farmRankOf(save.farm.points)
-  const { save: paid, paid: ids } = payDiary(save, depthsTonight(gathered))
+  const { save: paid, paid: ids } = payDiary(save, depthsTonight(gathered), rewarded)
   const next = withFarmPoints(paid)
   const after = farmRankOf(next.farm.points)
   const ranks = Array.from({ length: Math.max(0, after - before) }, (_, i) => before + 1 + i)

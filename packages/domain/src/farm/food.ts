@@ -135,7 +135,7 @@ export interface Eaten<S extends FarmSave> {
  * who eats it is well fed for its days from tomorrow (`days` + 1 tonight, as the night counts it down once), never
  * shortened.
  */
-export function eatTonight<S extends FarmSave>(save: S, working: readonly string[]): Eaten<S> {
+export function eatTonight<S extends FarmSave>(save: S, working: readonly string[], farmer = true): Eaten<S> {
   const today = save.calendar.day
   const lots = save.farm.pantry.map((l) => ({ ...l })).sort((a, b) => a.day - b.day || b.stars - a.stars)
   const take = (): number | null => {
@@ -146,12 +146,14 @@ export function eatTonight<S extends FarmSave>(save: S, working: readonly string
   }
   const umas = umasAtTable(save, working)
   const staff = save.today.staff ?? null
-  const served = staff ? Math.min(staff.mouths, umas.length + 1) : 0
-  const staffed = new Set(umas.slice(0, Math.max(0, served - 1)))
+  const seats = umas.length + Number(farmer)
+  const served = staff ? Math.min(staff.mouths, seats) : 0
+  const staffed = new Set(umas.slice(0, Math.max(0, served - Number(farmer))))
   let pantry = 0
   let takeout = 0
   const fed: string[] = []
-  for (const mouth of [...umas, null]) {
+  const table: (string | null)[] = farmer ? [...umas, null] : umas
+  for (const mouth of table) {
     if (mouth === null ? served > 0 : staffed.has(mouth)) continue
     let good = false
     for (let n = 0; n < MEALS_A_DAY; n++) {
@@ -177,7 +179,7 @@ export function eatTonight<S extends FarmSave>(save: S, working: readonly string
     : { ...save.roster, ...Object.fromEntries(fed.map((id) => [id, { ...save.roster[id]!, wellFed: Math.max(save.roster[id]!.wellFed, PANTRY_FED_DAYS) }])) }
   if (staff && staffed.size > 0) roster = { ...roster, ...Object.fromEntries([...staffed].map((id) => [id, { ...roster[id]!, wellFed: Math.max(roster[id]!.wellFed, staff.days + 1) }])) }
   return {
-    save: { ...save, roster, farm: { ...save.farm, pantry: kept } }, mouths: umas.length + 1, pantry, takeout, spoiled, fed,
+    save: { ...save, roster, farm: { ...save.farm, pantry: kept } }, mouths: seats, pantry, takeout, spoiled, fed,
     staff: staff && served > 0 ? { mouths: served, days: staff.days } : null,
   }
 }

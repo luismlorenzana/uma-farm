@@ -13,9 +13,12 @@ export interface TownProfession {
   name: string
   at: string
   off: Weekday
-  partners: readonly [early: string, late: string]
+  partners: ProfessionSeats
+  partnersByTown?: Partial<Record<string, ProfessionSeats>>
   role?: CastId
 }
+
+export type ProfessionSeats = readonly [early: string | null, late: string | null]
 
 export interface ProfessionSchedule {
   profession: TownProfession
@@ -37,8 +40,9 @@ export function professionOf(pack: ProfessionPack, id: string): ProfessionSchedu
       const days = WEEKDAYS.filter(day => day !== profession.off)
       const early = days.slice(0, 3)
       const late = days.slice(3)
-      all.set(profession.partners[0], { profession, town: early, farm: late })
-      all.set(profession.partners[1], { profession, town: late, farm: early })
+      const [first, second] = profession.partners
+      if (first !== null) all.set(first, { profession, town: early, farm: late })
+      if (second !== null) all.set(second, { profession, town: late, farm: early })
     }
     known = all
     schedules.set(jobs, known)
@@ -57,11 +61,11 @@ export function professionShift(pack: ProfessionPack, id: string, day: number): 
 export function professionWorker(pack: ProfessionPack | null, save: Partial<Pick<SaveV4, 'expeditions'>>, day: number, id: string): string | null {
   const job = pack?.town?.professions?.find(profession => profession.id === id)
   if (!job || !pack) return null
-  return job.partners.find(partner => professionShift(pack, partner, day) === 'town' && !awayOn(save, partner, day)) ?? null
+  return job.partners.find(partner => partner !== null && professionShift(pack, partner, day) === 'town' && !awayOn(save, partner, day)) ?? null
 }
 
 /** An actual on-duty speaker. Off days and expeditions leave the role vacant. */
 export function onDuty(pack: ProfessionPack, save: Partial<Pick<SaveV4, 'expeditions'>>, day: number, role: CastId): string | null {
   const job = pack.town?.professions?.find(profession => profession.role === role)
-  return job?.partners.find(id => professionShift(pack, id, day) === 'town' && !awayOn(save, id, day)) ?? null
+  return job?.partners.find(id => id !== null && professionShift(pack, id, day) === 'town' && !awayOn(save, id, day)) ?? null
 }

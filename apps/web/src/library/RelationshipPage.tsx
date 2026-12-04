@@ -3,7 +3,7 @@ import { eveningButton } from '../loop/evening-view'
 import {
   actionsLeft, anniversaryOffer, awayOn, birthdayOffer, canPlanWedding, configuredDuos, DAYS_PER_YEAR, duoKey, greaterLoveOf, isAnniversary, isBirthday,
   LADDER_COLOURS, ladderOf, levelWords, longGameEnabled, nightAvailable, NIGHT_VISITS, nightVisitCount, nightVisits, occasionsLeft, occasionsOn, partnerLock, wantsBirthdayAlone,
-  currentDatePeriod, festivalsOf, outingBlock, readiness, townLocation, TRUE_LOVE, whereYouMeet, type FarmSave, type LadderName, type SpecialDays, type StoryPack,
+  currentDatePeriod, festivalsOf, outingBlock, readiness, regionalActionsLeft, REGION_BUDGETS, townLocation, TRUE_LOVE, whereYouMeet, type FarmSave, type LadderName, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import { Link, useLocation } from 'react-router'
 import { withParam } from '@luismlorenzana/uma-kit/shell'
@@ -11,6 +11,8 @@ import { HeartIcon } from '@luismlorenzana/uma-kit/ui'
 import { LADDER_HEARTS, nextCard } from '../loop/hearts-view'
 import { routeRequirementWords } from '../loop/event-view'
 import { dateWords } from '../loop/words'
+import { RelationshipCredits } from './RelationshipCredits'
+import { useValley } from '../world/town-scope'
 
 const rankSize = { friendship: 14, romance: 16, spouse: 20 } as const satisfies Record<LadderName, number>
 const greaterLoveHearts = 5
@@ -59,10 +61,11 @@ function datesFor(save: FarmSave, pack: StoryPack, days: SpecialDays, id: string
   return upcoming.sort((a, b) => a.day - b.day)
 }
 
-export function RelationshipPage({ save, pack, days, id, nameOf }: {
-  save: FarmSave; pack: StoryPack; days: SpecialDays; id: string; nameOf: (id: string) => string
+export function RelationshipPage({ save, pack, days, id, nameOf, homePack = pack }: {
+  save: FarmSave; pack: StoryPack; days: SpecialDays; id: string; nameOf: (id: string) => string; homePack?: StoryPack
 }) {
   const location = useLocation()
+  const valley = useValley()
   const love = save.love[id]!
   const ladder = ladderOf(love.stage)
   const standing = levelWords(love, true)
@@ -79,13 +82,16 @@ export function RelationshipPage({ save, pack, days, id, nameOf }: {
   const away = awayOn(save, id, today)
   const talked = save.today.chats.includes(id)
   const canTalk = !talked && actionsLeft(save) > 0
-  const talks = canTalk && !away && (save.today.dayParts || meet.here || meet.at !== null) ? 1 : 0
+  const talks = canTalk && !away && ((!valley && save.today.dayParts) || meet.here || meet.at !== null) ? 1 : 0
   const town = meet.at ? townLocation(pack, meet.at)?.name ?? 'Town' : null
   const talkStatus = talked ? 'Already talked today' : away ? 'Away on expedition' : !canTalk ? 'No actions left'
     : meet.here || save.today.dayParts ? 'Costs 1 action' : town ? `Find her in town · ${town}` : 'At home today'
-  const availableTonight = nightAvailable(save, pack, id)
-  const remaining = availableTonight ? NIGHT_VISITS - nightVisitCount(save) : 0
-  const hadVisits = nightVisits(save).filter(visit => visit.who.includes(id)).length
+  const turn = valley?.region.turn
+  const room = valley?.region.estate.residents[id]
+  const availableTonight = valley ? !!room && !away && turn?.phase === 'night' : nightAvailable(save, pack, id)
+  const visitLimit = turn ? REGION_BUDGETS[turn.budget].night : NIGHT_VISITS
+  const remaining = availableTonight ? turn ? regionalActionsLeft(turn) : visitLimit - nightVisitCount(save) : 0
+  const hadVisits = (valley ? valley.region.visitors : nightVisits(save)).filter(visit => visit.who.includes(id)).length
   const partners = configuredDuos(save, pack).filter(duo => duo.includes(id))
   const privateBirthday = (who: string) => wantsBirthdayAlone(pack, who) && isBirthday(days.birthdays, who, today, save.calendar)
   const nightOccasions = [
@@ -103,6 +109,7 @@ export function RelationshipPage({ save, pack, days, id, nameOf }: {
   return <>
     <div className="lib-head">
       <h2>Relationship</h2>
+      <RelationshipCredits pack={pack} nameOf={nameOf} initial={id} />
       <Link className="lib-button" to={heartsHref} state={{ back: true }}>Her actions ›</Link>
     </div>
     <div className="lib-relationship">
@@ -138,14 +145,14 @@ export function RelationshipPage({ save, pack, days, id, nameOf }: {
           {period === 'morning' ? 'Morning outing' : 'Afternoon outing'} ›
         </Link> : outingBlock(save, pack, id) ?? outing.text}</p>}
         {heart && <>
-          <p><strong data-visits-left={remaining}>{remaining} of {NIGHT_VISITS} night visits left</strong></p>
-          <p>{availableTonight ? 'Shared across spouses' : 'She’s unavailable tonight'}</p>
+          <p><strong data-visits-left={remaining}>{remaining} of {visitLimit} night visits left</strong></p>
+          <p>{availableTonight ? 'Shared across spouses' : room && turn?.phase !== 'night' ? 'Opens at shared night' : 'She’s unavailable tonight'}</p>
           {hadVisits > 0 && <p>{hadVisits} with her tonight</p>}
           {remaining > 0 && nightOccasions.length > 0 && <p>{nightOccasions.join(' · ')} available</p>}
-          {remaining > 0 && <Link className="lib-button" to={withParam(location, 'visits', id)} state={{ back: true }}>Night visits ›</Link>}
+          {remaining > 0 && <Link className="lib-button" to={room ? `/valley?view=estate&wing=${room.wing}` : withParam(location, 'visits', id)} state={{ back: true }}>Night visits ›</Link>}
         </>}
       </section>
-      <div className="lib-relationship-card lib-relationship-wide"><WeeklySchedule save={save} pack={pack} id={id} /></div>
+      <div className="lib-relationship-card lib-relationship-wide"><WeeklySchedule save={save} pack={homePack} id={id} /></div>
       {partners.length > 0 && <section aria-label="Duo partners" className="lib-relationship-card lib-relationship-wide">
         <h3>Duo partners</h3>
         <ul className="lib-lines">

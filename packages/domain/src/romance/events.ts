@@ -36,6 +36,7 @@ import { choosePlan, chooseScore } from './plays/choose'
 import { EVENT_GRADE_POINTS, gradeOf, playSeed, type Grade, type PlayKind } from './plays/grade'
 import { playOf, togetherPlay, type PlayAs } from './plays/which'
 import { readiness } from './ready'
+import { relationshipPointsForEvent, settleRelationshipFunding } from './relationship-credits'
 import { alternateRouteSteps } from './route-variants'
 import { receptionOf, vowFlag, weddingGuests, weddingPlaceFlag, type Reception } from './wedding'
 import { takeRoom } from './homestead'
@@ -200,10 +201,16 @@ export interface EventCard {
  * left, the script is her next rung's, every choice and play is in, and each play is the one its step plays. Pure; never
  * stamps: the app commits it once.
  */
+export function relationshipEventCost(save: Pick<SaveV4, 'love' | 'relationshipCredits'>, id: string): number {
+  const love = save.love[id]
+  return love && relationshipPointsForEvent(save.relationshipCredits, id, love) > 0 ? 0 : actionCost('event')
+}
+
 export function playEvent(save: SaveV4, pack: EventPack, id: string, outcome: EventOutcome, days: SpecialDays = GAME_DAYS): { save: SaveV4; card: EventCard } {
   const state = readiness(save, pack, id)
   if (!state.ready || state.rung === null) throw new SaveRuleError('not-ready', 'Her event isn’t Ready.')
-  if (!canSpendForEvent(save, actionCost('event'), days)) throw new SaveRuleError('no-actions', 'No actions left today.')
+  const actionPrice = relationshipEventCost(save, id)
+  if (!canSpendForEvent(save, actionPrice, days)) throw new SaveRuleError('no-actions', 'No actions left today.')
   const rung = state.rung
   if (outcome.event.id !== rung) throw new SaveRuleError('not-ready', 'That isn’t her next event.')
   const love = save.love[id]!
@@ -267,8 +274,10 @@ export function playEvent(save: SaveV4, pack: EventPack, id: string, outcome: Ev
   const chosenGrade: Grade | null = plays.length === 0 ? (best ? 'perfect' : 'great') : null
   const chosen = chosenGrade ? { grade: chosenGrade, points: EVENT_GRADE_POINTS[chosenGrade] } : null
   const sum = EVENT_POINTS + points.reduce((a, b) => a + b, 0) + lines.reduce((a, b) => a + b.points, 0) + (chosen?.points ?? 0)
-  const carried = love.points - bar(love).cost
-  const pay = addLove({ ...save, items }, id, sum, 'event')
+  const creditPoints = relationshipPointsForEvent(save.relationshipCredits, id, love)
+  const funded = creditPoints ? { ...love, points: love.points + creditPoints } : love
+  const carried = funded.points - bar(funded).cost
+  const pay = addLove({ ...save, items, love: { ...save.love, [id]: funded } }, id, sum, 'event')
   const paidLove = pay.save.love[id]!
   const grown = {
     ...paidLove,
@@ -278,12 +287,13 @@ export function playEvent(save: SaveV4, pack: EventPack, id: string, outcome: Ev
   const notYet = rung === 'confession' && answer === 'not-yet'
   const advanced = notYet ? { ...grown, friend: true as const, last: day } : advance(grown, day)
   const moved = ring ? { ...advanced, ring: ringGrade(ring) } : advanced
-  const unlock = beat?.unlock ?? null
+  const unlock = save.memories[id]?.includes(rung) ? null : beat?.unlock ?? null
   const withUnlock = unlock?.kind === 'item' && isWarehouseId(unlock.good) ? addGoods(pay.save.items, unlock.good, 1, 1) : pay.save.items
   const played: SaveV4 = {
     ...pay.save,
     items: withUnlock,
     love: { ...pay.save.love, [id]: moved },
+    ...(save.relationshipCredits ? { relationshipCredits: settleRelationshipFunding(save.relationshipCredits, id, love) } : {}),
     // Two weddings in a day: the longer reception feeds the farm.
     today: { ...pay.save.today, events: [...new Set([...pay.save.today.events, id])], ...(wedding ? { reception: Math.max(pay.save.today.reception, wedding.days) } : {}) },
     memories: { ...pay.save.memories, [id]: [...new Set([...(pay.save.memories[id] ?? []), rung])] },
@@ -293,7 +303,8 @@ export function playEvent(save: SaveV4, pack: EventPack, id: string, outcome: Ev
   // The wedding gives her a room at once (her default), or with none free she lives in town until one frees.
   const roomed = wedding ? takeRoom(activateLongGame(dish?.save ?? played, pack), pack, id) : null
   if (wedding && roomed) wedding = { ...wedding, house: roomed.house }
-  let next = spendForEvent(roomed?.save ?? dish?.save ?? played, actionCost('event'), days)
+  const completed = roomed?.save ?? dish?.save ?? played
+  let next = actionPrice ? spendForEvent(completed, actionPrice, days) : completed
   next = recordLibrary(next, id, `route:${rung}`)
   if (outcome.alternate) next = recordLibrary(next, id, `route:${rung}:alternate`)
   else if (pack.scripted.get(id)?.has(rung)) next = recordLibrary(next, id, `route:${rung}:authored`)

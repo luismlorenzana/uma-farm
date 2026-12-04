@@ -7,7 +7,7 @@
 //   the day's last action is spent, End the day opens by itself ("Out of actions").
 // - **The rail,** down the left: Farm · Town · People · Book · Diary. A farm place's page (the Warehouse …)
 //   keeps Farm lit.
-import { actionsLeft, crewShiftEnabled, MORNING_ACTIONS, dateOf, dayActions, daySetState, eventActionsLeft, festivalOn, SEASON_NAMES, type DaySet, type FarmSave, type Season } from '@farm/domain'
+import { actionsLeft, crewShiftEnabled, MORNING_ACTIONS, dateOf, dayActions, daySetState, eventActionsLeft, festivalOn, REGION_BUDGETS, regionalActionsLeft, SEASON_NAMES, type DaySet, type FarmSave, type Season } from '@farm/domain'
 import { AccountBar, BottomBar, withParam, type AccountBarProps, type BarTab, type CurrencyChip } from '@luismlorenzana/uma-kit/shell'
 import {
   BookIcon, CarrotIcon, CoinIcon, HeartIcon, MoonIcon, StopwatchIcon, useReducedMotionSetting, VenueIcon,
@@ -18,6 +18,7 @@ import { dateLabel, nudgeWords, SEASON_COLOR } from '../loop/words'
 import { useGame, useLoopSave, type SyncStatus } from '../save/game'
 import { useSpecialDays, useStoryYear } from '../story/story'
 import { GoldCoin } from './Gold'
+import { regionalStepLabel } from '../world/town-scope'
 
 /** A season's dot: the date's mark where the pinned uma-art has no season mark. */
 function SeasonDot({ season }: { season: Season }) {
@@ -30,13 +31,16 @@ const blank = <span className="inline-block h-3 w-5 rounded-full bg-sunken" />
  * after them ("+3", a heart): only her events spend them. */
 function ActionsChip({ save }: { save: FarmSave | null }) {
   const days = useSpecialDays()
-  const left = save ? actionsLeft(save) : null
+  const turn = useGame(state => state.save?.region?.edition ? state.save.region.turn : null)
+  const left = turn ? regionalActionsLeft(turn) : save ? actionsLeft(save) : null
   const total = save ? dayActions(save) : null
   const events = save && days ? eventActionsLeft(save, days) : 0
-  const time = left === null || total === null ? null : left === 0 ? 'Night' : left <= Math.floor(total / 2) ? 'Afternoon' : 'Morning'
-  const split = save && crewShiftEnabled(save)
+  const regional = save?.today.regionalPass
+  const time = regional ? (regional.part === 'morning' ? 'Morning' : regional.part === 'afternoon' ? 'Afternoon' : 'Night')
+    : left === null || total === null ? null : left === 0 ? 'Night' : left <= Math.floor(total / 2) ? 'Afternoon' : 'Morning'
+  const split = save && !regional && crewShiftEnabled(save)
   const phaseLeft = split && time === 'Morning' ? Math.max(0, MORNING_ACTIONS - save.today.actions) : left
-  const phaseTotal = split ? time === 'Night' ? null : MORNING_ACTIONS : total
+  const phaseTotal = turn ? REGION_BUDGETS[turn.budget][turn.phase] : split ? time === 'Night' ? null : MORNING_ACTIONS : total
   const label = left === null ? 'Actions left' : `Actions left: ${phaseLeft}${phaseTotal === null ? '' : ` of ${phaseTotal}`}${events > 0 ? `, and ${events} bonus event actions` : ''}. ${time}`
   return (
     <span role="img" aria-label={label}
@@ -60,13 +64,15 @@ function EndDay({ set }: { set: DaySet | null }) {
   const location = useLocation()
   const reduced = useReducedMotionSetting()
   const allSet = set?.allSet ?? false
+  const turn = useGame(state => state.save?.region?.edition ? state.save.region.turn : null)
+  const title = turn ? regionalStepLabel(turn) : allSet ? 'All set' : 'End day'
   return (
-    <Link to={withParam(location, 'sheet', 'end')} aria-label={set && !allSet ? `End the day: ${nudgeWords(set)}` : allSet ? 'All set' : 'End day'}
+    <Link to={withParam(location, 'sheet', 'end')} aria-label={turn ? title : set && !allSet ? `End the day: ${nudgeWords(set)}` : title}
       className="flex min-h-11 shrink-0 items-center justify-center px-0.5" data-bar-end>
       <span aria-hidden className="font-display relative flex h-8 items-center gap-1 rounded-full bg-accent pr-3 pl-2 text-[13px] font-bold text-accent-ink shadow-2">
         {allSet && <span data-glow={reduced ? 'still' : 'pulse'} className={`pointer-events-none absolute -inset-0.5 rounded-full shadow-[0_0_10px_3px_var(--color-accent)] ${reduced ? 'opacity-80' : 'animate-pulse'}`} />}
         <MoonIcon size={16} variant="duotone" accent="var(--color-panel)" />
-        {allSet ? 'All set' : 'End day'}
+        {title}
       </span>
     </Link>
   )

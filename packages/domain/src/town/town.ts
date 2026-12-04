@@ -293,7 +293,7 @@ export function worksOn(save: Pick<SaveV4, 'roster' | 'love' | 'calendar'> & Par
 export const innResidents = (save: Pick<SaveV4, 'love'>, pack: TownPack): string[] =>
   townsfolk(pack).filter(id => !atHome(save, id))
 
-type TownPresence = Pick<SaveV4, 'calendar' | 'roster' | 'love'> & Partial<Pick<SaveV4, 'expeditions' | 'buildings'>>
+type TownPresence = Pick<SaveV4, 'calendar' | 'roster' | 'love'> & Partial<Pick<SaveV4, 'expeditions' | 'buildings' | 'regionalView'>>
 
 function townPresence(save: TownPresence, pack: TownPack, id: string, day: number): { at: string | null; by: HereBy | null } {
   const placed = whereOn(pack, id, day, save.calendar)
@@ -328,8 +328,8 @@ export function townDay(save: TownPresence, pack: TownPack, day = save.calendar.
   const where = new Map<string, string>()
   const by = new Map<string, HereBy>()
   for (const id of townsfolk(pack)) {
-    if (awayOn(save, id, day) || onFarmToday(save, pack, id, day)) continue
-    const placed = townPresence(save, pack, id, day)
+    if (awayOn(save, id, day) || (!save.regionalView || save.regionalView.local(id)) && onFarmToday(save, pack, id, day)) continue
+    const placed = save.regionalView?.presence(id, day) ?? townPresence(save, pack, id, day)
     if (placed.at === null || placed.by === null) continue
     at.get(placed.at)?.push(id)
     where.set(id, placed.at)
@@ -354,8 +354,8 @@ export const livesInTown = (pack: SchedulePack, id: string): boolean => castOrde
  * once you've gone into town. */
 export function whereYouMeet(save: TownPresence & Pick<SaveV4, 'today'>, pack: TownPack, id: string): MeetWhere {
   if (awayOn(save, id, save.calendar.day)) return { here: false, farm: false, at: null }
-  if (onFarmToday(save, pack, id)) return { here: true, farm: true, at: null }
-  const at = livesInTown(pack, id) ? townPresence(save, pack, id, save.calendar.day).at : null
+  if ((!save.regionalView || save.regionalView.local(id)) && onFarmToday(save, pack, id)) return { here: true, farm: true, at: null }
+  const at = livesInTown(pack, id) ? (save.regionalView?.presence(id, save.calendar.day) ?? townPresence(save, pack, id, save.calendar.day)).at : null
   return { here: at !== null && save.today.town, farm: false, at }
 }
 

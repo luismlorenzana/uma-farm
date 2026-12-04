@@ -1,0 +1,171 @@
+import 'fake-indexeddb/auto'
+import { activateRegionalTier, addGoods, checkTierStory, encodeRegionalSave, finishRegionalPlayPhase, isRegionalSave, newLove, newRosterUma, newSave, openRegionalSave, projectTierStory, regionalPhaseKey, tierStories, upgradeRoster } from '@farm/domain'
+import { KitStage } from '@luismlorenzana/uma-kit/ui'
+import { act, Suspense, type ReactNode } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { BRIDGE_ID, FIXTURE_EDITION, TIER_MEMBERS, tierFixture, tierStoryFixture } from '../../../../packages/domain/src/region/tier.fixture'
+import type { MasterView } from '../master/master'
+import type { RegionalEdition } from '../story/regional-delivery'
+
+const fixture = vi.hoisted(() => ({ view: null as MasterView | null, edition: null as RegionalEdition | null }))
+vi.mock('../story/load', async (original) => ({
+  ...await original<typeof import('../story/load')>(), loadStoryPack: async () => fixture.edition!.pack,
+  regionalEdition: () => fixture.edition,
+}))
+vi.mock('../master/master', async (original) => ({
+  ...await original<typeof import('../master/master')>(), useMaster: () => ({ status: 'ready', view: fixture.view }),
+  setMasterLens: () => undefined,
+}))
+vi.mock('../loop/FarmMap', () => ({ default: () => <div data-local-farm /> }))
+
+const { default: LibraryPage } = await import('../library/LibraryPage')
+const { default: BookPage } = await import('../book/BookPage')
+const { default: DiaryPage } = await import('../loop/DiaryPage')
+const { default: WhatNext } = await import('../loop/WhatNext')
+const { default: ValleyMorning } = await import('./ValleyMorning')
+const { FarmEntry } = await import('../app/RouteEntries')
+const { useGame, resetGame, openCurrentEdition, useLoopSave } = await import('../save/game')
+const { storyReady } = await import('../story/story')
+const { albumFixture } = await import('../album/testing')
+
+const roster = tierFixture()
+const active = roster.members.filter(member => member.tier === 'T1')
+let host: HTMLDivElement
+let root: Root
+const $ = (selector: string) => document.body.querySelector<HTMLElement>(selector)
+const covers = () => [...document.querySelectorAll<HTMLElement>('[data-book-cover]')].map(book => book.dataset.bookCover)
+const render = async (node: ReactNode, at: string) => {
+  await act(async () => root.render(<MemoryRouter key={at} initialEntries={[at]}>
+    <Routes><Route path="*" element={<KitStage layout="landscape">{node}</KitStage>} /></Routes>
+  </MemoryRouter>))
+}
+const select = async (label: string, value: string) => {
+  const picker = document.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!
+  expect(picker).toBeTruthy()
+  await act(async () => {
+    picker.value = value
+    picker.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+}
+const click = async (selector: string) => {
+  const element = $(selector)
+  expect(element).toBeTruthy()
+  await act(async () => element!.click())
+}
+
+beforeEach(async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  const { pack } = checkTierStory(projectTierStory(tierStoryFixture(), roster), roster)
+  fixture.edition = { id: FIXTURE_EDITION, roster, pack, forTown: tierStories(pack, roster).forTown }
+  fixture.view = (await albumFixture()).view
+  await storyReady()
+  const ids = [...active.map(member => member.storyId), BRIDGE_ID]
+  const fresh = newSave('test-valley-ux', '2026-12-03T00:00:00Z')
+  const save = upgradeRoster({ ...fresh, items: addGoods(fresh.items, 'pine-plank', 3, 2),
+    farmer: { name: 'Robin' },
+    roster: Object.fromEntries(ids.map(id => [id, { ...newRosterUma(1), farmhand: 1 }])),
+    love: Object.fromEntries(ids.map((id, i) => [id, { ...newLove(), level: i % 5 }])),
+  })
+  resetGame()
+  useGame.setState({ uid: save.account.uid, status: 'ready', save: activateRegionalTier(save, roster, FIXTURE_EDITION) })
+  await openCurrentEdition()
+  host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+})
+
+afterEach(async () => {
+  await act(async () => root.unmount())
+  host.remove()
+  resetGame()
+  vi.unstubAllGlobals()
+})
+
+it('opens a local HD-2D farm section in a regional save', async () => {
+  await render(<Suspense fallback={null}><FarmEntry /></Suspense>, '/?region=farm')
+  await vi.waitFor(() => expect($('[data-local-farm]')).toBeTruthy())
+})
+
+it('opens five collections, preserves the shelf through book pages, and keeps dormant books out', async () => {
+  await render(<LibraryPage />, '/library')
+  expect(covers()).toHaveLength(10)
+  for (const [index, town] of ['willowmere', 'rookhaven', 'larkcliff', 'emberwick', 'heronsford'].entries()) {
+    const sector = `town-${index + 1}`
+    await select('Library town', sector)
+    expect($('[data-library-town]')?.dataset.libraryTown).toBe(sector)
+    expect(new Set(covers())).toEqual(new Set(active.filter(row => row.town === town).map(row => row.storyId)))
+  }
+  await select('Sort books', 'tier')
+  const first = TIER_MEMBERS.find(member => member.town === 'heronsford')!.storyId
+  await click(`[data-book-cover="${first}"]`)
+  expect($('[data-book-town]')?.dataset.bookTown).toBe('town-5')
+  await click('nav[aria-label="Book pages"] a[href*="page=profile"]')
+  await click('a[href*="shelf=1"]')
+  expect($('[data-library-town]')?.dataset.libraryTown).toBe('town-5')
+  expect((document.querySelector('select[aria-label="Sort books"]') as HTMLSelectElement).value).toBe('tier')
+  await select('Library town', 'all')
+  expect($('[data-library-town]')?.textContent).toContain('50 of 50 met')
+  await render(<LibraryPage />, `/library?uma=${BRIDGE_ID}`)
+  expect($('[data-open-book]')).toBeNull()
+})
+
+it('keeps the work board local and offers read-only forecasts for another farm', async () => {
+  await render(<BookPage />, '/book?view=work')
+  expect($('[data-hands]')?.dataset.hands).toBe('10')
+  await select('Ledger farm', 'town-2')
+  expect($('[data-ledger-town]')?.dataset.ledgerTown).toBe('town-2')
+  expect($('[data-hands]')).toBeNull()
+  expect($('[data-work-readonly]')).toBeTruthy()
+  await select('Ledger farm', 'town-1')
+  expect($('[data-hands]')?.dataset.hands).toBe('10')
+})
+
+it('switches Diary farm, history and projects without redirecting build actions', async () => {
+  await render(<DiaryPage />, '/diary')
+  expect($('[data-farm-name]')?.textContent).toBe('Home Farm')
+  expect($('[data-rank-link]')).toBeTruthy()
+  await select('Diary farm', 'town-2')
+  expect($('[data-farm-name]')?.textContent).toBe('Farm 2')
+  expect($('a[data-project]')).toBeNull()
+  expect($('[data-rank-link]')).toBeNull()
+  expect($('[data-diary-valley]')).toBeTruthy()
+})
+
+it('sends the selected grade directly from the active Ledger, with no action charged', async () => {
+  await render(<BookPage />, '/book?transfer=1')
+  await vi.waitFor(() => expect($('[data-stock-transfer]')).toBeTruthy())
+  await select('Destination farm', 'town-3')
+  const lot = document.querySelector('option[value="pine-plank@3"]')?.closest('select')
+  expect(lot).toBeTruthy()
+  await act(async () => {
+    Object.assign(lot!, { value: 'pine-plank@3' })
+    lot!.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await click('[data-send-stock]')
+  await vi.waitFor(() => expect($('[data-transfer-success]')?.textContent).toContain('★3 sent to Farm 3'))
+  const saved = useGame.getState().save!
+  expect(saved.items['pine-plank']).toEqual([0, 0, 1, 0, 0])
+  expect(saved.region?.farms['town-3']?.items['pine-plank']).toEqual([0, 0, 1, 0, 0])
+  expect(saved.region?.turn.spent).toBe(0)
+})
+
+it('shows local What Next work and a shared forecast, then a dismissible event-first morning', async () => {
+  await render(<WhatNext onClose={() => undefined} />, '/valley?sheet=next')
+  expect($('[data-next-night-gold]')?.textContent).toContain('valley shipping')
+  const saved = useGame.getState().save!
+  if (!isRegionalSave(saved)) throw new Error('Expected the regional test edition.')
+  let state = openRegionalSave(saved)
+  while (state.turn.day === 1) state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), fixture.edition?.forTown)
+  await act(async () => useGame.setState({ save: encodeRegionalSave(state) }))
+  function Morning() {
+    const view = useLoopSave()
+    return view && <ValleyMorning save={view} />
+  }
+  await render(<Morning />, '/valley')
+  expect($('[data-valley-morning]')?.dataset.valleyMorning).toBe('2')
+  expect($('[data-section="events-today"]')).toBeTruthy()
+  await click('[data-action="start-day"]')
+  await vi.waitFor(() => expect($('[data-valley-morning]')).toBeNull())
+})

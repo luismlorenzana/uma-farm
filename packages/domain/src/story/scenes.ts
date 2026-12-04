@@ -9,7 +9,7 @@ import type { FarmSave } from '../save/v4'
 
 /** The opening's id, as `diary.read` keeps it. An older v4's `scene:1:close` there is read and means nothing now. */
 export const OPENING_SCENE_ID = 'scene:1:open'
-export type OpeningSceneId = typeof OPENING_SCENE_ID
+export type OpeningSceneId = typeof OPENING_SCENE_ID | `scene:region:${import('../region/turn').RegionTown}`
 /** The ring bench's scene. */
 export const BENCH_SCENE = 'scene:bench'
 /** A scene to play: the opening, the ring bench's, or the scene of meeting her (her arrival scene). */
@@ -32,9 +32,9 @@ export function unwelcomed(save: Pick<FarmSave, 'roster' | 'arrivals'>, order: r
 
 /** The scene to play now, or null. `order` is the cast's order (the pack's), which breaks ties between Umas met the
  * same day. */
-export function sceneDue(save: DueSave, order: readonly string[] = []): SceneId | null {
+export function sceneDue(save: DueSave, order: readonly string[] = [], opening: OpeningSceneId = OPENING_SCENE_ID): SceneId | null {
   if (save.farmer.name === '') return null
-  if (!save.diary.read.includes(OPENING_SCENE_ID)) return OPENING_SCENE_ID
+  if (!save.diary.read.includes(opening)) return opening
   if (save.summary !== null) return null
   if (benchOpen(save) && !save.diary.read.includes(BENCH_SCENE)) return BENCH_SCENE
   const waiting = unwelcomed(save, order)[0]

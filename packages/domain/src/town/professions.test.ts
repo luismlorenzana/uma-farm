@@ -153,7 +153,7 @@ describe('a full year with staggered farm shifts', () => {
         const town = townDay(save, PACK)
         expect(ids.filter(id => town.by.get(id) === 'job')).toHaveLength(active.length)
         for (const job of jobs.slice(0, size / 2)) {
-          const scheduled = job.partners.filter(id => town.by.get(id) === 'job')
+          const scheduled = job.partners.filter(id => id !== null && town.by.get(id) === 'job')
           expect(scheduled).toHaveLength(job.off === weekdayOf(day) ? 0 : 1)
         }
         const wifeShift = professionShift(PACK, ONE, day)

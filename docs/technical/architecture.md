@@ -4,6 +4,12 @@ How uma-farm is built and run. The game's rules are in [the game mechanics docum
 value (the project, the services, the database, the buckets, the accounts and their roles) is in
 [infrastructure.md](infrastructure.md), the one place to read or change them.
 
+The regional candidate uses a single hash-pinned `active.json` and its roster, story and scoped master indexes. The API
+checks the installed build and exact file membership before it serves a regional object. The device keeps the last
+validated pointer for an offline launch with those same cached files. Regional staging is opt-in through
+`REGIONAL_RELEASE_DIR`; a future promotion uses `REGIONAL_RELEASE_ENABLED` and the `regional/` prefix in Farm's
+existing story bucket. [Tier release staging](../handoff/tasks/farm-tier-releases.md#local-staging-commands)
+
 ## The pieces
 
 ```
@@ -212,7 +218,7 @@ Database `uma-farm`, schema version 1, loaded on demand when device I/O starts.
 | `farm-master-files` | Versioned release manifests | Cache first, eight entries. On activation, remove legacy raw file copies. |
 | `farm-master-channel` | Master data channel pointer | Network first, four-second timeout. |
 | `farm-master` | Verified immutable master data and story files | One copy per hash. Private pictures share a 128 MiB oldest-first budget. Boot and story JSON stay available offline. |
-| `farm-scene-art` | Local WebP backgrounds and GLB models | On demand, up to 70 entries for 30 days. |
+| `farm-scene-art` | Local JPEG maps, WebP backgrounds, and GLB models | On demand, up to 70 entries for 30 days. |
 | `farm-look-renderer` | The lazy Three renderer | On demand, up to two versions. |
 
 The content client verifies SHA-256 and byte length before storing immutable files and after a disk hit. Browser HTTP caching is bypassed for authenticated master-file downloads. Existing verified entries remain reusable after the app update. If an image leaves the budget, opening it again fetches the same private, verified file. Gallery cards fetch up to 320-pixel previews. Full-screen art and replays read the original full-size paths.
@@ -351,6 +357,7 @@ or restart the first Spring at day 1. Run `pnpm --filter @farm/domain build` fir
 - `node scripts/farm-save-maintenance.mjs spring-1`
 - `node scripts/farm-save-maintenance.mjs gold 500`
 - `node scripts/farm-save-maintenance.mjs stock carrot@1 9`
+- `node scripts/farm-save-maintenance.mjs relationship-preview` reports the relationship refund and scheduled wedding counts for the current revision. The preview is read only.
 
 Add `--apply <preview-revision> <verified-deployed-commit>` for an owner-authorized write. Both the live revision and
 the document's update time must match. Firestore stores the full prior revision and the adjustment in one commit.

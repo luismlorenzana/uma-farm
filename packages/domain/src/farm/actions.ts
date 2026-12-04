@@ -87,7 +87,8 @@ export const dayActions = (_save: Pick<FarmSave, 'calendar'>): number => DAY_ACT
 /** The day's actions left. */
 export const MORNING_ACTIONS = 5
 
-export const actionsLeft = (save: Pick<FarmSave, 'calendar' | 'today'>): number => Math.max(0, dayActions(save) - save.today.actions)
+export const actionsLeft = (save: Pick<FarmSave, 'calendar' | 'today'>): number =>
+  Math.max(0, (save.today.regionalPass?.limit ?? dayActions(save)) - save.today.actions)
 
 /** Spends `n` of the day's actions: refused (`no-actions`) when fewer are left. Free actions spend nothing. */
 export function spendActions<S extends Pick<FarmSave, 'calendar' | 'today'>>(save: S, n: number): S {
