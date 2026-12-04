@@ -1,12 +1,12 @@
 # Five-town story format for FX5
 
-For release membership, follow the [Farm tier release packet](handoff/tasks/farm-tier-releases.md). The format below still applies to the full FX5 authoring candidate. Tier 1 play uses the ten current Tier 1 actors in each town, with separate filtered release data and sparse office staffing.
+For release membership, follow [Farm tier releases](tier-releases.md). The format below applies to the full FX5 authoring candidate. Tier 1 uses the ten current Tier 1 actors in each town, with scoped release data and sparse office staffing.
 
 FX5 can author against this contract. It extends the current Farm story files and keeps the existing fifty's cast entries, dialogue, routes, jobs, notes, and opening in their current form. Examples use invented actors, houses, and lines.
 
 The regional development branch already has five stable save sectors, separate farms and office staff, and one estate night. Its implementation is in `packages/domain/src/region/{turn,farms,play,staff}.ts`. The current story readers in [authored.ts](../packages/domain/src/story/authored.ts) and [pack.ts](../packages/domain/src/story/pack.ts) still resolve a single town, world, and opening. The authored fields and regional scene lookups below are the FX5 contract. They need reader integration and a regional release check before publication. The existing pack checker can preserve unknown keys without using or validating them.
 
-Paths below are relative to the Farm story pack root. Keep the existing files and `version: 1` where present. The live single-town release continues reading the original shapes.
+Paths below are relative to the Farm story pack root. Keep the existing files and `version: 1` where present.
 
 ## 1. Her town
 
@@ -154,7 +154,7 @@ Keep one `town.json.people[]` list with the existing `characterId` and `game` ro
 
 FX5 authors one complete regional candidate. `world.json.expansionCast` lists all 200 newcomer IDs. Every ID resolves to exactly one `cast.json.umas[]` entry with a town, a bible and a route. Example field: `"expansionCast": ["9900001", "9900002"]`. The regional branch's current activation check also requires all 200, 50 actors per sector, 50 complete classes, 25 fully staffed offices per town, and approved base art.
 
-GX10 delivery follows **50 characters per main tier**, ten in each of the five towns, including ten Umas in Willowmere. The release builder selects active membership from the pinned Ranker tiers and projects `world.json.expansionCast` to the active newcomers. The town format is shared across tiers. The [tier release packet](handoff/tasks/farm-tier-releases.md) defines sparse office staffing and when cross-tier content becomes playable.
+GX10 delivery follows **50 characters per main tier**, ten in each of the five towns, including ten Umas in Willowmere. The release builder selects active membership from the pinned Ranker tiers and projects `world.json.expansionCast` to the active newcomers. The town format is shared across tiers. The [tier release guide](tier-releases.md) defines sparse office staffing and when cross-tier content becomes playable.
 
 ## FX5 acceptance
 

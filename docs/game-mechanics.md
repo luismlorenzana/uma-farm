@@ -4,27 +4,19 @@ How uma-farm works today, as the code runs it. This is the one description of th
 the same commit, and where it and the code ever differ, the code wins and this document is fixed. The page view is
 [game-mechanics.html](pages/game-mechanics.html); where the game is going is in [the roadmap](roadmap.md).
 
-**What's live and what isn't.** The deployed game is one game on **save v6**: a day of ten actions on a tile farm the
-farmer works by hand, the ranch's animals and the Mine's and the Quarry's floors (see [the ranch](#the-ranch) and
-[the Mine and the Quarry](#the-mine-and-the-quarry)), and the **farmhands** who work it with him on the morning shift on the tasks he
-sets (see [Farmhands](#farmhands)), its places, the farm growing by building, food (everyone eats, from the first
-night: see [Food](#food)), cooking at the stove and the Kitchen (see [The Kitchen](#the-kitchen)), upkeep and the mayor's
-office's loans, the calendar
-with its special days and occasion scenes, and the **romance** (Part 3), played from the story
-pack, and played whole without one: wherever the pack is silent, the default story plays, and every Uma without
-portraits plays on the blank bust (see [What plays without the story](#what-plays-without-the-story)). The game is
-laid out **sideways**, for a phone held in landscape (see [the frame](#the-frame-landscape)). **The farm is kept.**
-The phone brings an existing v5 farm into v6 with its progress and current date intact. Only a save
-from before v5 still meets the start-over card (see [Save versions](#save-versions)).
+**What's live.** The deployed Tier 1 edition has five towns, five farms and one shared estate on **save v9**.
+The farmer spends daytime actions on the regional passes, plans local Morning crew shifts, and shares one estate night.
+The phone migrates an existing farm at an unspent morning with its progress and date intact. A save from before v5
+opens the start-over card. Play with the phone held sideways. [Save versions](#save-versions) · [The frame](#the-frame-landscape)
 
 **The tables are generated.** Every table between `<!-- live:… -->` markers is written from the rules by
 `packages/domain/src/docs/render.ts`. A test fails when one is stale, and `pnpm docs:update` rewrites them. Edit the
 prose here; change a table by changing the rule.
 
-The regional staging build runs five local daytime passes of two Morning and three Afternoon actions on one date, then
+The Valley runs five local daytime passes of two Morning and three Afternoon actions on one date, then
 ten visits in a shared estate night. A verified release selects the active residents, including ten per town at Tier 1.
 An office can have vacant shifts while its counter accepts service actions. Existing farm and actor receipts persist
-through cutover, and the active roster determines who appears and can earn new receipts. [Tier releases](handoff/tasks/farm-tier-releases.md)
+through cutover, and the active roster determines who appears and can earn new receipts. [Tier releases](tier-releases.md)
 
 On a scheduled cross-town visit, the visitor and host appear together at the authored stop in their shared free Morning
 or Afternoon window. If their work or expedition schedules prevent the visit, the visitor keeps her regular outing.
@@ -93,7 +85,12 @@ shifts and bills, and shows the remaining estate visit budget at night.
 
 ## Part 1 — The farm's days and work
 
-A farm day gives the farmer **five Morning actions and five Afternoon actions**. Manual chores keep their usual
+Each Valley daytime pass gives the farmer **two Morning actions and three Afternoon actions**. Start Afternoon
+settles that farm's Morning crew shift. After all five passes, the estate offers ten shared night visits for the
+whole valley. Night settlement advances one date. Use the active farm for orders and actions.
+
+An original farm finishing its day before migration gives the farmer **five Morning actions and five Afternoon actions**.
+Manual chores keep their usual
 costs. Travel and browsing are free. Hangouts and dates still take two actions and use the existing outing slots.
 Festival and birthday bonuses count separately.
 
@@ -112,7 +109,7 @@ both halves, including after her Morning crew work settles. Marriage keeps her s
 show her regular week. You can Chat with a met Uma during work hours if you have an action and she is in the valley.
 Special scenes keep their own requirements and bonus actions.
 
-**Start night** opens the existing five shared spouse visits. It passes unused daytime actions and runs the crew shift
+On the original single-town day, **Start night** opens five shared spouse visits. It passes unused daytime actions and runs the crew shift
 if needed. Night visits unlock after marriage. The fifth visit can still lead to a stay and an extra Greater Love point the next morning. If the farmer
 ends the day early, the crew shift runs before the bin pays. A save already mid-day when this feature arrives finishes
 that date with the old timing and switches at the next dawn.
@@ -422,7 +419,9 @@ each Uma who has it written. A day with no scene written for anyone is a marked 
 
 #### A day: ten actions
 
-- **The day holds 10 actions.** The bar's actions chip counts what's left ("7/10"), every button that spends one says so
+In the Valley, apply these action costs to the active pass's Morning or Afternoon budget.
+
+- **An original single-town day holds 10 actions.** The bar's actions chip counts what's left ("7/10"), every button that spends one says so
   ("Water · 1 action", "Fish · 1"), and a side panel says "7 actions left of 10". With none left, an action is refused
   ("No actions left today.") and its buttons are greyed.
 - **One tap of work is one action:** a tile cleared, tilled, planted, watered or harvested; a forage, a chop or a catch;
