@@ -200,6 +200,8 @@ Database `uma-farm`, schema version 1, loaded on demand when device I/O starts.
 - A row for another uid is never read.
 - A row that can't be parsed is kept as an `unreadable` safety copy, and boot reads the server's save.
 - Nothing replaces unsynced changes without a safety copy: if the copy can't be written, the adopt doesn't happen.
+- The device checks for a confirmed cloud restart before holding an older format with unsynced changes. This lets a
+  phone load the restarted farm after a regional or credits upgrade, with a safety copy of its previous local play.
 - Where IndexedDB is unavailable (private mode), the store still holds the save and sync still backs it up.
 
 ### The PWA and the precache

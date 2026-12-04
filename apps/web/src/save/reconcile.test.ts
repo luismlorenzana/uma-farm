@@ -48,6 +48,15 @@ describe('one sync round', () => {
     })
   })
 
+  it('recognizes the cloud restart even after the new farm gains credits and upgrades to the valley', () => {
+    const local = touched(upgradeRoster({ ...base, calendar: { day: 50, start: 8 } }), T2)
+    const fresh = upgradeRoster({ ...base, calendar: { day: 1, expandedAt: 1 } })
+    const credited = migrateRegionalSave({ ...fresh, version: 8, relationshipCredits: newRelationshipCredits(37_778) }, {})
+    expect(reconcile({ revision: 7, save: local, dirty: true }, { revision: 9, save: credited })).toEqual({
+      kind: 'adopt', envelope: { revision: 9, save: credited }, replacesUnsynced: true,
+    })
+  })
+
   it('keeps the save changed last when both sides moved, and flags only an adopt that replaces unsynced changes', () => {
     const older = touched(base, T1)
     const newer = touched(base, T2)

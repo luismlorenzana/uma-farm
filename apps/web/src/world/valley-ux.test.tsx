@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { activateRegionalTier, addGoods, checkTierStory, encodeRegionalSave, finishRegionalPlayPhase, isRegionalSave, newLove, newRosterUma, newSave, openRegionalSave, projectTierStory, regionalPhaseKey, tierStories, upgradeRoster } from '@farm/domain'
+import { activateRegionalTier, addGoods, CAST_REVISION, checkTierStory, encodeRegionalSave, finishRegionalPlayPhase, isRegionalSave, newLove, newRelationshipCredits, newRosterUma, newSave, openRegionalSave, projectTierStory, regionalPhaseKey, tierStories, upgradeRoster } from '@farm/domain'
 import { KitStage } from '@luismlorenzana/uma-kit/ui'
 import { act, Suspense, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -26,7 +26,9 @@ const { default: DiaryPage } = await import('../loop/DiaryPage')
 const { default: WhatNext } = await import('../loop/WhatNext')
 const { default: ValleyMorning } = await import('./ValleyMorning')
 const { FarmEntry } = await import('../app/RouteEntries')
-const { useGame, resetGame, openCurrentEdition, useLoopSave } = await import('../save/game')
+const { boot, useGame, resetGame, openCurrentEdition, syncNow, useLoopSave } = await import('../save/game')
+const { db, readSaveRow, safetyCopies } = await import('../save/db')
+const { saveApi } = await import('../api/client')
 const { storyReady } = await import('../story/story')
 const { albumFixture } = await import('../album/testing')
 
@@ -57,7 +59,8 @@ const click = async (selector: string) => {
 
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
-  const { pack } = checkTierStory(projectTierStory(tierStoryFixture(), roster), roster)
+  const { pack: authored } = checkTierStory(projectTierStory(tierStoryFixture(), roster), roster)
+  const pack = { ...authored, castRevision: CAST_REVISION, coreCast: active.map(member => member.storyId) }
   fixture.edition = { id: FIXTURE_EDITION, roster, pack, forTown: tierStories(pack, roster).forTown }
   fixture.view = (await albumFixture()).view
   await storyReady()
@@ -86,6 +89,37 @@ afterEach(async () => {
 it('opens a local HD-2D farm section in a regional save', async () => {
   await render(<Suspense fallback={null}><FarmEntry /></Suspense>, '/?region=farm')
   await vi.waitFor(() => expect($('[data-local-farm]')).toBeTruthy())
+})
+
+it('loads a restarted cloud farm with credits and keeps the phone’s unfinished old farm', async () => {
+  const uid = 'test-restarted-valley'
+  const fresh = newSave(uid, '2026-12-03T00:00:00Z')
+  const local = { ...fresh, calendar: { day: 50, start: 8 }, gold: 1_500,
+    today: { ...fresh.today, actions: 1 } }
+  const cloud = activateRegionalTier({
+    ...upgradeRoster(fresh), version: 8, relationshipCredits: newRelationshipCredits(37_778),
+  }, roster, FIXTURE_EDITION)
+  const load = vi.spyOn(saveApi, 'load').mockResolvedValue({ revision: 9, save: cloud })
+  const put = vi.spyOn(saveApi, 'put').mockRejectedValue(new Error('The restarted farm needs no upload'))
+  try {
+    resetGame()
+    await db.save.put({ id: 'main', uid, revision: 7, dirty: true, save: local })
+    await boot(uid)
+    await syncNow()
+    expect(put).not.toHaveBeenCalled()
+    expect(useGame.getState()).toMatchObject({ sync: 'synced', revision: 9, dirty: false, save: {
+      version: 9, calendar: { day: 1 }, relationshipCredits: { available: 37_778 },
+    } })
+    expect((await readSaveRow(uid))?.revision).toBe(9)
+    expect(await safetyCopies(uid)).toContainEqual(expect.objectContaining({
+      reason: 'replaced', revision: 7, save: expect.objectContaining({ gold: 1_500, calendar: local.calendar }),
+    }))
+  } finally {
+    load.mockRestore()
+    put.mockRestore()
+    await db.save.clear()
+    await db.safety.clear()
+  }
 })
 
 it('opens five collections, preserves the shelf through book pages, and keeps dormant books out', async () => {
