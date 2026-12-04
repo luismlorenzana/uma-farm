@@ -26,6 +26,9 @@ ten visits in a shared estate night. A verified release selects the active resid
 An office can have vacant shifts while its counter accepts service actions. Existing farm and actor receipts persist
 through cutover, and the active roster determines who appears and can earn new receipts. [Tier releases](handoff/tasks/farm-tier-releases.md)
 
+On a scheduled cross-town visit, the visitor and host appear together at the authored stop in their shared free Morning
+or Afternoon window. If their work or expedition schedules prevent the visit, the visitor keeps her regular outing.
+
 **Contents**
 
 - **[Part 1 — The farm's days and work](#part-1--the-farms-days-and-work)**

@@ -1,32 +1,32 @@
 # Farm tier releases
 
-Ship Tier 1 as the first five-town release. It contains the ten Tier 1 members of each playable Ranker lane. Every town and farm opens in that release, with ten residents per town and one shared estate. Later tiers add their own cast and story to the same save. The release team selects each tier explicitly.
+Ship Tier 1 as the first five-town release. It contains the ten Tier 1 members of each Ranker franchise group. Every town and farm opens in that release, with ten residents per town and one shared estate. Later tiers add their own cast and story to the same save. The release team selects each tier explicitly.
 
 Use the [story-session brief](../farm-tier-story-brief.md) for writing. Use the [FX5 format](../../five-town-story-format.md) for town and location fields. The regional implementation is staged on the Tier 1 draft branch. Production still runs the refreshed single-town cast.
 
 ## Tier 1 scope
 
-| Ranker lane | Current town and farm | Save sector | Tier 1 residents |
-|---|---|---|---:|
-| Uma | Willowmere and Summerfield | `town-1` | 10 |
-| Human | Rookhaven and Oakfield | `town-2` | 10 |
-| Aasimar | Larkcliff and Highfield | `town-3` | 10 |
-| Tiefling | Emberwick and Amberfield | `town-4` | 10 |
-| Elf | Heronsford and Reedfield | `town-5` | 10 |
+| Ranker group | Town and farm | Runtime lane | Save sector | Tier 1 residents |
+|---|---|---|---|---:|
+| UMA | Willowmere and Summerfield | `uma` | `town-1` | 10 |
+| GEN | Rookhaven and Oakfield | `human` | `town-2` | 10 |
+| ZZZ | Larkcliff and Highfield | `aasimar` | `town-3` | 10 |
+| WUWA | Emberwick and Amberfield | `tiefling` | `town-4` | 10 |
+| HSR | Heronsford and Reedfield | `elf` | `town-5` | 10 |
 
-Use the existing FX5 lane-to-town mapping and stable town and sector IDs. Town display names come from the accepted world file and may change with the naming pass. Select by canonical tier ID (`T1`), lane, and stable Ranker identity. Store the game's stable character ID separately. Slot, tier label, name, home, and outfit can change without becoming identity keys. The published Ranker uses `T1`–`T5` for the five base tiers and `T6`–`T10` for labels DLC 1–5. DLC membership needs a separate explicit Farm decision.
+Select by canonical tier ID (`T1`), franchise group, and stable Ranker identity. Keep the existing FX5 runtime lane and sector IDs. Town display names come from the accepted world file. Store the game's stable character ID separately. Slot, tier label, name, home, and outfit can change without becoming identity keys. The published Ranker uses `T1`–`T5` for the five base tiers and `T6`–`T10` for labels DLC 1–5. DLC membership needs a separate explicit Farm decision.
 
-The private Tier 1 roster and count-only audit are in `content/tier-releases/` in the Farm worktree. They pin Ranker revision 468 from December 3, 2026. Join Uma picks through the Ranker character ID and newcomer picks through FX5's `fx/identities.json` `rankerId → storyId` mapping. Recheck the source generation when building a release. Re-pinning changed picks requires a new diff, handoff, and validation against the active release.
+Use `candidates/fx/editions/tier-1/roster.json` in the Farm story authoring directory. W74 pins revision 468 of `rankerCanon.franchiseRankings`. The Farm worktree keeps a byte-identical copy at `content/tier-releases/tier-1-roster.json` and the intake receipts in `content/tier-releases/w74/`. The version 2 annex carries stable `rankerId` and `storyId` through the same runtime normalizer. Recheck the source generation when building a release. Re-pinning changed picks requires a new diff, handoff, and validation against the active release.
 
-### Intake snapshot
+### Accepted W74 intake
 
 | Surface | Verified intake | Release work |
 |---|---|---|
-| Roster | 50 of 50 identities join to a story character and the expected town. All ten Tier 1 Umas appear in production story release 26's source cast. | Convert the live selection from fixed launch IDs to an explicitly pinned release. Preserve inactive existing-save records. |
-| Story | 50 cast entries, 50 bibles, 50 routes, and 3,920 route events exist in the FX5 candidate. A structural scan found 183 events with exact IDs from outside Tier 1. FX5's delivery reports a quick pass and a failed full gate on conflicting inherited dream-length rules. | Review structural and prose dependencies, resolve the validator conflict in the story handback, then build and pass a Tier 1 release check. |
-| Shared interactions | The candidate contains 123 Tier 1 ties, 107 Tier 1 pair files and four Tier 1 duo pairs by endpoint. There are 141 ties, 36 pair files and 22 duos with one Tier 1 endpoint. All 160 Tier 1 newcomer visit rows name a Tier 1 host. | Validate scenes within those files for additional guests. Stage bridges with the first tier where all participants are active. Leave the current duo-writing rework to its own brief. |
-| Offices | With current assignments filtered to Tier 1, the region has 7 paired offices, 36 with one assigned worker and 82 with neither seat filled. | Support sparse staffing and keep every town's services usable. |
-| Art | All 50 members have ten standard full-body Base Art PNGs in Uma Platform Character Art. The ten Umas also have published expression, walking, splash and night categories. The four newcomer lanes have Base Art in the hosted catalogs. | Check exact runtime delivery for every required look, scene and actor. Verify the complete game release separately from gallery publication. |
+| Roster | All 50 identities join to the accepted story and their assigned towns. Ten are active in release 26. The remaining 40 release-26 characters have later-tier mappings. | Preserve inactive existing-save records and reactivate by stable ID. |
+| Story | The accepted `candidates/tier-1/` tree has 213 game files. The Farm readers found zero errors. All 50 routes are complete and authored, with 3,920 events. The compiler staged and verified 225 immutable objects with an empty development master. | Pair the accepted story with the scoped master and approved art for production. Keep the authoring package separate from the release. |
+| Shared interactions | The game reader found 121 ties, 107 pair files and 150 scheduled visits. The accepted edition carries the paths and keys for this tier. | Stage later bridges when their required actors are active. |
+| Offices | There are 25 definitions in each town. Twelve offices have two assigned workers, 26 have one, and 87 have empty seats. | Verify actual visits, shifts and services during the approved-edition playthrough. |
+| Art and actors | The five new story IDs resolve in the game pack. The inspected local master snapshot has no character or outfit records for them. Gallery publication and runtime delivery have separate checks. | Bind the five new actor IDs to their Ranker identities and deliver scoped runtime data and the approved standard-art receipt for all 50. |
 
 ## 1. Build a release from selected tiers
 
@@ -93,4 +93,14 @@ each town, resumed a saved pass and a saved mid-night, spent all ten estate visi
 with zero arrears from 28,500g starting cash. The same mostly idle fixture ended the year with 53,690g owed. These are
 controlled saved-roster checks. Fresh solo progression and the actual Tier 1 cast still need their release playthrough.
 
-The Tier 2 fixture verified that the save can open the next 50 characters without remapping the first 50, restores a previously inactive receipt and admits a newly eligible pair. The current FX5 candidate still fails projection on an inactive actor reference in `umas`. Promotion also requires the reviewed standard-art receipt and device checks against the exact release.
+The Tier 2 fixture verified that the save can open the next 50 characters without remapping the first 50, restores a previously inactive receipt and admits a newly eligible pair. W74 passed the story compiler. Promotion still requires the reviewed standard-art receipt and device checks against the exact release.
+
+### W74 game-reader playthrough
+
+The staged W74 pack reopened all five sectors from a disposable release-26 save. The cutover kept its date, cash,
+inventory and wedding history, including an inactive spouse's dormant record. Each sector had ten correctly assigned
+residents. The five passes and the shared evening advanced the date once. The preview master carries no approved art.
+
+On a fresh calendar, 149 of W74's 150 visits had a free Morning or Afternoon window and placed both participants at the
+authored stop. On Summer 2 the Heronsford visitor works Morning and the Larkcliff host works Afternoon. The game keeps the
+ordinary outing for that visit. The scoped master and approved art are the next packaging gate.

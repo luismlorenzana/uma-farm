@@ -34,16 +34,18 @@ export function tierStoryFixture(): PackFiles {
       }
     }
     return {
-      id: 'desk-' + job, name: 'Office ' + job, at: 'plaza', off: 'tuesday',
+      id: 'desk-' + job, name: 'Office ' + job, at: 'plaza', off: job === 1 ? 'monday' : 'tuesday',
       partners: seats('willowmere'), partnersByTown: Object.fromEntries(TOWN_LANES.slice(1).map(([town]) => [town, seats(town)])),
     }
   })
   return {
     cast: { version: 1, umas: TIER_MEMBERS.map(member => ({
       characterId: member.storyId, name: 'Resident ' + member.storyId.slice(-3), town: member.town, spot: 'plaza',
-      ...(member.storyId === a ? { routine: [{ at: 'library', days: [2], seasons: ['spring'] },
-        { at: 'plaza', host: b, town: 'rookhaven', days: [1], seasons: ['spring'], replaces: 2 }] }
-        : member.storyId === b ? { routine: [{ at: 'plaza', days: [1], seasons: ['spring'] }] } : {}),
+      ...(member.storyId === a ? { routine: [{ at: 'library', days: [2], seasons: ['spring', 'summer'] },
+        { at: 'plaza', host: b, town: 'rookhaven', days: [1], seasons: ['spring'], replaces: 2 },
+        { at: 'plaza', host: b, town: 'rookhaven', days: [3], seasons: ['summer'], replaces: 2 }] }
+        : member.storyId === b ? { freeAt: 'market', routine: [{ at: 'plaza', days: [1], seasons: ['spring'] },
+          { at: 'plaza', days: [3], seasons: ['summer'] }] } : {}),
     })) },
     ties: { version: 1, ties: [{ a, b, kind: 'friends' }] },
     town: { people: [], locations: [], professions },

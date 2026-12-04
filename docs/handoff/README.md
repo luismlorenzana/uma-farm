@@ -14,7 +14,7 @@ The deployed game includes the 50-character, 25-profession town, morning crew sc
 
 | Work | What remains |
 |---|---|
-| Five-town Tier 1 release | Regional play, scoped delivery and save migration are staged. Finish the Tier 1 story and standard-art receipt, verify the approved edition on the installed iPhone, then activate the release. [Release packet](tasks/farm-tier-releases.md) · [Story handoff](farm-tier-story-brief.md) |
+| Five-town Tier 1 release | Regional play, scoped delivery and save migration are staged. W74 story passed with the corrected franchise roster. Finish the scoped master and standard-art receipt, verify the approved edition on the installed iPhone, then activate the release. [Release packet](tasks/farm-tier-releases.md) · [Story handoff](farm-tier-story-brief.md) |
 | Installed iPhone review | Run one device pass for the [Field and Pond](tasks/F103-hd2d-farm.md), [painted maps and doors](tasks/F115-hd2d-map-navigation.md), and [indoor camera and lighting](tasks/F120-hd2d-interior-renderer.md). Measure startup, room frame times, memory and cached storage. Check a field, the Library room, a crowded room, a gallery page and a full-size solo or duo replay. Verify both landscape sizes, Balanced and Saver, and a warm offline launch. |
 | Farm-work feedback | Review which farm jobs still need in-world animation or item feedback. [Roadmap Phase 3](../roadmap.md#phase-3-feel-and-polish) |
 | Save reliability and release visibility | Verify alerts, scheduled exports and a restore exercise on a disposable save. Add in-app release notes. [Roadmap Phase 4](../roadmap.md#phase-4-steady) |
