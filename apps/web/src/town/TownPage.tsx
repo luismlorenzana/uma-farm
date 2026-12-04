@@ -21,6 +21,7 @@ import { HerMenu } from './HerMenu'
 import { WorldPlate } from '../world/WorldPlate'
 import { currentTownDay, townRoom } from '../world/town-places'
 import { sceneCoversWorld } from '../world/scene-cover'
+import { isTownSector, regionalHref, TownPicker, townScope, useValley, withTownScope } from '../world/town-scope'
 import innLobby from './art/inn-lobby.jpg'
 import { TownMap } from './TownMap'
 import { roomTownService, ServiceSheet, TownServices } from './TownServices'
@@ -53,21 +54,24 @@ export default function TownPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const leave = useLeave()
+  const valley = useValley()
+  const scope = valley ? townScope(params.get('town'), valley.current) : undefined
   useEffect(() => void storyReady().catch(() => undefined), [])
   const arrived = save?.today.town
   const day = save?.calendar.day
   const [tryArrival, setTryArrival] = useState(false)
   useEffect(() => {
-    if (arrived !== false) return
+    if (arrived !== false || (valley && (!valley.current || (isTownSector(scope) && scope !== valley.current)))) return
     setTryArrival(false)
     void intoTown().catch(() => setTryArrival(true))
-  }, [arrived, day])
+  }, [arrived, day, scope, valley?.current])
   if (!save) return null
   const view: View = params.get('view') === 'people' ? 'people' : 'map'
   // The view rides in the URL; replacing keeps Back's way to the farm.
   const candidate = params.get('uma') ?? params.get('talk')
   const talking = Boolean(candidate && pack && (pack.cast.umas.some(member => member.characterId === candidate) || townOf(pack).byId.has(candidate)))
-  const setView = (next: View) => navigate(withParam(location, 'view', next === 'people' ? 'people' : null), { replace: true, state: location.state })
+  const setView = (next: View) => navigate(valley && next === 'map' ? regionalHref('town', isTownSector(scope) ? scope : valley.current)
+    : withParam(location, 'view', next === 'people' ? 'people' : null), { replace: true, state: location.state })
   const mapCanvas = view === 'map' && save.today.town
   return (
     <div className={'absolute inset-0 flex '+(mapCanvas?'flex-row':'flex-col')} data-page="town" data-view={view}>
@@ -79,16 +83,16 @@ export default function TownPage() {
         <Link to={withParam(location,'sheet','shop')} state={{back:true}} data-action="shop">Shop</Link>
         <GuideButton topic="town" label="About the town" />
       </aside>}
-      {!mapCanvas && !talking && !sceneCoversWorld(params) && <PlaceHeader title={placeNameOf(pack, 'town')} onBack={() => leave('/')} about={<About />} words={{ back: 'Back to the farm', about: 'About the town' }}>
-        {save.today.town && (
+      {!mapCanvas && !talking && !sceneCoversWorld(params) && <PlaceHeader title={valley && view === 'people' ? 'People' : placeNameOf(pack, 'town')} onBack={() => leave('/')} about={<About />} words={{ back: 'Back to the farm', about: 'About the town' }}>
+        {(save.today.town || (valley && view === 'people')) && (
           <span className="flex items-center gap-2">
             <Tabs label="Views" value={view} onChange={setView} options={[{ value: 'map', label: 'Map' }, { value: 'people', label: 'People' }]} />
-            <Link to={withParam(location, 'sheet', 'shop')} state={{ back: true }} className="flex min-h-11 shrink-0 items-center rounded-md border border-hairline-strong px-3 text-[14px] font-semibold" data-action="shop">Shop</Link>
+            {(!valley || (valley.current && (scope === 'all' || scope === valley.current))) && <Link to={withParam(location, 'sheet', 'shop')} state={{ back: true }} className="flex min-h-11 shrink-0 items-center rounded-md border border-hairline-strong px-3 text-[14px] font-semibold" data-action="shop">Shop</Link>}
           </span>
         )}
       </PlaceHeader>}
       <main className="min-h-0 min-w-0 flex-1" data-town-scroll>
-        {save.today.town ? (
+        {save.today.town || (valley && view === 'people') ? (
           <MasterGate>{(master) => (pack ? <Town save={save} pack={pack} master={master} view={view} /> : <p className="p-4 text-ink-soft">Loading…</p>)}</MasterGate>
         ) : (
           <div className="mx-auto max-w-sm px-4 pt-3">
@@ -280,18 +284,27 @@ function People({ save, pack, day, nameOf, onOpen }: { save: SaveV4; pack: Story
   const location = useLocation()
   const navigate = useNavigate()
   const [params] = useSearchParams()
+  const valley = useValley()
+  const scope = valley ? townScope(params.get('town'), valley.current) : undefined
   const selected = params.get('filter')
   const filter = PEOPLE_FILTERS.find(chip => chip.key === selected)?.key
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<PeopleSort>('relationship')
-  const all = useMemo(() => peopleRows(save, pack, day, nameOf), [save, pack, day, nameOf])
+  const all = useMemo(() => peopleRows(save, pack, day, nameOf).filter(row => {
+    if (!valley) return true
+    const home = valley.region.homeTown[row.id]
+    if (row.role) return scope === 'all' || scope === valley.current
+    return !!home && (scope === 'all' || scope === home || (scope === valley.current && day.where.has(row.id)))
+  }), [save, pack, day, nameOf, valley, scope])
   const matching = useMemo(() => findPeople(all, query).map(row => ({ ...row, filters: peopleFilters(save, row.id) })), [all, query, save])
   const rows = useMemo(() => sortPeople(filter ? matching.filter(row => row.filters.includes(filter)) : matching, sort, save), [filter, matching, sort, save])
   const pickFilter = (key: PeopleFilter) => navigate(withParam(location, 'filter', key !== filter ? key : null),
     { replace: true, state: location.state })
   return (
-    <div className="@container space-y-2" data-people={all.length}>
-      <div className="flex items-center gap-2">
+    <div className="@container space-y-2" data-people={all.length} data-people-town={scope}>
+      <div className="flex flex-wrap items-center gap-2">
+        {valley && scope && <TownPicker names={valley.names} value={scope} label="People town"
+          pick={next => navigate(paramsTo(location, { town: next, uma: null, talk: null, at: null }), { replace: true, state: location.state })} />}
         <RelationshipCredits pack={pack} nameOf={nameOf} />
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find by name" aria-label="Find by name" enterKeyHint="search"
           className="h-11 min-w-0 flex-1 rounded-md border border-hairline bg-panel px-3 text-[16px] text-ink placeholder:text-ink-faint" data-search />
@@ -309,20 +322,30 @@ function People({ save, pack, day, nameOf, onOpen }: { save: SaveV4; pack: Story
       <p className="text-[12px] text-ink-soft tabular-nums" data-found={rows.length}>{query.trim() || filter ? `${rows.length} of ${all.length}` : `${all.length} people`}</p>
       {rows.length === 0 ? <p className="text-[14px] text-ink-soft" data-none>{filter ? 'No one matches this filter.' : 'No one by that name.'}</p> : (
         <ul className="grid gap-x-4 border-t border-hairline @xl:grid-cols-2">
-          {rows.map((r) => (
+          {rows.map((r) => {
+            const home = valley?.region.homeTown[r.id]
+            const visiting = !!home && home !== valley?.current && !!r.at
+            const actionable = !valley || (!!valley.current && (!!r.role || home === valley.current || visiting))
+            const homeLabel = valley?.names.find(town => town.id === home)?.name
+            const className = 'flex min-h-14 w-full items-center gap-3 px-3 py-1.5 text-left'
+            const content = <>
+              <Face id={r.id} size={40} name={r.name} />
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-[15px] font-semibold">{r.name}</span>
+                <span className="block truncate text-[12px] text-ink-soft">{actionable ? r.where : homeLabel}{r.role ? ` · ${r.role}` : ''}{visiting ? ` · From ${homeLabel}` : ''}</span>
+              </span>
+              {r.met && <span className="shrink-0 rounded-full bg-[#e0567a]/12 px-2 text-[11px] font-semibold text-[#c2385e]" data-met>Met</span>}
+              {r.today && actionable && <span className="shrink-0 text-[13px] font-bold text-success" aria-label="Talked today">✓</span>}
+            </>
+            return (
             <li key={r.id} className="border-b border-hairline">
-              <button type="button" onClick={() => onOpen(r.id, r.farm ? null : r.at)} className="flex min-h-14 w-full items-center gap-3 px-3 py-1.5 text-left"
-                data-person-row={r.id} data-where={r.farm ? 'farm' : r.at ?? 'home'}>
-                <Face id={r.id} size={40} name={r.name} />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate text-[15px] font-semibold">{r.name}</span>
-                  <span className="block truncate text-[12px] text-ink-soft">{r.where}{r.role ? ` · ${r.role}` : ''}</span>
-                </span>
-                {r.met && <span className="shrink-0 rounded-full bg-[#e0567a]/12 px-2 text-[11px] font-semibold text-[#c2385e]" data-met>Met</span>}
-                {r.today && <span className="shrink-0 text-[13px] font-bold text-success" aria-label="Talked today">✓</span>}
-              </button>
+              {actionable ? <button type="button" onClick={() => onOpen(r.id, r.farm && !visiting ? null : r.at)} className={className}
+                data-person-row={r.id} data-where={r.farm && !visiting ? 'farm' : r.at ?? 'home'}>{content}</button>
+                : r.met ? <Link to={withTownScope(`/library?uma=${r.id}`, scope)} className={className} data-person-row={r.id}>{content}</Link>
+                : <div className={className} data-person-row={r.id}>{content}</div>}
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
     </div>

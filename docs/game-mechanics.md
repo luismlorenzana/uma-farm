@@ -29,6 +29,18 @@ through cutover, and the active roster determines who appears and can earn new r
 On a scheduled cross-town visit, the visitor and host appear together at the authored stop in their shared free Morning
 or Afternoon window. If their work or expedition schedules prevent the visit, the visitor keeps her regular outing.
 
+The Uma Library has a collection for each town and an All Towns view. Each Uma keeps one book and its receipts.
+The town, sort and relationship filter stay selected while reading. Tier sorting uses the published roster's town and
+tier, with five books per row. People and Hearts can filter by town. People shows visitors in the active town and opens
+books for known Umas in other towns. A book uses her home town for the weekly schedule and the shared estate for night
+visits.
+
+The Valley menu links to all five towns, the shared estate, the Library, People, and both calendars. The Calendar
+shares one date and can show one town's events or the whole valley. The Ledger has one set of valley accounts and a
+farm selector for stock, rank, work and work calendars. Work edits apply to the active daytime farm. Other farms'
+calendars show their records and forecasts for planning. The day button names the next step in the current pass. Only
+ending the shared night advances the calendar date.
+
 **Contents**
 
 - **[Part 1 — The farm's days and work](#part-1--the-farms-days-and-work)**

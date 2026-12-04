@@ -26,6 +26,7 @@ import { isRoom } from './room-specs'
 import { masterReady } from '../master/master'
 import { talentsFor } from '../loop/talents'
 import { currentEdition, specialDays, useStory } from '../story/story'
+import { regionalStepLabel, withTownScope } from './town-scope'
 import './region-page.css'
 
 const PREVIEW_SLOT = 'farm.region-development.v1'
@@ -228,8 +229,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   const townLink = (id: RegionTown, kind: 'town' | 'farm' = 'town') => path + '?view=' + kind + '&town=' + id
   const townName = nameTown(town)
   const phaseLabel = state.turn.phase === 'night' ? 'Shared night' : nameTown(phaseTown!) + ' · ' + (state.turn.phase === 'morning' ? 'Morning' : 'Afternoon')
-  const nextLabel = state.turn.phase === 'night' ? 'Start next day' : state.turn.phase === 'morning'
-    ? 'Start afternoon' : state.turn.index === REGION_TOWNS.length - 1 ? 'Start shared night' : 'Next town'
+  const nextLabel = regionalStepLabel(state.turn)
   const advance = () => change(async current => {
     const talents = edition && current.turn.phase !== 'afternoon' ? talentsFor(await masterReady()) : undefined
     return finishRegionalPlayPhase(current, phase, storyFor, talents)
@@ -329,7 +329,8 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
     </div>
     <footer className="region-foot">
       <span>{edition ? edition.roster.tiers.join(' · ') : account ? 'Development account' : 'Local playtest'}</span>
-      {edition && mode === 'town' && <Link to="/town?view=people">People ›</Link>}
+      {edition && mode === 'town' && <Link to={withTownScope('/town?view=people', town)}>People ›</Link>}
+      {edition && mode === 'town' && <Link to={withTownScope('/library', town)}>Library ›</Link>}
       {edition && phaseTown === town && mode === 'farm' && <Link to="/farm-work">Farm tools ›</Link>}
       {mode === 'town' && <Link to={townLink(town, 'farm')}>To farm ›</Link>}
       {mode === 'farm' && <Link to={townLink(town)}>To town ›</Link>}

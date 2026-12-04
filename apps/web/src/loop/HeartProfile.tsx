@@ -46,6 +46,7 @@ import { findHer } from './schedule-words'
 import { WorkFacts, WorkSide } from './RosterAlbum'
 import type { LoopUmaRow } from './roster-view'
 import { umaBadges } from './UmaMarks'
+import { storyInTown, useValley } from '../world/town-scope'
 
 export type ProfileSide = 'hearts' | 'work'
 
@@ -62,6 +63,9 @@ export function HeartProfile({ save, pack, master, id, row, temperament, side, o
   onClose: () => void
 }) {
   const [float, setFloat] = useState<{ points: number; key: number } | null>(null)
+  const valley = useValley()
+  const home = valley?.names.find(town => town.id === valley.region.homeTown[id])
+  const homePack = home ? storyInTown(pack as StoryPack, home.id) : pack
   const birthdays = useMemo(() => birthdaysOf(pack, master.birthdays), [pack, master])
   // Hearts | Work opens the other side at its top.
   const top = useRef<HTMLDivElement>(null)
@@ -101,15 +105,15 @@ export function HeartProfile({ save, pack, master, id, row, temperament, side, o
             <span className="text-[15px] font-semibold" style={{ color: colour }} data-level-words>{levelWords(love, longGameEnabled(save, pack))}</span>
             {card.ready && <ReadyChip colour={colour} />}
           </p>
-          {side === 'hearts' ? <p className="text-[13px] text-ink-soft" data-profile-line>{profileLine(save, pack, id, birthdays).join(' · ')}</p> : row && <WorkFacts row={row} />}
+          {side === 'hearts' ? <p className="text-[13px] text-ink-soft" data-profile-line>{[home?.name, ...profileLine(save, pack, id, birthdays)].filter(Boolean).join(' · ')}</p> : row && <WorkFacts row={row} />}
         </div>
       </div>
       {/* Hearts | Work under her face, held at the panel's top as it scrolls, so the acts' row is the whole foot. */}
       <div className="sticky top-0 z-10 -mx-4 bg-panel px-4 pb-3" data-profile-sides>
         <Tabs label="Her profile" value={side} onChange={onSide} options={[{ value: 'hearts', label: 'Hearts' }, { value: 'work', label: 'Work' }]} />
       </div>
-      <WeeklySchedule save={save} pack={pack} id={id} />
-      {(!atHome(save, id) || pack.town?.professions?.length || awayOn(save, id, save.calendar.day)) && <TownCard save={save} pack={pack} id={id} />}
+      <WeeklySchedule save={save} pack={homePack} id={id} />
+      {(!atHome(save, id) || homePack.town?.professions?.length || awayOn(save, id, save.calendar.day)) && <TownCard save={save} pack={homePack} id={id} />}
       {side === 'hearts' && canPlanWedding(love) && <Link to={`/?sheet=calendar&weddingPlan=${id}`} state={{ back: true }}
         className="mb-3 flex min-h-11 items-center justify-center rounded-md border border-hairline font-semibold text-accent" data-action="plan-wedding">
         {love.weddingDay ? 'Review wedding date' : 'Schedule wedding'} ›

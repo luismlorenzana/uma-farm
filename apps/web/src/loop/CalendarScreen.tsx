@@ -12,21 +12,23 @@
 // festival and the day of the year. The days are read live (`seasonDays`); looking is free. Loaded on demand.
 import { byRelationship } from './relationship-order'
 import {
-  actionCost, actionsLeft, agendaLink, canPlanWedding, canSpendForEvent, celebrationDate, celebrationTitle, CONTEST_ID, dateDayOf, dateOf, dayActions, DAYS_PER_YEAR, eventActionsLeft, EXPEDITION_REGIONS, farmDay, festivalsOf, relationshipEventCost,
-  householdReady, isFarmContest, nextFestival, NO_BIRTHDAYS, noPack, NIGHT_VISITS, nightVisitCount, occasionFund, planWedding, playedToday, SEASON_NAMES, SEASONS, seasonDays, weekdayOf, weekdayShort,
+  actionCost, actionsLeft, agendaLink, awayOn, canPlanWedding, canSpendForEvent, celebrationDate, celebrationTitle, CONTEST_ID, dateDayOf, dateOf, dayActions, DAYS_PER_YEAR, eventActionsLeft, EXPEDITION_REGIONS, farmDay, festivalsOf, relationshipEventCost,
+  householdReady, isFarmContest, isRegionalSave, nextFestival, NO_BIRTHDAYS, noPack, NIGHT_VISITS, nightVisitCount, occasionFund, openRegionalSave, planWedding, playedToday,
+  professionShift, regionalActionsLeft, regionalFarm, regionalPresence, REGION_BUDGETS, SEASON_NAMES, SEASONS, seasonDays, townLocation, weekdayOf, weekdayShort, worksOn,
   type CalendarDay, type DayFace, type FarmSave, type Season, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import { withParam } from '@luismlorenzana/uma-kit/shell'
 import { Button, ChevronLeftIcon, ChevronRightIcon, CloseIcon, HeartIcon, RibbonIcon, SparkIcon, StopwatchIcon, TrophyIcon } from '@luismlorenzana/uma-kit/ui'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { Avatar } from '../dialogue/Avatar'
 import { GuideButton } from '../guide/Guide'
 import { useMaster } from '../master/master'
-import { useLoopSave } from '../save/game'
+import { useGame, useLoopSave } from '../save/game'
 import { namer } from '../story/people'
-import { useSpecialDays, useStory } from '../story/story'
+import { currentEdition, useSpecialDays, useStory } from '../story/story'
+import { isTownSector, storyInTown, TownPicker, townScope, useValley } from '../world/town-scope'
 import { CalendarFaces } from './CalendarFaces'
 import { CALENDAR_GRID, CALENDAR_PAGE_SIZE, cellFaces, cellLabel, cellMarks, dayHeading, eventActionWords, faceWords, faintFace } from './calendar-view'
 import { townRows, type TownRow } from './schedule-words'
@@ -35,6 +37,8 @@ import { changeHomestead } from './homestead-actions'
 
 export default function CalendarScreen({ onClose }: { onClose: () => void }) {
   const save = useLoopSave()
+  const stored = useGame(state => state.save)
+  const valley = useValley()
   const story = useStory()
   const special = useSpecialDays()
   const master = useMaster()
@@ -45,6 +49,8 @@ export default function CalendarScreen({ onClose }: { onClose: () => void }) {
   const planner = request && canPlanWedding(save?.love[request]) ? request : null
   const fromBook = query.get('calendarUma')
   const focus = fromBook && save?.roster[fromBook] ? fromBook : null
+  const focusTown = focus ? valley?.region.homeTown[focus] : undefined
+  const scope = valley && !planner ? townScope(query.get('calendarTown') ?? (focusTown ? null : query.get('town')), focusTown) : 'all'
   const today = save?.calendar.day ?? 1
   const [picked, setPicked] = useState(() => {
     const requested = Number(query.get('calendarDay'))
@@ -59,18 +65,46 @@ export default function CalendarScreen({ onClose }: { onClose: () => void }) {
   const page = browsingPage ?? Math.floor((dayOfSeason - 1) / CALENDAR_PAGE_SIZE)
   const firstDay = page * CALENDAR_PAGE_SIZE + 1
   const pack = useMemo(() => story ?? noPack(), [story])
+  const localPack = useMemo(() => storyInTown(pack, scope), [pack, scope])
+  const region = useMemo(() => valley && stored && isRegionalSave(stored) ? openRegionalSave(stored) : undefined, [valley, stored])
+  const localSave = useMemo(() => region && isTownSector(scope) ? {
+    ...regionalFarm(region, scope), regionalView: save?.regionalView,
+  } : save, [region, scope, save])
   const days = useMemo((): SpecialDays => special ?? { festivals: festivalsOf(story), birthdays: NO_BIRTHDAYS }, [special, story])
   const list = useMemo(() => {
-    if (!save) return []
+    if (!save || !localSave) return []
     const compare = byRelationship(save)
     const countAsOccasion = (face: DayFace) => Number(face.reasons.some(reason => reason !== 'ready'))
-    return seasonDays(save, pack, days, season, year).map(day => day.day === null ? day : {
+    const editions = valley && scope === 'all' ? new Map(valley.names.map(({ id }) => [id, storyInTown(pack, id)])) : null
+    return seasonDays(localSave, localPack, days, season, year).map(day => day.day === null ? day : {
       ...day,
       faces: day.faces.sort((a, b) => Number(b.id === focus) - Number(a.id === focus)
         || countAsOccasion(b) - countAsOccasion(a) || compare(a.id, b.id)),
-      crew: { farm: day.crew.farm.sort(compare), off: day.crew.off.sort(compare) },
+      crew: editions && valley ? {
+        farm: Object.keys(save.roster).filter(id => worksOn(save, editions.get(valley.region.homeTown[id]!) ?? pack, id, day.day)).sort(compare),
+        off: Object.keys(save.roster).filter(id => !awayOn(save, id, day.day)
+          && professionShift(editions.get(valley.region.homeTown[id]!) ?? pack, id, day.day) === 'off').sort(compare),
+      } : { farm: day.crew.farm.sort(compare), off: day.crew.off.sort(compare) },
     })
-  }, [save, pack, days, season, year, focus])
+  }, [save, localSave, pack, localPack, days, season, year, focus, valley, scope])
+  const regionalTownRows = useMemo(() => {
+    const edition = currentEdition()
+    if (!valley || !region || !save || !edition) return undefined
+    const presence = regionalPresence(region, edition.forTown, selected)
+    const places = new Map<string, TownRow>()
+    for (const [id, { town, place }] of presence) {
+      if (scope !== 'all' && scope !== town) continue
+      const local = edition.forTown(town)
+      const placeName = townLocation(local, place)?.name
+      if (!placeName) continue
+      const key = town + ':' + place
+      const row = places.get(key) ?? { at: key, name: scope === 'all' ? `${local.world?.names?.town ?? town} · ${placeName}` : placeName, ids: [] }
+      row.ids.push(id)
+      places.set(key, row)
+    }
+    const compare = byRelationship(save)
+    return [...places.values()].map(row => ({ ...row, ids: row.ids.sort(compare) }))
+  }, [valley, region, save, selected, scope])
   if (!save) return null
   const nameOf = namer(master.status === 'ready' ? master.view : null, story)
   const chosen = list.find((d): d is CalendarDay => d.day !== null && d.day === selected)!
@@ -88,8 +122,10 @@ export default function CalendarScreen({ onClose }: { onClose: () => void }) {
     setBrowsingPage(next)
   }
   return createPortal(
-    <div className="pt-safe pb-safe pl-safe pr-safe fixed inset-0 z-50 flex flex-col bg-page" role="dialog" aria-modal="true" aria-label="Calendar" data-calendar>
-      <Header save={save} days={days} season={season} onSeason={pick} onClose={onClose} />
+    <div className="pt-safe pb-safe pl-safe pr-safe fixed inset-0 z-50 flex flex-col bg-page" role="dialog" aria-modal="true" aria-label="Calendar" data-calendar data-calendar-town={valley ? scope : undefined}>
+      <Header save={save} days={days} season={season} onSeason={pick} onClose={onClose} turn={valley?.region.turn}
+        townPicker={valley && !planner ? <TownPicker names={valley.names} value={scope} label="Calendar town"
+          pick={next => navigate(withParam(location, 'calendarTown', next), { replace: true, state: location.state })} /> : undefined} />
       <div className="flex min-h-0 flex-1 gap-2 px-2 pb-2">
         <section className="flex min-w-0 flex-[3] flex-col rounded-md border border-hairline bg-sunken/40 px-1.5 pb-1.5" aria-label="Season overview"
           style={{ borderTopColor: SEASON_COLOR[season], borderTopWidth: 3 }}>
@@ -129,7 +165,8 @@ export default function CalendarScreen({ onClose }: { onClose: () => void }) {
               className="grid size-11 place-items-center disabled:opacity-40"><ChevronRightIcon size={16} /></button>
           </div>
         </section>
-        <DayPanel save={save} pack={pack} days={days} day={chosen} nameOf={nameOf} planner={planner} focus={focus}
+        <DayPanel save={save} pack={localPack} days={days} day={chosen} nameOf={nameOf} planner={planner} focus={focus}
+          regionalTownRows={regionalTownRows} valley={valley} visible={scope === 'all' ? undefined : new Set(Object.keys(localSave?.roster ?? {}))}
           previous={() => chooseDay(Math.max(start, selected - 1))} nextDay={() => chooseDay(selected + 1)} />
       </div>
     </div>,
@@ -138,13 +175,18 @@ export default function CalendarScreen({ onClose }: { onClose: () => void }) {
 }
 
 /** The date and year, the seasons, the day's actions and Close. */
-function Header({ save, days, season, onSeason, onClose }: { save: FarmSave; days: SpecialDays; season: Season; onSeason: (s: Season) => void; onClose: () => void }) {
+function Header({ save, days, season, onSeason, onClose, townPicker, turn }: { save: FarmSave; days: SpecialDays; season: Season;
+  onSeason: (s: Season) => void; onClose: () => void; townPicker?: ReactNode; turn?: Parameters<typeof regionalActionsLeft>[0]
+}) {
   const today = save.calendar.day
   const date = dateOf(today, save.calendar)
   const events = eventActionsLeft(save, days)
+  const left = turn ? regionalActionsLeft(turn) : actionsLeft(save)
+  const total = turn ? REGION_BUDGETS[turn.budget][turn.phase] : dayActions(save)
   return (
-    <header className="flex min-h-12 shrink-0 items-center gap-1 pr-1 pl-3">
+    <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-1 pr-1 pl-3">
       <h2 className="font-display shrink-0 text-[17px] font-bold whitespace-nowrap" data-calendar-title>{shortDate(today, save.calendar)} · Year {date.year}</h2>
+      {townPicker}
       <ol className="flex min-w-0 flex-1 justify-center gap-0.5" aria-label="Seasons">
         {SEASONS.map((s) => (
           <li key={s}>
@@ -157,8 +199,8 @@ function Header({ save, days, season, onSeason, onClose }: { save: FarmSave; day
         ))}
       </ol>
       <span role="img" className="flex h-8 shrink-0 items-center gap-1 rounded-full border border-hairline bg-panel px-2 text-[13px]"
-        aria-label={`Actions left: ${actionsLeft(save)} of ${dayActions(save)}${events > 0 ? `, and ${events} bonus event actions` : ''}`} data-calendar-actions>
-        <StopwatchIcon size={14} /><span className="font-display font-semibold tabular-nums">{actionsLeft(save)}</span>
+        aria-label={`Actions left: ${left} of ${total}${events > 0 ? `, and ${events} bonus event actions` : ''}`} data-calendar-actions>
+        <StopwatchIcon size={14} /><span className="font-display font-semibold tabular-nums">{left}</span>
         {events > 0 && <span className="flex items-center gap-0.5 font-display font-semibold text-[#c2385e]"><HeartIcon size={14} />+{events}</span>}
       </span>
       <button type="button" onClick={onClose} aria-label="Close the calendar" className="grid min-h-11 min-w-11 shrink-0 place-items-center text-ink-soft" data-action="close">
@@ -205,15 +247,16 @@ function Cell({ day, chosen, focus, nameOf, onPick }: { day: CalendarDay; chosen
 }
 
 /** The chosen day: what it holds, its event actions, everyone with an event on it (today's to play), and who's in town. */
-function DayPanel({ save, pack, days, day, nameOf, planner, focus, previous, nextDay }: {
+function DayPanel({ save, pack, days, day, nameOf, planner, focus, previous, nextDay, regionalTownRows, visible, valley }: {
   save: FarmSave; pack: StoryPack; days: SpecialDays; day: CalendarDay; nameOf: (id: string) => string; planner: string | null; focus: string | null
   previous(): void; nextDay(): void
+  regionalTownRows?: TownRow[]; visible?: ReadonlySet<string>; valley: ReturnType<typeof useValley>
 }) {
   const today = save.calendar.day
   const next = nextFestival(today, days.festivals, save.calendar)
   const events = eventActionWords(day, eventActionsLeft(save, days), actionsLeft(save))
-  const played = day.when === 'today' ? playedToday(save).filter((id) => save.roster[id]) : []
-  const town = useMemo(() => townRows(save, pack, day.day), [save, pack, day.day])
+  const played = day.when === 'today' ? playedToday(save).filter((id) => save.roster[id] && (!visible || visible.has(id))) : []
+  const town = useMemo(() => regionalTownRows ?? townRows(save, pack, day.day), [regionalTownRows, save, pack, day.day])
   const greater = celebrationDate(save, 'greater-festival')
   const ready = householdReady(save)
   const shifts = day.when !== 'past' && (day.crew.farm.length > 0 || day.crew.off.length > 0)
@@ -270,7 +313,7 @@ function DayPanel({ save, pack, days, day, nameOf, planner, focus, previous, nex
         <section className="pt-3" aria-label="With an event">
           <h4 className="text-micro pb-1">{day.when === 'ahead' ? 'With an event, as things stand' : 'With an event'}</h4>
           <ul className="divide-y divide-hairline">
-            {day.faces.map((f) => <FaceRow key={f.id} face={f} day={day} save={save} days={days} name={nameOf(f.id)} focused={f.id === focus} />)}
+            {day.faces.map((f) => <FaceRow key={f.id} face={f} day={day} save={save} days={days} name={nameOf(f.id)} focused={f.id === focus} valley={valley} />)}
           </ul>
         </section>
       )}
@@ -367,8 +410,8 @@ function InTown({ rows, nameOf }: { rows: readonly TownRow[]; nameOf: (id: strin
 }
 
 /** One Uma with an event that day: her face and name, why, and today what to play. */
-function FaceRow({ face, day, save, days, name, focused }: {
-  face: DayFace; day: CalendarDay; save: FarmSave; days: SpecialDays; name: string; focused: boolean
+function FaceRow({ face, day, save, days, name, focused, valley }: {
+  face: DayFace; day: CalendarDay; save: FarmSave; days: SpecialDays; name: string; focused: boolean; valley: ReturnType<typeof useValley>
 }) {
   const location = useLocation()
   const why = faceWords(face, day)
@@ -382,7 +425,8 @@ function FaceRow({ face, day, save, days, name, focused }: {
   const canReady = canSpendForEvent(save, readyCost, days)
   const funding = (!save.today.eventFunding || fund) && eventActionsLeft(save, days, fund) >= cost ? 'bonus' : 'regular'
   const readyFunding = readyCost === 0 ? 'credits' : !save.today.eventFunding && eventActionsLeft(save, days) >= readyCost ? 'bonus' : 'regular'
-  const canVisit = now && face.night && nightVisitCount(save) < NIGHT_VISITS
+  const room = valley?.region.estate.residents[face.id]
+  const canVisit = now && face.night && (valley ? room && valley.region.turn.phase === 'night' && regionalActionsLeft(valley.region.turn) > 0 : nightVisitCount(save) < NIGHT_VISITS)
   return (
     <li className={`flex min-h-12 flex-wrap items-center gap-x-2 gap-y-1 py-1 ${focused ? 'rounded-sm bg-accent/10 px-1' : ''}`}
       data-face={face.id} data-reasons={face.reasons.join(' ')} data-calendar-focus={focused || undefined}>
@@ -405,7 +449,7 @@ function FaceRow({ face, day, save, days, name, focused }: {
           ? <Link to={withParam(location, 'event', face.id)} state={{ back: true }} aria-label={`Play ${name}’s event · ${readyCost === 0 ? 'free' : `1 ${readyFunding} action`}`} data-action="play-event" data-funding={readyFunding}
             className="grid min-h-11 shrink-0 place-items-center rounded-sm border-2 border-[#c2385e] px-2 text-[13px] font-bold text-[#c2385e]">Event · {readyCost === 0 ? 'Free' : readyFunding === 'bonus' ? '♥1' : '1'}</Link>
           : !next && <span className="shrink-0 text-[12px] text-ink-faint" data-no-actions>No actions</span>)}
-        {canVisit && <Link to={`/?visits=${face.id}`} state={{ back: true }} aria-label={`Night visits with ${name}`}
+        {canVisit && <Link to={room ? `/valley?view=estate&wing=${room.wing}` : `/?visits=${face.id}`} state={{ back: true }} aria-label={`Night visits with ${name}`}
           className="grid min-h-11 shrink-0 place-items-center rounded-sm border border-hairline-strong px-2 text-[13px] font-bold text-accent">Night ›</Link>}
       </div>}
     </li>

@@ -9,11 +9,13 @@ const RegionalEntry = lazy(() => import('../world/RegionalEntry'))
 export function FarmEntry() {
   const regional = useGame(state => !!state.save?.region?.edition)
   const location = useLocation()
-  return regional ? <Navigate to={'/valley' + location.search} replace /> : <FarmMap />
+  const params = new URLSearchParams(location.search)
+  return regional && !params.has('peek') && !params.has('tile') ? <Navigate to={'/valley' + location.search} replace /> : <FarmMap />
 }
 
 export function TownEntry() {
   const regional = useGame(state => !!state.save?.region?.edition)
   const [params] = useSearchParams()
-  return regional && params.size === 0 ? <RegionalEntry entry="town" /> : <TownPage />
+  const detailed = params.get('view') === 'people' || ['at', 'district', 'talk', 'uma'].some(key => params.has(key))
+  return regional && !detailed ? <RegionalEntry entry="town" /> : <TownPage />
 }

@@ -52,7 +52,7 @@
 .lib-spacer { min-height: 109px }
 .lib-pagination { display: flex; justify-content: center; align-items: center; gap: 6px; font-size: 13px }
 .lib-empty { display: grid; justify-items: start; gap: 8px; padding: 12px 0 }
-.lib-book-head h1 { max-width: 58%; overflow-wrap: anywhere }
+.lib-book-head > div { min-width: 0; max-width: 58%; overflow-wrap: anywhere }
 .lib-book-head > p { white-space: nowrap }
 .lib-spread {
   background: var(--lib-paper); border: 1px solid var(--lib-edge); border-radius: 9px 9px 13px 13px;

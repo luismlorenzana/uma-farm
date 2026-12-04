@@ -101,7 +101,7 @@ export function Shell() {
       overlays={
         <>
           {sheet === 'menu' && <Suspense fallback={null}><MenuSheet open onClose={() => leave(withParam(location, 'sheet', null))} /></Suspense>}
-          {free && <Suspense fallback={null}><OutOfActions /></Suspense>}
+          {free && !region && <Suspense fallback={null}><OutOfActions /></Suspense>}
           {isLoopSheet(sheet) && !naming && !scene && <Suspense fallback={null}><LoopSheets key={sheet} sheet={sheet} /></Suspense>}
           {naming && <Suspense fallback={null}><NameSheet /></Suspense>}
           {scene && <Suspense fallback={null}><ScenePlayer key={scene} scene={scene} /></Suspense>}

@@ -219,7 +219,8 @@ export async function readSceneOnce(id: OpeningSceneId): Promise<void> {
 
 /** A farmhand's tasks on the work board, in your order: free. */
 export const setCrewAutomation = (ids: readonly string[], enabled: boolean) => change(s => setAutoWork(s, ids, enabled))
-export const enableUnassignedCrew = () => change(s => setAutoWork(s, Object.keys(s.roster).filter(id => !s.roster[id]?.tasks?.length), true))
+export const enableUnassignedCrew = () => change(s => setAutoWork(s, Object.keys(s.roster).filter(id =>
+  !s.roster[id]?.tasks?.length && (!s.regionalView || s.regionalView.local(id))), true))
 export const setHandTasks = (id: string, tasks: readonly FarmTask[]) => change((s) => setTasks(s, id, tasks))
 export const copyHandTasks = (id: string, orders: readonly FarmTask[]) => change((s) => {
   const tasks = [...s.roster[id]?.tasks ?? []]

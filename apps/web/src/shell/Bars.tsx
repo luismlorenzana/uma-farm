@@ -18,6 +18,7 @@ import { dateLabel, nudgeWords, SEASON_COLOR } from '../loop/words'
 import { useGame, useLoopSave, type SyncStatus } from '../save/game'
 import { useSpecialDays, useStoryYear } from '../story/story'
 import { GoldCoin } from './Gold'
+import { regionalStepLabel } from '../world/town-scope'
 
 /** A season's dot: the date's mark where the pinned uma-art has no season mark. */
 function SeasonDot({ season }: { season: Season }) {
@@ -64,8 +65,7 @@ function EndDay({ set }: { set: DaySet | null }) {
   const reduced = useReducedMotionSetting()
   const allSet = set?.allSet ?? false
   const turn = useGame(state => state.save?.region?.edition ? state.save.region.turn : null)
-  const title = turn ? turn.phase === 'morning' ? 'Start afternoon' : turn.phase === 'night' ? 'End day'
-    : turn.index < turn.towns.length - 1 ? 'Next town' : 'Start shared night' : allSet ? 'All set' : 'End day'
+  const title = turn ? regionalStepLabel(turn) : allSet ? 'All set' : 'End day'
   return (
     <Link to={withParam(location, 'sheet', 'end')} aria-label={turn ? title : set && !allSet ? `End the day: ${nudgeWords(set)}` : title}
       className="flex min-h-11 shrink-0 items-center justify-center px-0.5" data-bar-end>

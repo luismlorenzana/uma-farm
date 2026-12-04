@@ -13,6 +13,7 @@ import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { ItemIcon } from '../items/ItemIcon'
 import { useLoopSave } from '../save/game'
 import { useSpecialDays, useStory } from '../story/story'
+import { useValley } from '../world/town-scope'
 import { FestivalNotice } from './EventAgenda'
 import { useMaster } from '../master/master'
 import { namer } from '../story/people'
@@ -497,6 +498,8 @@ export default function WhatNext({ onClose }: { onClose: () => void }) {
   const story = useStory()
   const days = useSpecialDays() ?? { festivals: festivalsOf(story), birthdays: NO_BIRTHDAYS }
   const save = useLoopSave()
+  const valley = useValley()
+  const farm = valley?.names.find(town => town.id === valley.current)
   const [view, setView] = useState<'today' | 'ranch' | 'path'>('today')
   const top = useRef<HTMLDivElement>(null)
   const go = (selection: 'today' | 'ranch' | 'path') => {
@@ -504,9 +507,11 @@ export default function WhatNext({ onClose }: { onClose: () => void }) {
     setView(selection)
   }
   if (!save) return null
-  return <Sheet open onClose={onClose} size="wide" title="What Next?" label="What Next?" >
+  return <Sheet open onClose={onClose} size="wide" title={farm ? `What Next? · ${farm.farm}` : 'What Next?'} label="What Next?" >
     <div ref={top} className="space-y-3 pb-2">
-      {view === 'today' ? <>
+      {valley && !farm ? <div className="grid justify-items-start gap-1.5">
+        <p>Shared night is underway.</p><Action to="/valley?view=estate">Visit the estate</Action>
+      </div> : view === 'today' ? <>
         <FestivalNotice save={save} days={days} story={story} within={7} dismissible />
         <Focus save={save} />
         <div className="flex flex-wrap gap-1" role="group" aria-label="Farm guides">

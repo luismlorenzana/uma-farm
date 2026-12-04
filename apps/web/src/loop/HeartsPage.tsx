@@ -20,6 +20,7 @@ import { MasterGate } from '../master/MasterGate'
 import { useMaster, type MasterView } from '../master/master'
 import { useLoopSave } from '../save/game'
 import { useStory } from '../story/story'
+import { TownPicker, townScope, useValley, withTownScope } from '../world/town-scope'
 import { EVENING_HELP, headerMarks } from './evening-view'
 import { AwayChip, FillingHeart, HeartSegments, InviteChip, ReadyChip } from './HeartMarks'
 import { HeartProfile, type ProfileSide } from './HeartProfile'
@@ -33,6 +34,9 @@ export default function HeartsPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const [params] = useSearchParams()
+  const valley = useValley()
+  const open = params.get('uma')
+  const scope = valley ? townScope(params.get('town'), (open && valley.region.homeTown[open]) || valley.current) : undefined
   const view: ProfileSide = params.get('view') === 'work' ? 'work' : 'hearts'
   if (!save) return null
   // The view rides in the URL, so the profile's Hearts | Work and the tab's switch are one; replacing keeps Back's way.
@@ -50,7 +54,9 @@ export default function HeartsPage() {
           </Link>
         ))}
         <EveningMarks save={save} />
-        <Link to="/library" className="flex min-h-11 items-center text-[13px] font-semibold text-accent-strong">Library ›</Link>
+        <Link to={withTownScope('/library', scope)} className="flex min-h-11 items-center text-[13px] font-semibold text-accent-strong">Library ›</Link>
+        {valley && scope && <TownPicker names={valley.names} value={scope} label="Relationships town"
+          pick={next => navigate(withParam(location, 'town', next), { replace: true, state: location.state })} />}
         <span className="ml-auto">
           {view === 'hearts' ? (
             <GuideButton topic="relationships" title="Hearts" label="About hearts">
@@ -73,7 +79,8 @@ export default function HeartsPage() {
         </span>
       </div>
       <Tabs label="Views" value={view} onChange={setView} className="mb-3" options={[{ value: 'hearts', label: 'Hearts' }, { value: 'work', label: 'Work' }]} />
-      <MasterGate>{(master) => (pack ? <Hearts save={save} pack={pack} master={master} view={view} onView={setView} /> : null)}</MasterGate>
+      <MasterGate>{(master) => (pack ? <Hearts save={save} pack={pack} master={master} view={view} onView={setView}
+        scope={valley && scope && scope !== 'all' ? { town: scope, homes: valley.region.homeTown } : undefined} /> : null)}</MasterGate>
     </main>
   )
 }
@@ -115,7 +122,9 @@ function levelBadge(save: SaveV4, id: string): FaceTileBadges {
   return { topRight: <span className="rounded-full bg-white/90 px-1 text-[11px] font-bold shadow-1 ring-1 ring-black/10" style={{ color: LEVEL_INK[ladderOf(love.stage)] }} data-card-level={short}>{short}</span> }
 }
 
-function Hearts({ save, pack, master, view, onView }: { save: SaveV4; pack: HeartsPack; master: MasterView; view: ProfileSide; onView: (view: ProfileSide) => void }) {
+function Hearts({ save, pack, master, view, onView, scope }: { save: SaveV4; pack: HeartsPack; master: MasterView; view: ProfileSide; onView: (view: ProfileSide) => void;
+  scope?: { town: string; homes: Readonly<Record<string, string>> }
+}) {
   const location = useLocation()
   const navigate = useNavigate()
   const leave = useLeave()
@@ -124,11 +133,12 @@ function Hearts({ save, pack, master, view, onView }: { save: SaveV4; pack: Hear
   const rows = useMemo(() => heartRows(save, pack, (id) => master.album.get(id)?.name ?? 'An Uma'), [save, pack, master])
   const open = params.get('uma')
   const openId = open && save.love[open] && save.roster[open] ? open : null
+  const includes = (id: string) => !scope || scope.homes[id] === scope.town
   return (
     <>
       {view === 'work'
-        ? <RosterAlbum save={save} rows={album} corner={(row) => levelBadge(save, row.id)} />
-        : <HeartsList rows={rows} onOpen={(id) => navigate(withParam(location, 'uma', id), { state: { back: true } })} />}
+        ? <RosterAlbum save={save} rows={album.filter(row => includes(row.id))} corner={(row) => levelBadge(save, row.id)} />
+        : <HeartsList rows={rows.filter(row => includes(row.id))} onOpen={(id) => navigate(withParam(location, 'uma', id), { state: { back: true } })} />}
       {openId && (
         <HeartProfile save={save} pack={pack} master={master} id={openId} row={album.find((r) => r.id === openId) ?? null} temperament={talents.get(openId)?.temperament ?? null}
           side={view} onSide={onView} onClose={() => leave(withParam(location, 'uma', null))} />

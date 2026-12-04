@@ -1,10 +1,10 @@
 import {
   agendaLink, dateOf, DAYS_PER_SEASON, TOOL_NAMES, toolTierName, SEASON_NAMES, SEASONS, TASK_NAMES, turnOnDate, weekdayOf, weekdayShort,
-  workDayRecord, type FarmSave, type Season, type StoryPack, type TalentOf, type WorkDayRecord, type WorkTotals,
+  workDayRecord, type FarmSave, type RegionTown, type Season, type StoryPack, type TalentOf, type WorkDayRecord, type WorkTotals,
 } from '@farm/domain'
 import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
 import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from '@luismlorenzana/uma-kit/ui'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation } from 'react-router'
 import { CalendarFaces } from '../loop/CalendarFaces'
@@ -15,6 +15,7 @@ import { plural, SEASON_COLOR, shortDate } from '../loop/words'
 import { useMaster } from '../master/master'
 import { namer } from '../story/people'
 import { useStory } from '../story/story'
+import { withTownScope } from '../world/town-scope'
 import { nightWords } from './board-words'
 import { forecastCrewOn, plannedWorkDay, workRows } from './work-plan'
 import { FestivalImpact } from './FestivalCrew'
@@ -31,11 +32,14 @@ function workOn(save: FarmSave, day: number, pack: StoryPack | null, talents: Ta
   return { ...forecast, record: workDayRecord(forecast.snapshot, forecast.lines, forecast.needs) }
 }
 
-export default function WorkCalendar({ save }: { save: FarmSave }) {
+export default function WorkCalendar({ save, town, townPicker, pack, readOnly = false }: {
+  save: FarmSave; town?: RegionTown; townPicker?: ReactNode; pack?: StoryPack | null; readOnly?: boolean
+}) {
   const location = useLocation()
   const leave = useLeave()
   const master = useMaster()
-  const story = useStory()
+  const activeStory = useStory()
+  const story = pack === undefined ? activeStory : pack
   const { of: talents } = useTalents()
   const nameOf = namer(master.status === 'ready' ? master.view : null, story)
   const today = save.calendar.day
@@ -72,9 +76,10 @@ export default function WorkCalendar({ save }: { save: FarmSave }) {
   const actual = isToday && !!save.today.crew
   const recorded = chosen.day !== null && chosen.day < today
   const lines = chosen.live?.lines ?? []
-  return createPortal(<div className="pt-safe pb-safe pl-safe pr-safe fixed inset-0 z-50 flex flex-col bg-page" role="dialog" aria-modal="true" aria-label="Work calendar" data-work-calendar>
-    <header className="flex shrink-0 items-center gap-1 px-2">
+  return createPortal(<div className="pt-safe pb-safe pl-safe pr-safe fixed inset-0 z-50 flex flex-col bg-page" role="dialog" aria-modal="true" aria-label="Work calendar" data-work-calendar data-work-town={town}>
+    <header className="flex shrink-0 flex-wrap items-center gap-1 px-2">
       <h1 className="font-display mr-auto whitespace-nowrap text-[18px] font-bold">Work calendar</h1>
+      {townPicker}
       {SEASONS.map(s => <button type="button" key={s} aria-pressed={s === season} onClick={() => choose(s)}
         className={"min-h-11 rounded-md px-2 text-[13px] font-semibold " + (s === season ? 'bg-accent text-accent-ink' : 'text-ink-soft')}>{SEASON_NAMES[s]}</button>)}
       <button type="button" aria-label="Close work calendar" onClick={() => leave(withParam(location, 'workCalendar', null))} className="grid size-11 place-items-center"><CloseIcon size={20} /></button>
@@ -128,16 +133,16 @@ export default function WorkCalendar({ save }: { save: FarmSave }) {
       <aside className="min-w-0 flex-[2] overflow-y-auto rounded-md border border-hairline bg-panel p-2 text-[13px]" aria-label="Selected day's work" data-work-day-detail>
         <h2 className="font-display text-[17px] font-bold">{chosen.day !== null ? shortDate(chosen.day, save.calendar) : SEASON_NAMES[season] + ' ' + chosenNumber}</h2>
         <p className="text-ink-soft">{recorded ? 'End-of-day record' : actual ? 'Morning shift complete' : isToday ? 'Today’s shift forecast' : chosen.day === null ? 'Date added later' : 'Forecast using current crops, stock and orders'}</p>
-        {[...save.forge?.installed ?? [], ...save.forge?.rack ?? [], ...save.forge?.tool ? [save.forge.tool] : []].filter(order => order.due === chosen.day).map(order =>
+        {!readOnly && [...save.forge?.installed ?? [], ...save.forge?.rack ?? [], ...save.forge?.tool ? [save.forge.tool] : []].filter(order => order.due === chosen.day).map(order =>
           <Link key={order.tool} className="flex min-h-11 items-center font-semibold" to={`/?sheet=forge&tool=${order.tool}`}>{toolTierName(order.tier)} {TOOL_NAMES[order.tool]} ready ›</Link>)}
-        {plan && chosen.day === plan.day && <Link to={agendaLink(plan.day)} state={{ back: true }} className="flex min-h-11 items-center font-semibold text-accent">
+        {!readOnly && plan && chosen.day === plan.day && <Link to={agendaLink(plan.day)} state={{ back: true }} className="flex min-h-11 items-center font-semibold text-accent">
           {plan.stock.length ? 'Protected entry' : 'Working toward entry'} · Festival plan ›
         </Link>}
-        {isToday && <FestivalImpact save={save} crew={previewCrew} calendar={false} />}
+        {!readOnly && isToday && <FestivalImpact save={save} crew={previewCrew} calendar={false} />}
         {chosen.record ? <WorkDetails record={chosen.record} /> : <p className="py-2">No shift recorded.</p>}
         {chosen.live && <>
           <p className="mb-2" data-calendar-action-budget>{plural(lines.length, 'worker')} · {spent}/{budget} actions {actual ? 'used' : 'forecast'} · {budget - spent} free</p>
-          <JobList rows={rows} nameOf={nameOf} day={actual ? undefined : chosen.day ?? undefined} forecast={!actual} />
+          <JobList rows={rows} nameOf={nameOf} day={actual ? undefined : chosen.day ?? undefined} forecast={!actual} link={!readOnly} />
         </>}
         {chosen.live && !lines.length && <p className="my-2 text-ink-soft">No crew on the farm this day.</p>}
         {lines.length > 0 && <><h3 className="mt-2 font-semibold">Crew on the farm</h3><ul>
@@ -145,7 +150,7 @@ export default function WorkCalendar({ save }: { save: FarmSave }) {
             <span>{plural(line.tasks + (line.automatic ?? 0) + (line.forge ?? 0), 'order')}{line.forge ? ' · Forge assistant' : ''} · {line.spent ? nightWords(line) : '0 of ' + plural(line.actions, 'action') + ' used'}</span>
           </li>)}
         </ul></>}
-        {chosen.live && <Link to="/book?view=work" className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent">Edit work orders</Link>}
+        {chosen.live && !readOnly && <Link to={withTownScope('/book?view=work', town)} className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent">Edit work orders</Link>}
       </aside>
     </div>
   </div>, document.body)

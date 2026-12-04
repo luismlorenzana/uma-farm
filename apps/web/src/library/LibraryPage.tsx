@@ -1,17 +1,18 @@
 import {
   archivedDiscoveries, atHome, awayOn, bookDiscoveries, bookHistory, bookMilestones, bookProgress, dateOf, festivalsOf, gradeOf,
   GRADE_NAMES, greaterLoveOf, handsTonight, LAUNCH_CAST, levelWords, libraryEntryName, longGameEnabled, NO_BIRTHDAYS, SEASON_NAMES, TOOL_NAMES, toolTierName, TRUE_LOVE,
-  type FarmSave, type SpecialDays, type StoryPack,
+  FARM_TIERS, type FarmSave, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import { GuideButton } from '../guide/Guide'
-import { lazy, Suspense, useMemo, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { lazy, Suspense, useMemo, useRef } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { ItemIcon } from '../items/ItemIcon'
 import { Avatar } from '../dialogue/Avatar'
 import { ProfileChapters, ProfileDetails, TownCard } from '../loop/HeartProfile'
 import { nextCard, profileLine } from '../loop/hearts-view'
 import { LoveActs } from '../loop/Love'
 import { byRelationship } from '../loop/relationship-order'
+import { PEOPLE_FILTERS, peopleFilters } from '../loop/people-filters'
 import { umaRows } from '../loop/roster-view'
 import { WorkFacts, WorkSide } from '../loop/RosterAlbum'
 import { talentTable, useTalents } from '../loop/talents'
@@ -19,6 +20,7 @@ import { useMaster, type MasterView } from '../master/master'
 import { useLoopSave } from '../save/game'
 import { namer } from '../story/people'
 import { useSpecialDays, useStory } from '../story/story'
+import { isTownSector, storyInTown, TownPicker, townScope, useValley, withTownScope, type TownScope } from '../world/town-scope'
 import { MarriedLife } from './MarriedLife'
 import { Jewelry } from './Jewelry'
 import { RelationshipPage } from './RelationshipPage'
@@ -57,10 +59,21 @@ function collectionShelves(save: FarmSave, pack: StoryPack): Shelf[] {
   return shelves
 }
 
-function shelvesFor(save: FarmSave, pack: StoryPack, order: ShelfOrder, master: MasterView | null): Shelf[] {
-  const tiers = collectionShelves(save, pack)
-  if (order === 'tier') return tiers
-  const ids = tiers.flatMap(shelf => shelf.ids.filter((id): id is string => !!id && !!save.roster[id]))
+function townShelves(valley: NonNullable<ReturnType<typeof useValley>>, scope: TownScope): Shelf[] {
+  return FARM_TIERS.flatMap(tier => valley.names.flatMap(({ id, name }) => {
+    if (scope !== 'all' && id !== scope) return []
+    const members = valley.members.filter(member => member.tier === tier && valley.region.homeTown[member.storyId] === id)
+      .sort((a, b) => a.slot - b.slot)
+    return members.length ? [{ name: `${scope === 'all' ? `${name} · ` : ''}Tier ${FARM_TIERS.indexOf(tier) + 1}`, ids: members.map(member => member.storyId) }] : []
+  }))
+}
+
+function shelvesFor(tiers: Shelf[], save: FarmSave, pack: StoryPack, order: ShelfOrder, master: MasterView | null, status: string | null): Shelf[] {
+  const matches = (id: string): boolean => !!save.roster[id] && (!status || peopleFilters(save, id).some(filter => filter === status))
+  if (order === 'tier') return !status ? tiers : tiers.map(shelf => ({
+    ...shelf, ids: shelf.ids.map(id => id && matches(id) ? id : null),
+  })).filter(shelf => shelf.ids.some(Boolean))
+  const ids = tiers.flatMap(shelf => shelf.ids.filter((id): id is string => !!id && matches(id)))
   if (order === 'relationship') ids.sort(byRelationship(save))
   if (order === 'name') {
     const nameOf = namer(master, pack)
@@ -71,40 +84,65 @@ function shelvesFor(save: FarmSave, pack: StoryPack, order: ShelfOrder, master: 
   }))
 }
 
+function libraryContext(to: string, params: URLSearchParams, scope?: TownScope): string {
+  const next = new URLSearchParams(to.split('?')[1])
+  for (const key of ['town', 'sort', 'shelf', 'bookStatus']) {
+    const value = key === 'town' && scope ? scope : params.get(key)
+    if (value && !next.has(key)) next.set(key, value)
+  }
+  return next.size ? `/library?${next}` : '/library'
+}
+
 export default function LibraryPage() {
   const save = useLoopSave()
   const pack = useStory()
   const master = useMaster()
   const special = useSpecialDays()
   const [params, set] = useSearchParams()
-  const [order, setOrder] = useState<ShelfOrder>('relationship')
+  const valley = useValley()
+  const id = params.get('uma')
+  const home = id ? valley?.region.homeTown[id] : undefined
+  const scope = valley ? townScope(params.get('town'), home ?? valley.current) : undefined
+  const order = SHELF_ORDERS.find(([value]) => value === params.get('sort'))?.[0] ?? 'relationship'
+  const status = PEOPLE_FILTERS.find(filter => filter.key === params.get('bookStatus'))?.key ?? null
   const view = master.status === 'ready' ? master.view : null
   const days = useMemo(() => special ?? { festivals: festivalsOf(pack), birthdays: NO_BIRTHDAYS }, [special, pack])
-  const shelves = useMemo(() => save && pack ? shelvesFor(save, pack, order, view) : [], [save, pack, order, view])
+  const collection = useMemo(() => valley && scope ? townShelves(valley, scope) : save && pack ? collectionShelves(save, pack) : [], [valley, scope, save, pack])
+  const shelves = useMemo(() => save && pack ? shelvesFor(collection, save, pack, order, view, status) : [], [collection, save, pack, order, view, status])
   if (!save || !pack) return null
-  const id = params.get('uma')
-  return <main className="uma-library absolute inset-0 overflow-y-auto overscroll-contain" data-page="library">
+  const ids = new Set(collection.flatMap(shelf => shelf.ids.flatMap(actor => actor ? [actor] : [])))
+  const update = (key: string, value: string | null, resetShelf = true) => {
+    const query = new URLSearchParams(params)
+    if (value) query.set(key, value)
+    else query.delete(key)
+    if (resetShelf) query.delete('shelf')
+    set(query, { replace: true })
+  }
+  return <main className="uma-library absolute inset-0 overflow-y-auto overscroll-contain" data-page="library" data-library-town={scope}>
     {id && save.roster[id] && save.love[id]
-      ? <OpenBook key={id} save={save} pack={pack} days={days} id={id} master={view} params={params} shelves={shelves} />
+      ? <OpenBook key={id} save={save} pack={pack} days={days} id={id} master={view} params={params} shelves={shelves}
+          scope={scope} home={valley?.names.find(row => row.id === home)} />
       : <ShelfView save={save} pack={pack} days={days} master={view} params={params} shelves={shelves} order={order}
-          setOrder={next => { setOrder(next); set({ shelf: '1' }, { replace: true }) }}
-          setShelf={shelf => set({ shelf: String(shelf + 1) }, { replace: true })} />}
+          met={[...ids].filter(actor => !!save.roster[actor]).length} total={ids.size} scope={scope} valley={valley} status={status}
+          setScope={next => update('town', next)} setStatus={next => update('bookStatus', next)}
+          setOrder={next => update('sort', next)} setShelf={shelf => update('shelf', String(shelf + 1), false)} />}
   </main>
 }
 
 type Base = { save: FarmSave; pack: StoryPack; days: SpecialDays; master: MasterView | null }
 
-function ShelfView({ save, pack, days, master, params, shelves, order, setOrder, setShelf }: Base & {
+function ShelfView({ save, pack, days, master, params, shelves, order, setOrder, setShelf, met, total, scope, valley, status, setScope, setStatus }: Base & {
   params: URLSearchParams; shelves: Shelf[]; order: ShelfOrder; setOrder: (order: ShelfOrder) => void; setShelf: (shelf: number) => void
+  met: number; total: number; scope?: TownScope; valley: ReturnType<typeof useValley>; status: string | null
+  setScope(scope: TownScope): void; setStatus(status: string | null): void
 }) {
   const index = Number(params.get('shelf') ?? 0) - 1
   const start = Math.max(0, shelves.findIndex(shelf => shelf.ids.some(id => id && save.roster[id])))
   const shown = Number.isInteger(index) && shelves[index] ? index : start
   const shelf = shelves[shown]
   const touch = useRef<[number, number] | null>(null)
-  const met = Object.keys(save.roster).length
-  const total = new Set([...pack.cast.umas.map(uma => uma.characterId), ...Object.keys(save.roster)]).size
   const nameOf = namer(master, pack)
+  const people = withTownScope('/town?view=people', scope)
   return <>
     <header className="lib-head">
       <div><h1>Uma Library</h1><p>{met} of {total} met</p></div>
@@ -114,18 +152,24 @@ function ShelfView({ save, pack, days, master, params, shelves, order, setOrder,
         <button type="button" className={button} disabled={!shelves[shown + 1]} onClick={() => setShelf(shown + 1)} aria-label="Next shelf">›</button>
       </nav>}
       <div className="lib-actions">
+        {valley && scope && <TownPicker names={valley.names} value={scope} pick={setScope} label="Library town" />}
         {met > 0 && <select className={button} aria-label="Sort books" value={order} onChange={e => setOrder(e.target.value as ShelfOrder)}>
           {SHELF_ORDERS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>}
-        <Link className={button} to="/hearts" state={{ back: true }}>People &amp; work</Link>
+        {valley && met > 0 && <select className={button} aria-label="Filter books" value={status ?? ''} onChange={e => setStatus(e.target.value || null)}>
+          <option value="">All books</option>
+          {PEOPLE_FILTERS.map(({ key, full }) => <option key={key} value={key}>{full.split(' · ')[0]}</option>)}
+        </select>}
+        <Link className={button} to={valley ? people : '/hearts'} state={{ back: true }}>{valley ? 'People' : 'People & work'}</Link>
         <GuideButton topic="library" title="Uma Library" label="About the Library">
           <p>Meet an Uma to place her book on the shelf. Playing her scenes, learning her tastes and reaching milestones fills the book.</p>
           <p>Open a book, read a page or replay a scene for free.</p>
         </GuideButton>
       </div>
     </header>
-    {met === 0 ? <div className="lib-empty"><p>Meet someone in town.</p><Link className={button} to="/town?view=people">Town ›</Link></div>
-      : shelf && <>
+    {met === 0 ? <div className="lib-empty"><p>Meet someone to add her book.</p><Link className={button} to={people}>People ›</Link></div>
+      : !shelf ? <div className="lib-empty"><p>No books match.</p><button type="button" className={button} onClick={() => setStatus(null)}>Show all books</button></div>
+      : <>
         <div className="lib-shelves" data-shelf={shown + 1}
           onTouchStart={e => { const first = e.touches[0]; if (first) touch.current = [first.clientX, first.clientY] }}
           onTouchEnd={e => {
@@ -151,7 +195,7 @@ function ShelfView({ save, pack, days, master, params, shelves, order, setOrder,
               const greater = love.stage === 'spouse' && longGameEnabled(save, pack) ? greaterLoveOf(save, id).points : null
               const married = greater === null ? null : greater >= TRUE_LOVE ? 'True Love' : `Greater Love ${greater}/${TRUE_LOVE}`
               return <Link key={id} className="lib-cover" data-book-cover={id} data-tone={(from + offset) % 5} data-completed={full || undefined}
-                to={libraryHref(id)} state={{ back: true }} aria-label={`Open ${name}’s book, ${standing}${married ? `, ${married}` : ''}, ${progress.filled} of ${progress.available} filled`}>
+                to={libraryContext(libraryHref(id), params, scope)} state={{ back: true }} aria-label={`Open ${name}’s book, ${standing}${married ? `, ${married}` : ''}, ${progress.filled} of ${progress.available} filled`}>
                 <Avatar id={id} size={52} label={name} />
                 <strong>{name}</strong>
                 <span className="lib-cover-standing">{standing}</span>
@@ -165,7 +209,10 @@ function ShelfView({ save, pack, days, master, params, shelves, order, setOrder,
   </>
 }
 
-function OpenBook({ save, pack, days, master, id, params, shelves }: Base & { id: string; params: URLSearchParams; shelves: Shelf[] }) {
+function OpenBook({ save, pack, days, master, id, params, shelves, scope, home }: Base & {
+  id: string; params: URLSearchParams; shelves: Shelf[]; scope?: TownScope
+  home?: NonNullable<ReturnType<typeof useValley>>['names'][number]
+}) {
   const love = save.love[id]!
   const pages = BOOK_PAGES.filter(([key]) => {
     if (key === 'married') return love.stage === 'spouse' && longGameEnabled(save, pack)
@@ -176,28 +223,30 @@ function OpenBook({ save, pack, days, master, id, params, shelves }: Base & { id
   const nameOf = namer(master, pack)
   const name = nameOf(id)
   const index = shelves.findIndex(shelf => shelf.ids.includes(id))
-  const toShelf = `/library?shelf=${Math.max(1, index + 1)}`
+  const shelfNumber = params.get('shelf') ?? String(Math.max(1, index + 1))
+  const toShelf = libraryContext(`/library?shelf=${shelfNumber}`, params, scope)
   const progress = useMemo(() => bookProgress(save, pack, id, days), [save, pack, id, days])
   const complete = progress.available > 0 && progress.filled === progress.available
   return <div data-open-book={id}>
     <header className="lib-head lib-book-head">
       <Link to={toShelf} className={button}>‹ Shelves</Link>
-      <h1>{name}</h1>
+      <div><h1>{name}</h1>{home && <p data-book-town={home.id}>{home.name}</p>}</div>
       <p className="tabular-nums" data-book-progress={`${progress.filled}/${progress.available}`}>{complete ? 'Complete · ' : ''}{progress.filled}/{progress.available}</p>
     </header>
     <div className="lib-spread">
       <aside className="lib-binding">
         <div className="lib-portrait"><Avatar id={id} size={48} label={name} /><span>{levelWords(love, longGameEnabled(save, pack))}</span></div>
         <nav aria-label="Book pages" className="lib-tabs">{pages.map(([key, label]) =>
-          <Link className={button} aria-current={key === page[0] ? 'page' : undefined} key={key} to={libraryHref(id, key)} replace>{label}</Link>)}</nav>
+          <Link className={button} aria-current={key === page[0] ? 'page' : undefined} key={key} to={libraryContext(libraryHref(id, key), params, scope)} replace>{label}</Link>)}</nav>
         <ul className="lib-counts">
           {Object.entries({ Scenes: progress.scenes, Discoveries: progress.facts, Milestones: progress.milestones }).map(([label, value]) =>
             <li key={label}>{label} <b>{value.filled}/{value.available}</b></li>)}
         </ul>
       </aside>
       <article className="lib-paper" aria-label={page[1]} data-library-page={page[0]}>
-        {page[0] === 'relationship' && <RelationshipPage save={save} pack={pack} days={days} id={id} nameOf={nameOf} />}
-        {page[0] === 'profile' && <BookProfile save={save} pack={pack} days={days} id={id} nameOf={nameOf} archived={params.get('facts') === 'archive'} />}
+        {page[0] === 'relationship' && <RelationshipPage save={save} pack={pack} days={days} id={id} nameOf={nameOf}
+          homePack={isTownSector(home?.id) ? storyInTown(pack, home.id) : undefined} />}
+        {page[0] === 'profile' && <BookProfile save={save} pack={storyInTown(pack, home?.id)} days={days} id={id} nameOf={nameOf} archived={params.get('facts') === 'archive'} />}
         {page[0] === 'abilities' && <Abilities save={save} pack={pack} id={id} master={master} />}
         {page[0] === 'chapters' && <>
           <h2>Chapters</h2>
@@ -214,6 +263,7 @@ function OpenBook({ save, pack, days, master, id, params, shelves }: Base & { id
 }
 
 function BookProfile({ save, pack, days, id, nameOf, archived }: Omit<Base, 'master'> & { id: string; nameOf: (id: string) => string; archived: boolean }) {
+  const params = new URLSearchParams(useLocation().search)
   const facts = bookDiscoveries(save, pack, id, days)
   const archive = archivedDiscoveries(save, id, facts)
   return <>
@@ -221,7 +271,7 @@ function BookProfile({ save, pack, days, id, nameOf, archived }: Omit<Base, 'mas
     <p>{profileLine(save, pack, id, days.birthdays).join(' · ')}</p>
     {(!atHome(save, id) || pack.town?.professions?.length || awayOn(save, id, save.calendar.day)) && <TownCard save={save} pack={pack} id={id} />}
     <div className="lib-head"><h3>Discoveries</h3>{archive.length > 0 && <Link className={button} replace
-      to={libraryHref(id, 'profile') + (archived ? '' : '&facts=archive')}>{archived ? 'Current' : 'Archive'}</Link>}</div>
+      to={libraryContext(libraryHref(id, 'profile') + (archived ? '' : '&facts=archive'), params)}>{archived ? 'Current' : 'Archive'}</Link>}</div>
     <ul className="lib-lines">{(archived ? archive : facts).map(fact =>
       <li key={fact.key} data-discovery={fact.value === null ? 'unknown' : 'known'}>
         <span>{fact.title}</span>
@@ -262,6 +312,7 @@ function ShiftEquipment({ save, pack, id }: Pick<Base, 'save' | 'pack'> & { id: 
 }
 
 function History({ save, pack, id, tab }: Pick<Base, 'save' | 'pack'> & { id: string; tab: string | null }) {
+  const params = new URLSearchParams(useLocation().search)
   const history = bookHistory(save, id)
   const progress = bookMilestones(save, id, pack).filter(row => row.earned)
   const completed = save.library?.[id]?.complete
@@ -271,8 +322,8 @@ function History({ save, pack, id, tab }: Pick<Base, 'save' | 'pack'> & { id: st
   return <>
     <h2>Our Story</h2>
     <nav aria-label="Journal" className="lib-actions">
-      <Link to={libraryHref(id, 'history')} className={button} aria-current={!recent ? 'page' : undefined} replace>Milestones</Link>
-      <Link to={libraryHref(id, 'history') + '&journal=recent'} className={button} aria-current={recent ? 'page' : undefined} replace>Recent outings</Link>
+      <Link to={libraryContext(libraryHref(id, 'history'), params)} className={button} aria-current={!recent ? 'page' : undefined} replace>Milestones</Link>
+      <Link to={libraryContext(libraryHref(id, 'history') + '&journal=recent', params)} className={button} aria-current={recent ? 'page' : undefined} replace>Recent outings</Link>
     </nav>
     {recent ? <>
       {!history.recent.length && <p>{history.lastEvening ? `Last evening · ${libraryDate(history.lastEvening, save.calendar)}` : 'No outings yet.'}</p>}
@@ -283,7 +334,7 @@ function History({ save, pack, id, tab }: Pick<Base, 'save' | 'pack'> & { id: st
         return <li key={`${day}:${entry}:${at}`} data-journal-entry={entry}>
         <small>{libraryDate(day, save.calendar)}</small><strong>{libraryEntryName(entry, pack)}</strong>
         {score !== null && <span>{entry.startsWith('evening:') ? GRADE_NAMES[gradeOf(score)] : `${score} pts`}</span>}
-        {family === 'evening' && <Link className={button} to={libraryHref(id, 'scenes') + `&group=outings&tile=evening:${kind}`}>Scene ›</Link>}
+        {family === 'evening' && <Link className={button} to={libraryContext(libraryHref(id, 'scenes') + `&group=outings&tile=evening:${kind}`, params)}>Scene ›</Link>}
         {family === 'festival' && <Link className={button} to={!current ? '/diary' : kind === 'cooking-contest' ? '/?sheet=kitchen' : `/?sheet=festival&contest=${kind}`}>Result ›</Link>}
         {family === 'expedition' && <Link className={button} to="/?peek=expeditions">Expedition post ›</Link>}
       </li>})}</ol>
@@ -296,7 +347,7 @@ function History({ save, pack, id, tab }: Pick<Base, 'save' | 'pack'> & { id: st
     </> : <ol className="lib-lines">{moments.map(moment => <li key={moment.key} data-milestone={moment.key}>
       <small>{libraryDate(moment.day, save.calendar)}</small><strong>{moment.title}</strong>
       {moment.key === 'proposal' || moment.key === 'wedding' || moment.key === 'confession' || moment.key === 'met'
-        ? <Link className={button} to={libraryHref(id, 'scenes') + `&group=route&tile=route:${moment.key === 'met' ? 'arrival' : moment.key}`}>Scene ›</Link> : null}
+        ? <Link className={button} to={libraryContext(libraryHref(id, 'scenes') + `&group=route&tile=route:${moment.key === 'met' ? 'arrival' : moment.key}`, params)}>Scene ›</Link> : null}
     </li>)}</ol>}
     <Link className={button} to="/diary">Farm Diary ›</Link>
   </>

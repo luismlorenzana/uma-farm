@@ -4,18 +4,21 @@
 import { MAP_PLACES, readyTiles, type FarmPlaceGroup, type FarmSave } from '@farm/domain'
 import { PlaceMenu, type MenuGroup } from '@luismlorenzana/uma-kit/shell'
 import { Sheet } from '@luismlorenzana/uma-kit/ui'
+import { useLocation } from 'react-router'
 import { APP_BUILD_ID } from '../app/build'
 import { setAskBeforeEnd, useAskBeforeEnd } from '../loop/ask'
 import { lockOf, placeLink } from '../loop/farm-map'
 import { useLoopSave } from '../save/game'
+import { isTownSector, regionalHref, townScope, useValley, withTownScope } from '../world/town-scope'
 
 const ACCOUNT = { key: 'account', name: 'Account', to: '/account' }
 const NEXT = { key: 'next', name: 'What Next?', to: '/?sheet=next' }
 const GUIDES = { key: 'guide', name: 'Farm guides', to: '/guide' }
 
 export function MenuSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const valley = useValley()
   return (
-    <Sheet open={open} onClose={onClose} title="Every place">
+    <Sheet open={open} onClose={onClose} title={valley ? 'Valley menu' : 'Every place'}>
       <LoopMenu />
       <p className="mt-4 text-center text-[12px] text-ink-faint">Build {APP_BUILD_ID}</p>
     </Sheet>
@@ -42,9 +45,31 @@ export function loopMenuGroups(save: FarmSave | null): MenuGroup[] {
 function LoopMenu() {
   const save = useLoopSave()
   const ask = useAskBeforeEnd()
+  const { search } = useLocation()
+  const valley = useValley()
+  const scope = valley ? townScope(new URLSearchParams(search).get('town'), valley.current) : undefined
+  const current = valley?.names.find(town => town.id === valley.current)
+  const places = loopMenuGroups(save)
+  const valleyGroups: MenuGroup[] = valley ? [
+    { key: 'valley', label: 'Valley', places: [
+      { key: 'region', name: 'Valley map', to: '/valley' },
+      { key: 'estate', name: 'Shared estate', to: '/valley?view=estate' },
+      { key: 'library', name: 'Uma Library', to: withTownScope('/library', scope) },
+      { key: 'people', name: 'People', to: withTownScope('/town?view=people', scope) },
+      { key: 'calendar', name: 'Calendar', to: withTownScope('/valley?sheet=calendar', scope) },
+      { key: 'work', name: 'Work calendar', to: withTownScope('/book?view=work&workCalendar=1', isTownSector(scope) ? scope : current?.id) },
+    ] },
+    { key: 'towns', label: 'Towns', places: valley.names.map(({ id, name }) => ({ key: id, name, to: regionalHref('town', id) })) },
+    ...(current ? [{ key: 'current-farm', label: current.farm, places: [
+      { key: 'farm-map', name: 'Farm map', to: regionalHref('farm', current.id) },
+      { key: 'farm-board', name: 'Work board', to: withTownScope('/book?view=work', current.id) },
+      { key: 'farm-tools', name: 'Farm tools', to: '/farm-work' },
+    ] }, ...places.filter(group => group.key !== 'town')] : []),
+  ] : places
   return (
     <>
-      <PlaceMenu groups={loopMenuGroups(save)} extra={[NEXT, GUIDES, ACCOUNT]} />
+      {valley && <p className="mb-2 text-[13px] text-ink-soft" data-menu-location>{current ? `${current.name} · ${valley.region.turn.phase === 'morning' ? 'Morning' : 'Afternoon'}` : 'Shared night'}</p>}
+      <PlaceMenu groups={valleyGroups} extra={[...(!valley || current ? [NEXT] : []), GUIDES, ACCOUNT]} />
       <div className="mt-3 flex items-center justify-between gap-3 rounded-md border border-hairline px-3 py-1" data-setting="ask-end-day">
         <span className="text-[14px] font-semibold">Ask before ending the day</span>
         {/* A 44 pt target around the track, as the Notifications switch. */}
