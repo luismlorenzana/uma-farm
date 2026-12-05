@@ -4,7 +4,7 @@ import {
   FARM_TIERS, type FarmSave, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import { GuideButton } from '../guide/Guide'
-import { lazy, Suspense, useMemo, useRef } from 'react'
+import { lazy, Suspense, useMemo, useRef, type ReactNode } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { ItemIcon } from '../items/ItemIcon'
 import { Avatar } from '../dialogue/Avatar'
@@ -118,13 +118,22 @@ export default function LibraryPage() {
     if (resetShelf) query.delete('shelf')
     set(query, { replace: true })
   }
+  const setScope = (next: TownScope) => {
+    const query = new URLSearchParams({ town: next })
+    for (const key of ['sort', 'bookStatus']) {
+      const value = params.get(key)
+      if (value) query.set(key, value)
+    }
+    set(query, { replace: true })
+  }
   return <main className="uma-library absolute inset-0 overflow-y-auto overscroll-contain" data-page="library" data-library-town={scope}>
     {id && save.roster[id] && save.love[id]
       ? <OpenBook key={id} save={save} pack={pack} days={days} id={id} master={view} params={params} shelves={shelves}
-          scope={scope} home={valley?.names.find(row => row.id === home)} />
+          scope={scope} home={valley?.names.find(row => row.id === home)}
+          townPicker={valley && scope && <TownPicker names={valley.names} value={scope} pick={setScope} label="Library town" />} />
       : <ShelfView save={save} pack={pack} days={days} master={view} params={params} shelves={shelves} order={order}
           met={[...ids].filter(actor => !!save.roster[actor]).length} total={ids.size} scope={scope} valley={valley} status={status}
-          setScope={next => update('town', next)} setStatus={next => update('bookStatus', next)}
+          setScope={setScope} setStatus={next => update('bookStatus', next)}
           setOrder={next => update('sort', next)} setShelf={shelf => update('shelf', String(shelf + 1), false)} />}
   </main>
 }
@@ -209,9 +218,10 @@ function ShelfView({ save, pack, days, master, params, shelves, order, setOrder,
   </>
 }
 
-function OpenBook({ save, pack, days, master, id, params, shelves, scope, home }: Base & {
+function OpenBook({ save, pack, days, master, id, params, shelves, scope, home, townPicker }: Base & {
   id: string; params: URLSearchParams; shelves: Shelf[]; scope?: TownScope
   home?: NonNullable<ReturnType<typeof useValley>>['names'][number]
+  townPicker?: ReactNode
 }) {
   const love = save.love[id]!
   const pages = BOOK_PAGES.filter(([key]) => {
@@ -231,6 +241,7 @@ function OpenBook({ save, pack, days, master, id, params, shelves, scope, home }
     <header className="lib-head lib-book-head">
       <Link to={toShelf} className={button}>‹ Shelves</Link>
       <div><h1>{name}</h1>{home && <p data-book-town={home.id}>{home.name}</p>}</div>
+      {townPicker}
       <p className="tabular-nums" data-book-progress={`${progress.filled}/${progress.available}`}>{complete ? 'Complete · ' : ''}{progress.filled}/{progress.available}</p>
     </header>
     <div className="lib-spread">
