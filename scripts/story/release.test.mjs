@@ -10,12 +10,42 @@ import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { buildRelease, ReleaseRefused, STAND_IN } from './release.mjs'
+import { projectFarmProfiles } from './tier-profiles.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const BUILT_AT = '2026-11-12T00:00:00.000Z'
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'))
 const id = (n) => String(9_000_000 + n)
+
+test('regional master keeps crop files only when a retained art record references them', async () => {
+  const art = 'data/art.json'
+  const portrait = 'art/dialogue-portraits/123.json'
+  const illustrations = 'art/illustrations/123.json'
+  const profile = label => `art/dialogue-portraits/${label}.webp`
+  const spring = { path: 'spring.webp', profile: { path: profile('spring') } }
+  const sources = {
+    [art]: { dialoguePortraits: { 123: portrait }, illustrations: { 123: illustrations } },
+    [portrait]: { bases: { spring,
+      dinner: { path: 'dinner.webp', profile: { path: profile('dinner') } },
+      kimono: { path: 'kimono.webp', profile: spring.profile },
+      wedding: { path: 'wedding.webp', profile: { path: profile('wedding') } },
+    }, faces: { tender: { path: 'tender.webp' } } },
+    [illustrations]: { scenes: [{ thumbnail: { path: profile('wedding') } }] },
+  }
+  const files = [...Object.keys(sources), ...['spring', 'dinner', 'wedding'].map(profile)].map(path => ({ path }))
+  const read = async ({ path }) => Buffer.from(JSON.stringify(sources[path]))
+  const { replacements, unused } = await projectFarmProfiles({ art, files }, read)
+  assert.deepEqual([...unused], [profile('dinner')])
+  const updated = replacements.get(portrait)
+  assert.deepEqual(JSON.parse(updated.bytes), { bases: { spring,
+    dinner: { path: 'dinner.webp' }, kimono: { path: 'kimono.webp' }, wedding: { path: 'wedding.webp' },
+  }, faces: sources[portrait].faces })
+  assert.equal(updated.file.sha256, sha256(updated.bytes))
+  const updatedArt = JSON.parse(replacements.get(art).bytes)
+  assert.deepEqual(updatedArt, { ...sources[art], dialoguePortraits: { 123: updated.file.path } })
+  assert.equal(sources[portrait].bases.dinner.profile.path, profile('dinner'))
+})
 
 async function temp(t) {
   const dir = await mkdtemp(join(tmpdir(), 'story-release-'))

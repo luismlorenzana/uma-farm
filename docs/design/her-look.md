@@ -35,7 +35,7 @@ Farm Life is the live art source for all 50 launch Umas. Each has dialogue portr
 
 | Where | Art | Expressions |
 |---|---|---|
-| Cards, lists, the town's sheets, her profile | Her face (`outfit-faces`) and her master-data bust | — |
+| Cards, lists, the town's sheets, her profile | Her 192 px seasonal profile crop. Farm ships one per season per Uma. | — |
 | Every scene (the dialogue engine) | Her portrait in the scene's outfit (master data's `dialogue-portraits`); else the blank bust: her silhouette in the outfit's colours | Her face changes with each line's emote: her portrait's by the 22 expressions' fallbacks, else the blank bust's own face for each of the 22 |
 | Her big moments | Her illustration, full screen (master data's `illustrations`); else her bust | — |
 | Library and profile galleries | The previews of seen art and silhouettes for locked art. The viewer and scene replays open the full-size painting. | — |
