@@ -21,19 +21,18 @@ export const BRIDGE_ID = TIER_MEMBERS[60]!.storyId
 
 export function tierStoryFixture(): PackFiles {
   const a = FIRST_ID, b = BRIDGE_ID
+  const unseated = new Map(TOWN_LANES.map(([town]) => [town, TIER_MEMBERS
+    .filter(member => member.town === town && member.tier !== 'T1' && member.tier !== 'T2')
+    .map(member => member.storyId)] as const))
   const professions = Array.from({ length: 25 }, (_, job) => {
-    const seats = (town: string) => job === 0
-      ? [null, membersOf(town, 'T1', job)]
-      : [membersOf(town, 'T1', job), membersOf(town, 'T2', job - 1)]
-    if (job === 10) {
-      return {
-        id: 'desk-' + job, name: 'Office ' + job, at: 'plaza', off: 'sunday',
-        partners: [membersOf('willowmere', 'T2', 9), null],
-        partnersByTown: Object.fromEntries(TOWN_LANES.slice(1).map(([town]) => [town, [membersOf(town, 'T2', 9), null]])),
-      }
+    const seats = (town: typeof TOWN_LANES[number][0]) => {
+      const seats = job === 0 ? [null, membersOf(town, 'T1', 0)]
+        : job === 10 ? [membersOf(town, 'T2', 9), null]
+        : [membersOf(town, 'T1', job), membersOf(town, 'T2', job - 1)]
+      return seats.map(actor => actor ?? unseated.get(town)?.shift() ?? null)
     }
     return {
-      id: 'desk-' + job, name: 'Office ' + job, at: 'plaza', off: job === 1 ? 'monday' : 'tuesday',
+      id: 'desk-' + job, name: 'Office ' + job, at: 'plaza', off: job === 1 ? 'monday' : job === 10 ? 'sunday' : 'tuesday',
       partners: seats('willowmere'), partnersByTown: Object.fromEntries(TOWN_LANES.slice(1).map(([town]) => [town, seats(town)])),
     }
   })

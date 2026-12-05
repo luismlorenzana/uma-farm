@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { createHash, webcrypto } from 'node:crypto'
 import {
-  activateRegionalTier, FARM_TIERS, newRelationshipCredits, newSave, projectTierStory, storyFileName, storyFilePath,
+  checkTierStory, FARM_TIERS, newRelationshipCredits, newSave, projectTierStory, storyFileName, storyFilePath,
   TIER_COMPATIBILITY, upgradeRoster, type SaveEnvelope, type SaveV9, type TierRelease,
 } from '@farm/domain'
 import { buildMemoryRelease, syntheticMasterData } from '@luismlorenzana/uma-data/testing'
@@ -36,7 +36,9 @@ it('keeps a day on its saved story and art and upgrades the whole edition at daw
   const source = tierStoryFixture()
   const editions = await Promise.all(FARM_TIERS.map(async (_, index) => {
     const roster = tierFixture(FARM_TIERS.slice(0, index + 1))
-    const { umas, routes, pairs, ...shared } = projectTierStory(source, roster)
+    const projected = projectTierStory(source, roster)
+    expect(checkTierStory(projected, roster).errors).toEqual([])
+    const { umas, routes, pairs, ...shared } = projected
     const file = (name: string, value: unknown) => {
       const bytes = Buffer.from(JSON.stringify(value))
       const sha256 = sha(bytes), path = storyFilePath(name, sha256)
