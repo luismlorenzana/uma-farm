@@ -18,7 +18,7 @@ import { dateLabel, nudgeWords, SEASON_COLOR } from '../loop/words'
 import { useGame, useLoopSave, type SyncStatus } from '../save/game'
 import { useSpecialDays, useStoryYear } from '../story/story'
 import { GoldCoin } from './Gold'
-import { regionalStepLabel } from '../world/town-scope'
+import { isTownSector, regionalHref, regionalStepLabel, useValley, withTownScope } from '../world/town-scope'
 
 /** A season's dot: the date's mark where the pinned uma-art has no season mark. */
 function SeasonDot({ season }: { season: Season }) {
@@ -82,7 +82,25 @@ function EndDay({ set }: { set: DaySet | null }) {
  * field's screen). */
 export function DayActions() {
   const save = useLoopSave()
-  return <><ActionsChip save={save} /><EndDay set={save ? daySetState(save) : null} /></>
+  return <><TownSwitchChip /><ActionsChip save={save} /><EndDay set={save ? daySetState(save) : null} /></>
+}
+
+function TownSwitchChip() {
+  const location = useLocation()
+  const valley = useValley()
+  if (!valley) return null
+  const query = new URLSearchParams(location.search)
+  const scope = query.get('town')
+  const town = valley.names.find(row => row.id === (isTownSector(scope) ? scope : valley.current))
+  const name = scope === 'all' ? 'All towns' : query.get('view') === 'estate' ? 'Shared estate' : town?.name ?? 'Towns'
+  return <Link to={withParam(location, 'sheet', 'towns')} state={{ back: true }} aria-label={`Choose a town · ${name}`}
+    data-town-chip className="flex min-h-11 min-w-11 shrink-0 items-center justify-center">
+    <span className="flex h-8 items-center gap-1 rounded-full border border-hairline bg-panel/90 px-2 text-[13px] font-semibold text-ink shadow-1">
+      <VenueIcon size={16} />
+      <span className="max-w-[7rem] truncate">{name}</span>
+      <span aria-hidden className="text-ink-soft">⌄</span>
+    </span>
+  </Link>
 }
 
 /** The kit's sync chip, only while offline or paused; it opens Account. */
@@ -99,6 +117,9 @@ export function FarmBar() {
   const day = useGame((s) => s.save?.calendar.day ?? null)
   const gold = useGame((s) => s.save?.gold ?? null)
   const sync = useGame((s) => s.sync)
+  const valley = useValley()
+  const scope = new URLSearchParams(location.search).get('town')
+  const browsing = valley && isTownSector(scope) && scope !== valley.current ? scope : null
   const year = useStoryYear()
   const save = useLoopSave()
   const set = save ? daySetState(save) : null
@@ -113,12 +134,13 @@ export function FarmBar() {
     },
     {
       key: 'gold', mark: 'currency/gold', fallback: <GoldCoin />, value: gold,
-      to: withParam(location, 'sheet', 'bin'), label: gold === null ? 'Gold' : `Gold: ${gold.toLocaleString('en-US')}g. The bin`,
+      to: browsing ? withTownScope('/book', browsing) : withParam(location, 'sheet', 'bin'),
+      label: gold === null ? 'Gold' : `Gold: ${gold.toLocaleString('en-US')}g. ${browsing ? 'Shared wallet. View the farm ledger' : 'The bin'}`,
     },
   ]
   return (
     <AccountBar landscape="bar" chips={chips} sync={syncChip(sync)}
-      actions={<><ActionsChip save={save} /><EndDay set={set} /></>}
+      actions={<><TownSwitchChip /><ActionsChip save={save} /><EndDay set={set} /></>}
       menu={{ to: withParam(location, 'sheet', 'menu'), label: 'Every place', text: 'Menu' }} />
   )
 }
@@ -147,6 +169,15 @@ export function railPageOf(pathname: string): RailPage | null {
 /** The rail: the five pages, down the left edge by the thumb; the active one shows by the kit's marker on the rail's
  * inner edge and its two-tone icon. */
 export function FarmRail({ page }: { page: RailPage | null }) {
-  const tabs: BarTab[] = RAIL.map((tab) => ({ ...tab, active: page === tab.key }))
+  const valley = useValley()
+  const { search } = useLocation()
+  const requested = new URLSearchParams(search).get('town')
+  const town = isTownSector(requested) ? requested : valley?.current
+  const to = (tab: typeof RAIL[number]) => {
+    if (!valley) return tab.to
+    if (tab.key === 'farm' || tab.key === 'town') return regionalHref(tab.key, town)
+    return withTownScope(tab.to, tab.key === 'people' && requested === 'all' ? 'all' : town)
+  }
+  const tabs: BarTab[] = RAIL.map((tab) => ({ ...tab, to: to(tab), active: page === tab.key }))
   return <BottomBar side="left" tabs={tabs} label="Pages" />
 }

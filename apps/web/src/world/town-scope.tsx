@@ -28,6 +28,26 @@ export function regionalHref(view: 'town' | 'farm', town?: RegionTown | null): s
   return `/valley?view=${view}${town ? `&town=${town}` : ''}`
 }
 
+/** Carry the current screen to a new town, leaving behind details that belong to a resident, district or farm. */
+export function townSwitchHref(path: string, params: URLSearchParams, town: RegionTown): string {
+  const listView = (base: string, keys: readonly string[]) => {
+    const next = new URLSearchParams({ town })
+    for (const key of keys) {
+      const value = params.get(key)
+      if (value !== null) next.set(key, value)
+    }
+    return `${base}?${next}`
+  }
+  if (path === '/library') return listView(path, ['sort', 'bookStatus'])
+  if (path === '/book') return listView(path, ['view', 'workCalendar'])
+  if (path === '/diary') return listView(path, [])
+  if (path === '/hearts') return listView(path, ['filter'])
+  if (path === '/town' && params.get('view') === 'people') return `/town?view=people&town=${town}`
+  if (path === '/field' || path === '/farm-work' || path === '/'
+    || (path === '/valley' && params.get('view') === 'farm')) return regionalHref('farm', town)
+  return regionalHref('town', town)
+}
+
 export function regionalStepLabel(turn: RegionalTurn): string {
   if (turn.phase === 'morning') return 'Start afternoon'
   if (turn.phase === 'night') return 'Start next day'

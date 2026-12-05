@@ -54,6 +54,7 @@ const ContestSheet = lazy(() => import('../loop/Contest'))
 const FestivalSheet = lazy(() => import('../loop/FestivalSheet'))
 const StovePlayer = lazy(() => import('../loop/StovePlayer'))
 const ValleyMorning = lazy(() => import('../world/ValleyMorning'))
+const TownSwitchSheet = lazy(() => import('../world/TownSwitchSheet'))
 
 const SHEETS = ['end', 'calendar', 'bin', 'shop', 'rank', 'next'] as const
 type LoopSheet = typeof SHEETS[number]
@@ -99,10 +100,11 @@ export function Shell() {
       landscape="rail-and-bar"
       fullScreen={location.pathname === FIELD_PATH || (location.pathname === '/town' && search.get('view') !== 'people')}
       top={<FarmBar />}
-      bottom={<FarmRail page={railPageOf(location.pathname)} />}
+      bottom={<FarmRail page={location.pathname === '/valley' && search.get('view') === 'town' ? 'town' : railPageOf(location.pathname)} />}
       overlays={
         <>
           {sheet === 'menu' && <Suspense fallback={null}><MenuSheet open onClose={() => leave(withParam(location, 'sheet', null))} /></Suspense>}
+          {sheet === 'towns' && region && free && <Suspense fallback={null}><TownSwitchSheet onClose={() => leave(withParam(location, 'sheet', null))} /></Suspense>}
           {free && !region && <Suspense fallback={null}><OutOfActions /></Suspense>}
           {free && valleyMorning && save?.summary && location.pathname === '/valley' && !sheet && !read && !playing
             && !household && !occasion && !life && !visitMorning && !visitReplay && !gallery && !level && !evening &&

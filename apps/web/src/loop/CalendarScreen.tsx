@@ -50,7 +50,9 @@ export default function CalendarScreen({ onClose }: { onClose: () => void }) {
   const fromBook = query.get('calendarUma')
   const focus = fromBook && save?.roster[fromBook] ? fromBook : null
   const focusTown = focus ? valley?.region.homeTown[focus] : undefined
-  const scope = valley && !planner ? townScope(query.get('calendarTown') ?? (focusTown ? null : query.get('town')), focusTown) : 'all'
+  const scope = valley && !planner
+    ? townScope(query.get('calendarTown') ?? (focusTown ? null : query.get('town')), focusTown ?? valley.current)
+    : 'all'
   const today = save?.calendar.day ?? 1
   const [picked, setPicked] = useState(() => {
     const requested = Number(query.get('calendarDay'))

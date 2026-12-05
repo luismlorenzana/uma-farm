@@ -27,11 +27,16 @@ tier, with five books per row. People and Hearts can filter by town. People show
 books for known Umas in other towns. A book uses her home town for the weekly schedule and the shared estate for night
 visits.
 
-The Valley menu links to all five towns, the shared estate, the Library, People, and both calendars. The Calendar
-shares one date and can show one town's events or the whole valley. The Ledger has one set of valley accounts and a
-farm selector for stock, rank, work and work calendars. Work edits apply to the active daytime farm. Other farms'
-calendars show their records and forecasts for planning. The day button names the next step in the current pass. Only
-ending the shared night advances the calendar date.
+The top bar's town picker opens all five towns, with their farm names and up to five portraits ranked by your
+relationship with the residents you have met. It shows which town has the active daytime pass. Tap a town to switch the
+current view, or use the map shortcuts to go directly to its town or farm. Browsing costs no actions. The side rail carries
+the selected town between maps, Library, Ledger and Diary. The Library also has a town selector on the shelves and in
+each open book.
+
+The Calendar shares one date and opens to the town in view, with an All Towns option. The Ledger has one set of valley
+accounts and a farm selector for stock, rank, work and work calendars. Work edits apply to the active daytime farm.
+Other farms' calendars show their records and forecasts for planning. The day button names the next step in the current
+pass. **Next town** opens the next town's map. Only ending the shared night advances the calendar date.
 
 Each farm earns Farm Rank from its own shipping, discoveries, crew milestones and contest results. The original farm
 keeps its earned rank on upgrade. The Diary stores each farm's milestones and keeps the valley's earned history.

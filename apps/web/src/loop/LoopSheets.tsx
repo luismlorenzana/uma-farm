@@ -19,7 +19,7 @@ import { BinSheet, ShopSheet } from './GoodsSheets'
 import { useAskBeforeEnd } from './ask'
 import { withNightFade } from './night-fade'
 import { nudgeWords } from './words'
-import { regionalStepLabel, useValley } from '../world/town-scope'
+import { regionalHref, regionalStepLabel, useValley } from '../world/town-scope'
 
 const Tonight = lazy(() => import('./Tonight'))
 const CalendarScreen = lazy(() => import('./CalendarScreen'))
@@ -85,7 +85,8 @@ function EndRegionalPass({ valley }: { valley: NonNullable<ReturnType<typeof use
     try {
       await endTheDay(current.day)
       const next = current.phase === 'night' && currentLoopSave()?.longGame?.morning ? '/valley?visitMorning=1'
-        : current.phase === 'afternoon' && current.index + 1 === current.towns.length ? '/valley?view=estate' : '/valley'
+        : current.phase === 'afternoon' ? current.towns[current.index + 1]
+          ? regionalHref('town', current.towns[current.index + 1]) : '/valley?view=estate' : '/valley'
       navigate(next, { replace: true })
     } catch (err) {
       advancing.current = false

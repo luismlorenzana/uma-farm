@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { activateRegionalTier, addGoods, CAST_REVISION, checkTierStory, encodeRegionalSave, finishRegionalPlayPhase, isRegionalSave, newLove, newRelationshipCredits, newRosterUma, newSave, openRegionalSave, projectTierStory, regionalPhaseKey, tierStories, upgradeRoster } from '@farm/domain'
+import { activateRegionalTier, addGoods, CAST_REVISION, checkTierStory, encodeRegionalSave, finishRegionalPlayPhase, isRegionalSave, newLove, newRelationshipCredits, newRosterUma, newSave, OPENING_SCENE_ID, openRegionalSave, projectTierStory, regionalPhaseKey, tierStories, upgradeRoster } from '@farm/domain'
 import { KitStage } from '@luismlorenzana/uma-kit/ui'
 import { act, Suspense, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -26,6 +26,7 @@ const { default: DiaryPage } = await import('../loop/DiaryPage')
 const { default: WhatNext } = await import('../loop/WhatNext')
 const { default: ValleyMorning } = await import('./ValleyMorning')
 const { FarmEntry } = await import('../app/RouteEntries')
+const { Shell } = await import('../shell/Shell')
 const { boot, useGame, resetGame, openCurrentEdition, syncNow, useLoopSave } = await import('../save/game')
 const { db, readSaveRow, safetyCopies } = await import('../save/db')
 const { saveApi } = await import('../api/client')
@@ -143,6 +144,48 @@ it('opens five collections, preserves the shelf through book pages, and keeps do
   expect($('[data-library-town]')?.textContent).toContain('50 of 50 met')
   await render(<LibraryPage />, `/library?uma=${BRIDGE_ID}`)
   expect($('[data-open-book]')).toBeNull()
+})
+
+it('switches towns from an open book, carries the scope to the Ledger and calendar, and leaves the active pass alone', async () => {
+  const saved = useGame.getState().save!
+  if (!isRegionalSave(saved)) throw new Error('Expected the regional test edition.')
+  const hometown = active.filter(member => member.town === 'willowmere').map(member => member.storyId)
+  const promoted = hometown[0]!
+  const unseen = active.find(member => member.town === 'larkcliff')!.storyId
+  const changed = { ...saved,
+    diary: { ...saved.diary, read: [...saved.diary.read, OPENING_SCENE_ID] },
+    arrivals: Object.keys(saved.roster),
+    roster: Object.fromEntries(Object.entries(saved.roster).filter(([id]) => id !== unseen)),
+    love: { ...saved.love, [promoted]: { ...newLove(), stage: 'spouse' as const, wed: 1 } },
+  }
+  await act(async () => useGame.setState({ save: changed }))
+  await act(async () => root.render(<MemoryRouter initialEntries={[`/library?uma=${promoted}&page=profile&sort=tier`]}>
+    <KitStage layout="landscape"><Routes><Route element={<Shell />}>
+      <Route path="library" element={<LibraryPage />} />
+      <Route path="book" element={<BookPage />} />
+    </Route></Routes></KitStage>
+  </MemoryRouter>))
+  await click('[data-town-chip]')
+  await act(async () => vi.dynamicImportSettled())
+  await vi.waitFor(() => expect(document.querySelectorAll('[data-town-option]')).toHaveLength(5))
+  const portraits = (town: number) => [...document.querySelectorAll<HTMLElement>(`[data-town-option="town-${town}"] [data-avatar]`)].map(node => node.dataset.avatar)
+  expect(portraits(1)).toHaveLength(5)
+  expect(portraits(1)[0]).toBe(promoted)
+  expect(portraits(3)).toHaveLength(5)
+  expect(portraits(3)).not.toContain(unseen)
+  expect($('[data-town-option="town-1"]')?.textContent).toContain('Active pass')
+  await click('[data-town-option="town-3"] a[aria-label^="Browse "]')
+  expect($('[data-open-book]')).toBeNull()
+  expect($('[data-library-town]')?.dataset.libraryTown).toBe('town-3')
+  expect((document.querySelector('select[aria-label="Sort books"]') as HTMLSelectElement).value).toBe('tier')
+  expect($('nav[aria-label="Pages"] a[aria-label="Town"]')?.getAttribute('href')).toBe('/valley?view=town&town=town-3')
+  await click('nav[aria-label="Pages"] a[aria-label="Ledger"]')
+  expect($('[data-ledger-town]')?.dataset.ledgerTown).toBe('town-3')
+  expect($('[data-work-readonly]')).toBeTruthy()
+  await click('a[aria-label^="Calendar"]')
+  await act(async () => vi.dynamicImportSettled())
+  await vi.waitFor(() => expect($('[data-calendar]')?.dataset.calendarTown).toBe('town-3'))
+  expect(useGame.getState().save).toBe(changed)
 })
 
 it('keeps the work board local and offers read-only forecasts for another farm', async () => {

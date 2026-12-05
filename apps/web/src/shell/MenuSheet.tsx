@@ -49,6 +49,7 @@ function LoopMenu() {
   const valley = useValley()
   const scope = valley ? townScope(new URLSearchParams(search).get('town'), valley.current) : undefined
   const current = valley?.names.find(town => town.id === valley.current)
+  const viewed = valley?.names.find(town => town.id === scope)
   const places = loopMenuGroups(save)
   const valleyGroups: MenuGroup[] = valley ? [
     { key: 'valley', label: 'Valley', places: [
@@ -58,10 +59,10 @@ function LoopMenu() {
       { key: 'people', name: 'People', to: withTownScope('/town?view=people', scope) },
       { key: 'calendar', name: 'Calendar', to: withTownScope('/valley?sheet=calendar', scope) },
       { key: 'work', name: 'Work calendar', to: withTownScope('/book?view=work&workCalendar=1', isTownSector(scope) ? scope : current?.id) },
+      { key: 'farm-map', name: 'Farm map', to: regionalHref('farm', viewed?.id ?? current?.id) },
     ] },
     { key: 'towns', label: 'Towns', places: valley.names.map(({ id, name }) => ({ key: id, name, to: regionalHref('town', id) })) },
     ...(current ? [{ key: 'current-farm', label: current.farm, places: [
-      { key: 'farm-map', name: 'Farm map', to: regionalHref('farm', current.id) },
       { key: 'farm-board', name: 'Work board', to: withTownScope('/book?view=work', current.id) },
       { key: 'farm-tools', name: 'Farm tools', to: '/farm-work' },
     ] }, ...places.filter(group => group.key !== 'town')] : []),
