@@ -44,7 +44,7 @@ describe('a five-town Tier 1', () => {
       [FIRST_ID]: { events: [{ id: 'arrival', steps: [{ say: BRIDGE_ID, line: 'An unreleased guest.' }] }] },
     }
     expect(() => projectTierStory({ ...files, routes }, roster)).toThrow('inactive actor')
-    expect(() => parseTierRoster({ ...roster, members: [...roster.members, roster.members[0]] })).toThrow('Duplicate')
+    expect(() => parseTierRoster({ ...roster, members: [...roster.members.slice(0, -1), roster.members[0]] })).toThrow('Duplicate')
     const member = roster.members[0]!
     expect(() => checkTierAddition(roster, { ...roster, members: [{ ...member, storyId: '9980001' }, ...roster.members.slice(1)] }))
       .toThrow('may not remove or remap')
