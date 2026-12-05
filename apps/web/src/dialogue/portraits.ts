@@ -9,6 +9,7 @@ import type { ArtSource } from '@luismlorenzana/uma-kit/content'
 import { useEffect, useSyncExternalStore } from 'react'
 import { CONTENT } from '../content/client'
 import { masterReady } from '../master/master'
+import { useGame } from '../save/game'
 import { castArtIdentity, castArtKey } from './art-identity'
 
 /** Where portraits come from: her manifest by character id (null when she has none), and how a picture's path becomes
@@ -38,28 +39,30 @@ const read = new Map<string, DialoguePortraits | null | 'loading'>()
 const listeners = new Set<() => void>()
 const changed = () => { for (const listener of listeners) listener() }
 
-function load(id: string): void {
-  if (read.has(id)) return
-  read.set(id, 'loading')
+function load(id: string, key: string): void {
+  if (read.has(key)) return
+  read.set(key, 'loading')
   const from = source
   void from.portraitsOf(id).catch(() => null).then((found) => {
     if (from !== source) return
-    read.set(id, found)
+    read.set(key, found)
     changed()
   })
 }
 
 /** Her portraits as read: `loading` until they are (from her first moment on a stage), null when she has none. */
 export function usePortraitsState(id: string | null): DialoguePortraits | null | 'loading' {
+  const edition = useGame(game => game.save?.region?.edition)
+  const key = `${edition ?? ''}:${id}`
   const value = useSyncExternalStore(
     (listener) => {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
-    () => (id ? (read.has(id) ? read.get(id)! : 'loading') : null),
+    () => id ? read.get(key) ?? (read.has(key) ? null : 'loading') : null,
     () => null,
   )
-  useEffect(() => { if (id) load(id) }, [id])
+  useEffect(() => { if (id) load(id, key) }, [id, key])
   return value
 }
 

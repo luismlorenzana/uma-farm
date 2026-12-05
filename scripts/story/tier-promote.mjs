@@ -1,11 +1,12 @@
 // No writes unless --promote and the staged build plus the expected cloud generation are named.
 import { createHash } from 'node:crypto'
-import { realpath } from 'node:fs/promises'
+import { mkdtemp, realpath, rmdir, unlink, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { realGcloud } from './ship.mjs'
 import { standardFile } from './tier-release.mjs'
 
-const { parseTierRelease, TIER_POINTER, tierFiles, validateTierIndexes } = await import('../../packages/domain/src/region/tier-release.ts')
+const { parseTierRelease, TIER_COMPATIBILITY, TIER_POINTER, tierFiles, validateTierIndexes } = await import('../../packages/domain/src/region/tier-release.ts')
 const { checkTierAddition } = await import('../../packages/domain/src/region/tier.ts')
 const PREFIX = 'gs://uma-farm-content/regional/'
 const sum = (bytes, algorithm = 'sha256', encoding = 'hex') => createHash(algorithm).update(bytes).digest(encoding)
@@ -27,12 +28,24 @@ function describe(path) {
   throw new Error('Cannot verify the current Farm object generation.')
 }
 
+export function retainTierEdition(release, current) {
+  const retained = current?.retained ?? []
+  if (!current || current.roster.sha256 === release.roster.sha256) {
+    return { pointer: parseTierRelease({ ...release, retained }), snapshot: null }
+  }
+  const bytes = Buffer.from(JSON.stringify({ ...current, retained: undefined }))
+  const sha256 = sum(bytes)
+  const ref = { path: `editions/snapshot.${sha256}.json`, sha256, bytes: bytes.length, edition: current.roster.sha256 }
+  return { pointer: parseTierRelease({ ...release, retained: [ref, ...retained] }), snapshot: { ref, bytes } }
+}
+
 async function main() {
   const candidate = options.get('--candidate')
   if (!candidate) throw new Error('Use --candidate=<staged directory> for a local readback.')
   const root = await realpath(resolve(candidate))
   const pointer = await standardFile(root, TIER_POINTER)
   const release = parseTierRelease(json(pointer))
+  if (release.retained?.length) throw new Error('The promoter derives retained editions from the active Farm release.')
   const verification = new Map()
   const files = tierFiles(release)
   for (let at = 0; at < files.length; at += 24) {
@@ -50,14 +63,16 @@ async function main() {
   if (release.build === 'development' || options.get('--deployed-build') !== release.build || !/^\d+$/.test(generation ?? '')) {
     throw new Error('Promotion needs the deployed build and expected pointer generation. Development candidates stay local.')
   }
+  if (release.compatibility !== TIER_COMPATIBILITY) throw new Error('Stage this edition with the morning cutover release protocol.')
   const active = describe(TIER_POINTER)
   if ((String(active?.generation ?? '0')) !== generation) throw new Error('The active Farm release changed.')
-  if (active) {
-    const current = parseTierRelease(JSON.parse(cmd(['storage', 'cat', PREFIX + TIER_POINTER + '#' + generation])))
+  const current = active ? parseTierRelease(JSON.parse(cmd(['storage', 'cat', PREFIX + TIER_POINTER + '#' + generation]))) : null
+  if (current) {
     const previous = Buffer.from(cmd(['storage', 'cat', PREFIX + current.roster.path]), 'utf8')
     if (sum(previous) !== current.roster.sha256) throw new Error('The active roster differs from its published digest.')
     checkTierAddition(json(previous), roster)
   }
+  const next = retainTierEdition(release, current)
   for (const [path, checksum] of verification) {
     if (!describe(path)) {
       const type = path.endsWith('.json') ? 'application/json' : path.endsWith('.png') ? 'image/png' : 'image/webp'
@@ -66,9 +81,29 @@ async function main() {
     }
     if (md5At(describe(path) ?? {}) !== checksum) throw new Error('Published object differs from its verified bytes.')
   }
-  cmd(['storage', 'cp', '--if-generation-match=' + generation, '--cache-control=private,no-store',
-    '--content-type=application/json', resolve(root, TIER_POINTER), PREFIX + TIER_POINTER])
-  if (md5At(describe(TIER_POINTER) ?? {}) !== sum(pointer, 'md5', 'base64')) throw new Error('The active pointer failed readback.')
+  const scratch = await mkdtemp(resolve(root, '.promotion-'))
+  const snapshotFile = resolve(scratch, 'snapshot.json'), activeFile = resolve(scratch, TIER_POINTER)
+  try {
+    if (next.snapshot) {
+      const { ref, bytes } = next.snapshot
+      if (!describe(ref.path)) {
+        await writeFile(snapshotFile, bytes)
+        cmd(['storage', 'cp', '--if-generation-match=0', '--cache-control=private,max-age=31536000,immutable',
+          '--content-type=application/json', snapshotFile, PREFIX + ref.path])
+      }
+      if (md5At(describe(ref.path) ?? {}) !== sum(bytes, 'md5', 'base64')) throw new Error('The previous Farm edition failed readback.')
+    }
+    const published = Buffer.from(JSON.stringify(next.pointer))
+    await writeFile(activeFile, published)
+    cmd(['storage', 'cp', '--if-generation-match=' + generation, '--cache-control=private,no-store',
+      '--content-type=application/json', activeFile, PREFIX + TIER_POINTER])
+    if (md5At(describe(TIER_POINTER) ?? {}) !== sum(published, 'md5', 'base64')) throw new Error('The active pointer failed readback.')
+  } finally {
+    await Promise.all([snapshotFile, activeFile].map(path => unlink(path).catch(error => { if (error.code !== 'ENOENT') throw error })))
+    await rmdir(scratch)
+  }
   console.log('Farm regional pointer published and verified.')
 }
-main().catch(error => { console.error(error.message); process.exitCode = 1 })
+if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
+  main().catch(error => { console.error(error.message); process.exitCode = 1 })
+}

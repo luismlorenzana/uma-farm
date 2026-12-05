@@ -4,6 +4,7 @@ import { createContentClient } from '@luismlorenzana/uma-kit/content'
 import { FIREBASE } from '../app/firebase-config'
 import { openContentCache } from './cache'
 import type { ReleaseManifest } from '@luismlorenzana/uma-data'
+import type { TierFile } from '@farm/domain'
 
 const options: Parameters<typeof createContentClient>[0] = {
   token: () => idToken(FIREBASE),
@@ -12,22 +13,48 @@ const options: Parameters<typeof createContentClient>[0] = {
     const path = new URL(url)
     if (path.pathname.startsWith('/api/content/regional/')) {
       path.pathname = path.pathname.replace('/api/content/regional/', '/api/region/')
-      return fetch(path, { ...init, cache: 'no-store' })
+      return fetch(path, { ...init, cache: 'no-store', signal: AbortSignal.timeout?.(12_000) })
     }
     return path.pathname.startsWith('/api/master/files/') ? fetch(url, { ...init, cache: 'no-store' }) : fetch(url, init)
   },
 }
-let current = createContentClient(options)
-export function setScopedMaster(manifest: ReleaseManifest) {
-  current.dispose()
-  current = createContentClient({ ...options, manifest })
+export type FarmContentClient = ReturnType<typeof createContentClient>
+const transport = createContentClient(options)
+let current = transport
+
+export function scopedMaster(manifest: ReleaseManifest, objects: ReadonlyMap<string, TierFile>): FarmContentClient {
+  const files = new Map(manifest.files.map(file => {
+    const object = objects.get(file.sha256)
+    if (!object || object.bytes !== file.bytes) throw new Error('Master file is outside the scoped release.')
+    return [file.path, object.path]
+  }))
+  return createContentClient({
+    ...options,
+    manifest,
+    fetch: (url, init) => {
+      const route = new URL(url)
+      const prefix = '/api/master/files/'
+      if (!route.pathname.startsWith(prefix)) return options.fetch!(url, init)
+      const object = files.get(decodeURIComponent(route.pathname.slice(prefix.length)))
+      if (!object) return Promise.resolve(new Response(null, { status: 404 }))
+      route.pathname = '/api/region/' + object
+      return fetch(route, { ...init, cache: 'no-store', signal: AbortSignal.timeout?.(12_000) })
+    },
+  })
 }
+
+export function setScopedMaster(next: FarmContentClient) {
+  const previous = current
+  current = next
+  if (previous !== transport) previous.dispose()
+}
+
 export const CONTENT = {
   release: () => current.release(),
   manifest: () => current.manifest(),
   refresh: () => current.refresh(),
   artUrl: (path: string) => current.artUrl(path),
-  pack: (...args: Parameters<typeof current.pack>) => current.pack(...args),
+  pack: (...args: Parameters<typeof transport.pack>) => transport.pack(...args),
   packUrl: (path: string) => current.packUrl(path),
   hold: (path: string) => current.hold(path),
   dispose: () => current.dispose(),

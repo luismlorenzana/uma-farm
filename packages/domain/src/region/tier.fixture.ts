@@ -1,10 +1,9 @@
-import { TOWN_LANES, parseTierRoster, type FarmTier, type TierMember } from './tier'
+import { FARM_TIERS, TOWN_LANES, parseTierRoster, type FarmTier, type TierMember } from './tier'
 import type { PackFiles } from '../story/pack'
 
-const TIERS = ['T1', 'T2'] as const
 export const FIXTURE_EDITION = 'a'.repeat(64)
 export const FIXTURE_NEXT_EDITION = 'b'.repeat(64)
-export const TIER_MEMBERS: TierMember[] = TIERS.flatMap((tier, release) => TOWN_LANES.flatMap(([town, lane], city) =>
+export const TIER_MEMBERS: TierMember[] = FARM_TIERS.flatMap((tier, release) => TOWN_LANES.flatMap(([town, lane], city) =>
   Array.from({ length: 10 }, (_, i) => {
     const number = 9960001 + release * 50 + city * 10 + i
     return { tier, town, lane, rankerId: 'test-' + number, storyId: String(number), slot: i + 1 }

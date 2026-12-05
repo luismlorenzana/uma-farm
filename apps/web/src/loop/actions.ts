@@ -61,7 +61,6 @@ async function advanceValley(day: number): Promise<boolean> {
   const state = openRegionalSave(raw)
   const next = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), edition.forTown, talentsFor(view))
   await commit(touched(encodeRegionalSave(next), nowIso()))
-  if (next.turn.day !== state.turn.day) await openCurrentEdition()
   return true
 }
 

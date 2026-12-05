@@ -9,7 +9,7 @@ import { isRosterId, type TalentOutfit } from '@farm/domain'
 import type { ArtIndex, Character, Outfit, ReleaseManifest } from '@luismlorenzana/uma-data'
 import { outfitRowBase, type OutfitRowBase } from '@luismlorenzana/uma-kit/roster'
 import { useSyncExternalStore } from 'react'
-import { CONTENT } from '../content/client'
+import { CONTENT, type FarmContentClient } from '../content/client'
 
 export interface MasterView {
   manifest: ReleaseManifest
@@ -43,6 +43,10 @@ let lens: ((view: MasterView) => MasterView) | null = null
 
 function set(next: MasterState): void {
   state = next
+  notifyMaster()
+}
+
+function notifyMaster(): void {
   for (const listener of listeners) listener()
 }
 
@@ -73,17 +77,30 @@ export function masterView(manifest: ReleaseManifest, characters: readonly Chara
 
 function loadMaster(): void {
   if (state.status === 'loading' || state.status === 'ready') return
-  set({ status: 'loading' })
+  const loading = { status: 'loading' } as const
+  set(loading)
   void (async () => {
     try {
-      const [client, manifest] = await Promise.all([CONTENT.release(), CONTENT.manifest()])
-      const [characters, outfits, art] = await Promise.all([client.set(manifest, 'characters'), client.set(manifest, 'outfits'), client.art(manifest)])
-      raw = masterView(manifest, characters, outfits, art)
-      set(ready(raw))
+      const view = await readMasterView(CONTENT)
+      if (state === loading) set(ready(raw = view))
     } catch (err) {
-      set({ status: 'error', offline: typeof navigator !== 'undefined' && navigator.onLine === false, message: err instanceof Error ? err.message : String(err) })
+      if (state === loading) set({ status: 'error', offline: typeof navigator !== 'undefined' && navigator.onLine === false, message: err instanceof Error ? err.message : String(err) })
     }
   })()
+}
+
+export async function readMasterView(content: Pick<FarmContentClient, 'release' | 'manifest'>): Promise<MasterView> {
+  const [client, manifest] = await Promise.all([content.release(), content.manifest()])
+  const [characters, outfits, art] = await Promise.all([client.set(manifest, 'characters'), client.set(manifest, 'outfits'), client.art(manifest)])
+  return masterView(manifest, characters, outfits, art)
+}
+
+/** Publish after the save and story have also switched. */
+export function stageMasterView(view: MasterView, nextLens: (view: MasterView) => MasterView): () => void {
+  lens = nextLens
+  raw = view
+  state = ready(view)
+  return notifyMaster
 }
 
 /** Master data once it has loaded, outside React: the night, the work and the harvests wait on it. It starts the load if
