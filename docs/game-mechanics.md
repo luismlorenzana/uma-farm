@@ -5285,7 +5285,7 @@ evenings, the household, the farm map's houses, a scene's guests, the pair talks
 first she has of:
 
 1. **Her profile picture** in today's season's outfit: uma-platform's 192 px square cut from her portrait, drawn whole.
-   Three Umas have portraits so far, each with a profile picture per outfit.
+   The regional release includes the four seasonal profile crops for each resident.
 2. **A crop of her portrait base,** cut in place, for a release made before profile pictures (below).
 3. **Master data's face** for her: her outfit's face, or one of the town's people's character face. It shows as it
    always did, in the square instead of the circle. These faces are square (192 px, a character's 128 px), so they fill

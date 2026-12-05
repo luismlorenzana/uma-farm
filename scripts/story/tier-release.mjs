@@ -4,6 +4,7 @@ import { mkdir, mkdtemp, readFile, realpath, rename, stat, writeFile } from 'nod
 import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { buildRelease, readPack } from './release.mjs'
+import { projectFarmProfiles } from './tier-profiles.mjs'
 
 const tier = await import('../../packages/domain/src/region/tier.ts')
 const content = await import('../../packages/domain/src/region/tier-release.ts')
@@ -50,15 +51,27 @@ async function stageMaster(directory, receipt, stage, roster, development) {
   const coverage = new Map([...active].map(id => [id, new Set()]))
   const files = new Map(), splashes = new Set()
   const art = new Map()
-  const logicalPaths = new Set()
-  async function stageFile(entry) {
-    if (logicalPaths.has(entry.path)) throw new Error('Duplicate scoped master path.')
-    logicalPaths.add(entry.path)
+  if (new Set(manifest.files.map(file => file.path)).size !== manifest.files.length) throw new Error('Duplicate scoped master path.')
+  for (const entry of manifest.files) {
     const approval = approved.get(entry.path)
     if (!approval || approval.sha256 !== entry.sha256 || !Array.isArray(approval.actors)
       || approval.actors.some(id => !allowed.has(id))) throw new Error('Master object has no approval for the selected cast.')
+  }
+  async function readVerified(entry) {
+    if (!entry) throw new Error('Missing scoped master file.')
     const bytes = await standardFile(root, entry.path)
     if (entry.bytes !== bytes.length || entry.sha256 !== SHA(bytes)) throw new Error('Master object changed after approval.')
+    return bytes
+  }
+  const { replacements, unused } = await projectFarmProfiles(manifest, readVerified)
+  const retained = manifest.files.filter(entry => !unused.has(entry.path))
+  const logicalFiles = retained.map(entry => replacements.get(entry.path)?.file ?? entry)
+  if (new Set(logicalFiles.map(file => file.path)).size !== logicalFiles.length) throw new Error('Duplicate projected master path.')
+  async function stageFile(source) {
+    const replacement = replacements.get(source.path)
+    const entry = replacement?.file ?? source
+    const bytes = replacement?.bytes ?? await readVerified(source)
+    const approval = approved.get(source.path)
     const ext = extname(entry.path)
     if (!['.json', '.png', '.webp'].includes(ext)) throw new Error('Unexpected file type in regional master data.')
     if (ext === '.json') {
@@ -70,7 +83,7 @@ async function stageMaster(directory, receipt, stage, roster, development) {
       } else if (value.set && (!Array.isArray(value.items) || value.items.length)) {
         throw new Error('Only Farm character and outfit data belong in the regional master sets.')
       }
-      if (entry.path === manifest.art) {
+      if (source.path === manifest.art) {
         for (const family of ['dialoguePortraits', 'illustrations', 'characterSprites']) {
           const indexed = Object.entries(value[family] ?? {})
           if (indexed.some(([id]) => !allowed.has(id))) throw new Error('An art index names an inactive actor.')
@@ -87,16 +100,16 @@ async function stageMaster(directory, receipt, stage, roster, development) {
       await writeFile(join(stage, path), bytes, { flag: 'wx' })
     }
   }
-  for (let at = 0; at < manifest.files.length; at += 24) {
-    await Promise.all(manifest.files.slice(at, at + 24).map(stageFile))
+  for (let at = 0; at < retained.length; at += 24) {
+    await Promise.all(retained.slice(at, at + 24).map(stageFile))
   }
   if (!development && [...coverage].some(([id, looks]) => LOOKS.some(look => !looks.has(look))
     || ['dialoguePortraits', 'illustrations', 'characterSprites'].some(family => !art.get(family)?.has(id)))) {
     throw new Error('At least one active actor is missing required base, profile, expression, walking or night art.')
   }
   if (!development && receipt.sceneCoverageApproved !== true) throw new Error('The approved Tier scene coverage receipt is required.')
-  const version = SHA(Buffer.from(manifest.files.map(file => file.sha256).sort().join(''))).slice(0, 12)
-  const index = { ...manifest, version, sources: { farm: 'tier-release' } }
+  const version = SHA(Buffer.from(logicalFiles.map(file => file.sha256).sort().join(''))).slice(0, 12)
+  const index = { ...manifest, art: replacements.get(manifest.art)?.file.path ?? manifest.art, files: logicalFiles, version, sources: { farm: 'tier-release' } }
   return {
     index,
     files: [...files.values()].sort((a, b) => a.path.localeCompare(b.path)),
