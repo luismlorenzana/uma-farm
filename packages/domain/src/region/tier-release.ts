@@ -2,23 +2,25 @@ import { CONTENT_SHA, parseTierRoster, type TierRoster } from './tier'
 import { parseStoryIndex, type StoryIndex } from '../story/release'
 
 export const TIER_PROTOCOL = 1
-/** Builds that can read the same edition indexes and regional saves share this revision. */
-export const TIER_COMPATIBILITY = 1
+/** Revision 2 retains the outgoing edition for a morning cutover. Revision 1 is the existing launch pointer. */
+export const TIER_COMPATIBILITY = 2
 export const TIER_POINTER = 'active.json'
 export interface TierFile { path: string; sha256: string; bytes: number }
+export interface RetainedEdition extends TierFile { edition: string }
 export interface TierRelease {
   version: 1
   build: string
-  compatibility?: typeof TIER_COMPATIBILITY
+  compatibility?: 1 | typeof TIER_COMPATIBILITY
   save: 9
   roster: TierFile
   story: TierFile
   master: TierFile
   files: TierFile[]
   splashHashes: string[]
+  retained?: RetainedEdition[]
 }
 
-const hashPath = /^(?:roster|story|master)\/[a-z0-9]+(?:-[a-z0-9]+)*\.[a-f0-9]{8,64}\.(?:json|webp|png)$/
+const hashPath = /^(?:(?:roster|story|master)\/[a-z0-9]+(?:-[a-z0-9]+)*\.[a-f0-9]{8,64}\.(?:json|webp|png)|editions\/snapshot\.[a-f0-9]{64}\.json)$/
 const restricted = /(?:^|[\/.])(?:private|owner-private|owner-only|private-variants|private-art-outbox|art-private|secrets)(?:[\/.]|$)/i
 export const isTierPath = (path: string): boolean => hashPath.test(path) && !restricted.test(path)
 
@@ -37,25 +39,45 @@ export function parseTierRelease(raw: unknown): TierRelease {
   const row = (raw ?? {}) as Partial<TierRelease>
   if (row.version !== TIER_PROTOCOL || row.save !== 9 || typeof row.build !== 'string'
     || !/^(?:[a-f0-9]{40}|development)$/.test(row.build) || !Array.isArray(row.files) || row.files.length > 20_000
-    || (row.compatibility !== undefined && row.compatibility !== TIER_COMPATIBILITY)
+    || (row.compatibility !== undefined && row.compatibility !== 1 && row.compatibility !== TIER_COMPATIBILITY)
     || !Array.isArray(row.splashHashes) || row.splashHashes.some(hash => typeof hash !== 'string' || !CONTENT_SHA.test(hash))) {
     throw new Error('Unknown Farm release protocol.')
   }
   const roster = file(row.roster), story = file(row.story), master = file(row.master)
   const files = row.files.map(file)
+  const images = new Set(files.filter(entry => /\.(?:png|webp)$/.test(entry.path)).map(entry => entry.sha256))
   if (!roster.path.startsWith('roster/selection.') || !story.path.startsWith('story/index.') || !master.path.startsWith('master/index.')
+    || files.some(entry => entry.path.startsWith('editions/'))
     || new Set([roster, story, master, ...files].map(entry => entry.path)).size !== files.length + 3
     || new Set(row.splashHashes).size !== row.splashHashes.length
-    || row.splashHashes.some(hash => !files.some(entry => entry.sha256 === hash && /\.(?:png|webp)$/.test(entry.path)))) {
+    || row.splashHashes.some(hash => !images.has(hash))) {
     throw new Error('Invalid or duplicate Farm release index path.')
   }
-  return { version: 1, save: 9, build: row.build, compatibility: row.compatibility, roster, story, master, files, splashHashes: row.splashHashes }
+  let retained: RetainedEdition[] | undefined
+  if (row.retained !== undefined) {
+    if (!Array.isArray(row.retained) || row.retained.length > 32
+      || (row.retained.length && row.compatibility !== TIER_COMPATIBILITY)) throw new Error('Invalid retained Farm editions.')
+    const seen = new Set([roster.sha256])
+    const snapshots = new Set<string>()
+    retained = row.retained.map(entry => {
+      const snapshot = file(entry)
+      const edition = entry.edition
+      if (typeof edition !== 'string' || !CONTENT_SHA.test(edition) || seen.has(edition)
+        || snapshots.has(snapshot.path) || snapshot.path !== `editions/snapshot.${snapshot.sha256}.json`) {
+        throw new Error('Invalid retained Farm edition.')
+      }
+      seen.add(edition)
+      snapshots.add(snapshot.path)
+      return { ...snapshot, edition }
+    })
+  }
+  return { version: 1, save: 9, build: row.build, compatibility: row.compatibility, roster, story, master, files, splashHashes: row.splashHashes, retained }
 }
 
 /** Legacy staged pointers are build-pinned. Development pointers can never open in production. */
 export function acceptsTierBuild(release: TierRelease, build: string): boolean {
   if (release.build === 'development' || build === 'development') return release.build === build
-  return release.compatibility === TIER_COMPATIBILITY || release.build.startsWith(build)
+  return release.compatibility !== undefined || release.build.startsWith(build)
 }
 
 export const tierFiles = (release: TierRelease): TierFile[] => [release.roster, release.story, release.master, ...release.files]

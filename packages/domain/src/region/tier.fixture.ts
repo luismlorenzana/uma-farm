@@ -1,10 +1,9 @@
-import { TOWN_LANES, parseTierRoster, type FarmTier, type TierMember } from './tier'
+import { FARM_TIERS, TOWN_LANES, parseTierRoster, type FarmTier, type TierMember } from './tier'
 import type { PackFiles } from '../story/pack'
 
-const TIERS = ['T1', 'T2'] as const
 export const FIXTURE_EDITION = 'a'.repeat(64)
 export const FIXTURE_NEXT_EDITION = 'b'.repeat(64)
-export const TIER_MEMBERS: TierMember[] = TIERS.flatMap((tier, release) => TOWN_LANES.flatMap(([town, lane], city) =>
+export const TIER_MEMBERS: TierMember[] = FARM_TIERS.flatMap((tier, release) => TOWN_LANES.flatMap(([town, lane], city) =>
   Array.from({ length: 10 }, (_, i) => {
     const number = 9960001 + release * 50 + city * 10 + i
     return { tier, town, lane, rankerId: 'test-' + number, storyId: String(number), slot: i + 1 }
@@ -22,19 +21,18 @@ export const BRIDGE_ID = TIER_MEMBERS[60]!.storyId
 
 export function tierStoryFixture(): PackFiles {
   const a = FIRST_ID, b = BRIDGE_ID
+  const unseated = new Map(TOWN_LANES.map(([town]) => [town, TIER_MEMBERS
+    .filter(member => member.town === town && member.tier !== 'T1' && member.tier !== 'T2')
+    .map(member => member.storyId)] as const))
   const professions = Array.from({ length: 25 }, (_, job) => {
-    const seats = (town: string) => job === 0
-      ? [null, membersOf(town, 'T1', job)]
-      : [membersOf(town, 'T1', job), membersOf(town, 'T2', job - 1)]
-    if (job === 10) {
-      return {
-        id: 'desk-' + job, name: 'Office ' + job, at: 'plaza', off: 'sunday',
-        partners: [membersOf('willowmere', 'T2', 9), null],
-        partnersByTown: Object.fromEntries(TOWN_LANES.slice(1).map(([town]) => [town, [membersOf(town, 'T2', 9), null]])),
-      }
+    const seats = (town: typeof TOWN_LANES[number][0]) => {
+      const seats = job === 0 ? [null, membersOf(town, 'T1', 0)]
+        : job === 10 ? [membersOf(town, 'T2', 9), null]
+        : [membersOf(town, 'T1', job), membersOf(town, 'T2', job - 1)]
+      return seats.map(actor => actor ?? unseated.get(town)?.shift() ?? null)
     }
     return {
-      id: 'desk-' + job, name: 'Office ' + job, at: 'plaza', off: job === 1 ? 'monday' : 'tuesday',
+      id: 'desk-' + job, name: 'Office ' + job, at: 'plaza', off: job === 1 ? 'monday' : job === 10 ? 'sunday' : 'tuesday',
       partners: seats('willowmere'), partnersByTown: Object.fromEntries(TOWN_LANES.slice(1).map(([town]) => [town, seats(town)])),
     }
   })

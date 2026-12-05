@@ -13,7 +13,7 @@ import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
 import { Outlet } from 'react-router'
 import { setPrivateSplashMode } from '../dialogue/private-splashes'
 import { ALBUM_ART } from '../master/album-art'
-import { boot, NEWER_SAVE_WORDS, startSyncTriggers } from '../save/game'
+import { boot, NEWER_SAVE_WORDS, startSyncTriggers, useGame } from '../save/game'
 import { signInEnabled } from './firebase-config'
 import { Upright } from './Upright'
 
@@ -31,6 +31,7 @@ function checkForUpdate(): void {
 
 export function Root() {
   const auth = useAuth()
+  const edition = useGame(game => game.save?.region?.edition)
   // The gate says why it stopped at a newer save, beside the update prompt,
   // instead of the kit's generic "couldn't open".
   const [newer, setNewer] = useState(false)
@@ -59,7 +60,7 @@ export function Root() {
           <Suspense fallback={null}><FarmUpdateNotice /></Suspense>
           <BootGates auth={auth} boot={bootFor} firstLaunch={(done) => <Suspense fallback={null}><StartOverCard onDone={done} /></Suspense>}
             words={{ name: 'Uma Farm', tagline: 'Gather, process, make.', ...(newer ? { bootFailed: NEWER_SAVE_WORDS } : {}) }}>
-            <AlbumArtProvider art={ALBUM_ART}><Outlet /></AlbumArtProvider>
+            <AlbumArtProvider key={edition} art={ALBUM_ART}><Outlet /></AlbumArtProvider>
           </BootGates>
         </KitStage>
       </div>

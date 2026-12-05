@@ -13,6 +13,7 @@
 // actions chip shows a special day's event actions the same way.
 import type { FarmSave, Festival, RegionTown, SpecialDays, StoryPack } from '@farm/domain'
 import type { RegionalEdition } from './regional-delivery'
+import type { StagedRegionalStory } from './load'
 import { useSyncExternalStore } from 'react'
 
 let pack: StoryPack | null = null
@@ -51,23 +52,45 @@ export const inCast = (id: string): boolean => pack?.cast.umas.some((u) => u.cha
 /** The cast's character ids, in arrival order: the scenes' tie-break (`sceneDue`). */
 export const castIds = (): string[] => pack?.cast.umas.map((u) => u.characterId) ?? []
 
-function turnOn(next: StoryPack): void {
-  resolve = seam!.install(next)
+function turnOn(next: StoryPack, resolver?: (id: string) => string): void {
+  resolve = resolver ?? seam!.install(next)
   year = seam!.festivalsOf(next)
   special = seam!.specialDaysOf(next)
   pack = next
+}
+
+function notifyStory(): void {
   for (const listener of listeners) listener()
+}
+
+export function selectStoryEdition(next: StagedRegionalStory): () => void {
+  const notifyMaster = next.install()
+  regional = next.edition
+  base = next.pack
+  turnOn(next.pack, next.resolve)
+  return () => { notifyMaster(); notifyStory() }
 }
 
 /** Loads the pack once (the boot and the night wait on it, as they do on master data) and turns the resolver on. A
  * failure lets the next call try again. Resolves the pack as it stands now (`keepOnCast` may have grown its cast). */
-export function storyReady(): Promise<StoryPack> {
+export function storyReady(preferred?: string): Promise<StoryPack> {
+  if (loading && preferred) {
+    return loading.then(async () => {
+      if (regional?.id !== preferred) {
+        const next = await import('./load').then(module => module.stageRegionalStory(preferred))
+        if (!next) throw new Error('Connect to load this farm’s regional edition.')
+        selectStoryEdition(next)()
+      }
+      return storyPack()!
+    })
+  }
   loading ??= import('./load').then(async ({ loadStoryPack, installStory, withCast, festivalsOf, specialDaysOf, activateLongGame, refreshTownRequests, isRetiredUma, upgradeRoster, regionalEdition }) => {
-    const loaded = await loadStoryPack()
+    const loaded = await loadStoryPack(undefined, preferred)
     regional = regionalEdition()
     base = loaded
     seam = { install: installStory, withCast, festivalsOf, specialDaysOf, activateLongGame, refreshTownRequests, isRetiredUma, upgradeRoster }
     turnOn(loaded)
+    notifyStory()
     return loaded
   }).catch((error: unknown) => {
     loading = null
@@ -108,6 +131,7 @@ export function keepOnCast(ids: readonly string[], ending = false): void {
     ? { ...base.town, professions: [...(base.town?.professions ?? []), ...base.expansionProfessions] } : base.town
   const next = added.length ? { ...base, town, cast: { ...base.cast, umas: [...base.cast.umas, ...added] } } : base
   turnOn(seam.withCast(next, ids))
+  notifyStory()
 }
 
 /** The pack in React: null until it loads. */

@@ -1,5 +1,5 @@
 import { isRegionalSave, touched } from '@farm/domain'
-import { commit, openCurrentEdition, useGame } from '../save/game'
+import { commit, useGame } from '../save/game'
 import { currentEdition } from '../story/story'
 import RegionPage from './RegionPage'
 
@@ -11,7 +11,6 @@ export default function RegionalEntry({ entry }: { entry?: 'town' }) {
     commit: async next => {
       if (useGame.getState().save !== save) throw new Error('The valley changed. Try the action again.')
       await commit(touched(next, new Date().toISOString()))
-      if (next.calendar.day !== save.calendar.day) await openCurrentEdition()
     },
   }} />
 }

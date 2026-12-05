@@ -18,6 +18,11 @@ ten visits in a shared estate night. A verified release selects the active resid
 An office can have vacant shifts while its counter accepts service actions. Existing farm and actor receipts persist
 through cutover, and the active roster determines who appears and can earn new receipts. [Tier releases](tier-releases.md)
 
+A released tier joins an existing Valley farm on the first town's Morning before an action is spent. Every pass of the
+outgoing day uses the roster, story and art saved for that day, including after reopening the app. The new edition opens
+with the next morning's save. If its indexes or core data are unavailable, play continues on the saved edition and
+checks again at an unspent morning.
+
 On a scheduled cross-town visit, the visitor and host appear together at the authored stop in their shared free Morning
 or Afternoon window. If their work or expedition schedules prevent the visit, the visitor keeps her regular outing.
 

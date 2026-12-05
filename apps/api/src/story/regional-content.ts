@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { DirectoryFileSource, BucketFileSource, PrivatePackModule, type FileSource } from '@luismlorenzana/uma-server/content'
-import { acceptsTierBuild, isTierPath, parseTierRelease, tierFiles, TIER_POINTER, validateTierIndexes, type TierFile } from '@farm/domain'
+import { acceptsTierBuild, isTierPath, parseTierRelease, tierFiles, TIER_POINTER, validateTierIndexes, type RetainedEdition, type TierFile } from '@farm/domain'
 
 const json = (bytes: Uint8Array) => JSON.parse(Buffer.from(bytes).toString('utf8')) as unknown
 const encoded = (value: unknown) => Buffer.from(JSON.stringify(value))
@@ -12,6 +12,7 @@ const match = (stored: Uint8Array | null, file: TierFile): stored is Uint8Array 
 /** Uses the promoted pointer as the only authority for content paths in regional mode. */
 export class RegionalContent {
   private cached?: { until: number; read: ReturnType<RegionalContent['open']> }
+  private readonly snapshots = new Map<string, ReturnType<RegionalContent['openSnapshot']>>()
   constructor(private readonly source: FileSource | null, private readonly build: string, private readonly now = Date.now) {}
   get enabled(): boolean { return this.source !== null }
 
@@ -58,13 +59,42 @@ export class RegionalContent {
     return stored
   }
 
+  private async openSnapshot(ref: RetainedEdition) {
+    const raw = await this.verified(ref)
+    if (!raw) throw new Error('A retained Farm edition is missing.')
+    const release = parseTierRelease(json(raw))
+    if (release.roster.sha256 !== ref.edition || !acceptsTierBuild(release, this.build)) {
+      throw new Error('The retained Farm edition does not match its release.')
+    }
+    return { raw, files: new Map(tierFiles(release).map(entry => [entry.path, entry])), splashes: new Set(release.splashHashes) }
+  }
+
+  private snapshot(ref: RetainedEdition) {
+    const saved = this.snapshots.get(ref.path)
+    if (saved) return saved
+    const read = this.openSnapshot(ref)
+    this.snapshots.set(ref.path, read)
+    void read.catch(() => this.snapshots.delete(ref.path))
+    return read
+  }
+
   read = async (path: string): Promise<Uint8Array | null> => {
     if (path !== TIER_POINTER && !isTierPath(path)) return null
     const current = await this.current()
     if (!current) return null
     if (path === TIER_POINTER) return current.raw
     const file = current.files.get(path)
-    return file ? this.verified(file) : null
+    if (file) return this.verified(file)
+    const retained = current.release.retained ?? []
+    if (path.startsWith('editions/')) {
+      const ref = retained.find(entry => entry.path === path)
+      return ref ? (await this.snapshot(ref)).raw : null
+    }
+    for (const ref of retained) {
+      const file = (await this.snapshot(ref)).files.get(path)
+      if (file) return this.verified(file)
+    }
+    return null
   }
 
   async readMaster(path: string, fallback: FileSource): Promise<Uint8Array | null> {
@@ -81,7 +111,13 @@ export class RegionalContent {
   }
 
   async standardSplashAllowed(hash: string): Promise<boolean> {
-    return !this.enabled || (await this.current())?.release.splashHashes.includes(hash) === true
+    if (!this.enabled) return true
+    const current = await this.current()
+    if (current?.release.splashHashes.includes(hash)) return true
+    for (const ref of current?.release.retained ?? []) {
+      if ((await this.snapshot(ref)).splashes.has(hash)) return true
+    }
+    return false
   }
 }
 
@@ -96,5 +132,6 @@ export function regionalContent(env: NodeJS.ProcessEnv = process.env, cwd = proc
 
 export const REGIONAL_CONTENT = regionalContent()
 export const regionalContentModule = () => PrivatePackModule.forRoot({
-  route: 'region', source: REGIONAL_CONTENT, allow: [TIER_POINTER, /(?:roster|story|master)\/[a-z0-9-]+\.[a-f0-9]{8,64}\.(?:json|webp|png)/],
+  route: 'region', source: REGIONAL_CONTENT, allow: [TIER_POINTER, /(?:roster|story|master)\/[a-z0-9-]+\.[a-f0-9]{8,64}\.(?:json|webp|png)/,
+    /editions\/snapshot\.[a-f0-9]{64}\.json/],
 })

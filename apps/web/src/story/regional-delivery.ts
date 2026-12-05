@@ -1,9 +1,10 @@
 import {
   acceptsTierBuild, CAST_REVISION, parseTierRelease, releasedStoryPack, tierStories, validateTierIndexes,
-  type RegionTown, type StoryPack, type TierFile, type TierRoster,
+  type RegionTown, type StoryPack, type TierFile, type TierRelease, type TierRoster,
 } from '@farm/domain'
 import { parseReleaseManifest, verifyReleaseVersion } from '@luismlorenzana/uma-data'
-import { CONTENT, setScopedMaster } from '../content/client'
+import { CONTENT, scopedMaster } from '../content/client'
+import { openContentCache } from '../content/cache'
 
 export interface RegionalEdition {
   id: string
@@ -13,13 +14,13 @@ export interface RegionalEdition {
 }
 
 const CACHE_KEY = 'farm.regional-pointer.v1'
+const pointerCacheUrl = 'https://uma-kit.invalid/farm/regional-pointer'
 const read = async (file: TierFile) => {
   const path = 'regional/' + file.path
   return JSON.parse(new TextDecoder().decode(await CONTENT.pack(path, { ...file, path }))) as unknown
 }
 
-async function open(raw: unknown): Promise<RegionalEdition> {
-  const release = parseTierRelease(raw)
+async function open(release: TierRelease) {
   if (import.meta.env.PROD && !acceptsTierBuild(release, __APP_BUILD_ID__)) throw new Error('Update the Farm to open the regional edition.')
   const [rosterJson, storyJson, masterJson] = await Promise.all([release.roster, release.story, release.master].map(read))
   const { roster, story } = validateTierIndexes(release, rosterJson, storyJson)
@@ -32,36 +33,58 @@ async function open(raw: unknown): Promise<RegionalEdition> {
   }
   const pack = { ...storyPack, coreCast, castRevision: CAST_REVISION }
   const { forTown } = tierStories(pack, roster)
-  setScopedMaster(master)
-  return { id: release.roster.sha256, roster, pack, forTown }
+  const objects = new Map(release.files.filter(file => file.path.startsWith('master/')).map(file => [file.sha256, file]))
+  return { edition: { id: release.roster.sha256, roster, pack, forTown }, content: scopedMaster(master, objects) }
 }
 
-export async function loadRegionalEdition(): Promise<RegionalEdition | null> {
-  let previous: string | null = null
-  try { previous = localStorage.getItem(CACHE_KEY) } catch { /* The network may still work. */ }
-  let raw: unknown
+async function cached(): Promise<TierRelease | null> {
   try {
-    raw = JSON.parse(new TextDecoder().decode(await CONTENT.pack('regional/active.json')))
+    const stored = await (await openContentCache())?.match(pointerCacheUrl)
+    if (stored) return parseTierRelease(await stored.json())
+  } catch { /* Older app builds stored their pointer in localStorage. */ }
+  try { return parseTierRelease(JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null')) } catch { return null }
+}
+
+async function remember(release: TierRelease) {
+  try {
+    const cache = await openContentCache()
+    if (cache) { await cache.put(pointerCacheUrl, Response.json(release)); return }
+  } catch { /* Fall back to the original pointer store. */ }
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(release)) } catch { /* The session can keep playing. */ }
+}
+
+const statusOf = (error: unknown) => (error as { status?: number | null } | null)?.status
+const authFailed = (error: unknown) => statusOf(error) === 401 || statusOf(error) === 403
+
+async function activeRelease(): Promise<TierRelease | null> {
+  try {
+    return parseTierRelease(JSON.parse(new TextDecoder().decode(await CONTENT.pack('regional/active.json'))))
   } catch (error) {
-    const status = (error as { status?: unknown } | null)?.status
-    if (status === 401 || status === 403) throw error
-    if (previous) return open(JSON.parse(previous))
+    if (authFailed(error)) throw error
+    const previous = await cached()
+    if (previous) return previous
+    const status = statusOf(error)
     if (status === 404 || status === null) return null
     throw error
   }
-  try {
-    const edition = await open(raw)
-    try { localStorage.setItem(CACHE_KEY, JSON.stringify(raw)) } catch { /* Keep the validated edition in memory. */ }
-    return edition
-  } catch (error) {
-    if (previous) return open(JSON.parse(previous))
-    throw error
-  }
 }
 
-let edition: RegionalEdition | null = null
-export const regionalEdition = (): RegionalEdition | null => edition
-export async function prepareRegionalEdition(): Promise<RegionalEdition | null> {
-  edition = await loadRegionalEdition()
-  return edition
+async function retainedEdition(active: TierRelease | null, id: string): Promise<TierRelease> {
+  const file = active?.retained?.find(row => row.edition === id)
+  const release = file ? parseTierRelease(await read(file)) : null
+  if (!release || release.roster.sha256 !== id) throw new Error('Connect to load this farm’s regional edition.')
+  return release
+}
+
+/** Open the save's edition or stage the latest one. Neither call changes what the player sees. */
+export async function loadRegionalEdition(preferred?: string, unchanged?: string) {
+  const active = await activeRelease()
+  if (!preferred && (!active || active.roster.sha256 === unchanged)) return null
+  const release = preferred && active?.roster.sha256 !== preferred ? await retainedEdition(active, preferred) : active!
+  // Keep a verified copy of the outgoing pointer before replacing the device's active pointer.
+  if (unchanged) await retainedEdition(active, unchanged)
+  const opened = await open(release)
+  // An approved retained snapshot is cached by hash. The cached active pointer contains its reference.
+  if (active) await remember(active)
+  return opened
 }

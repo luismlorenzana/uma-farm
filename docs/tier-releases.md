@@ -18,18 +18,24 @@ Select the released tiers explicitly. The release contains their cast, authored 
 
 An existing save opens the valley at the next unspent morning. Its farm becomes town-1. The remaining farms start independently. Earned wedding milestones keep their dates, and inactive relationship and scene receipts are held until their actors return. Only active spouses count for future milestones. An edition update must retain every previously released actor at the same home town.
 
+## Morning cutover
+
+A Valley save's `region.edition` holds the roster hash. Its roster, stories and art stay together through all town passes and the shared night. The game checks for an approved edition at the first town's unspent Morning. It verifies the candidate's indexes and loads its core story and master data before switching the save and both content readers together. Large pictures, routes and pair conversations load on demand from the selected edition. If the new content cannot be opened, the farm plays the morning on its saved edition and tries again at an unspent morning. Fresh farms start on the currently promoted edition.
+
+The publisher archives the outgoing pointer by hash when the roster hash changes. The active pointer lists those previously promoted snapshots under `retained`. The signed-in API serves only objects in the active pointer or those verified snapshots. A device opening an older save can fetch its story and art on demand, even if it has never cached them. The master reader uses immutable object paths, so two editions may reuse a logical filename with different bytes. An art refresh with the same roster hash stays on the same edition.
+
 ## Build and readback
 
 - Use `node scripts/story/tier-preview.mjs` to create an invented Tier 1 candidate. Add `--second` for a cumulative Tier 2 preview. Run it locally with a disposable save and keep owner-private mode off.
 - Compile an approved edition with `node scripts/story/tier-release.mjs --from=<story-edition> --out=<ignored-content> --roster=<annex> --tiers=T1 --master=<scoped-source> --receipt=<approved-art-receipt> --build=<commit>`. When expanding, pass the cumulative tiers and `--previous=<active-roster>`.
 - The approved standard-art receipt contains each exact path, SHA-256, active actors and look coverage. It records the reviewed story scene coverage. Verify dialogues and approved outfit expressions, thumbnails and full-size replays, all three 64×88 walking wardrobes, and the five pajama and five anniversary looks. The runtime scope blocks inactive actors' art and story paths.
 - Farm ships only the spring, summer, fall and winter avatar crops. Generate those four profile crops per resident. The tier compiler removes other profile bindings and drops their files when no retained art references them. Dialogue bases and facial expressions keep their own bindings.
-- Run `node scripts/story/tier-promote.mjs --candidate=<staged-directory>` for local readback. A promotion uses `--promote --deployed-build=<commit> --expect-generation=<generation>` after the compatible baseline is deployed. Verify immutable bytes in the existing private Farm bucket before updating the pointer with its generation precondition.
+- Run `node scripts/story/tier-promote.mjs --candidate=<staged-directory>` for local readback. For promotion, stage with compatibility revision 2 and deploy the morning cutover baseline first. Run with `--promote --deployed-build=<commit> --expect-generation=<generation>` to verify the immutable files, archive the outgoing edition when the roster changes, and update the pointer with its generation precondition.
 
 ## Production and device checks
 
 For a first rollout, deploy the compatible baseline with `REGIONAL_RELEASE_ENABLED` unset. After the verified pointer names that build, set the variable to `1` and use the protected production workflow. Its tagged revision must pass readiness and signed-out authorization checks before receiving traffic. Verify the live build, regional mode, active release digest and save guard.
 
-For every edition, test fresh and migrated saves, independent farms and the shared night, scope refusal for known inactive story and art, and compatible update and rollback. Play both landscape sizes and check the installed iPhone in Balanced and Saver, online and warm offline. Use a disposable save for recovery and crossover tests. Any production rollback keeps the pointer and save and uses a web/API pair compatible with the active edition.
+For every edition, test fresh and migrated saves, independent farms and the shared night, refusal for unreleased story and art, and compatible update and rollback. Test reopening a mid-day save after promotion, reading its previous art, completing the day and reopening the next morning. Play both landscape sizes and check the installed iPhone in Balanced and Saver, online and warm offline. Use a disposable save for recovery and crossover tests. After a revision 2 promotion, production rollback uses a web/API pair that understands retained editions and keeps the current pointer and saves.
 
 Tier 1 launched after desktop playthroughs, scoped content and save migration checks, and immutable readback. The installed-iPhone review remains in the [active queue](handoff/README.md#open-packets).

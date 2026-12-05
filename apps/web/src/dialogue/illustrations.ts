@@ -54,13 +54,13 @@ function activeIllustration(scene: Illustrations['scenes'][number]): boolean {
     (/^pajamas(?:-|$)/.test(scene.outfit) && /(?:^|-)(?:window|couch|sofa)(?:-|$)/.test(key)))
 }
 
-function load(id: string): void {
-  if (read.has(id)) return
-  read.set(id, 'loading')
+function load(id: string, key: string): void {
+  if (read.has(key)) return
+  read.set(key, 'loading')
   const from = source
   void from.illustrationsOf(id).catch(() => null).then((found) => {
     if (from !== source) return
-    read.set(id, found && { ...found, scenes: found.scenes.filter(activeIllustration) })
+    read.set(key, found && { ...found, scenes: found.scenes.filter(activeIllustration) })
     changed()
   })
 }
@@ -70,16 +70,17 @@ function load(id: string): void {
 export function useIllustrationsState(id: string | null): Illustrations | null | 'loading' {
   const master = useMaster()
   const art = master.status === 'ready' ? master.view.art : undefined
+  const key = `${master.status === 'ready' ? master.view.manifest?.version ?? '' : ''}:${id}`
   const listed = id ? source.listed?.(id, art) : undefined
   const value = useSyncExternalStore(
     (listener) => {
       listeners.add(listener)
       return () => listeners.delete(listener)
     },
-    () => (id ? (read.has(id) ? read.get(id)! : 'loading') : null),
+    () => id ? (read.has(key) ? read.get(key)! : 'loading') : null,
     () => null,
   )
-  useEffect(() => { if (id && listed !== false) load(id) }, [id, listed])
+  useEffect(() => { if (id && listed !== false) load(id, key) }, [id, key, listed])
   return listed === false ? null : value
 }
 

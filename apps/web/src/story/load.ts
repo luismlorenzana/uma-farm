@@ -11,14 +11,13 @@ import {
   CAST_REVISION, CAST_STORY_INDEX, isRetiredUma, refreshedStory, verifyRefreshedStory, withLaunchProfessions, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import type { OutfitRowBase } from '@luismlorenzana/uma-kit/roster'
-import { CONTENT } from '../content/client'
-import { masterReady, setMasterLens, type MasterView } from '../master/master'
+import { CONTENT, setScopedMaster } from '../content/client'
+import { masterReady, readMasterView, setMasterLens, stageMasterView, type MasterView } from '../master/master'
 import { deviceIndexStore, LAST_INDEX_KEY, loadReleasedPack } from './delivery'
 export { refreshTownRequests, upgradeRoster } from '@farm/domain'
 import { keepArrived } from './news'
 import { unknownName } from './story'
-import { prepareRegionalEdition } from './regional-delivery'
-export { regionalEdition } from './regional-delivery'
+import { loadRegionalEdition, type RegionalEdition } from './regional-delivery'
 
 /** Keeps a roster's Umas on the cast (`story.ts`'s `keepOnCast`), and the year's festivals (`story.ts`'s
  * `useStoryYear`), loaded with the seam. */
@@ -26,23 +25,44 @@ export { activateLongGame, festivalsOf, withCast, isRetiredUma } from '@farm/dom
 
 /** Master data's birthdays as the pack loaded with them: the special days read them through the cast. */
 let birthdays: MasterView['birthdays'] = new Map()
+let edition: RegionalEdition | null = null
+export const regionalEdition = () => edition
+const standIn = () => import.meta.env.DEV && import.meta.env.VITE_FARM_STORY === 'stand-in'
+
+export async function stageRegionalStory(preferred?: string, unchanged?: string) {
+  if (standIn()) return null
+  const opened = await loadRegionalEdition(preferred, unchanged)
+  if (!opened) return null
+  const { edition: next, content } = opened
+  const view = await readMasterView(content).catch(error => { content.dispose(); throw error })
+  const pack = storyOf(next.pack, masterCast(view))
+  return {
+    edition: next, pack, resolve: artResolver(pack),
+    install() {
+      edition = next
+      birthdays = view.birthdays
+      setScopedMaster(content)
+      return stageMasterView(view, castLens(pack))
+    },
+  }
+}
+export type StagedRegionalStory = NonNullable<Awaited<ReturnType<typeof stageRegionalStory>>>
 
 /** The story the game plays: the release farm-api serves, or no pack when it serves none, with master data's
  * placeholders. Both wait for master data, as the boot does. A shipped release new to this device waits for the
  * morning's "New story arrived" (`news.ts`). In the tests, the invented stand-in alone. */
 /** The story pack the game plays: the released one (else none), with master data's placeholders, its cast kept to the
  * launch cast (`launch`, the Ranker's Tier 1–5; the tests name their own). */
-export async function loadStoryPack(launch?: readonly string[]): Promise<StoryPack> {
-  if (import.meta.env.DEV && import.meta.env.VITE_FARM_STORY === 'stand-in') {
+export async function loadStoryPack(launch?: readonly string[], preferred?: string): Promise<StoryPack> {
+  if (standIn()) {
     const fixture = storyPackFrom(STAND_IN_FILES)
     return import.meta.env.VITE_REGION_SAVE_PLAYTEST === '1' ? { ...fixture, castRevision: CAST_REVISION } : fixture
   }
   if (!launch) {
-    const regional = await prepareRegionalEdition()
+    const regional = await stageRegionalStory(preferred)
     if (regional) {
-      const view = await masterReady()
-      birthdays = view.birthdays
-      return storyOf(regional.pack, masterCast(view))
+      regional.install()()
+      return regional.pack
     }
   }
   const arrived = (index: { number?: number }) => { if (index.number) keepArrived({ number: index.number }) }

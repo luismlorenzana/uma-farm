@@ -10,7 +10,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const game = vi.hoisted(() => ({ boot: vi.fn<(uid: string) => Promise<{ startOver: boolean }>>(), startOver: vi.fn<() => Promise<void>>() }))
 vi.mock('../save/game', async (importOriginal) => ({
-  NEWER_SAVE_WORDS: (await importOriginal<typeof import('../save/game')>()).NEWER_SAVE_WORDS, boot: game.boot, startOver: game.startOver,
+  ...await importOriginal<typeof import('../save/game')>(),
+  boot: game.boot, startOver: game.startOver,
   startSyncTriggers: () => () => undefined,
 }))
 vi.mock('@luismlorenzana/uma-kit/auth', async (importOriginal) => ({

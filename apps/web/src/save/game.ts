@@ -12,7 +12,8 @@ import {
 import { create } from 'zustand'
 import { conflictEnvelope, saveApi } from '../api/client'
 import { forgetArrived } from '../story/news'
-import { currentEdition, keepOnCast, prepareRosterSave, prepareStorySave, prepareTownRequests, setRegionalStoryTown, storyReady } from '../story/story'
+import { currentEdition, keepOnCast, prepareRosterSave, prepareStorySave, prepareTownRequests, selectStoryEdition, setRegionalStoryTown, storyReady } from '../story/story'
+import type { StagedRegionalStory } from '../story/load'
 import { addSafetyCopy, readSafetyCopy, readSaveRow, readStoredRow, removeSafetyCopy, writeRosterUpgrade, writeSaveRow } from './db'
 import { reconcile } from './reconcile'
 
@@ -60,13 +61,49 @@ function gameplaySave(save: FarmSave | null): FarmSave | null {
 export const currentLoopSave = (): FarmSave | null => gameplaySave(useGame.getState().save)
 export const useLoopSave = (): FarmSave | null => useGame(s => gameplaySave(s.save))
 
+const editionOf = (save: StoredSave | null | undefined) => save?.version === 9 ? save.region?.edition : undefined
+const stageEdition = async (preferred?: string, unchanged?: string) =>
+  (await import('../story/load')).stageRegionalStory(preferred, unchanged)
+
+async function exactEdition(save: StoredSave): Promise<StagedRegionalStory | null> {
+  const id = editionOf(save)
+  if (!id || id === currentEdition()?.id) return null
+  const next = await stageEdition(id)
+  if (!next) throw new Error('Connect to load this farm’s regional edition.')
+  regionalRuntime ??= await import('./regional-game')
+  return next
+}
+
+async function morningEdition(save: SaveV9) {
+  const { index, phase, spent } = save.region.turn
+  if (!save.region.edition || index !== 0 || phase !== 'morning' || spent !== 0) return null
+  try {
+    const next = await stageEdition(undefined, save.region.edition)
+    if (!next) return null
+    const updated = regionalRuntime!.activateRegionalTier(save, next.edition.roster, next.edition.id)
+    return updated === save ? null : { save: updated, story: next }
+  } catch {
+    // Keep this whole morning on the playable edition. Retry on the next unspent morning.
+    return null
+  }
+}
+
 export async function openCurrentEdition(): Promise<boolean> {
   const edition = currentEdition(), save = useGame.getState().save
   if (!edition || !save) return false
   regionalRuntime ??= await import('./regional-game')
   if (!isRegionalSave(save) && !regionalRuntime.canOpenRegion(save)) return false
   const ready = regionalRuntime.activateRegionalTier(save, edition.roster, edition.id)
-  if (ready !== save) await commit(touched(ready, nowIso()))
+  if (ready !== save) await commit(ready)
+  else if (ready.region.edition && !loadingShift) {
+    loadingShift = true
+    try {
+      const upgrade = await morningEdition(ready)
+      if (upgrade && useGame.getState().save === save) await publishRegional(upgrade.save, upgrade.story)
+    } finally {
+      loadingShift = false
+    }
+  }
   return ready.region.edition === edition.id
 }
 
@@ -78,9 +115,6 @@ export const NEWER_SAVE_WORDS = 'This save is from a newer version of the farm.'
  * same object comes back when nothing changed, so the store knows when to commit. */
 function playable(save: StoredSave): FarmSave {
   if (versionOf(save) > SAVE_VERSION) throw new Error(NEWER_SAVE_WORDS)
-  if (isRegionalSave(save as FarmSave) && (save as FarmSave).region?.edition && !currentEdition()) {
-    throw new Error('Connect to load this farm’s regional edition.')
-  }
   return prepareRosterSave(isOlderSave(save) ? freshV6(save) : save.version === 5 ? expandCalendar(save) : save)
 }
 
@@ -88,7 +122,9 @@ function playable(save: StoredSave): FarmSave {
 function playableEnvelope(envelope: SaveEnvelope): { revision: number; save: FarmSave | null; migrated: boolean; original?: StoredSave } {
   if (!envelope.save) return { revision: envelope.revision, save: null, migrated: false }
   const save = playable(envelope.save)
-  return { revision: envelope.revision, save: prepareStorySave(save), migrated: save !== envelope.save, original: envelope.save }
+  const edition = editionOf(save)
+  const prepared = !edition || edition === currentEdition()?.id ? prepareStorySave(save) : save
+  return { revision: envelope.revision, save: prepared, migrated: save !== envelope.save, original: envelope.save }
 }
 
 /** A new account: day 1, nobody on the roster yet; the farmer's name is the first tap. */
@@ -128,11 +164,14 @@ export async function boot(uid: string): Promise<{ startOver: boolean }> {
   useGame.setState({ ...INITIAL, uid, status: 'booting' })
   olderFound = null
   try {
-    await storyReady()
-    if (currentEdition()) regionalRuntime ??= await import('./regional-game')
     const row = await readSaveRow(uid)
+    const remote = row ? null : await saveApi.load()
+    const stored = row?.save ?? remote?.save
+    if (stored && versionOf(stored) > SAVE_VERSION) throw new Error(NEWER_SAVE_WORDS)
+    await storyReady(editionOf(stored))
+    if (editionOf(stored) && currentEdition()?.id !== editionOf(stored)) throw new Error('Connect to load this farm’s regional edition.')
+    if (currentEdition()) regionalRuntime ??= await import('./regional-game')
     if (row) {
-      if (versionOf(row.save) > SAVE_VERSION) throw new Error(NEWER_SAVE_WORDS)
       if (isOlderSave(row.save)) {
         olderFound = { save: row.save, revision: row.revision, dirty: row.dirty, lastSyncedAt: row.lastSyncedAt ?? null, fromDevice: true }
         return { startOver: true }
@@ -147,8 +186,7 @@ export async function boot(uid: string): Promise<{ startOver: boolean }> {
       void syncNow()
       return { startOver: false }
     }
-    const remote = await saveApi.load()
-    if (remote.save && versionOf(remote.save) > SAVE_VERSION) throw new Error(NEWER_SAVE_WORDS)
+    if (!remote) throw new Error('The cloud save could not be read.')
     if (remote.save && isOlderSave(remote.save)) {
       olderFound = { save: remote.save, revision: remote.revision, dirty: false, lastSyncedAt: null, fromDevice: false }
       return { startOver: true }
@@ -207,6 +245,14 @@ export function resetGame(): void {
  * change arrives stamped by its rule. */
 let loadingShift = false
 
+async function publishRegional(save: FarmSave, story: StagedRegionalStory | null): Promise<void> {
+  const notify = story ? selectStoryEdition(story) : undefined
+  useGame.setState({ save, dirty: true })
+  notify?.()
+  await persist()
+  scheduleSync()
+}
+
 export async function commit(save: FarmSave): Promise<void> {
   const before = useGame.getState().save
   if (before && isRegionalSave(before) && before.region.edition && save.version !== 9 && save.today.regionalPass) {
@@ -227,9 +273,20 @@ export async function commit(save: FarmSave): Promise<void> {
       await writeRosterUpgrade({ id: 'main', uid, revision, save, dirty: true, lastSyncedAt },
         original.save, true, () => useGame.getState().save === before)
     }
-    useGame.setState({ save, dirty: true })
-    await persist()
-    scheduleSync()
+    const id = editionOf(save)
+    if (id && (id !== currentEdition()?.id || before?.calendar.day !== save.calendar.day)) {
+      loadingShift = true
+      try {
+        const exact = await exactEdition(save)
+        const upgrade = exact || !isRegionalSave(save) ? null : await morningEdition(save)
+        if (useGame.getState().save !== before) throw new Error('The farm changed while the morning was loading. Try again.')
+        await publishRegional(upgrade?.save ?? save, exact ?? upgrade?.story ?? null)
+      } finally {
+        loadingShift = false
+      }
+    } else {
+      await publishRegional(save, null)
+    }
     return
   }
   if (!save.forge) save = { ...save, forge: activateForge(before ?? save).forge }
@@ -284,15 +341,19 @@ export function syncNow(): Promise<void> {
 async function syncPass(): Promise<void> {
   const start = useGame.getState()
   if (!start.uid || !start.save) return
+  if (loadingShift) { scheduleSync(); return }
   useGame.setState({ sync: 'syncing' })
   try {
     let remote = playableEnvelope(await saveApi.load())
     for (let attempt = 0; attempt < 3; attempt++) {
       const local = useGame.getState()
+      if (loadingShift) { scheduleSync(); return }
       const step = reconcile(local, remote)
       if (step.kind === 'none') break
       if (step.kind === 'hold') throw new Error('The device has unsynced changes from before the save upgrade.')
       if (step.kind === 'adopt') {
+        const story = await exactEdition(step.envelope.save)
+        if (loadingShift) { scheduleSync(); return }
         if (useGame.getState().save !== local.save) {
           again = true // changed meanwhile: decide again next pass
           break
@@ -315,7 +376,11 @@ async function syncPass(): Promise<void> {
           }
         }
         // An older save made new isn't what the server holds: it goes up on the next pass.
-        useGame.setState({ save: step.envelope.save, revision: step.envelope.revision, dirty: remote.migrated, ...(step.replacesUnsynced ? { replacedAt: nowIso() } : {}) })
+        if (loadingShift) { scheduleSync(); return }
+        const notify = story ? selectStoryEdition(story) : undefined
+        useGame.setState({ save: story ? prepareStorySave(step.envelope.save) : step.envelope.save, revision: step.envelope.revision, dirty: remote.migrated,
+          ...(step.replacesUnsynced ? { replacedAt: nowIso() } : {}) })
+        notify?.()
         await persist()
         if (remote.migrated) again = true
         break
@@ -367,9 +432,13 @@ export async function restoreSafetyCopy(id: number): Promise<boolean> {
     return false
   }
   if (!(await addSafetyCopy({ uid, reason: 'restore', at: nowIso(), revision, save }))) return false
+  try {
+    await commit(touched(activateForge(restored), nowIso()))
+  } catch {
+    return false
+  }
   if (copy.reason !== 'roster-upgrade') await removeSafetyCopy(id)
   useGame.setState({ replacedAt: null })
-  await commit(touched(activateForge(restored), nowIso()))
   return true
 }
 
