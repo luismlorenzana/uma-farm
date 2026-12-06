@@ -54,6 +54,11 @@ export function regionalStepLabel(turn: RegionalTurn): string {
   return turn.index + 1 < turn.towns.length ? 'Next town' : 'Start shared night'
 }
 
+export function afterRegionalAfternoon(turn: RegionalTurn): string {
+  const town = turn.towns[turn.index + 1]
+  return town ? regionalHref('town', town) : '/valley?view=estate'
+}
+
 export function withTownScope(to: string, scope?: TownScope | null): string {
   if (!scope) return to
   const [path, query] = to.split('?')

@@ -71,6 +71,7 @@ function EndDay({ set }: { set: DaySet | null }) {
   const reduced = useReducedMotionSetting()
   const allSet = set?.allSet ?? false
   const turn = useGame(state => state.save?.region?.edition ? state.save.region.turn : null)
+  if (turn && turn.phase !== 'night') return null
   const title = turn ? regionalStepLabel(turn) : allSet ? 'All set' : 'End day'
   return (
     <Link to={withParam(location, 'sheet', 'end')} aria-label={turn ? title : set && !allSet ? `End the day: ${nudgeWords(set)}` : title}

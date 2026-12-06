@@ -7,19 +7,19 @@
 import {
   daySetState, ENTRY_POINTS, FARM_RANK_POINTS, farmPointsOf, FESTIVAL_PLACE_POINTS, farmRankOf, farmRankOpens, GOLD_PER_POINT, MILESTONE_POINTS, nextFarmRank, REGION_BUDGETS, regionalActionsLeft, regionalPhaseKey, tonightOpens, type RegionalDaytimeDestination,
 } from '@farm/domain'
-import { useLeave } from '@luismlorenzana/uma-kit/shell'
+import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
 import { Button, Sheet, useReducedMotionSetting } from '@luismlorenzana/uma-kit/ui'
 import { GuideButton } from '../guide/Guide'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { currentLoopSave, useGame, useLoopSave } from '../save/game'
 import { useStory } from '../story/story'
-import { endTheDay, skipValleyDaytime } from './actions'
+import { advanceRegionalPhase, endTheDay, skipValleyDaytime } from './actions'
 import { BinSheet, ShopSheet } from './GoodsSheets'
 import { useAskBeforeEnd } from './ask'
 import { withNightFade } from './night-fade'
 import { nudgeWords } from './words'
-import { regionalHref, regionalStepLabel, useValley } from '../world/town-scope'
+import { afterRegionalAfternoon, regionalHref, regionalStepLabel, useValley } from '../world/town-scope'
 
 const Tonight = lazy(() => import('./Tonight'))
 const CalendarScreen = lazy(() => import('./CalendarScreen'))
@@ -68,20 +68,27 @@ function EndDay() {
 function FastAdvance({ onClose }: { onClose: () => void }) {
   const valley = useValley()
   const navigate = useNavigate()
+  const returnTo = withParam(useLocation(), 'sheet', null)
   const running = useRef(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   if (!valley || valley.region.turn.phase === 'night') return null
   const { turn } = valley.region
   const laterTowns = turn.towns.slice(turn.index + 1)
-  async function go(destination: RegionalDaytimeDestination) {
+  async function go(destination: RegionalDaytimeDestination | 'next') {
     if (running.current) return
     running.current = true
     setPending(true)
     setError(null)
     try {
-      await skipValleyDaytime(regionalPhaseKey(turn), destination)
-      navigate(destination === 'night' ? '/valley?view=estate' : regionalHref('town', destination), { replace: true })
+      const phase = regionalPhaseKey(turn)
+      if (destination === 'next') {
+        const advanced = await advanceRegionalPhase(phase)
+        navigate(advanced && turn.phase === 'afternoon' ? afterRegionalAfternoon(turn) : returnTo, { replace: true })
+      } else {
+        await skipValleyDaytime(phase, destination)
+        navigate(destination === 'night' ? '/valley?view=estate' : regionalHref('town', destination), { replace: true })
+      }
     } catch (err) {
       running.current = false
       setPending(false)
@@ -90,8 +97,12 @@ function FastAdvance({ onClose }: { onClose: () => void }) {
   }
   return <Sheet open title="Fast advance" label="Fast advance" onClose={onClose}>
     <div className="space-y-3">
-      <p className="text-[14px] text-ink-soft">Scheduled crews still work in skipped towns. Unused regular actions in skipped phases expire.</p>
-      <Button className="w-full" onClick={() => void go('night')} disabled={pending} data-advance-to="night">Go to shared night</Button>
+      <p className="text-[14px] text-ink-soft">Crews still work. Unused actions in skipped phases expire.</p>
+      <div className="flex flex-wrap gap-2">
+        {(turn.phase === 'morning' || laterTowns.length > 0) && <Button className="flex-1" variant="secondary"
+          onClick={() => void go('next')} disabled={pending} data-advance-next>{regionalStepLabel(turn)}</Button>}
+        <Button className="flex-1" onClick={() => void go('night')} disabled={pending} data-advance-to="night">Go to shared night</Button>
+      </div>
       {laterTowns.length > 0 && <section aria-label="Continue in a later town" className="space-y-1">
         <h3 className="text-micro">Continue in a later town</h3>
         <div className="grid grid-cols-2 gap-2">
@@ -113,6 +124,7 @@ function EndRegionalPass({ valley }: { valley: NonNullable<ReturnType<typeof use
   const emptyEstate = turn.phase === 'night' && Object.keys(valley.region.estate.residents).length === 0
   const confirm = useAskBeforeEnd() && remaining > 0 && !emptyEstate && regionalPhaseKey(turn) === phase
   const navigate = useNavigate()
+  const returnTo = withParam(useLocation(), 'sheet', null)
   const close = useClose()
   const advancing = useRef(false)
   const [error, setError] = useState<string | null>(null)
@@ -125,17 +137,16 @@ function EndRegionalPass({ valley }: { valley: NonNullable<ReturnType<typeof use
     setError(null)
     setPending(true)
     try {
-      await endTheDay(current.day)
+      if (!await advanceRegionalPhase(phase)) return navigate(returnTo, { replace: true })
       const next = current.phase === 'night' && currentLoopSave()?.longGame?.morning ? '/valley?visitMorning=1'
-        : current.phase === 'afternoon' ? current.towns[current.index + 1]
-          ? regionalHref('town', current.towns[current.index + 1]) : '/valley?view=estate' : '/valley'
+        : current.phase === 'afternoon' ? afterRegionalAfternoon(current) : current.phase === 'morning' ? returnTo : '/valley'
       navigate(next, { replace: true })
     } catch (err) {
       advancing.current = false
       setPending(false)
       setError(err instanceof Error ? err.message : 'That didn’t work. Try again.')
     }
-  }, [navigate, phase])
+  }, [navigate, phase, returnTo])
   useEffect(() => { if (!confirm) void advance() }, [confirm, advance])
   if (!confirm && !error) return null
   const town = valley.names.find(name => name.id === valley.current)

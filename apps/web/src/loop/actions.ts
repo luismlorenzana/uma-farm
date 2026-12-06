@@ -54,12 +54,19 @@ export async function endTheDay(day: number): Promise<boolean> {
 }
 
 async function advanceValley(day: number): Promise<boolean> {
-  const raw = useGame.getState().save, edition = currentEdition()
-  if (!raw || !isRegionalSave(raw) || !raw.region.edition || !edition || raw.calendar.day !== day) return false
+  const raw = useGame.getState().save
+  if (!raw || !isRegionalSave(raw) || !raw.region.edition || !currentEdition() || raw.calendar.day !== day) return false
+  await advanceRegionalPhase(regionalPhaseKey(raw.region.turn))
+  return true
+}
+
+export async function advanceRegionalPhase(expectedPhase: string): Promise<boolean> {
   const view = await masterReady()
-  if (useGame.getState().save !== raw) return true
+  const raw = useGame.getState().save, edition = currentEdition()
+  if (!raw || !isRegionalSave(raw) || !edition || raw.region.edition !== edition.id
+    || regionalPhaseKey(raw.region.turn) !== expectedPhase) return false
   const state = openRegionalSave(raw)
-  const next = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), edition.forTown, talentsFor(view))
+  const next = finishRegionalPlayPhase(state, expectedPhase, edition.forTown, talentsFor(view))
   await commit(touched(encodeRegionalSave(next), nowIso()))
   return true
 }

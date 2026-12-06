@@ -10,7 +10,7 @@ export interface SceneEnvironment {
 }
 
 export const environment = (save: Pick<FarmSave, 'calendar' | 'today'>, place: string | null,
-  phase: ScenePhase = currentDatePeriod(save) ?? 'night', day = save.calendar.day): SceneEnvironment =>
+  phase: ScenePhase = save.today.regionalPass?.part ?? currentDatePeriod(save) ?? 'night', day = save.calendar.day): SceneEnvironment =>
   ({ place, phase, season: dateOf(day, save.calendar).season })
 
 export function environmentAt(steps: readonly Step[], cursor: number, base: SceneEnvironment): SceneEnvironment {

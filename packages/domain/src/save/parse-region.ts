@@ -6,7 +6,7 @@ import { int, object, oneOf, record, SaveParseError } from './parse'
 import { keys } from './parse-loop'
 import { parseLongGame } from './parse-long-game'
 import { parseSaveV7 } from './parse-v4'
-import { newSave, newTodayV4, type SaveV7 } from './v4'
+import { marriedCount, newSave, newTodayV4, type SaveV7 } from './v4'
 import { CONTENT_SHA } from '../region/tier'
 
 const ACTOR_ID = /^s?[1-9]\d*$/
@@ -69,6 +69,7 @@ export function parseRegionalSave(header: ReturnType<typeof readRegionalHeader>,
   }
   const estate = parseEstate(row.estate, path + '.estate', save)
   const foundation = newSave(save.account.uid, save.account.createdAt)
+  const social = { roster: new Set(Object.keys(save.roster)), married: marriedCount(save) }
   for (const town of secondary) {
     const at = path + '.farms.' + town
     const local = object(rawFarms[town], at, [...TOWN_FARM_FIELDS, 'farm'])
@@ -82,7 +83,7 @@ export function parseRegionalSave(header: ReturnType<typeof readRegionalHeader>,
       homestead: { ...save.homestead, alone: null, companion: undefined },
       today: rawDays[town] ?? newTodayV4(),
       diary: { ...foundation.diary, shipped: rawShipments[town] ?? {} },
-    }, at)
+    }, at, undefined, social)
     farms[town] = farmForTown(parsed)
     if (rawDays[town] !== undefined) days[town] = parsed.today
     if (rawShipments[town] !== undefined) shipments[town] = parsed.diary.shipped

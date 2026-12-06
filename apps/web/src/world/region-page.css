@@ -11,6 +11,7 @@
   position: absolute;
   inset: 0;
   height: auto;
+  grid-template-rows: minmax(0, 1fr);
 }
 
 .region-top, .region-foot {
@@ -27,7 +28,23 @@
 .region-foot a { color: #f5eedb; font-weight: 600; }
 
 .region-content { position: relative; container-type: size; min-height: 0; }
-.region-map-space { display: grid; place-items: center; height: 100%; }
+.region-map-space { display: grid; place-items: center; position: relative; height: 100%; overflow: clip; }
+.region-page[data-regional-shell] .region-map-space::before {
+  content: '';
+  position: absolute;
+  inset: -16px;
+  background: center / cover var(--region-art);
+  filter: blur(14px) brightness(.55);
+}
+.region-map-tools, .region-estate-controls {
+  position: absolute;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: .4rem;
+}
+.region-map-tools { inset: .4rem auto auto .5rem; }
+.region-estate-controls { inset: auto .5rem .4rem auto; }
 .region-map-plate {
   position: relative;
   aspect-ratio: var(--region-aspect);
@@ -76,6 +93,7 @@
 
 .region-detail {
   position: absolute;
+  z-index: 1;
   inset: .35rem .45rem .35rem auto;
   width: min(18.75rem, 48%);
   padding: .5rem;
@@ -110,7 +128,7 @@
 .region-visit-overlay {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 2;
   display: grid;
   place-items: center;
   padding: .85rem;
@@ -143,6 +161,6 @@
 
 @media (max-width: 575px) {
   .region-status { font-size: .75rem; }
-  .region-hotspot { font-size: .7rem; min-height: 32px; padding-inline: .32rem; }
+  .region-hotspot { font-size: .75rem; padding-inline: .32rem; }
   .region-detail { width: min(18rem, 57%); }
 }

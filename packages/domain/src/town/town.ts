@@ -283,8 +283,8 @@ export function onFarmToday(save: Pick<SaveV4, 'roster' | 'love' | 'calendar'> &
 }
 
 /** Farm work uses her shift. Housed spouses still come home for the night after a day in town. */
-export function worksOn(save: Pick<SaveV4, 'roster' | 'love' | 'calendar'> & Partial<Pick<SaveV4, 'expeditions'>>, pack: SchedulePack | null, id: string, day = save.calendar.day): boolean {
-  if (save.roster[id]?.farmhand === undefined || awayOn(save, id, day)) return false
+export function worksOn(save: Pick<SaveV4, 'roster' | 'love' | 'calendar'> & Partial<Pick<SaveV4, 'expeditions' | 'regionalView'>>, pack: SchedulePack | null, id: string, day = save.calendar.day): boolean {
+  if (save.roster[id]?.farmhand === undefined || awayOn(save, id, day) || (save.regionalView && !save.regionalView.local(id))) return false
   if (!pack) return true
   const shift = professionShift(pack, id, day)
   return shift === null ? onFarmToday(save, pack, id, day) : shift === 'farm'

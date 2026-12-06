@@ -42,7 +42,8 @@ each open book.
 The Calendar shares one date and opens to the town in view, with an All Towns option. The Ledger has one set of valley
 accounts and a farm selector for stock, rank, work and work calendars. Work edits apply to the active daytime farm.
 Other farms' calendars show their records and forecasts for planning. The day button names the next step in the current
-pass. **Next town** opens the next town's map. Only ending the shared night advances the calendar date.
+pass when you want to move on early. The Valley overview has one marker per town and one for the shared estate. Use the
+rail or town picker to open a farm. **People** is beside **Valley** on town maps. Only ending shared night advances the date.
 
 Each farm earns Farm Rank from its own shipping, discoveries, crew milestones and contest results. The original farm
 keeps its earned rank on upgrade. The Diary stores each farm's milestones and keeps the valley's earned history.
@@ -96,13 +97,14 @@ shifts and bills, and shows the remaining estate visit budget at night.
 
 ## Part 1 — The farm's days and work
 
-Each Valley daytime pass gives the farmer **two Morning actions and three Afternoon actions**. Tap **Start afternoon**
-to run that farm's Morning crew shift and begin the Afternoon in the same town. **Next town** opens the next Morning
-on the same date. After all five passes, the estate offers ten shared night visits for the whole valley. Night settlement
-advances one date. Use the active farm for orders and actions.
+Each Valley daytime pass gives the farmer **two Morning actions and three Afternoon actions**. Spending the last action
+advances automatically once the current conversation, scene, or sheet closes. The Morning crew shift runs before
+Afternoon opens in the same town. The last Afternoon action opens the next town's Morning on the same date, or the shared
+estate after the fifth town. The action counter lets you move on early. Shared night offers ten visits and ends when you
+choose **Start next day**. Use the active farm for orders and actions.
 
-Open **Fast advance** from the Morning report or the daytime action counter. Choose a later town to start its Morning, or **Go to shared night**
-to finish all remaining daytime passes. Every pending crew shift runs in town order. Unused regular actions in the skipped
+Open **Fast advance** from the Morning report or the daytime action counter. Start the next phase, choose a later town to
+start its Morning, or **Go to shared night** to finish all remaining daytime passes. Every pending crew shift runs in town order. Unused regular actions in the skipped
 phases expire. The calendar advances when you end the shared night. With an empty estate, **Start next day** advances
 the night in one tap.
 

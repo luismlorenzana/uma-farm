@@ -15,7 +15,7 @@
 // says so; one on the farm (she lives there, or it's her farm day) links her profile. A talk, a gift or an introduction
 // that unlocks a Town note says so. Loaded with the town's screen.
 import {
-  atHome, birthdaysOf, CAST, farmInvitation, GAME_DAYS, giftLineV4, herMenu, isBirthday, nextOut, onFarmToday, stageWords, todaysTalk, townLineOf, townLocation, townLocations, townOf, YOU, type Expression,
+  atHome, birthdaysOf, CAST, farmInvitation, GAME_DAYS, giftLineV4, herMenu, isBirthday, nextOut, onFarmToday, SaveParseError, stageWords, todaysTalk, townLineOf, townLocation, townLocations, townOf, YOU, type Expression,
   type MenuItem, type SaveV4, type ShopId, type Step, type StoryPack, type Taste, type TownDay,
 } from '@farm/domain'
 import { withParam } from '@luismlorenzana/uma-kit/shell'
@@ -54,7 +54,13 @@ function lastOfHers(steps: readonly Step[]): string {
   }
   return ''
 }
-const errorWords = (err: unknown): string => (err instanceof Error ? err.message : 'That didn’t work. Try again.')
+function errorWords(err: unknown): string {
+  if (err instanceof SaveParseError) {
+    console.error('Could not save the conversation action', err)
+    return 'Couldn’t save this action. Try again.'
+  }
+  return err instanceof Error ? err.message : 'That didn’t work. Try again.'
+}
 const actionWords = (n: number): string => `${n} action${n === 1 ? '' : 's'}`
 
 export function HerMenu({ id, save, pack, master, day, nameOf, onClose, farmSetting }: {

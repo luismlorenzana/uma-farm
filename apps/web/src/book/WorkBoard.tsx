@@ -68,7 +68,7 @@ export function WorkBoard({ save }: { save: FarmSave }) {
   const [automationError, setAutomationError] = useState('')
   const budget = forecast.lines.reduce((sum, line) => sum + line.actions, 0)
   const spent = forecast.lines.reduce((sum, line) => sum + line.spent, 0)
-  const canStart = crewShiftEnabled(save) && save.today.actions < MORNING_ACTIONS
+  const canStart = !save.today.regionalPass && crewShiftEnabled(save) && save.today.actions < MORNING_ACTIONS
   const passes = MORNING_ACTIONS - save.today.actions
   const [starting, setStarting] = useState(false)
   const [shiftError, setShiftError] = useState<string | null>(null)
