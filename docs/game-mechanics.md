@@ -4,7 +4,7 @@ How uma-farm works today, as the code runs it. This is the one description of th
 the same commit, and where it and the code ever differ, the code wins and this document is fixed. The page view is
 [game-mechanics.html](pages/game-mechanics.html); where the game is going is in [the roadmap](roadmap.md).
 
-**What's live.** The deployed Tier 1 edition has five towns, five farms and one shared estate on **save v9**.
+**What's live.** The deployed edition has 250 residents in Tiers 1–5, five towns, five farms and one shared estate on **save v9**.
 The farmer spends daytime actions on the regional passes, plans local Morning crew shifts, and shares one estate night.
 The phone migrates an existing farm at an unspent morning with its progress and date intact. A save from before v5
 opens the start-over card. Play with the phone held sideways. [Save versions](#save-versions) · [The frame](#the-frame-landscape)
@@ -14,7 +14,7 @@ opens the start-over card. Play with the phone held sideways. [Save versions](#s
 prose here; change a table by changing the rule.
 
 The Valley runs five local daytime passes of two Morning and three Afternoon actions on one date, then
-ten visits in a shared estate night. A verified release selects the active residents, including ten per town at Tier 1.
+ten visits in a shared estate night. A verified release selects the active residents. The current edition has 50 per town.
 An office can have vacant shifts while its counter accepts service actions. Existing farm and actor receipts persist
 through cutover, and the active roster determines who appears and can earn new receipts. [Tier releases](tier-releases.md)
 
@@ -3510,10 +3510,9 @@ and evenings. On her profession's day off she can visit an authored location or 
 spouse who has yet to be hired keeps her personal days. Expeditions take precedence over her daytime
 location. The service links at a shop or office are available even if its scheduled worker is off or away.
 
-The launch plan covers 50 Umas in 25 professions. It uses provisional pairs in launch order and distributes
-days off across the week. A complete valid story-pack plan can replace those assignments. An older cast member
-without a profession uses her legacy schedule. The Cooking Contest goes straight to its result board when
-its judge is off, away or entered with the farm. The ring bench leaves a note when the smith is unavailable.
+The 25 profession definitions apply in each town. The story assigns partners and staggers days off across the week.
+An older cast member without a profession uses her legacy schedule. The Cooking Contest goes straight to its
+result board when its judge is off, away or entered with the farm. The ring bench leaves a note when the smith is unavailable.
 
 In the four-season shift pilot, both partners in one profession married through the game's wedding rule and
 kept their shifts. Both returned for household meals on town and rest days. The prepared plots and Coop received
@@ -5347,7 +5346,7 @@ first she has of:
 
 #### Her illustrations
 
-At her big moments the scene opens onto a **full-screen illustration**. Master data's private `illustrations` family holds it by character or sister identity. All 50 launch Umas have published illustrations. The active solo set uses five standard story pictures, five pajama bed splashes and five formal bed splashes per fully illustrated Uma. The wedding night reuses AN01. A Quiet Evening In and the companion’s morning narration reuse PJM01. Existing Library receipts for the replaced images unlock the corresponding bedside picture. Both partners share any published duo pictures. A beat without a painting uses the scene's dialogue portrait.
+At her big moments the scene opens onto a **full-screen illustration**. Master data's private `illustrations` family holds it by character or sister identity. All 250 residents have five standard story pictures, five pajama bed splashes and five formal bed splashes. The wedding night reuses AN01. A Quiet Evening In and the companion’s morning narration reuse PJM01. Existing Library receipts for the replaced images unlock the corresponding bedside picture. Both partners share any published duo pictures. A beat without a painting uses the scene's dialogue portrait.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -5413,28 +5412,27 @@ Uma (the roster, her route, work, bonds, Memories and meeting scenes). She plays
 introduce yourself, and has a route of her own. One you meet whom the pack doesn't hold joins the cast bare, on the
 default story.
 
-#### The launch cast
+#### The playable cast
 
-The refreshed roster has five tiers of ten. Returning Umas keep their 43 birthday slots, and seven newcomers use the
-vacated days. The calendar keeps 13, 13, 12 and 12 birthdays across the seasons. When an existing farm upgrades, it
-keeps earned wedding celebrations and their dates. Future thresholds count active spouses. The device keeps an
-original safety copy before the upgrade. See the [save architecture](technical/architecture.md#dexie) for recovery.
+The active roster uses Ranker revision 489. Each town has five tiers of ten residents, with birthdays and weekly
+schedules from their approved routes. When an existing farm upgrades, it keeps earned wedding celebrations and their
+dates. Future thresholds count active spouses. The device keeps an original safety copy before the upgrade. See the
+[save architecture](technical/architecture.md#dexie) for recovery.
 
 Duo night visits and Library replays can play with either spouse’s own illustration or her portrait against the room.
 A shared splash requires matching art in both galleries. A missing or unreadable splash falls back without spending an
 extra visit or unlocking the missing illustration. Both spouses keep their night memory.
 
-The game opens with **50 Umas: the Uma Ranker's Tier 1–5** (the owner, 2026-11-17), and only they are in the game: in
-town, on the People page, met, on the calendar's birthdays and occasions, and in the romance. Later releases add sets of
-Umas as release packs ([the roadmap](roadmap.md#later-release-packs)).
+The **250 Umas in Tiers 1–5** populate town, People, birthdays, occasions and romance routes. The Library has a
+collection for each town. Future editions can include additional approved actors. [Tier editions](roadmap.md#tier-editions)
 
 | | The rule |
 |---|---|
-| **The 50** | The live Ranker plan's Tier 1–5 (generated 2026-11-16, profiles revision 6), in its order: 44 characters and 6 sisters, by id (`story/launch.ts`'s `LAUNCH_CAST`) |
-| **The cast** | Kept to the 50 as the pack loads (`launchCast`): each one's story entry, in the story's order; one the story lacks joins bare at the end and plays the default story. With no pack, the 50 bare |
-| **The rest of the story** | Stays in the pack and plays nowhere: today the story holds 100 Umas (Tiers 1–10), and Tiers 6–10 wait for a release pack |
-| **The town's people** | Keep their posts (`town.json`): the town's roles, not the cast. Ten of the fourteen are Umas the Ranker leaves out of its playable tiers |
-| **Already met** | An Uma on a farm's roster stays on the cast (`withCast`): a farm grows in place. The owner's three are all Tier 1 |
+| **Active residents** | The promoted roster gives each resident a stable story ID, tier and home town. |
+| **Story** | The edition includes authored routes for every active resident. Shared conversations are eligible when their participants are in the active edition. |
+| **Inactive tiers** | The roster can retain stable identity and town mappings. Their routes, biographies, schedules and art stay in authoring. |
+| **Town services** | The five towns share office definitions and assign workers locally. An unstaffed counter stays open. |
+| **Already met** | Regular edition upgrades keep earned receipts and the existing actors' home towns. |
 
 #### What the pack holds
 

@@ -1,6 +1,6 @@
 # Farm tier releases
 
-The live Tier 1 edition opens five towns and farms, with ten residents per town and one shared estate. It uses the W74 story and Ranker revision 468, selected by franchise group and stable identity. Later tiers add their own cast, story, art and eligible shared scenes.
+The live edition includes Tiers 1–5 across five towns and farms, with 50 residents per town and one shared estate. It uses the W84 story and Ranker revision 489, selected by franchise group and stable identity. The release keeps Tier 1's established routes and adds the approved cast, routes, art and shared scenes for Tiers 2–5.
 
 | Ranker group | Town and farm | Save sector |
 |---|---|---|
@@ -39,4 +39,4 @@ For a first rollout, deploy the compatible baseline with `REGIONAL_RELEASE_ENABL
 
 For every edition, test fresh and migrated saves, independent farms and the shared night, refusal for unreleased story and art, and compatible update and rollback. Test reopening a mid-day save after promotion, reading its previous art, completing the day and reopening the next morning. Play both landscape sizes and check the installed iPhone in Balanced and Saver, online and warm offline. Use a disposable save for recovery and crossover tests. After a revision 2 promotion, production rollback uses a web/API pair that understands retained editions and keeps the current pointer and saves.
 
-Tier 1 launched after desktop playthroughs, scoped content and save migration checks, and immutable readback. The installed-iPhone review remains in the [active queue](handoff/README.md#open-packets).
+The full edition has 250 authored routes and 602 shared conversations. All 75 current duo pairings have authored dialogue. Shared illustrations are available for 58 pairings, and the other pairings use the standard portrait fallback. Fresh farms open on Spring 1 of Year 1. The installed-iPhone review remains in the [active queue](handoff/README.md#open-packets).

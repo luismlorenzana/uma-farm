@@ -12,7 +12,7 @@ Grow a farm with the Umas you meet in town, then build a life with them as their
 |---|---|
 | Time makes choices matter | Five Morning and five Afternoon actions share the work of the farm and town. Most farm jobs take a regular action. Outings and festival entries have their own costs. |
 | A working roster changes the day | The farmer starts by hand. Hired Umas run a morning shift on their farm days. Set orders or let Auto Work cover priority jobs. Aptitudes, tools and available stock affect what a shift accomplishes. |
-| Each Uma keeps her own life | The 50 launch Umas share 25 jobs with staggered days off. Scheduled outings read their availability. Moving to the farm after marriage keeps the weekly work schedule. |
+| Each Uma keeps her own life | Each town has 50 residents and 25 jobs with staggered days off. Scheduled outings read their availability. Moving to the farm after marriage keeps the weekly work schedule. |
 | The farm funds its own growth | Rank opens projects. What Next links to the actual materials, stock, crew and cash you need. Food, upkeep and repayments matter. Surplus policies preserve useful stock and ship the rest. |
 | Relationships have a history | Each Uma has her own chapters and dates. The Library keeps earned scenes, discoveries and milestones. Birthdays, anniversaries and visiting at night keep married life active. |
 
@@ -43,7 +43,7 @@ Meet her in town, build Friendship, and invite her to work when ready. Continue 
 
 ## The dialogue engine and art
 
-The full-screen dialogue engine takes over from maps and rooms. It uses the location backdrop, portrait outfit and expression, or the full-size scene painting for its authored beat. The 50 launch Umas have published art. Gallery cards load small thumbnails and the viewer and replays load the full-size art. Dialogue expressions, gallery scenes and movement wardrobes are separate art sets. See [her look](her-look.md) and [the story pack](../story-pack.md) for authoring.
+The full-screen dialogue engine takes over from maps and rooms. It uses the location backdrop, portrait outfit and expression, or the full-size scene painting for its authored beat. All 250 playable Umas have published art. Gallery cards load small thumbnails and the viewer and replays load the full-size art. Dialogue expressions, gallery scenes and movement wardrobes are separate art sets. See [her look](her-look.md) and [the story pack](../story-pack.md) for authoring.
 
 ## Historical studies
 
