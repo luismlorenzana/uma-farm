@@ -1,9 +1,11 @@
+import { REGION_BUDGETS } from '@farm/domain'
 import {
   BookIcon, CarrotIcon, ChevronRightIcon, CoinIcon, GateIcon, GemIcon, HeartIcon, HelpButton, HomeIcon,
   LevelUpIcon, MoonIcon, PickaxeIcon, StableIcon, StarIcon, StopwatchIcon, SyncIcon, TrophyIcon,
 } from '@luismlorenzana/uma-kit/ui'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
+import { useGame } from '../save/game'
 import { TOPICS, type GuideIcon, type TopicId } from './topics'
 
 const ICONS: Record<GuideIcon, typeof HomeIcon> = {
@@ -14,10 +16,12 @@ const ICONS: Record<GuideIcon, typeof HomeIcon> = {
 
 export function GuideCard({ topic }: { topic: TopicId }) {
   const { lead, items, flow, example } = TOPICS[topic]
+  const turn = useGame(state => topic === 'actions' && state.save?.region?.edition ? state.save.region.turn : undefined)
+  const budget = turn && REGION_BUDGETS[turn.budget]
   const List = flow ? 'ol' : 'ul'
   return (
     <div className="space-y-3 text-[14px] leading-snug" data-guide={topic}>
-      <p className="font-medium text-ink">{lead}</p>
+      <p className="font-medium text-ink">{turn && budget ? `Each town has ${budget.morning} morning actions. Start afternoon runs the local crew shift and gives you ${budget.afternoon} more actions in that town. Then move to the next town. After all ${turn.towns.length} towns, the shared night has up to ${budget.night} visits.` : lead}</p>
       {example && <p className="rounded-r-md border-l-2 border-accent bg-accent/8 px-3 py-2 text-ink">{example}</p>}
       <List className="divide-y divide-hairline rounded-lg border border-hairline bg-sunken/55" aria-label={flow ? 'What to do in order' : 'What to do'}>
         {items.map(([icon, label, instruction], index) => {

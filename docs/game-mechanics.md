@@ -13,8 +13,9 @@ opens the start-over card. Play with the phone held sideways. [Save versions](#s
 `packages/domain/src/docs/render.ts`. A test fails when one is stale, and `pnpm docs:update` rewrites them. Edit the
 prose here; change a table by changing the rule.
 
-The Valley runs five local daytime passes of two Morning and three Afternoon actions on one date, then
-ten visits in a shared estate night. A verified release selects the active residents. The current edition has 50 per town.
+The Valley completes Morning and Afternoon in one town before moving to the next town's Morning. Each pass has
+two Morning actions and three Afternoon actions. After all five towns, the shared estate night offers ten visits.
+A verified release selects the active residents. The current edition has 50 per town.
 An office can have vacant shifts while its counter accepts service actions. Existing farm and actor receipts persist
 through cutover, and the active roster determines who appears and can earn new receipts. [Tier releases](tier-releases.md)
 
@@ -28,9 +29,9 @@ or Afternoon window. If their work or expedition schedules prevent the visit, th
 
 The Uma Library has a collection for each town and an All Towns view. Each Uma keeps one book and its receipts.
 The town, sort and relationship filter stay selected while reading. Tier sorting uses the published roster's town and
-tier, with five books per row. People and Hearts can filter by town. People shows visitors in the active town and opens
-books for known Umas in other towns. A book uses her home town for the weekly schedule and the shared estate for night
-visits.
+tier, with five books per row. People and Hearts can filter by town. People gives a separate count for visitors in the
+active town and opens books for known Umas in other towns. Town service characters appear at their posts. A book uses
+her home town for the weekly schedule and the shared estate for night visits.
 
 The top bar's town picker opens all five towns, with their farm names and up to five portraits ranked by your
 relationship with the residents you have met. It shows which town has the active daytime pass. Tap a town to switch the
@@ -95,9 +96,10 @@ shifts and bills, and shows the remaining estate visit budget at night.
 
 ## Part 1 — The farm's days and work
 
-Each Valley daytime pass gives the farmer **two Morning actions and three Afternoon actions**. Start Afternoon
-settles that farm's Morning crew shift. After all five passes, the estate offers ten shared night visits for the
-whole valley. Night settlement advances one date. Use the active farm for orders and actions.
+Each Valley daytime pass gives the farmer **two Morning actions and three Afternoon actions**. Tap **Start afternoon**
+to run that farm's Morning crew shift and begin the Afternoon in the same town. **Next town** opens the next Morning
+on the same date. After all five passes, the estate offers ten shared night visits for the whole valley. Night settlement
+advances one date. Use the active farm for orders and actions.
 
 An original farm finishing its day before migration gives the farmer **five Morning actions and five Afternoon actions**.
 Manual chores keep their usual

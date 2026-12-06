@@ -5,7 +5,7 @@
 // someone can spend it (or anyone is married: the night's companion), and the night is a fade to dusk and back up on the
 // morning (`night-fade.ts`), where the night's companion greets you (`?life=morning:<id>`).
 import {
-  daySetState, ENTRY_POINTS, FARM_RANK_POINTS, farmPointsOf, FESTIVAL_PLACE_POINTS, farmRankOf, farmRankOpens, GOLD_PER_POINT, MILESTONE_POINTS, nextFarmRank, regionalActionsLeft, regionalPhaseKey, tonightOpens,
+  daySetState, ENTRY_POINTS, FARM_RANK_POINTS, farmPointsOf, FESTIVAL_PLACE_POINTS, farmRankOf, farmRankOpens, GOLD_PER_POINT, MILESTONE_POINTS, nextFarmRank, REGION_BUDGETS, regionalActionsLeft, regionalPhaseKey, tonightOpens,
 } from '@farm/domain'
 import { useLeave } from '@luismlorenzana/uma-kit/shell'
 import { Button, Sheet, useReducedMotionSetting } from '@luismlorenzana/uma-kit/ui'
@@ -98,7 +98,7 @@ function EndRegionalPass({ valley }: { valley: NonNullable<ReturnType<typeof use
   if ((!ask || remaining === 0) && !error) return null
   const town = valley.names.find(name => name.id === valley.current)
   const unit = turn.phase === 'night' ? 'night visits' : 'actions'
-  const description = turn.phase === 'morning' ? `Finish the morning shift at ${town?.farm}.`
+  const description = turn.phase === 'morning' ? `Run the morning crew shift at ${town?.farm} and start ${town?.name}’s afternoon with ${REGION_BUDGETS[turn.budget].afternoon} actions.`
     : turn.phase === 'night' ? 'Finish the shared night and advance the date.' : `${town?.name}’s daytime pass closes.`
   return <Sheet open onClose={close} label={title} title={title} footer={<div className="grid grid-cols-2 gap-2">
     <Button variant="secondary" onClick={close}>Back</Button>
