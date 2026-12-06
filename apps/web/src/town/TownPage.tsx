@@ -83,10 +83,12 @@ export default function TownPage() {
         <Link to={withParam(location,'sheet','shop')} state={{back:true}} data-action="shop">Shop</Link>
         <GuideButton topic="town" label="About the town" />
       </aside>}
-      {!mapCanvas && !talking && !sceneCoversWorld(params) && <PlaceHeader title={valley && view === 'people' ? 'People' : placeNameOf(pack, 'town')} onBack={() => leave('/')} about={<About />} words={{ back: 'Back to the farm', about: 'About the town' }}>
+      {!mapCanvas && !talking && !sceneCoversWorld(params) && <PlaceHeader title={valley && view === 'people' ? 'People' : placeNameOf(pack, 'town')}
+        onBack={() => leave(valley ? regionalHref('town', isTownSector(scope) ? scope : valley.current) : '/')}
+        about={<About />} words={{ back: valley ? 'Back to town map' : 'Back to the farm', about: 'About the town' }}>
         {(save.today.town || (valley && view === 'people')) && (
           <span className="flex items-center gap-2">
-            <Tabs label="Views" value={view} onChange={setView} options={[{ value: 'map', label: 'Map' }, { value: 'people', label: 'People' }]} />
+            {!valley && <Tabs label="Views" value={view} onChange={setView} options={[{ value: 'map', label: 'Map' }, { value: 'people', label: 'People' }]} />}
             {(!valley || (valley.current && (scope === 'all' || scope === valley.current))) && <Link to={withParam(location, 'sheet', 'shop')} state={{ back: true }} className="flex min-h-11 shrink-0 items-center rounded-md border border-hairline-strong px-3 text-[14px] font-semibold" data-action="shop">Shop</Link>}
           </span>
         )}

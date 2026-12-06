@@ -4,17 +4,47 @@ import { seedId } from '../goods/ids'
 import { newRelationshipCredits } from '../romance/relationship-credits'
 import { parseSave, parseSavePut } from '../save/save'
 import { upgradeRoster } from '../save/upgrade-roster'
-import { newLove, newRosterUma, newSave, type SaveV9 } from '../save/v4'
-import { estateVisitOf, finishRegionalPlayPhase, forecastRegionalNight, playRegionalFarmAction, regionalFarm, sendRegionalStock, spendEstateVisit, stayAtEstate } from './play'
+import { newLove, newRosterUma, newSave, pairKey, type SaveV9 } from '../save/v4'
+import { estateVisitOf, finishRegionalPlayPhase, forecastRegionalNight, playRegionalFarmAction, regionalActionView, regionalFarm, sendRegionalStock, skipRegionalDaytime, spendEstateVisit, stayAtEstate } from './play'
 import { encodeRegionalSave, migrateRegionalSave, openRegionalSave } from './snapshot'
 import { REGION_TOWNS, regionalPhaseKey, townInPlay } from './turn'
 import { addGoods } from '../save/warehouse'
 import { farmRankOf } from '../farm/farm'
 import { issueCredit, payCredit } from '../farm/credit'
+import { introduce } from '../romance/meeting'
+import { noPack } from '../story/placeholders'
+import { worksOn } from '../town/town'
 
 const AT = '2026-12-02T12:00:00Z'
 const SPOUSE = '9900011'
 const roundTrip = (save: SaveV9): SaveV9 => parseSavePut(JSON.parse(JSON.stringify({ baseRevision: 4, save }))).save as SaveV9
+
+it('introduces a resident tied to someone in another town and round-trips the social receipt without moving farmhands', () => {
+  const other = '9900003', newcomer = '9900004'
+  const starting = newSave('cross-town-intro', AT)
+  const legacy = upgradeRoster({ ...starting, roster: { [other]: { ...newRosterUma(1), farmhand: 1 } }, love: { [other]: newLove() } })
+  const pack = { ...noPack(), cast: { version: 1 as const, umas: [{ characterId: newcomer, home: 'plaza' }] },
+    ties: { ties: [{ a: other, b: newcomer, kind: 'friends' as const, strength: 2 as const }] } }
+  const story = () => pack
+  let state = openRegionalSave(migrateRegionalSave(legacy, { [other]: 'town-1', [newcomer]: 'town-2' }, 'a'.repeat(64)))
+  state = skipRegionalDaytime(state, regionalPhaseKey(state.turn), 'town-2', story)
+  const phase = regionalPhaseKey(state.turn)
+  const view = regionalActionView(state, story)
+  expect(worksOn(view, null, other)).toBe(false)
+  const met = introduce({ ...view, today: { ...view.today, town: true } }, pack, newcomer)
+  state = playRegionalFarmAction(state, phase, 'town-2', () => met)
+  const key = pairKey(other, newcomer)
+  const saved = roundTrip(encodeRegionalSave(state))
+  expect(saved.region.turn.spent).toBe(1)
+  expect(saved.region.days['town-2']?.bonds[key]).toBe(0)
+  expect(saved.bonds[key]).toBe(50)
+  expect(saved.roster[newcomer]?.joined).toBe(1)
+  expect(regionalFarm(openRegionalSave(saved), 'town-2').roster[other]).toBeUndefined()
+  const day = saved.region.days['town-2']!
+  expect(() => parseSave({ ...saved, region: { ...saved.region, days: { ...saved.region.days,
+    'town-2': { ...day, bonds: { [pairKey(newcomer, '9900005')]: 0 } },
+  } } })).toThrow(/expected two roster ids/)
+})
 
 it('upgrades an established farm, resumes a different town, and saves all ten visits through the regular envelope', () => {
   const legacy = upgradeRoster({

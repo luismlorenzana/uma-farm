@@ -21,7 +21,7 @@ export function GuideCard({ topic }: { topic: TopicId }) {
   const List = flow ? 'ol' : 'ul'
   return (
     <div className="space-y-3 text-[14px] leading-snug" data-guide={topic}>
-      <p className="font-medium text-ink">{turn && budget ? `Each town has ${budget.morning} morning actions and ${budget.afternoon} afternoon actions. Start afternoon runs the local crew shift. Tap the action counter to skip to a later town or shared night. The skipped towns’ crews still work, and shared night has up to ${budget.night} visits.` : lead}</p>
+      <p className="font-medium text-ink">{turn && budget ? `Each town has ${budget.morning} morning actions and ${budget.afternoon} afternoon actions. Spending them advances to Afternoon or the next town once the current interaction closes. Tap the action counter to skip ahead. Scheduled crews still work.` : lead}</p>
       {example && <p className="rounded-r-md border-l-2 border-accent bg-accent/8 px-3 py-2 text-ink">{example}</p>}
       <List className="divide-y divide-hairline rounded-lg border border-hairline bg-sunken/55" aria-label={flow ? 'What to do in order' : 'What to do'}>
         {items.map(([icon, label, instruction], index) => {

@@ -15,13 +15,14 @@
 // illustrations at `?gallery=<id>`, from her profile; the Kitchen at `?sheet=kitchen`, the Cooking Contest's entry at
 // `?sheet=contest`, and the stove at `?stove=1` while a play this session started is under way. A play at the stove left behind (the app closed mid-play, or its screen left) settles as Rough
 // as the shell finds it (`kitchen-actions.ts`).
-import { OPENING_SCENE_ID, sceneDue, townInPlay, type OpeningSceneId } from '@farm/domain'
+import { OPENING_SCENE_ID, regionalActionsLeft, regionalPhaseKey, sceneDue, townInPlay, type OpeningSceneId } from '@farm/domain'
 import { AppFrame, useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
 import { useGame, useLoopSave } from '../save/game'
 import { playHeld } from '../loop/stove-session'
 import { castIds, useStory } from '../story/story'
+import { sceneCoversWorld } from '../world/scene-cover'
 import { FarmBar, FarmRail, railPageOf } from './Bars'
 
 /** The field's screen: full screen, its own strip at the top, no rail. */
@@ -55,6 +56,7 @@ const FestivalSheet = lazy(() => import('../loop/FestivalSheet'))
 const StovePlayer = lazy(() => import('../loop/StovePlayer'))
 const ValleyMorning = lazy(() => import('../world/ValleyMorning'))
 const TownSwitchSheet = lazy(() => import('../world/TownSwitchSheet'))
+const RegionalAutoAdvance = lazy(() => import('../world/RegionalAutoAdvance'))
 
 const SHEETS = ['end', 'fast-advance', 'calendar', 'bin', 'shop', 'rank', 'next'] as const
 type LoopSheet = typeof SHEETS[number]
@@ -90,6 +92,9 @@ export function Shell() {
   // A play at the stove left behind (the app closed mid-play, or its screen left) settles as Rough.
   const stove = search.get('stove')
   const underWay = save?.workshops.current?.seed ?? null
+  const auto = region && free && region.turn.phase !== 'night' && regionalActionsLeft(region.turn) === 0
+    && !sheet && !valleyMorning && !sceneCoversWorld(search) && !search.has('uma') && !search.has('talk')
+    && !search.has('farmUma') && underWay === null && !save?.workshops.festival?.active
   useEffect(() => {
     if (underWay === null || playHeld(underWay)) return
     void import('../loop/kitchen-actions').then((m) => m.settleLeftPlay()).catch(() => undefined)
@@ -98,7 +103,7 @@ export function Shell() {
   return (
     <AppFrame
       landscape="rail-and-bar"
-      fullScreen={location.pathname === FIELD_PATH || (location.pathname === '/town' && search.get('view') !== 'people')}
+      fullScreen={location.pathname === FIELD_PATH || (!region && location.pathname === '/town' && search.get('view') !== 'people')}
       top={<FarmBar />}
       bottom={<FarmRail page={location.pathname === '/valley' && search.get('view') === 'town' ? 'town' : railPageOf(location.pathname)} />}
       overlays={
@@ -139,6 +144,7 @@ export function Shell() {
     >
       <div className="flex h-full flex-col" data-farm-frame>
         <Suspense fallback={null}><SyncWarning /></Suspense>
+        {auto && <Suspense fallback={null}><RegionalAutoAdvance key={regionalPhaseKey(region.turn)} turn={region.turn} /></Suspense>}
         <div className="pr-safe pb-safe relative min-h-0 flex-1">
           <div className="relative h-full" data-farm-page>
             <Outlet />

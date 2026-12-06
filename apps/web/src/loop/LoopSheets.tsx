@@ -7,19 +7,19 @@
 import {
   daySetState, ENTRY_POINTS, FARM_RANK_POINTS, farmPointsOf, FESTIVAL_PLACE_POINTS, farmRankOf, farmRankOpens, GOLD_PER_POINT, MILESTONE_POINTS, nextFarmRank, REGION_BUDGETS, regionalActionsLeft, regionalPhaseKey, tonightOpens, type RegionalDaytimeDestination,
 } from '@farm/domain'
-import { useLeave } from '@luismlorenzana/uma-kit/shell'
+import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
 import { Button, Sheet, useReducedMotionSetting } from '@luismlorenzana/uma-kit/ui'
 import { GuideButton } from '../guide/Guide'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { currentLoopSave, useGame, useLoopSave } from '../save/game'
 import { useStory } from '../story/story'
-import { endTheDay, skipValleyDaytime } from './actions'
+import { advanceRegionalPhase, endTheDay, skipValleyDaytime } from './actions'
 import { BinSheet, ShopSheet } from './GoodsSheets'
 import { useAskBeforeEnd } from './ask'
 import { withNightFade } from './night-fade'
 import { nudgeWords } from './words'
-import { regionalHref, regionalStepLabel, useValley } from '../world/town-scope'
+import { afterRegionalAfternoon, regionalHref, regionalStepLabel, useValley } from '../world/town-scope'
 
 const Tonight = lazy(() => import('./Tonight'))
 const CalendarScreen = lazy(() => import('./CalendarScreen'))
@@ -113,6 +113,7 @@ function EndRegionalPass({ valley }: { valley: NonNullable<ReturnType<typeof use
   const emptyEstate = turn.phase === 'night' && Object.keys(valley.region.estate.residents).length === 0
   const confirm = useAskBeforeEnd() && remaining > 0 && !emptyEstate && regionalPhaseKey(turn) === phase
   const navigate = useNavigate()
+  const returnTo = withParam(useLocation(), 'sheet', null)
   const close = useClose()
   const advancing = useRef(false)
   const [error, setError] = useState<string | null>(null)
@@ -125,17 +126,16 @@ function EndRegionalPass({ valley }: { valley: NonNullable<ReturnType<typeof use
     setError(null)
     setPending(true)
     try {
-      await endTheDay(current.day)
+      if (!await advanceRegionalPhase(phase)) return navigate(returnTo, { replace: true })
       const next = current.phase === 'night' && currentLoopSave()?.longGame?.morning ? '/valley?visitMorning=1'
-        : current.phase === 'afternoon' ? current.towns[current.index + 1]
-          ? regionalHref('town', current.towns[current.index + 1]) : '/valley?view=estate' : '/valley'
+        : current.phase === 'afternoon' ? afterRegionalAfternoon(current) : current.phase === 'morning' ? returnTo : '/valley'
       navigate(next, { replace: true })
     } catch (err) {
       advancing.current = false
       setPending(false)
       setError(err instanceof Error ? err.message : 'That didn’t work. Try again.')
     }
-  }, [navigate, phase])
+  }, [navigate, phase, returnTo])
   useEffect(() => { if (!confirm) void advance() }, [confirm, advance])
   if (!confirm && !error) return null
   const town = valley.names.find(name => name.id === valley.current)

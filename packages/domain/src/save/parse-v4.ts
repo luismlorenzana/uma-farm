@@ -307,9 +307,11 @@ function parseCrew(value: unknown, path: string, roster: ReadonlySet<string>): C
   }
 }
 
-function parseToday(value: unknown, path: string, roster: ReadonlySet<string>, day: number, married: number): TodayV4 {
+interface DailySocialScope { roster: ReadonlySet<string>; married: number }
+
+function parseToday(value: unknown, path: string, crewRoster: ReadonlySet<string>, day: number, married: number, roster = crewRoster): TodayV4 {
   const o = object(value, path, ['dayParts', 'crew', 'actions', 'eventActions', 'eventFunding', 'town', 'gathered', 'chats', 'gifts', 'praise', 'praised', 'events', 'occasions', 'asked', 'evenings', 'invites', 'bonds', 'ring', 'reception', 'meals', 'fed', 'hauls', 'staff', 'assistant', 'cook', 'server', 'forgeHelper', 'toolCharges', 'rackCharges'])
-  const umas = (raw: unknown, at: string) => unique(list(raw, at, 0, roster.size).map((v, i) => member(v, `${at}.${i}`, roster)), at)
+  const umas = (raw: unknown, at: string, allowed = roster) => unique(list(raw, at, 0, allowed.size).map((v, i) => member(v, `${at}.${i}`, allowed)), at)
   const slots = eveningsOn(day, married)
   const evenings = list(o.evenings, `${path}.evenings`, 0, slots + (o.dayParts === true ? 2 : 1)).map((v, i) => {
     const e = object(v, `${path}.evenings.${i}`, ['with', 'kind'])
@@ -324,7 +326,7 @@ function parseToday(value: unknown, path: string, roster: ReadonlySet<string>, d
   if (evenings.length - nights - mornings > slots) fail(`${path}.evenings`, `expected at most ${slots} evening${slots === 1 ? '' : 's'} today`)
   return {
     ...(o.dayParts === undefined ? {} : o.dayParts === true ? { dayParts: true as const } : fail(`${path}.dayParts`, 'expected true')),
-    ...(o.crew === undefined ? {} : o.dayParts === true ? { crew: parseCrew(o.crew, `${path}.crew`, roster) } : fail(`${path}.crew`, 'expected day parts')),
+    ...(o.crew === undefined ? {} : o.dayParts === true ? { crew: parseCrew(o.crew, `${path}.crew`, crewRoster) } : fail(`${path}.crew`, 'expected day parts')),
     actions: int(o.actions, `${path}.actions`, 0, MAX_DAY_ACTIONS), eventActions: int(o.eventActions, `${path}.eventActions`, 0, MAX_DAY_ACTIONS),
     ...(o.eventFunding === undefined ? {} : { eventFunding: parseEventFunding(o.eventFunding, path + '.eventFunding', roster) }),
     town: bool(o.town, `${path}.town`),
@@ -349,18 +351,18 @@ function parseToday(value: unknown, path: string, roster: ReadonlySet<string>, d
     // The household's meals cooked today, each once: absent until one is cooked (the save grows it in place).
     ...(o.meals === undefined ? {} : { meals: unique(list(o.meals, `${path}.meals`, 0, MEALS.length).map((v, i) => oneOf(v, `${path}.meals.${i}`, MEALS)), `${path}.meals`) }),
     // The farmhands well fed this morning: absent with none (the save grows it in place).
-    ...(o.fed === undefined ? {} : { fed: umas(o.fed, `${path}.fed`) }),
+    ...(o.fed === undefined ? {} : { fed: umas(o.fed, `${path}.fed`, crewRoster) }),
     // The hauls today at each area and spot, the farmer's and the farmhands' (a place thins past four): absent until the
     // first (the save grows it in place). Each counted place is one worked today.
     ...(o.hauls === undefined ? {} : { hauls: parseHauls(o.hauls, `${path}.hauls`) }),
     // Tonight's staff meal (its mouths from 1, its well-fed days 1–3) and the Kitchen's assistant today: absent until
     // there's one (the save grows them in place).
     ...(o.staff === undefined ? {} : { staff: parseStaff(o.staff, `${path}.staff`) }),
-    ...(o.assistant === undefined ? {} : { assistant: member(o.assistant, `${path}.assistant`, roster) }),
+    ...(o.assistant === undefined ? {} : { assistant: member(o.assistant, `${path}.assistant`, crewRoster) }),
     // The Cooking Contest's cook today: absent with none (the save grows it in place).
-    ...(o.cook === undefined ? {} : { cook: member(o.cook, `${path}.cook`, roster) }),
-    ...(o.server === undefined ? {} : { server: member(o.server, `${path}.server`, roster) }),
-    ...(o.forgeHelper === undefined ? {} : { forgeHelper: parseForgeHelper(o.forgeHelper, `${path}.forgeHelper`, roster) }),
+    ...(o.cook === undefined ? {} : { cook: member(o.cook, `${path}.cook`, crewRoster) }),
+    ...(o.server === undefined ? {} : { server: member(o.server, `${path}.server`, crewRoster) }),
+    ...(o.forgeHelper === undefined ? {} : { forgeHelper: parseForgeHelper(o.forgeHelper, `${path}.forgeHelper`, crewRoster) }),
     ...(o.rackCharges === undefined ? {} : { rackCharges: parseRackCharges(o.rackCharges, `${path}.rackCharges`) }),
     ...(o.toolCharges === undefined ? {} : { toolCharges: parseToolCharges(o.toolCharges, `${path}.toolCharges`) }),
   }
@@ -610,12 +612,12 @@ export function parseSaveV5(value: unknown, path = 'save'): SaveV5 {
 
 export const parseSaveV6 = (value: unknown, path = 'save'): SaveV6 => parseFarmSave(value, path, 6)
 
-export const parseSaveV7 = (value: unknown, path = 'save', checkPlotsFor?: (id: string) => boolean): SaveV7 =>
-  parseFarmSave(value, path, 7, checkPlotsFor)
+export const parseSaveV7 = (value: unknown, path = 'save', checkPlotsFor?: (id: string) => boolean, social?: DailySocialScope): SaveV7 =>
+  parseFarmSave(value, path, 7, checkPlotsFor, social)
 
 function parseFarmSave(value: unknown, path: string, version: 5 | 6): SaveV6
-function parseFarmSave(value: unknown, path: string, version: 7, checkPlotsFor?: (id: string) => boolean): SaveV7
-function parseFarmSave(value: unknown, path: string, version: 5 | 6 | 7, checkPlotsFor?: (id: string) => boolean): FarmSave {
+function parseFarmSave(value: unknown, path: string, version: 7, checkPlotsFor?: (id: string) => boolean, social?: DailySocialScope): SaveV7
+function parseFarmSave(value: unknown, path: string, version: 5 | 6 | 7, checkPlotsFor?: (id: string) => boolean, social?: DailySocialScope): FarmSave {
   const o = object(value, path, version === 7 ? [...SAVE_V5_KEYS, 'castRevision', 'castLegacyHousehold'] : SAVE_V5_KEYS)
   if (o.version !== version) fail(`${path}.version`, `expected ${version}`)
   const c = object(o.calendar, `${path}.calendar`, version === 5 ? ['day', 'start'] : ['day', 'start', 'expandedAt', 'finishingContest'])
@@ -644,7 +646,7 @@ function parseFarmSave(value: unknown, path: string, version: 5 | 6 | 7, checkPl
     farmer: parseFarmer(o.farmer, `${path}.farmer`),
     calendar: clock,
     gold: count(o.gold, `${path}.gold`),
-    today: parseToday(o.today, `${path}.today`, ids, today, Math.max(marriedCount({ love }), version === 7 ? homestead.married : 0)),
+    today: parseToday(o.today, `${path}.today`, ids, today, Math.max(social?.married ?? marriedCount({ love }), version === 7 ? homestead.married : 0), social?.roster),
     roster,
     love,
     dorm: parseDorm(o.dorm, `${path}.dorm`, buildings.dorm),

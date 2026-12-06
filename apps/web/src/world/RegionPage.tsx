@@ -6,8 +6,7 @@ import {
   regionalActorActive, regionalPresence, stayAtEstate, type EstateWing, type FarmSave, type RegionalPlay, type RegionTown, type SaveV9, type Visit, type VisitKind,
 } from '@farm/domain'
 import { lazy, Suspense, useRef, useState, type CSSProperties, type ReactNode } from 'react'
-import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { withParam } from '@luismlorenzana/uma-kit/shell'
+import { Link, useNavigate, useSearchParams } from 'react-router'
 import overview from './region-art/overview.jpg'
 import estateArt from './region-art/estate.jpg'
 import river from './region-art/river.jpg'
@@ -24,9 +23,10 @@ import { FARM_REGIONS, REGIONS, regionUrl, type FarmRegion } from './farm-region
 import { WorldPlate } from './WorldPlate'
 import RegionalOfficeServices from './RegionalOfficeServices'
 import { isRoom } from './room-specs'
-import { masterReady } from '../master/master'
+import { masterReady, useMaster } from '../master/master'
 import { talentsFor } from '../loop/talents'
 import { currentEdition, specialDays, useStory } from '../story/story'
+import { namer } from '../story/people'
 import { regionalStepLabel, withTownScope } from './town-scope'
 import './region-page.css'
 
@@ -107,7 +107,7 @@ function readPreview(): RegionalPlay {
 const pointStyle = ([x, y]: Point): CSSProperties => ({ left: x + '%', top: y + '%' })
 
 function MapPlate({ src, label, children, aspect = 1.5 }: { src: string; label: string; children: ReactNode; aspect?: number }) {
-  return <div className="region-map-space">
+  return <div className="region-map-space" style={{ '--region-art': `url("${src}")` } as CSSProperties}>
     <div className="region-map-plate" aria-label={label} style={{ '--region-aspect': aspect } as CSSProperties}>
       <img src={src} alt="" draggable={false} />
       {children}
@@ -158,6 +158,7 @@ function FarmDetails({ farm, section, disabled, act, path }: {
 export default function RegionPage({ account, entry }: { account?: { save: SaveV9; commit(save: SaveV9): Promise<void> }; entry?: 'town' } = {}) {
   const edition = account?.save.region.edition ? currentEdition() : null
   const currentStory = useStory()
+  const master = useMaster()
   const sharedStory = edition && currentStory ? currentStory : PREVIEW_PACK
   const storyFor = edition?.forTown ?? previewStory
   const birthdays = edition ? specialDays()?.birthdays : undefined
@@ -175,7 +176,6 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   const latest = useRef(initial.value)
   const [message, setMessage] = useState(initial.error)
   const [params] = useSearchParams()
-  const location = useLocation()
   const navigate = useNavigate()
   const locationTown = params.get('town')
   const phaseTown = townInPlay(state.turn)
@@ -183,7 +183,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   const mode = params.get('view') ?? entry
   const district = DISTRICTS.find(entry => entry.id === params.get('district'))
   const story = storyFor(town)
-  const names = (id: string) => edition ? sharedStory.cast.umas.find(actor => actor.characterId === id)?.name ?? 'Resident' : previewName(id)
+  const names = edition ? namer(master.status === 'ready' ? master.view : null, sharedStory) : previewName
   const nameTown = (id: RegionTown) => (edition ? storyFor(id).world?.names?.town : undefined) ?? TOWNS[id].name
   const farmName = (id: RegionTown) => (edition ? storyFor(id).world?.names?.farm : undefined) ?? `${nameTown(id)} farm`
   const offices = district ? (story.town?.professions ?? []).filter(job => jobDistrict(job.id, job.at) === district.id) : []
@@ -240,21 +240,26 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   const sceneLines = scene ? visitBeats(sharedStory, scene.visit).flatMap(beat => beat.steps.flatMap(step =>
     'say' in step ? [step.line] : 'narrate' in step ? [step.narrate] : [])) : []
   return <main className="region-page" data-regional-playtest data-regional-shell={edition ? true : undefined}>
-    <header className="region-top">
+    {!edition && <header className="region-top">
       <Link className="region-control" to={path}>Region map</Link>
       <div className="region-status">
         <strong data-region-date>{SEASON_NAMES[date.season]} {date.day} · Year {date.year}</strong>
         <span data-region-phase>{phaseLabel} · {left} actions</span>
       </div>
-      <button type="button" className="region-control region-next" disabled={!!scene || pending} onClick={() => {
-        if (edition) navigate(withParam(location, 'sheet', 'end'), { state: { back: true } })
-        else void advance()
-      }}>{nextLabel}</button>
-    </header>
+      <button type="button" className="region-control region-next" disabled={!!scene || pending} onClick={() => void advance()}>{nextLabel}</button>
+    </header>}
     <div className="region-content">
+      {edition && mode && <nav className="region-map-tools" aria-label="Map controls">
+        <Link className="region-control" to={path}>‹ Valley</Link>
+        {mode === 'town' && <Link className="region-control" to={withTownScope('/town?view=people', town)} state={{ back: true }}>People</Link>}
+        {mode === 'farm' && phaseTown === town && <Link className="region-control" to="/farm-work" state={{ back: true }}>Farm tools</Link>}
+      </nav>}
       {office ? <div className="region-office-stage" data-office-room={office.id}>
         <WorldPlate save={officeFarm!} place={office.at} room={isRoom(office.at) ? office.at : 'estate-office'}
-          cast={present.map(id => ({ id, name: names(id), outfit: 'spring' }))} open={setSelectedActor} />
+          cast={present.map(id => ({ id, name: names(id), outfit: 'spring' }))} open={id => {
+            if (edition) navigate(withTownScope(`/town?view=people&uma=${id}&at=${office.at}`, town), { state: { back: true } })
+            else setSelectedActor(id)
+          }} />
       </div> : mode === 'town' ? <MapPlate src={TOWNS[town].picture} label={townName}>
         {DISTRICTS.map(item => hotspot(townLink(town) + '&district=' + item.id, item.name, item.at, item.id, district?.id === item.id))}
       </MapPlate> : mode === 'farm' ? <MapPlate src={TOWNS[town].farmArt} label={farmName(town)} aspect={town === 'town-1' ? 16 / 9 : 1.5}>
@@ -270,7 +275,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
       </MapPlate> : <MapPlate src={overview} label="Five towns, farms, and the central estate">
         {REGION_TOWNS.flatMap((id, i) => [
           hotspot(townLink(id), nameTown(id), TOWNS[id].town, id, phaseTown === id),
-          hotspot(townLink(id, 'farm'), edition ? farmName(id) : 'Farm ' + (i + 1), TOWNS[id].farm, 'farm-' + (i + 1)),
+          ...(!edition ? [hotspot(townLink(id, 'farm'), 'Farm ' + (i + 1), TOWNS[id].farm, 'farm-' + (i + 1))] : []),
         ])}
         {hotspot(path + '?view=estate', 'Shared estate', [50, 48], 'estate', state.turn.phase === 'night')}
       </MapPlate>}
@@ -336,20 +341,23 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
           </div>
         </div>
       </div>}
+      {edition && mode === 'estate' && state.turn.phase === 'night' && (state.visitors.length > 0 || left === 0) &&
+        <div className="region-estate-controls">
+          <span>{state.visitors.length} visits tonight</span>
+          {left === 0 && <button type="button" className="region-control" disabled={state.stay || pending}
+            onClick={() => void change(stayAtEstate)}>{state.stay ? 'Staying tonight' : 'Stay after the last visit'}</button>}
+        </div>}
       {message && <p className="region-message" role="status">{message}</p>}
     </div>
-    <footer className="region-foot">
-      <span>{edition ? edition.roster.tiers.join(' · ') : account ? 'Development account' : 'Local playtest'}</span>
-      {edition && mode === 'town' && <Link to={withTownScope('/town?view=people', town)}>People ›</Link>}
-      {edition && mode === 'town' && <Link to={withTownScope('/library', town)}>Library ›</Link>}
-      {edition && phaseTown === town && mode === 'farm' && <Link to="/farm-work">Farm tools ›</Link>}
+    {!edition && <footer className="region-foot">
+      <span>{account ? 'Development account' : 'Local playtest'}</span>
       {mode === 'town' && <Link to={townLink(town, 'farm')}>To farm ›</Link>}
       {mode === 'farm' && <Link to={townLink(town)}>To town ›</Link>}
       {state.turn.phase === 'night' && mode !== 'estate' && <Link to={path + "?view=estate"}>Night visits ›</Link>}
       {mode === 'estate' && <span>{state.visitors.length} visits tonight</span>}
       {mode === 'estate' && state.turn.phase === 'night' && left === 0 && <button type="button" className="region-control"
         disabled={state.stay || pending} onClick={() => void change(stayAtEstate)}>{state.stay ? 'Staying tonight' : 'Stay after the last visit'}</button>}
-    </footer>
+    </footer>}
   </main>
 }
 

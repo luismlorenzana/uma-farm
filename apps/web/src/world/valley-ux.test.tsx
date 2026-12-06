@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { activateRegionalTier, addGoods, CAST_REVISION, checkTierStory, encodeRegionalSave, finishRegionalPlayPhase, goToTown, isRegionalSave, newLove, newRelationshipCredits, newRosterUma, newSave, OPENING_SCENE_ID, openRegionalSave, playRegionalFarmAction, projectTierStory, regionalPhaseKey, REGION_TOWNS, tierStories, upgradeRoster } from '@farm/domain'
+import { activateRegionalTier, addGoods, CAST_REVISION, checkTierStory, encodeRegionalSave, finishRegionalPlayPhase, goToTown, isRegionalSave, newLove, newRelationshipCredits, newRosterUma, newSave, OPENING_SCENE_ID, openRegionalSave, pairKey, playRegionalFarmAction, projectTierStory, regionalPhaseKey, REGION_TOWNS, skipRegionalDaytime, spend, tierStories, upgradeRoster } from '@farm/domain'
 import { KitStage } from '@luismlorenzana/uma-kit/ui'
 import { act, Suspense, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -27,6 +27,7 @@ const { default: DiaryPage } = await import('../loop/DiaryPage')
 const { default: WhatNext } = await import('../loop/WhatNext')
 const { default: ValleyMorning } = await import('./ValleyMorning')
 const { default: TownPage } = await import('../town/TownPage')
+const { default: RegionalEntry } = await import('./RegionalEntry')
 const { FarmEntry } = await import('../app/RouteEntries')
 const { Shell } = await import('../shell/Shell')
 const { boot, useGame, resetGame, openCurrentEdition, syncNow, useLoopSave } = await import('../save/game')
@@ -35,6 +36,11 @@ const { saveApi } = await import('../api/client')
 const { selectStoryEdition, storyReady } = await import('../story/story')
 const { nameOfAnyone } = await import('../story/people')
 const { albumFixture } = await import('../album/testing')
+
+function installEdition(edition: RegionalEdition) {
+  const pack = { ...edition.pack, castRevision: CAST_REVISION, coreCast: edition.pack.cast.umas.map(uma => uma.characterId) }
+  selectStoryEdition({ edition: { ...edition, pack }, pack, resolve: id => id, install: () => () => undefined })()
+}
 
 const roster = tierFixture()
 const active = roster.members.filter(member => member.tier === 'T1')
@@ -95,6 +101,64 @@ it('opens a local HD-2D farm section in a regional save', async () => {
   await vi.waitFor(() => expect($('[data-local-farm]')).toBeTruthy())
 })
 
+it('opens People from the map, meets a visitor with a cross-town bond, and advances only after her scene closes', async () => {
+  const previous = fixture.edition!
+  const twoTiers = tierFixture(['T1', 'T2'])
+  const { pack: authored } = checkTierStory(projectTierStory(tierStoryFixture(), twoTiers), twoTiers)
+  const pack = { ...authored, ties: { ties: [{ a: FIRST_ID, b: BRIDGE_ID, kind: 'friends' as const, strength: 2 as const }] } }
+  const { forTown } = tierStories(pack, twoTiers)
+  const initial = newSave('test-regional-introduction', '2026-12-05T12:00:00Z')
+  const seed = upgradeRoster({ ...initial, farmer: { name: 'Robin' }, arrivals: [BRIDGE_ID],
+    roster: { [BRIDGE_ID]: newRosterUma(1) }, love: { [BRIDGE_ID]: newLove() },
+    diary: { ...initial.diary, read: [OPENING_SCENE_ID, ...REGION_TOWNS.map(town => `scene:region:${town}`)] } })
+  const start = openRegionalSave(activateRegionalTier(seed, twoTiers, FIXTURE_EDITION))
+  let world = skipRegionalDaytime(start, regionalPhaseKey(start.turn), 'town-2', forTown)
+  world = playRegionalFarmAction(world, regionalPhaseKey(world.turn), 'town-2', farm => spend(goToTown(farm), 'forage'))
+  const put = vi.spyOn(saveApi, 'put').mockImplementation(async (revision, played) => ({ revision: revision + 1, save: played }))
+  installEdition({ id: FIXTURE_EDITION, roster: twoTiers, pack, forTown })
+  try {
+    useGame.setState({ uid: seed.account.uid, save: encodeRegionalSave(world) })
+    await act(async () => root.render(<MemoryRouter initialEntries={['/valley']}><KitStage layout="landscape"><Routes>
+      <Route element={<Shell />}>
+        <Route path="valley" element={<RegionalEntry />} />
+        <Route path="town" element={<TownPage />} />
+      </Route>
+    </Routes></KitStage></MemoryRouter>))
+    expect(document.querySelectorAll('[data-region-target]')).toHaveLength(6)
+    expect($('.region-top, .region-foot, [data-region-target^="farm-"]')).toBeNull()
+    expect(document.querySelectorAll('[data-bar-end]')).toHaveLength(1)
+    await click('[data-region-target="town-2"]')
+    await click('[aria-label="Map controls"] a[href*="view=people"]')
+    await click(`[data-person-row="${FIRST_ID}"]`)
+    await click('[data-her-menu] [data-action="menu-introduce"]')
+    await vi.waitFor(() => expect($(`[data-scene="arrival:${FIRST_ID}"]`)).toBeTruthy())
+    const met = useGame.getState().save!
+    expect(met.bonds[pairKey(FIRST_ID, BRIDGE_ID)]).toBe(50)
+    expect(met.region?.turn).toMatchObject({ day: 1, index: 1, phase: 'morning', spent: 2 })
+    expect($('[data-scene] [data-scene-phase]')?.dataset.scenePhase).toBe('morning')
+    await click('[data-scene] [data-action="skip"]')
+    await click('[data-scene] [data-option="0"]')
+    await click('[data-scene] [data-action="welcome"]')
+    await vi.waitFor(() => expect($('[data-scene]')).toBeNull())
+    await click('[data-her-menu] [data-action="back"]')
+    await vi.waitFor(() => expect(useGame.getState().save?.region?.turn).toMatchObject({ index: 1, phase: 'afternoon', spent: 0 }))
+    expect($('[data-people-town="town-2"]')).toBeTruthy()
+    const afternoon = useGame.getState().save!
+    if (!isRegionalSave(afternoon)) throw new Error('Expected the Valley save')
+    world = openRegionalSave(afternoon)
+    for (let action = 0; action < 3; action++) {
+      world = playRegionalFarmAction(world, regionalPhaseKey(world.turn), 'town-2', farm => spend(farm, 'forage'))
+    }
+    await act(async () => useGame.setState({ save: encodeRegionalSave(world) }))
+    await vi.waitFor(() => expect(useGame.getState().save?.region?.turn).toMatchObject({ day: 1, index: 2, phase: 'morning', spent: 0 }))
+    await vi.waitFor(() => expect($('[aria-label="Map controls"] a[href*="town=town-3"]')).toBeTruthy())
+    await syncNow()
+  } finally {
+    put.mockRestore()
+    await act(async () => installEdition(previous))
+  }
+})
+
 it('jumps to a later town and shared night through the action counter, then ends an empty night in one tap', async () => {
   const save = useGame.getState().save!
   const read = [...save.diary.read, OPENING_SCENE_ID, ...REGION_TOWNS.map(town => `scene:region:${town}`)]
@@ -138,10 +202,6 @@ it('counts town residents separately from scheduled visitors and keeps service r
   const pack = { ...authored, town: { ...authored.town!, people: [{ characterId: mayor, game: 'hollis-pryor' }] } }
   const { forTown } = tierStories(pack, twoTiers)
   const previous = fixture.edition!
-  function installEdition(edition: RegionalEdition) {
-    const loaded = { ...edition.pack, castRevision: CAST_REVISION, coreCast: edition.pack.cast.umas.map(uma => uma.characterId) }
-    selectStoryEdition({ edition: { ...edition, pack: loaded }, pack: loaded, resolve: id => id, install: () => () => undefined })()
-  }
   let state = openRegionalSave(activateRegionalTier(upgradeRoster(newSave('test-people', '2026-12-05T12:00:00Z')), twoTiers, FIXTURE_EDITION))
   state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), forTown)
   state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), forTown)
