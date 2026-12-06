@@ -1,9 +1,9 @@
 import 'fake-indexeddb/auto'
-import { activateRegionalTier, addGoods, CAST_REVISION, checkTierStory, encodeRegionalSave, finishRegionalPlayPhase, goToTown, isRegionalSave, newLove, newRelationshipCredits, newRosterUma, newSave, OPENING_SCENE_ID, openRegionalSave, playRegionalFarmAction, projectTierStory, regionalPhaseKey, tierStories, upgradeRoster } from '@farm/domain'
+import { activateRegionalTier, addGoods, CAST_REVISION, checkTierStory, encodeRegionalSave, finishRegionalPlayPhase, goToTown, isRegionalSave, newLove, newRelationshipCredits, newRosterUma, newSave, OPENING_SCENE_ID, openRegionalSave, playRegionalFarmAction, projectTierStory, regionalPhaseKey, REGION_TOWNS, tierStories, upgradeRoster } from '@farm/domain'
 import { KitStage } from '@luismlorenzana/uma-kit/ui'
 import { act, Suspense, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { BRIDGE_ID, FIRST_ID, FIXTURE_EDITION, TIER_MEMBERS, tierFixture, tierStoryFixture } from '../../../../packages/domain/src/region/tier.fixture'
 import type { MasterView } from '../master/master'
@@ -16,6 +16,7 @@ vi.mock('../story/load', async (original) => ({
 }))
 vi.mock('../master/master', async (original) => ({
   ...await original<typeof import('../master/master')>(), useMaster: () => ({ status: 'ready', view: fixture.view }),
+  masterReady: async () => fixture.view!,
   setMasterLens: () => undefined,
 }))
 vi.mock('../loop/FarmMap', () => ({ default: () => <div data-local-farm /> }))
@@ -92,6 +93,42 @@ afterEach(async () => {
 it('opens a local HD-2D farm section in a regional save', async () => {
   await render(<Suspense fallback={null}><FarmEntry /></Suspense>, '/?region=farm')
   await vi.waitFor(() => expect($('[data-local-farm]')).toBeTruthy())
+})
+
+it('jumps to a later town and shared night through the action counter, then ends an empty night in one tap', async () => {
+  const save = useGame.getState().save!
+  const read = [...save.diary.read, OPENING_SCENE_ID, ...REGION_TOWNS.map(town => `scene:region:${town}`)]
+  useGame.setState({ save: { ...save, arrivals: Object.keys(save.roster), diary: { ...save.diary, read } } })
+  const put = vi.spyOn(saveApi, 'put').mockImplementation(async (revision, played) => ({ revision: revision + 1, save: played }))
+  function Location() {
+    const { pathname, search } = useLocation()
+    return <div data-location={pathname + search} />
+  }
+  try {
+    await act(async () => root.render(<MemoryRouter initialEntries={['/valley']}><KitStage layout="landscape"><Routes>
+      <Route element={<Shell />}><Route path="*" element={<Location />} /></Route>
+    </Routes></KitStage></MemoryRouter>))
+    const actions = '[data-bar-chip="actions"]'
+    await click(actions)
+    await act(async () => vi.dynamicImportSettled())
+    await vi.waitFor(() => expect($('[data-advance-to="town-4"]')).toBeTruthy())
+    await click('[data-advance-to="town-4"]')
+    await vi.waitFor(() => expect($('[data-location]')?.dataset.location).toBe('/valley?view=town&town=town-4'))
+    expect(useGame.getState().save?.region?.turn).toMatchObject({ day: 1, index: 3, phase: 'morning', spent: 0 })
+    await click(actions)
+    await vi.waitFor(() => expect($('[data-advance-to="night"]')).toBeTruthy())
+    await click('[data-advance-to="night"]')
+    await vi.waitFor(() => expect($('[data-location]')?.dataset.location).toBe('/valley?view=estate'))
+    expect(useGame.getState().save?.region?.turn).toMatchObject({ day: 1, phase: 'night', spent: 0 })
+    await click('[data-bar-end]')
+    await vi.waitFor(() => expect(useGame.getState().save?.region?.turn).toMatchObject({ day: 2, index: 0, phase: 'morning', spent: 0 }))
+    expect($('[data-action="end-anyway"]')).toBeNull()
+    await vi.waitFor(() => expect($('[data-location]')?.dataset.location).toBe('/valley'))
+    await vi.waitFor(() => expect($('[aria-label="Valley morning"] a[href="/valley?sheet=fast-advance"]')).toBeTruthy())
+    await syncNow()
+  } finally {
+    put.mockRestore()
+  }
 })
 
 it('counts town residents separately from scheduled visitors and keeps service roles out of People', async () => {

@@ -19,7 +19,7 @@ import {
   sendExpedition, removeOrchard, saveCropSeeds, setFieldPlan, setCropReserve, type CropId, type FieldPlan, type RegionId, type RanchHome, type Season,
   setCollectionCap, setFishingMode, setStationPlan, setStockReserve, setSurplusPlan, recordLibrary, festivalsOf,
   type CollectionCap, type FishMode, type FishingSpotId, type StationTarget, type SurplusPlan,
-  encodeRegionalSave, finishRegionalPlayPhase, isRegionalSave, openRegionalSave, regionalPhaseKey,
+  encodeRegionalSave, finishRegionalPlayPhase, isRegionalSave, openRegionalSave, regionalPhaseKey, skipRegionalDaytime, type RegionalDaytimeDestination,
 } from '@farm/domain'
 import { masterReady } from '../master/master'
 import { libraryChange } from '../library/changes'
@@ -62,6 +62,18 @@ async function advanceValley(day: number): Promise<boolean> {
   const next = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), edition.forTown, talentsFor(view))
   await commit(touched(encodeRegionalSave(next), nowIso()))
   return true
+}
+
+export async function skipValleyDaytime(expectedPhase: string, destination: RegionalDaytimeDestination): Promise<void> {
+  const raw = useGame.getState().save, edition = currentEdition()
+  if (!raw || !isRegionalSave(raw) || !edition || raw.region.edition !== edition.id
+    || regionalPhaseKey(raw.region.turn) !== expectedPhase) throw new Error('The day changed. Open Fast advance again.')
+  const view = await masterReady()
+  if (useGame.getState().save !== raw || currentEdition() !== edition) throw new Error('The day changed. Open Fast advance again.')
+  const day = openRegionalSave(raw)
+  const started = { ...day, save: { ...day.save, summary: null } }
+  const next = skipRegionalDaytime(started, expectedPhase, destination, edition.forTown, talentsFor(view))
+  await commit(touched(encodeRegionalSave(next), nowIso()))
 }
 
 export async function enterDayPart(part: 'afternoon' | 'night') {

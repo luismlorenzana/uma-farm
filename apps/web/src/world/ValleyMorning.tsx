@@ -31,7 +31,12 @@ export default function ValleyMorning({ save }: { save: FarmSave }) {
   const bill = save.farm.accounts?.at(-1)
   const cell = 'flex min-h-11 items-center justify-between gap-2 border-b border-hairline px-1 text-[14px]'
   return <Sheet open onClose={() => void dismissSummary()} size="wide" title={`Morning · ${shortDate(save.calendar.day, save.calendar)}`}
-    label="Valley morning" footer={<Button className="w-full" onClick={() => void dismissSummary()} data-action="start-day">Start the day</Button>}>
+    label="Valley morning" footer={<div className="grid grid-cols-2 gap-2">
+      <Link to="/valley?sheet=fast-advance" state={{ back: true }} className="flex min-h-12 items-center justify-center rounded-sm border border-hairline-strong px-2 font-semibold">
+        Fast advance
+      </Link>
+      <Button className="w-full" onClick={() => void dismissSummary()} data-action="start-day">Start the day</Button>
+    </div>}>
     <div className="space-y-2 pb-1" data-valley-morning={save.calendar.day}>
       <section aria-label="Events today" data-section="events-today">
         <h3 className="text-micro">Events today</h3>
