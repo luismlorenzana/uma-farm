@@ -48,10 +48,11 @@ export function farmPlaceOf(save: Pick<SaveV4, 'roster'>, id: string): string | 
 }
 
 /** Where you'd talk with her now (`whereYouMeet`): on the farm at her farm place, or in town at her location today. */
-export function talkAt(save: Pick<SaveV4, 'calendar' | 'roster' | 'love' | 'today' | 'homestead'>, pack: SchedulePack, id: string): TalkAt {
+export function talkAt(save: Pick<SaveV4, 'calendar' | 'roster' | 'love' | 'today' | 'homestead'> & Partial<Pick<SaveV4, 'regionalView'>>, pack: SchedulePack, id: string): TalkAt {
   const meet = whereYouMeet(save, pack, id)
   const hour = talkHour(save, id)
-  return meet.farm ? { place: farmPlaceOf(save, id), town: false, hour } : { place: meet.at, town: meet.at !== null, hour }
+  const at = save.regionalView?.location(id, save.calendar.day)?.place ?? meet.at
+  return meet.farm ? { place: farmPlaceOf(save, id), town: false, hour } : { place: at, town: at !== null, hour }
 }
 
 /** One of a list, drawn by the account, the day and what's drawn: the same all day. */

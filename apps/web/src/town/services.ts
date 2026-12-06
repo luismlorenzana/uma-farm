@@ -57,7 +57,7 @@ function buildReport(save: SaveV4, id: FarmPlaceId): string[] {
 }
 
 const title = (value: string) => value.replaceAll('-', ' ').replace(/^./, char => char.toUpperCase())
-export function serviceReport(id: ServiceId | 'garage', save: SaveV4, pack: StoryPack): string[] {
+export function serviceReport(id: ServiceId | 'garage', save: SaveV4, pack: StoryPack, inn?: Parameters<typeof innResidents>[2]): string[] {
   const { season } = dateOf(save.calendar.day, save.calendar)
   const orders = requestCards(save, pack)
   const order = orders.find(entry => entry.from === id || (['cook', 'cafe-host'].includes(id) && entry.slot === 'food'))
@@ -98,8 +98,8 @@ export function serviceReport(id: ServiceId | 'garage', save: SaveV4, pack: Stor
     case 'seed-merchant':
     case 'orchard-keeper': return CROP_IDS.filter(crop => CROPS[crop].seasons.includes(season) && (id !== 'orchard-keeper' || CROPS[crop].woody))
       .map(crop => `${goodName(crop)} · ${CROPS[crop].tier === 'rare' ? 'Rare seed' : `Farm Rank ${CROPS[crop].tier}`}`)
-    case 'innkeeper': return [`${innResidents(save, pack).length} Inn residents · ${pantryMeals(save)} meals in the pantry`,
-      `${Object.keys(save.roster).length} Umas met · the lobby is always open.`]
+    case 'innkeeper': return [`${innResidents(save, pack, inn).length} Inn residents · ${pantryMeals(save)} meals in the pantry`,
+      'The lobby is always open.']
     case 'musician': {
       const wins = save.farm.festivals.slice(-3).map(result => `${title(result.id)} · Place ${result.place}`)
       return wins.length ? wins : [`Farm Rank ${farmRankOf(save.farm.points)} · ${save.diary.milestones.length} milestones`, 'Festival results appear here after judging.']

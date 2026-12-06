@@ -1,5 +1,5 @@
 import {
-  chop, configuredDuos, dateOf, dateSchedule, encodeRegionalSave, estateVisitOf, ESTATE_WINGS, finishRegionalPlayPhase, fish, forage, goodCount, greaterLoveOf, harvestTile, houseRegionalSpouse,
+  chop, configuredDuos, dateOf, dateSchedule, encodeRegionalSave, estateVisitOf, ESTATE_WINGS, finishRegionalPlayPhase, fish, forage, goodCount, greaterLoveOf, HARBOUR_INN, harvestTile, houseRegionalSpouse,
   launchCast, LAUNCH_CAST, newLove, newRosterUma, newSave, noPack, openRegionalSave, parseRegionalTurn, parseSave, payBuild,
   plantTile, playRegionalFarmAction, professionShift, professionWorker, REGION_TOWNS, regionalActionsLeft, regionalFarm, regionalPhaseKey, regionalStaff,
   SEASON_NAMES, seedId, spendEstateVisit, startRegionalPlay, tillTile, townInPlay, upgradeRoster, visitBeats, waterTile, withLaunchProfessions,
@@ -188,12 +188,13 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   const farmName = (id: RegionTown) => (edition ? storyFor(id).world?.names?.farm : undefined) ?? `${nameTown(id)} farm`
   const offices = district ? (story.town?.professions ?? []).filter(job => jobDistrict(job.id, job.at) === district.id) : []
   const office = offices.find(job => job.id === params.get('office'))
+  const officePlace = office?.id === 'innkeeper' ? HARBOUR_INN : office?.at
   const provider = office ? professionWorker(story, state.save, state.turn.day, office.id) : null
   const officeFarm = office ? regionalFarm(state, town) : null
   const onShift = officeFarm && provider && town === phaseTown && state.turn.phase !== 'night'
     && regionalActorActive(state, provider) && dateSchedule(officeFarm, story, provider)[state.turn.phase].activity === 'town' ? provider : null
   const present = edition && office && town === phaseTown
-    ? [...regionalPresence(state, storyFor)].filter(([, at]) => at.town === town && at.place === office.at).map(([id]) => id)
+    ? [...regionalPresence(state, storyFor)].filter(([, at]) => at.town === town && at.place === officePlace).map(([id]) => id)
     : onShift ? [onShift] : []
   const section = REGIONS.find(id => id === params.get('area'))
   const wing = ESTATE_WINGS.find(id => id === params.get('wing'))
@@ -254,10 +255,10 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
         {mode === 'town' && <Link className="region-control" to={withTownScope('/town?view=people', town)} state={{ back: true }}>People</Link>}
         {mode === 'farm' && phaseTown === town && <Link className="region-control" to="/farm-work" state={{ back: true }}>Farm tools</Link>}
       </nav>}
-      {office ? <div className="region-office-stage" data-office-room={office.id}>
-        <WorldPlate save={officeFarm!} place={office.at} room={isRoom(office.at) ? office.at : 'estate-office'}
+      {office && officePlace ? <div className="region-office-stage" data-office-room={office.id}>
+        <WorldPlate save={officeFarm!} place={officePlace} room={isRoom(officePlace) ? officePlace : 'estate-office'}
           cast={present.map(id => ({ id, name: names(id), outfit: 'spring' }))} open={id => {
-            if (edition) navigate(withTownScope(`/town?view=people&uma=${id}&at=${office.at}`, town), { state: { back: true } })
+            if (edition) navigate(withTownScope(`/town?view=people&uma=${id}&at=${officePlace}`, town), { state: { back: true } })
             else setSelectedActor(id)
           }} />
       </div> : mode === 'town' ? <MapPlate src={TOWNS[town].picture} label={townName}>
@@ -287,6 +288,8 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
           <p>{townName}</p>
           {office && <div data-region-staff={onShift ?? ''}>
             <p>{onShift ? names(onShift) + ' is on duty' : 'Service counter'}</p>
+            {edition && office.id === 'innkeeper' && <Link className="region-control" data-region-inn-directory
+              to={withTownScope(`/town?at=${HARBOUR_INN}&sheet=inn`, town)} state={{ back: true }}>Resident directory ›</Link>}
             {selectedActor && present.includes(selectedActor) && <Link to={'/town?view=people&talk=' + selectedActor}>Talk with {names(selectedActor)}</Link>}
             <ul className="region-offices" aria-label="Office schedule">{office.partners.filter((id): id is string => id !== null && regionalActorActive(state, id)).map(id => {
               const shift = professionShift(story, id, state.turn.day)
@@ -295,6 +298,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
           </div>}
           {office && officeFarm && <RegionalOfficeServices key={town + office.id} office={office.id} save={officeFarm} pack={story}
             active={phaseTown === town} busy={pending} left={left}
+            inn={edition && office.id === 'innkeeper' ? { town, homeTown: state.homeTown, estate: state.estate } : undefined}
             change={rule => change(current => playRegionalFarmAction(current, phase, town, rule))} />}
           {!office && <ul className="region-offices">{offices.map(job => <li key={job.id}>
             <Link className="region-office-link" data-region-office={job.id} to={townLink(town) + '&district=' + district.id + '&office=' + job.id}>{job.name} ›</Link>

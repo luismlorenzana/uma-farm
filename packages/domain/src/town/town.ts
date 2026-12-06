@@ -290,13 +290,14 @@ export function worksOn(save: Pick<SaveV4, 'roster' | 'love' | 'calendar'> & Par
   return shift === null ? onFarmToday(save, pack, id, day) : shift === 'farm'
 }
 
-export const innResidents = (save: Pick<SaveV4, 'love'>, pack: TownPack): string[] =>
-  townsfolk(pack).filter(id => !atHome(save, id))
+export const innResidents = (save: Pick<SaveV4, 'love'>, pack: TownPack,
+  scope?: Pick<NonNullable<SaveV4['region']>, 'homeTown' | 'estate'> & { town: import('../region/turn').RegionTown }): string[] =>
+  townsfolk(pack).filter(id => !atHome(save, id) && (!scope || scope.homeTown[id] === scope.town && !scope.estate.residents[id]))
 
 type TownPresence = Pick<SaveV4, 'calendar' | 'roster' | 'love'> & Partial<Pick<SaveV4, 'expeditions' | 'buildings' | 'regionalView'>>
 
-function townPresence(save: TownPresence, pack: TownPack, id: string, day: number): { at: string | null; by: HereBy | null } {
-  const placed = whereOn(pack, id, day, save.calendar)
+export function townPresence(save: TownPresence, pack: TownPack, id: string, day: number,
+  placed = whereOn(pack, id, day, save.calendar)): { at: string | null; by: HereBy | null } {
   if (placed.by === 'job' && professionOf(pack, id)?.profession.id === 'expedition-outfitter'
     && save.buildings && placeBuilt({ buildings: save.buildings }, 'expeditions')) return { at: 'expeditions', by: 'job' }
   if (placed.at !== null) {
@@ -365,9 +366,12 @@ export const outToday = (day: TownDay): number => day.where.size
 /** Her talks in town so far, or none. */
 export const townTalksOf = (save: Pick<SaveV4, 'town'>, id: string): TownTalks | null => save.town[id] ?? null
 /** Whether you've talked with her today: a talk counts once a day. */
-export const talkedToday = (save: Pick<SaveV4, 'town' | 'calendar'>, id: string): boolean => save.town[id]?.last === save.calendar.day
+type DailyContact = Pick<SaveV4, 'town' | 'calendar'> & Partial<Pick<SaveV4, 'today'>>
+export const talkedToday = (save: DailyContact, id: string): boolean =>
+  save.town[id]?.last === save.calendar.day || !!save.today?.chats.includes(id)
 /** Whether you've given her a gift today: one a day. */
-export const giftedToday = (save: Pick<SaveV4, 'town' | 'calendar'>, id: string): boolean => save.town[id]?.gift === save.calendar.day
+export const giftedToday = (save: DailyContact, id: string): boolean =>
+  save.town[id]?.gift === save.calendar.day || !!save.today?.gifts.includes(id)
 
 /** Her line when you find her in town today: one of her town lines (the pack's, else the game's), the same all day.
  * `{farmer}` fills as it shows. */

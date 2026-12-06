@@ -21,6 +21,7 @@ import { SaveRuleError } from '../save/rules'
 import { isDishId, type Love, type SaveV4 } from '../save/v4'
 import { availableDishes } from '../expeditions/stock'
 import { stockKey, takeGoods } from '../save/warehouse'
+import { giftedToday, talkedToday } from '../town/town'
 import { type StoryPack } from '../story/pack'
 import { chatLinesOf, defaultTalksOf, giftReactionsOf, giftsOf, linePlaces, talkStageOf, tasteOf } from '../story/placeholders'
 import { NO_BIRTHDAYS, isBirthday, type Birthdays } from './days'
@@ -54,7 +55,7 @@ function markDay(save: SaveV4, id: string, what: 'talk' | 'gift'): SaveV4 {
  * town record counts the day talked. */
 export function chatV4(save: SaveV4, id: string): LovePaid {
   loveOf(save, id)
-  if (save.today.chats.includes(id)) throw new SaveRuleError('busy', 'You’ve talked today.')
+  if (talkedToday(save, id)) throw new SaveRuleError('busy', 'You’ve talked today.')
   const spent = markDay(spend(save, 'talk'), id, 'talk')
   return addLove({ ...spent, today: { ...spent.today, chats: [...spent.today.chats, id] } }, id, LOVE_POINTS.chat, 'chat')
 }
@@ -137,7 +138,7 @@ export function celebrateBirthday(save: SaveV4, id: string): LovePaid {
  * Her town record keeps the day. Seeds aren't gifts. Her taste (`tasteOf`) sets the points; the good's taste is learnt. Disliked pays 0, never a loss. */
 export function giftV4(save: SaveV4, pack: Pick<StoryPack, 'bibles'>, id: string, item: string, stars: number, birthdays: Birthdays = NO_BIRTHDAYS): LovePaid & { taste: Taste } {
   const love = loveOf(save, id)
-  if (save.today.gifts.includes(id)) throw new SaveRuleError('busy', 'One gift a day.')
+  if (giftedToday(save, id)) throw new SaveRuleError('busy', 'One gift a day.')
   if (isSeedId(item) || (!goodOf(item) && !isDishId(item))) throw new SaveRuleError('bad-job', 'That isn’t a gift.')
   if (isDishId(item) && availableDishes(save, stockKey(item, stars)) < 1) throw new SaveRuleError('no-items', 'That dish isn’t available.')
   const items = takeGoods(save.items, item, stars, 1)

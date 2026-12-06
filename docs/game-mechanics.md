@@ -461,7 +461,8 @@ In the Valley, apply these action costs to the active pass's Morning or Afternoo
   wedding night, moving in and the night's companion's morning greeting take none. An evening never spends a special
   day's event actions: its two are the day's own.
 - **Relationship Credits** appear in Town People and on an Uma's Library relationship page when the save has a credit
-  balance. One credit funds one point on her next Friendship or Romance heart. A funded heart that needs those points
+  balance. The recipient list follows the town shown in People or the town of the open book. The balance is shared across towns.
+  One credit funds one point on her next Friendship or Romance heart. A funded heart that needs those points
   plays without using an action. Reservations for an unmet Uma apply after her first meeting. Other relationship
   milestones keep their normal requirements.
 - **Nothing reads the device's clock.** A load is ready the next morning and a watered tile grows at night, so reopening
@@ -3657,14 +3658,14 @@ dialogue. Long greetings and replies scroll above the row. Each item shows its c
   scene plays over the town at once ([her meeting scene](#her-meeting-scene)).
 - **Talk** and **Give a gift** are the romance's acts: +15, and her taste's points (see [her route](#her-route)),
   floating as "+15 ♥" by her name. They're the same acts as Chat and Gift on her profile, each an action there too,
-  once a day each wherever you do them, and only **where you meet her** (below).
+  once per Uma per calendar day across all towns. Talk and Gift are available wherever you open her conversation after meeting her.
 - **Ask her out · 2** opens her evening (`?evening=<id>`) while she's in front of you, it's open to her (a hangout with
   a friend from Friendship 3, a date with a sweetheart from Romance 1 or a spouse) and the day has its two actions:
   one evening a day across everyone, the same kinds and scenes as on the farm ([the evening](#the-evening)). Otherwise
   it says why: "From Friendship 3", "Spent this evening ✓", "Tonight's evening is spent", "That takes 2 actions.".
 - **Farm invitation** is a separate offer that stays on the conversation and relationship screens from Friendship 3
-  until accepted, including while out of actions. Invite her in person for one action to play her farm invitation
-  scene. She joins the crew on her existing farm days and starts on auto work.
+  until accepted, including while out of actions. The invitation scene takes one action. She joins her own farm's crew
+  on her existing farm days and starts on auto work.
 - **Event** opens the ready relationship scene directly over the conversation, including while she's at home. It takes
   an action, using the special day's event actions first. The button shows **Not ready** while she has no scene ready.
 - **Not out now:** "At home today. Out on Spring 7, at the Library." (her next day out, from her schedule; with her profile once met); one on the farm: "She lives
@@ -3678,16 +3679,12 @@ dialogue. Long greetings and replies scroll above the row. Each item shows its c
 - **A Town note** an introduction, a talk or a gift unlocks says "Town note · *title* ›" there, a tap to it in the
   Diary: an introduction or a talk at a spot visits it ([Town notes](#town-notes)).
 
-**Where you meet her** (the talk-and-gift rule, and the evening's): you talk with her, give her a gift, ask her out and
-invite her to work only where she's in front of you: **on the farm** when she lives there (a spouse in her room) or
-it's her farm day (a farmhand), else **in town where she is today**, once you've gone into town (`whereYouMeet`).
-Her menu in town is always where she is; her profile follows the same rule ([her profile](#her-profile)). **Her Ready
-event plays from anywhere** (her menu, her profile, the morning's Ready line, the calendar). Why: going into town takes
-no actions and the map shows who's where, so the town is where the day's talks happen, her schedule says
-which days, and an Uma on the farm is always in front of you; an event is her route's milestone, offered by the
-morning, the calendar and the People page, so a day she's at home never strands it. **Where she is never gates an
-occasion** either: her birthday, a festival's day and night and the story's days play from the calendar wherever she is
-([occasion scenes](#occasion-scenes)), on a farm day as on a town day.
+**Where you meet her.** First introductions happen in town. The Harbour Inn is the public destination for residents
+whose schedule sends them home. Its directory lists the town's own residents and shows where to find them.
+After meeting her, you can talk, give a gift or invite her to work from People or her profile. Ask her out during a
+free morning or afternoon in the active town. Her job and farm shifts shape the outing slots.
+**Ready events and occasions play from anywhere** through her menu, profile, morning report or calendar as applicable.
+Each occasion is played once per Uma per calendar date across the Valley. The usual story, date and action requirements apply.
 
 #### The town's screen
 
@@ -4895,10 +4892,8 @@ night and farming with what's left. `MARRIAGE=1` prints the tables below.
   phone. She has no `home`, `job` or `routine`, so she keeps **the default schedule**: her favourite spot on four days a
   season (the first in the cast: days 1, 4, 7 and 10). A second way gives her cast entry **a home in town** (a
   `town.json` home on the map), so she's out every day.
-- **She's met only by meeting her:** introducing yourself in town, on a day she's out. Talks, gifts, Praise, her evening
-  and the invitation to work need her **in front of you**: on the farm when she lives there or it's her farm day (a
-  farmhand), else in town where she is today, where the bot asks her out. The bot never forces her into town: a day
-  she's at home it farms instead, and those days are counted. Her events play from anywhere.
+- **The bot meets her in town** and follows her location when choosing interactions. On days she's at home it farms instead.
+  This describes the simulation's choices. In play the profile also offers everyday social actions and Ready events from anywhere.
 - **Each day,** while she's in front of you (going into town for her when she's out there): a talk, a gift, Praise when
   she's earned it, and from Friendship 3 **the invitation to work** (a farmhand from then, on the farm on her farm days,
   watering the field and foraging the woods those nights, and in town on her town days, where he goes to find her); her
@@ -6025,7 +6020,7 @@ invitation to work, the evenings at two actions, moving in, the household's meal
 
 #### The invitation to work
 
-- **Invite her to work · 1**, on her menu in town or her profile, once she's a friend and where you meet her; once.
+- **Invite her to work · 1** is a one-time offer on her conversation and profile once she reaches Friendship 3.
 - She's a **farmhand** from today and keeps her life in town, and she's **on the farm on her farm days**, the days her
   town schedule leaves free: in front of you there for talks, gifts and her evening, and in town on her town days. On a
   farm day she works the orders before Afternoon and eats on the farm, and her aptitudes grow
@@ -6130,8 +6125,8 @@ applies the day's factors and says what it paid. The acts, what each pays and ho
 <!-- live:love-points -->
 | Act | Points | Limit | Paid by |
 |---|---|---|---|
-| Talk (her menu, or Chat on her profile) | +15 | One action; once a day each, where you meet her: on the farm, or in town where she is today | `chatV4` |
-| Gift (one good, its stars your choice) | Loved +60, Liked +30, Neutral +10, Disliked 0; × (1 + 0.1 a star above ★1) | One action; one a day each, where you meet her; ×3 on her birthday | `giftV4` |
+| Talk (her menu, or Chat on her profile) | +15 | One action per Uma per calendar day, available once you’ve met her | `chatV4` |
+| Gift (one good, its stars your choice) | Loved +60, Liked +30, Neutral +10, Disliked 0; × (1 + 0.1 a star above ★1) | One action per Uma per calendar day, available once you’ve met her. ×3 on her birthday | `giftV4` |
 | Praise (a ★3+ day’s work, a rank-up, a Fine play) | +20 | Once a day, when earned | `praiseV4` |
 | Her line (she worked it today) | +10 | Paid at night, step 6 | `payLines` |
 | A festival together (its team or entry) | +50 | Once a festival a year each | `festivalTogether`: the Cooking Contest’s cook, Derby casters who took their turn, the Animal Show handler and Harvest Cup presenters |
@@ -6404,18 +6399,14 @@ for a room: "… once a room is free"). There's no Invite to the farm: nobody mo
   her ring with its bonus ("Iron Ring · +3% at the Fields once you're married", then "+3% at the Fields"), "Her ring
   reads: ‘…’", and **Give her the ‹ring› ›** for each better ring in the Warehouse.
 - **The actions,** 48 pt in the sheet's foot: **Chat · 1** (an action, +15; then today's talk plays on the dialogue
-  engine, and stays above the buttons, your lines under your name; "Chat ✓" once done), **Gift · 1** (an action: the picker; "Gift ✓"), both greyed with no actions left or when she isn't in front of
-  you, **☾ Evening · 2 ›** while she can spend one and the day has its two actions (otherwise greyed with why: "Evening ✓"
+  engine, and stays above the buttons, your lines under your name; "Chat ✓" once done), **Gift · 1** (an action: the picker; "Gift ✓"), both available after meeting her with the required action.
+  **☾ Evening · 2 ›** shows while she can spend one and the day has its two actions (otherwise greyed with why: "Evening ✓"
   spent with her, "Evening · F3" below Friendship 3, "In town" while she's out there and you aren't, "At home" on a day
   she's off the map, "Evening spent" with someone else, "Evening · 2" short of the actions), **Invite her to work · 1**
   on the row under them while she's a friend not yet working the farm, and **Praise +20** while she's earned it. What an
   act pays floats up from her face, and a note says it ("She likes it. +36").
-- **Where you meet her:** Chat, Gift, her evening and Invite her to work need her in front of you ([where you meet
-  her](#her-menu)): she lives on the farm (a spouse in her room) or it's her farm day (a farmhand), or you've gone into
-  town today and she's out there.
-  Otherwise a line above them says where she is, "In town today, at the Café. Talks and gifts are in person." with
-  **Find her ›** (her menu where she is, `/town?at=<place>&uma=<id>`, where going into town comes first), or "At home
-  today. Find her in town on her days.". **Play · 1 action ›** (her Ready event) works from anywhere.
+- **Find her ›** shows her location and links to her conversation. Her work schedule limits outing availability.
+  **Play · 1 action ›** (her Ready event) works from anywhere.
 - **Where to find her** (one who lives in town), under her face, read from her fixed schedule ([who's
   where](#whos-where)): **Today**, her place ("The Café", with **Find her ›**), or "At home · next out
   Spring 4"; then this season's days and places in short words, one line a place in the order of its first day: "Spring

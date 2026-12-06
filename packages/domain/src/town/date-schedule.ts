@@ -23,6 +23,7 @@ export function outingActionsLeft(save: Pick<FarmSave, 'calendar' | 'today'>): n
 }
 
 export function dateSchedule(save: FarmSave, pack: SchedulePack, id: string, day = save.calendar.day): Record<DatePeriod, Slot> {
+  if (save.regionalView) return dateSchedule(save.regionalView.homeFarm(id), save.regionalView.homeStory(id), id, day)
   const both = (slot: Slot) => ({ morning: slot, afternoon: slot })
   const free: Slot = { activity: 'free', label: 'Free for outings' }
   if (awayOn(save, id, day)) return both({ activity: 'away', label: 'On expedition' })

@@ -8,6 +8,11 @@ import { parseSave, parseSavePut } from '../save/save'
 import { upgradeRoster } from '../save/upgrade-roster'
 import { newLove, newRosterUma, newSave, type SaveV9 } from '../save/v4'
 import { professionShift, professionWorker } from '../town/professions'
+import { HARBOUR_INN } from '../town/districts'
+import { chatV4 } from '../romance/acts'
+import { occasionPlayed } from '../romance/occasions'
+import { outingBlock } from '../romance/evening'
+import { dateSchedule } from '../town/date-schedule'
 import { checkTierAddition, activeTierMembers, parseTierRoster, tierHomeTowns } from './tier'
 import { checkTierStory, projectTierStory, regionalPresence, tierStories } from './tier-story'
 import { activeRegionalSave, estateVisitOf, finishRegionalPlayPhase, playRegionalFarmAction, regionalActionView, regionalFarm, spendEstateVisit } from './play'
@@ -177,11 +182,11 @@ describe('a five-town Tier 1', () => {
     const before = regionalActionView(state, forTown)
     expect(() => readPair(before, pack, FIRST_ID, BRIDGE_ID, [1])).toThrow()
     const present = regionalPresence(state, forTown)
-    expect(present.get(FIRST_ID)).toEqual({ town: 'town-2', place: 'plaza' })
+    expect(present.get(FIRST_ID)).toEqual({ town: 'town-2', place: 'plaza', by: 'routine' })
     expect(present.get(BRIDGE_ID)).toEqual(present.get(FIRST_ID))
-    expect(regionalPresence(state, forTown, 2).has(FIRST_ID)).toBe(false)
+    expect(regionalPresence(state, forTown, 2).get(FIRST_ID)).toEqual({ town: 'town-1', place: HARBOUR_INN, by: 'home' })
     const summerVisit = regionalPresence(state, forTown, 33)
-    expect(summerVisit.get(FIRST_ID)).toEqual({ town: 'town-2', place: 'plaza' })
+    expect(summerVisit.get(FIRST_ID)).toEqual({ town: 'town-2', place: 'plaza', by: 'routine' })
     expect(summerVisit.get(BRIDGE_ID)).toEqual(summerVisit.get(FIRST_ID))
     const summerShift = regionalPresence({ ...state, turn: { ...state.turn, phase: 'afternoon' } }, forTown, 33)
     expect(summerShift.get(FIRST_ID)?.town).toBe('town-1')
@@ -191,5 +196,33 @@ describe('a five-town Tier 1', () => {
     const read = readPair(regionalActionView(state, forTown), pack, FIRST_ID, BRIDGE_ID, [1])
     expect(read.diary.read).toContain(`pair:${FIRST_ID}-${BRIDGE_ID}:1`)
     expect(readPair({ ...before, diary: read.diary }, pack, FIRST_ID, BRIDGE_ID, [1]).diary.read).toEqual(read.diary.read)
+  })
+
+  it('shares daily conversation and occasion receipts across town passes while dating follows her job', () => {
+    const roster = tierFixture(['T1', 'T2'])
+    const { pack } = checkTierStory(projectTierStory(tierStoryFixture(), roster), roster)
+    const { forTown } = tierStories(pack, roster)
+    const id = activeTierMembers(roster).find(uma => uma.town === 'rookhaven' && uma.storyId !== BRIDGE_ID
+      && professionShift(forTown('town-2'), uma.storyId, 1) === 'town')!.storyId
+    const fresh = upgradeRoster({ ...newSave('valley-contact', stamp), roster: { [id]: newRosterUma(1) },
+      love: { [id]: { ...newLove(), level: 3 } } })
+    let state = openRegionalSave(activateRegionalTier(fresh, roster, FIXTURE_EDITION))
+    const before = regionalActionView(state, forTown)
+    expect(before.regionalView?.presence(id, 1).at).toBeNull()
+    expect(outingBlock(before, pack, id)).toBeTruthy()
+    state = playRegionalFarmAction(state, regionalPhaseKey(state.turn), 'town-1', farm => {
+      const talked = chatV4(farm, id).save
+      return { ...talked, today: { ...talked.today, occasions: [`${id}:birthday`] } }
+    })
+    state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), forTown)
+    state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), forTown)
+    const otherTown = regionalActionView(openRegionalSave(roundTrip(encodeRegionalSave(state))), forTown)
+    expect(otherTown.today.chats).not.toContain(id)
+    expect(() => chatV4(otherTown, id)).toThrow('You’ve talked today.')
+    expect(occasionPlayed(otherTown, id, 'birthday')).toBe(true)
+    const shift = dateSchedule(otherTown, pack, id)
+    const period = shift.morning.activity === 'town' ? 'morning' : 'afternoon'
+    const duringWork = regionalActionView({ ...state, turn: { ...state.turn, phase: period } }, forTown)
+    expect(outingBlock(duringWork, pack, id)).toBe(`She’s working in town this ${period}.`)
   })
 })

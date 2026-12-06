@@ -454,22 +454,20 @@ describe('the town', () => {
     expect(rows()).toEqual(['90001'])
   })
 
-  it('her profile talks and gifts only where you meet her, and says where to find her', async () => {
+  it('her profile offers talk and gifts before going into town, and gives the location for a visit', async () => {
     const love = { stage: 'friendship' as const, level: 3, points: 0, last: 0, known: [], flags: [], evening: 0, festivals: [] }
     const met: SaveV4 = { ...farm(), roster: { 90001: newRosterUma(1) }, love: { 90001: love }, arrivals: ['90001'], today: { ...farm().today, town: false } }
     const at = townDay(met, fixture.pack!).where.get('90001')!
     useGame.setState({ uid: 'u1', status: 'ready', save: met })
     await render(<HeartsPage />, '/hearts?uma=90001')
-    // Before going into town: Chat and Gift wait, and a line says where she is, a tap to her there.
-    expect((await find('[data-profile-actions] [data-action="chat"]') as HTMLButtonElement).disabled).toBe(true)
-    expect(($('[data-profile-actions] [data-action="gift"]') as HTMLButtonElement).disabled).toBe(true)
-    expect($('[data-meet]')?.dataset.meet).toBe(at)
+    expect((await find('[data-profile-actions] [data-action="chat"]') as HTMLButtonElement).disabled).toBe(false)
+    expect(($('[data-profile-actions] [data-action="gift"]') as HTMLButtonElement).disabled).toBe(false)
     expect($('[data-profile-actions] [data-action="evening"]')?.textContent).toBe('In town')
     // Where to find her: today's place, and this season's days and places.
     expect($('[data-find-her]')?.dataset.findHer).toBe(at)
     expect($('[data-find-today]')?.textContent).toBe('Today · Invented CaféFind her ›')
     expect($$('[data-find-line]').map((l) => l.textContent)).toEqual(['Spring · Invented Café · 1–3, 5–30', 'Invented Bakery · 4'])
-    await click($('[data-action="find-her"]'))
+    await click($('[data-action="find-her-today"]'))
     expect(path).toBe(`/town?at=${at}&uma=90001`)
   })
 

@@ -15,7 +15,7 @@
 // says so; one on the farm (she lives there, or it's her farm day) links her profile. A talk, a gift or an introduction
 // that unlocks a Town note says so. Loaded with the town's screen.
 import {
-  atHome, birthdaysOf, CAST, farmInvitation, GAME_DAYS, giftLineV4, herMenu, isBirthday, nextOut, onFarmToday, SaveParseError, stageWords, todaysTalk, townLineOf, townLocation, townLocations, townOf, YOU, type Expression,
+  atHome, birthdaysOf, CAST, farmInvitation, GAME_DAYS, giftLineV4, herMenu, isBirthday, nextOut, onFarmToday, SaveParseError, stageWords, talkedToday, todaysTalk, townLineOf, townLocation, townLocations, townOf, YOU, type Expression,
   type MenuItem, type SaveV4, type ShopId, type Step, type StoryPack, type Taste, type TownDay,
 } from '@farm/domain'
 import { withParam } from '@luismlorenzana/uma-kit/shell'
@@ -31,6 +31,7 @@ import { GiftPicker } from '../loop/Love'
 import { talentTable } from '../loop/talents'
 import { shortDate } from '../loop/words'
 import { outfitFor, useSpecialDays } from '../story/story'
+import { storyInTown, useValley } from '../world/town-scope'
 import { NoteFound } from './NoteFound'
 import { giftOnce, introduceOnce, talkOnce, workOnce } from './town-actions'
 import { hereWords, keeperTies, postMenu } from './town-view'
@@ -68,11 +69,15 @@ export function HerMenu({ id, save, pack, master, day, nameOf, onClose, farmSett
 }) {
   const person = townOf(pack).byId.get(id) ?? null
   const name = nameOf(id)
+  const valley = useValley()
+  const located = save.regionalView?.location(id, save.calendar.day)
+  const town = valley?.names.find(row => row.id === located?.town)?.name
   const at = farmSetting ? null : day.where.get(id) ?? null
   const place = at ? townLocation(pack, at) ?? null : null
   // Her post: the shop or office of her role, else the spot she keeps.
   const post = person ? townLocations(pack).find((l) => l.keeper === id) ?? null : null
-  const where = farmSetting ? 'On the farm' : person ? post?.name ?? 'In town' : place ? `${place.name}${hereWords(pack, id, day.by.get(id)) ? ` · ${hereWords(pack, id, day.by.get(id))}` : ''}` : null
+  const where = farmSetting ? 'On the farm' : person ? post?.name ?? 'In town' : place ? `${place.name}${hereWords(pack, id, day.by.get(id)) ? ` · ${hereWords(pack, id, day.by.get(id))}` : ''}`
+    : located ? [townLocation(storyInTown(pack, located.town), located.place)?.name, town].filter(Boolean).join(' · ') : null
   return (
     <SceneLookProvider value={{ day: save.calendar.day, leads: [id] }}>
       <div className="fixed inset-0 z-[60] flex flex-col bg-page" role="dialog" aria-modal="true" aria-label={`${name} ${farmSetting ? 'on the farm' : 'in town'}`} data-her-menu={id} data-at={at ?? undefined}>
@@ -109,15 +114,14 @@ function Uma({ id, name, save, pack, master, at, nameOf, farmSetting }: { id: st
   // Her last line of today's talk (her line, or a small talk's last of hers): it stays on the stage after the talk.
   const talkLine = () => fillName(lastOfHers(todaysTalk(save, pack, id, temperament, birthdays).steps))
   // The line on the stage: the last act's; once you've talked today, her talk; else her line for the day in town.
-  const shown = said ?? (save.today.chats.includes(id) && love ? { line: talkLine(), emote: 'happy' as const } : { line: fillName(townLineOf(save, pack, id)), emote: 'neutral' as const })
+  const shown = said ?? (talkedToday(save, id) && love ? { line: talkLine(), emote: 'happy' as const } : { line: fillName(townLineOf(save, pack, id)), emote: 'neutral' as const })
   const special = useSpecialDays()
   const present = Boolean(at || onFarm)
-  const menu = present || met ? herMenu(save, pack, id, special ?? GAME_DAYS) : []
-  const items = present ? menu : menu.filter(item => item.id === 'event')
+  const items = present || met ? herMenu(save, pack, id, special ?? GAME_DAYS) : []
   const invitation = items.find(item => item.id === 'work')
   const offer = farmInvitation(save, id)
   const actions = items.filter(item => item.id !== 'work')
-  if (met && present && !actions.some(item => item.id === 'event')) {
+  if (met && !actions.some(item => item.id === 'event')) {
     actions.push({ id: 'event', label: 'Her event', cost: null, open: false, why: 'No event ready', done: false })
   }
   const text = lineOf({ say: id, line: shown.line }, save.farmer.name).text
@@ -166,7 +170,7 @@ function Uma({ id, name, save, pack, master, at, nameOf, farmSetting }: { id: st
   }
   const controls = actions.length > 0 || offer ? <>
     {error && <p role="status" className="px-1 text-[12px] font-semibold text-danger" data-menu-error>{error}</p>}
-    {offer && <FarmInvitation reason={invitation ? invitation.why : 'Find her in person to invite her.'} busy={busy}
+    {offer && <FarmInvitation reason={invitation?.why ?? null} busy={busy}
       onInvite={() => { if (invitation?.open) press(invitation) }} />}
     {!!actions.length && <ul className={met ? 'grid grid-cols-4 gap-1' : ''} data-menu={actions.map(item => item.id).join(' ')} aria-label="Conversation actions">
       {actions.map(item => <li key={item.id} className="min-w-0">
@@ -176,21 +180,22 @@ function Uma({ id, name, save, pack, master, at, nameOf, farmSetting }: { id: st
     </ul>}
   </> : undefined
   return (
-    <Stage environment={environment(save, farmSetting ?? at ?? (onFarm ? 'fields' : 'plaza'))} bust={{ who: id, name, emote: shown.emote }}
+    <Stage environment={environment(save, farmSetting ?? at ?? save.regionalView?.location(id, save.calendar.day)?.place ?? (onFarm ? 'fields' : 'plaza'))} bust={{ who: id, name, emote: shown.emote }}
       footer={controls} data={{ 'data-her': id, 'data-met': met || undefined }}>
       <div className="flex flex-wrap items-baseline gap-x-2">
         <p className="font-display min-w-0 truncate text-[17px] font-bold" data-her-name data-speaker={at || onFarm ? true : undefined}>{name}</p>
         <p className="shrink-0 text-[13px] font-semibold text-[#c2385e]" data-standing>{love ? stageWords(save, id) : 'Not met yet'}</p>
         {note && <p role="status" className="ml-auto shrink-0 text-[14px] font-bold text-[#c2385e]" data-paid>{note}</p>}
       </div>
-      {at || onFarm ? (
+      {at || onFarm || met ? (
         <p className="mt-1 whitespace-pre-wrap break-words text-[14px] leading-snug" data-line={text} aria-live="polite">{text}</p>
       ) : null}
       <NoteFound ids={notes} pack={pack} />
       {onFarm ? (
         <p className="text-[14px]" data-on-farm>{livesOnFarm ? 'She lives on the farm.' : 'On the farm today, her farm day.'} <Link to={`/library?uma=${id}`} state={{ back: true }} className="font-semibold text-accent-strong underline">Her book ›</Link></p>
-      ) : !at ? (
-        <p className="text-[14px] text-ink-soft" data-at-home>{atHomeWords(pack, id, save.calendar)}{met && <> <Link to={`/library?uma=${id}`} state={{ back: true }} className="font-semibold text-accent-strong underline">Her book ›</Link></>}</p>
+      ) : !at && !met ? (
+        <p className="text-[14px] text-ink-soft" data-at-home>{save.regionalView
+          ? 'Meet her during her town’s daytime pass.' : atHomeWords(pack, id, save.calendar)}</p>
       ) : null}
       {giving && <GiftPicker save={save} id={id} name={name} points={() => null} onGive={give} onClose={() => setGiving(false)} />}
     </Stage>

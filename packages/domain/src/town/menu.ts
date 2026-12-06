@@ -11,19 +11,18 @@
 //   invite her to work   1     a friend (Friendship 3), once: she's a farmhand, on the farm on her farm days
 //   her event            1     met, when it's Ready (a special day's event actions first)
 //
-// **Where you meet her:** you talk with her, give her a gift, ask her out and invite her to work where she's in front of
-// you: on the farm when she lives there (a spouse in her room) or it's her farm day, else in town where she is today, once you've gone into town
-// (`whereYouMeet`, `town.ts`). Her profile follows the same rule; her Ready event plays from anywhere.
+// First meetings and outings use town presence. Once you've met her, social actions and Ready events can open anywhere.
 import { actionCost, actionsLeft, canSpendForEvent, type ActionId, type SpecialDays } from '../farm/actions'
 import { relationshipEventCost } from '../romance/events'
 import { goodOf, isSeedId } from '../goods/ids'
-import { DATE_FROM, eveningAffordable, eveningCost, eveningHere, eveningRole, HANGOUT_FROM, kindsNow } from '../romance/evening'
+import { DATE_FROM, eveningAffordable, eveningCost, eveningHere, eveningRole, HANGOUT_FROM, kindsNow, outingBlock } from '../romance/evening'
 import { FRIEND_FROM, isFarmhand, workBlock } from '../romance/loop'
 import { introduceBlock, type MeetPack } from '../romance/meeting'
 import { readiness } from '../romance/ready'
 import type { SaveV4 } from '../save/v4'
 import { goodCount } from '../save/warehouse'
 import { townOf } from '../story/placeholders'
+import { giftedToday, talkedToday } from './town'
 
 /** Her menu's items, in the order they show. */
 export const MENU_ITEMS = ['introduce', 'talk', 'gift', 'evening', 'work', 'event'] as const
@@ -72,6 +71,8 @@ export function eveningBlock(save: SaveV4, pack: MenuPack, id: string): string |
   if (kindsNow(save, pack, id).length > 0) return eveningAffordable(save) ? null : left === 0 ? 'No actions left today.' : `That takes ${eveningCost()} actions.`
   if (save.today.evenings.some((e) => e.with === id)) return EVENING_SPENT
   if (eveningRole(love) === null) return `From Friendship ${HANGOUT_FROM}`
+  const why = outingBlock(save, pack, id)
+  if (why) return why
   if (!eveningHere(save, pack, id)) return 'She isn’t here today.'
   return 'Tonight’s evening is spent'
 }
@@ -86,8 +87,8 @@ export function herMenu(save: SaveV4, pack: MenuPack, id: string, days: SpecialD
   const afford = (action: ActionId): string | null => (left < actionCost(action) ? 'No actions left today.' : null)
   const love = save.love[id]
   if (!save.roster[id] || !love) return [item('introduce', actionCost('introduce'), introduceBlock(save, pack, id))]
-  const talked = save.today.chats.includes(id)
-  const gifted = save.today.gifts.includes(id)
+  const talked = talkedToday(save, id)
+  const gifted = giftedToday(save, id)
   const evening = eveningBlock(save, pack, id)
   const work = workBlock(save, id)
   const ready = readiness(save, pack, id)

@@ -1,6 +1,6 @@
 import {
   actionCost, agendaLink, calendarDay, canSpendForEvent, communityEvent, dateOf, eventActionsLeft, eventPreparation, festivalNameOf,
-  festivalsOf, goodName, householdReady, householdTitle, nightVisitCount, NIGHT_VISITS, NO_BIRTHDAYS, noPack, occasionFund,
+  festivalsOf, giftedToday, goodName, householdReady, householdTitle, nightVisitCount, NIGHT_VISITS, NO_BIRTHDAYS, noPack, occasionFund,
   parseStockKey, setFestivalPlan, upcomingEvent, visitFestival, type EventStock, type FarmSave, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
@@ -169,7 +169,7 @@ function Personal({ day, save, days, pack, nameOf }: { day: number; save: FarmSa
       <div className="flex flex-wrap gap-1.5">
         {face.reasons.includes('birthday') && <span className="text-xs">Birthday{today && save.eventJournal?.birthdays?.[face.id] === date.date.year ? ' · Celebrated' : ''}
           {today && save.today.eventFunding ? ' · Personal ' + eventActionsLeft(save, days, `birthday:${face.id}`) + '/1' : ''}</span>}
-        {today && face.reasons.includes('birthday') && !save.today.gifts.includes(face.id) && <Link className={button} to={'/hearts?uma=' + face.id} state={{ back: true }}>Gift ›</Link>}
+        {today && face.reasons.includes('birthday') && !giftedToday(save, face.id) && <Link className={button} to={'/hearts?uma=' + face.id} state={{ back: true }}>Gift ›</Link>}
         {face.reasons.includes('anniversary') && <span className="text-xs">Anniversary</span>}
         {face.reasons.includes('wedding') && (today
           ? <Link className={button} to={withParam(location, 'event', face.id)} state={{ back: true }}>Wedding ›</Link> : <span className="text-xs">Wedding</span>)}

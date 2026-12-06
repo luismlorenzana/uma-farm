@@ -90,7 +90,7 @@ export const OCCASION_RULES: readonly { kind: OccasionKind; name: string; events
 export const occasionOutfit = (kind: OccasionKind, festival: FestivalId | null = null): string => momentOutfit(occasionMoments(kind, festival))
 
 type OccasionPack = Pick<StoryPack, 'scripted'> & Partial<Pick<StoryPack, 'world'>>
-type OccasionSave = Pick<SaveV4, 'calendar' | 'roster' | 'love' | 'today'>
+type OccasionSave = Pick<SaveV4, 'calendar' | 'roster' | 'love' | 'today'> & Partial<Pick<SaveV4, 'regionalView'>>
 
 /** The event an occasion plays with her: the first of its ids her route writes, else the first the default story plays,
  * else none (she has no scene for it, so it isn't hers). */
@@ -135,9 +135,11 @@ export const occasionKey = (id: string, occasion: string): string => `${id}:${oc
 const OLD_OCCASIONS: readonly string[] = ['new-year', 'flower-show', FESTIVAL_NIGHTS['fishing-derby'][0]!]
 
 /** Whether she's played this occasion today. */
-export function occasionPlayed(save: Pick<SaveV4, 'today'>, id: string, occasion: string): boolean {
+export function occasionPlayed(save: Pick<OccasionSave, 'today' | 'regionalView'>, id: string, occasion: string): boolean {
   const played = save.today.occasions ?? []
-  return played.includes(occasionKey(id, occasion)) || (played.includes(id) && OLD_OCCASIONS.includes(occasion))
+  const key = occasionKey(id, occasion)
+  const regional = save.regionalView?.occasions
+  return played.includes(key) || !!regional?.has(key) || ((played.includes(id) || !!regional?.has(id)) && OLD_OCCASIONS.includes(occasion))
 }
 
 /** Who's played an occasion with you today, each once, in the order played. */

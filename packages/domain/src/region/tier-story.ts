@@ -8,7 +8,7 @@ import { regionalStaff } from './staff'
 import { activeTierMembers, PRIMARY_TOWN, storyTown, TOWN_LANES, townSector, type StoryTown, type TierRoster } from './tier'
 import type { RegionTown } from './turn'
 import type { ExpansionPlacement } from './roster'
-import { onFarmToday, whereOn } from '../town/town'
+import { onFarmToday, townPresence, type HereBy } from '../town/town'
 import { DATE_PERIODS, dateSchedule, type DatePeriod } from '../town/date-schedule'
 import { activeRegionalSave, type RegionalPlay } from './play'
 
@@ -215,8 +215,8 @@ function movedOuting(
 export function regionalPresence(state: RegionalPlay, storyFor: (town: RegionTown) => StoryPack, day = state.turn.day) {
   const save = activeRegionalSave(state)
   const current = day === state.turn.day ? save : { ...save, calendar: { ...save.calendar, day } }
-  const meetings = new Map<string, { town: RegionTown; place: string }>()
-  const presence = new Map<string, { town: RegionTown; place: string }>()
+  const meetings = new Map<string, { town: RegionTown; place: string; by: HereBy }>()
+  const presence = new Map<string, { town: RegionTown; place: string; by: HereBy }>()
   for (const [id, home] of Object.entries(state.homeTown)) {
     const pack = storyFor(home)
     const actor = pack.cast.umas.find(entry => entry.characterId === id)
@@ -225,7 +225,7 @@ export function regionalPresence(state: RegionalPlay, storyFor: (town: RegionTow
     const destination = visit?.host && state.homeTown[visit.host]
     const reserved = visit?.host ? meetings.get(visit.host) : undefined
     if (visit?.host && destination && (!reserved || reserved.town === destination && reserved.place === visit.at)) {
-      const meeting = { town: destination, place: visit.at }
+      const meeting = { town: destination, place: visit.at, by: 'routine' as const }
       meetings.set(id, meeting)
       meetings.set(visit.host, meeting)
       continue
@@ -234,10 +234,12 @@ export function regionalPresence(state: RegionalPlay, storyFor: (town: RegionTow
     const local = { ...pack, cast: { ...pack.cast, umas: pack.cast.umas.map(entry =>
       entry === actor ? { ...entry, routine: entry.routine?.filter(stop => !stop.host) } : entry) } }
     const schedule = dateSchedule(current, local, id, day)
-    const at = shift === 'town' && state.turn.phase !== 'night' && schedule[state.turn.phase].activity === 'town'
-      ? local.town?.professions?.find(job => job.partners.includes(id))?.at
-      : movedOuting(actor, current, home, state.homeTown, storyFor) ? actor.home : whereOn(local, id, day, current.calendar).at
-    if (at) presence.set(id, { town: home, place: at })
+    const counter = shift === 'town' && state.turn.phase !== 'night' && schedule[state.turn.phase].activity === 'town'
+      ? local.town?.professions?.find(job => job.partners.includes(id))?.at : undefined
+    const placed = counter ? { at: counter, by: 'job' as const }
+      : movedOuting(actor, current, home, state.homeTown, storyFor) ? { at: actor.home ?? null, by: 'home' as const } : undefined
+    const { at, by } = townPresence(current, local, id, day, placed)
+    if (at && by) presence.set(id, { town: home, place: at, by })
   }
   // A free host follows the authored appointment rather than the ordinary stop for her day off.
   for (const [id, meeting] of meetings) presence.set(id, meeting)

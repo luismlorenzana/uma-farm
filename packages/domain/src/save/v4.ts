@@ -766,7 +766,10 @@ export type FarmSave = Omit<SaveV6, 'version'> & {
   regionalView?: {
     sector: import('../region/turn').RegionTown | null
     homeFarm(id: string): FarmSave
+    homeStory(id: string): import('../story/pack').StoryPack
     local(id: string): boolean
+    location(id: string, day: number): { town: import('../region/turn').RegionTown; place: string; by: import('../town/town').HereBy } | undefined
+    occasions: ReadonlySet<string>
     presence(id: string, day: number): { at: string | null; by: import('../town/town').HereBy | null }
     together(a: string, b: string): boolean
   }

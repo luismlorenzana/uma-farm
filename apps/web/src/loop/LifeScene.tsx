@@ -167,7 +167,9 @@ function Played({ kind, id, save, story, master, onClose }: { kind: LifeKind; id
   const nameOf = (who: string) => (who === YOU ? save.farmer.name || 'You' : names(who))
   const title = `${TITLES[kind]} · ${nameOf(id)}`
   const location = useLocation()
-  const talkAt = kind === 'talk' ? (location.pathname === '/town' ? townDay(save, story).where.get(id) ?? 'plaza' : new URLSearchParams(location.search).get('sceneAt') ?? 'fields') : null
+  const talkAt = kind === 'talk' ? new URLSearchParams(location.search).get('sceneAt')
+    ?? save.regionalView?.location(id, save.calendar.day)?.place
+    ?? (location.pathname === '/town' ? townDay(save, story).where.get(id) ?? 'plaza' : 'fields') : null
   const atmosphere = lifeEnvironment(save, kind, save.calendar.day, talkAt)
   return (
     <Frame title={title} label={title} scene={`life:${kind}:${id}`} onSkip={onClose} skipping={false}>

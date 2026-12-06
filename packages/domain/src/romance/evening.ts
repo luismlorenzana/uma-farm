@@ -251,7 +251,8 @@ export function kindsNow(save: SaveV4, pack: EveningPack, id: string): EveningKi
   const left = slotsLeft(save, festivalsOf(pack))
   const here = eveningHere(save, pack, id)
   const period = currentDatePeriod(save)
-  const available = save.today.dayParts && period ? dateSchedule(save, pack, id)[period].activity === 'free' : !save.today.dayParts && here
+  const available = save.today.dayParts && period ? (!save.regionalView || save.regionalView.local(id) || save.regionalView.location(id, save.calendar.day)?.town === save.regionalView.sector)
+    && dateSchedule(save, pack, id)[period].activity === 'free' : !save.today.dayParts && here
   return EVENING_KINDS.filter(kind => {
     if (isFestivalNight(kind)) return left.festival && here
     if (!available || !kindBuilt(kind) || !kindOpens(love, kind)) return false
@@ -268,6 +269,7 @@ export function outingBlock(save: SaveV4, pack: EveningPack, id: string): string
   if (slot.activity === 'farm') return 'She’s working on the farm today.'
   if (slot.activity === 'town') return `She’s working in town this ${period}.`
   if (slot.activity === 'away') return 'She’s away on an expedition.'
+  if (save.regionalView && !save.regionalView.local(id) && save.regionalView.location(id, save.calendar.day)?.town !== save.regionalView.sector) return 'Her outing is in another town.'
   const left = slotsLeft(save, festivalsOf(pack))
   if (!(period === 'morning' ? left.morning : left.evenings)) return `${period === 'morning' ? 'Morning' : 'Afternoon'} outing spent.`
   if (!eveningAffordable(save)) return `Needs ${eveningCost()} ${period} actions.`
