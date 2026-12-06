@@ -97,13 +97,13 @@ it('opens a local HD-2D farm section in a regional save', async () => {
 it('counts town residents separately from scheduled visitors and keeps service roles out of People', async () => {
   const mayor = '2000001'
   const twoTiers = tierFixture(['T1', 'T2'])
-  const files = tierStoryFixture()
-  files.town!.people = [{ characterId: mayor, game: 'hollis-pryor' }]
-  const { pack } = checkTierStory(projectTierStory(files, twoTiers), twoTiers)
+  const { pack: authored } = checkTierStory(projectTierStory(tierStoryFixture(), twoTiers), twoTiers)
+  const pack = { ...authored, town: { ...authored.town!, people: [{ characterId: mayor, game: 'hollis-pryor' }] } }
   const { forTown } = tierStories(pack, twoTiers)
   const previous = fixture.edition!
   const useEdition = (edition: RegionalEdition) => selectStoryEdition({
-    edition, pack: edition.pack, resolve: id => id, install: () => () => undefined,
+    edition, pack: { ...edition.pack, castRevision: CAST_REVISION, coreCast: edition.pack.cast.umas.map(uma => uma.characterId) },
+    resolve: id => id, install: () => () => undefined,
   })()
   let state = openRegionalSave(activateRegionalTier(upgradeRoster(newSave('test-people', '2026-12-05T12:00:00Z')), twoTiers, FIXTURE_EDITION))
   state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), forTown)
