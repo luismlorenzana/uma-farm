@@ -101,15 +101,15 @@ it('counts town residents separately from scheduled visitors and keeps service r
   const pack = { ...authored, town: { ...authored.town!, people: [{ characterId: mayor, game: 'hollis-pryor' }] } }
   const { forTown } = tierStories(pack, twoTiers)
   const previous = fixture.edition!
-  const useEdition = (edition: RegionalEdition) => selectStoryEdition({
-    edition, pack: { ...edition.pack, castRevision: CAST_REVISION, coreCast: edition.pack.cast.umas.map(uma => uma.characterId) },
-    resolve: id => id, install: () => () => undefined,
-  })()
+  function installEdition(edition: RegionalEdition) {
+    const loaded = { ...edition.pack, castRevision: CAST_REVISION, coreCast: edition.pack.cast.umas.map(uma => uma.characterId) }
+    selectStoryEdition({ edition: { ...edition, pack: loaded }, pack: loaded, resolve: id => id, install: () => () => undefined })()
+  }
   let state = openRegionalSave(activateRegionalTier(upgradeRoster(newSave('test-people', '2026-12-05T12:00:00Z')), twoTiers, FIXTURE_EDITION))
   state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), forTown)
   state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), forTown)
   state = playRegionalFarmAction(state, regionalPhaseKey(state.turn), 'town-2', goToTown)
-  useEdition({ id: FIXTURE_EDITION, roster: twoTiers, pack, forTown })
+  installEdition({ id: FIXTURE_EDITION, roster: twoTiers, pack, forTown })
   try {
     useGame.setState({ save: encodeRegionalSave(state) })
     await render(<TownPage />, '/town?view=people&town=town-2')
@@ -122,7 +122,7 @@ it('counts town residents separately from scheduled visitors and keeps service r
     await select('People town', 'all')
     expect($('[data-found]')?.textContent).toBe('100 residents')
   } finally {
-    await act(async () => useEdition(previous))
+    await act(async () => installEdition(previous))
   }
 })
 
