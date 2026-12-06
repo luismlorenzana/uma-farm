@@ -6,6 +6,30 @@
 
 @source '../node_modules/@luismlorenzana/uma-kit/dist';
 
+/* Keep the Valley controls tappable when the landscape bar also has a sync warning. */
+[data-kit="account-bar"][data-variant="bar"]:has([data-town-chip]) {
+  container: valley-toolbar / inline-size;
+}
+
+@container valley-toolbar (width < 660px) {
+  [data-kit="bar-menu"] > span,
+  [data-town-chip] > span > svg,
+  [data-bar-chip="actions"] > span > svg,
+  [data-bar-end] > span > svg { display: none; }
+
+  [data-town-chip] > span > span:first-of-type { max-width: 5.5rem; }
+}
+
+@container valley-toolbar (width < 575px) {
+  [data-kit="account-bar"] a[href="/account"] > span {
+    justify-content: center;
+    width: 2rem;
+    padding: 0;
+  }
+  [data-kit="account-bar"] a[href="/account"] > span > span { display: none; }
+  [data-kit="account-bar"] a[href="/account"] > span:not(:has(svg))::after { content: '!'; }
+}
+
 /* Latin-only variable faces, loaded from the workspace; the kit's theme names them. */
 @font-face {
   font-family: 'Outfit Variable';

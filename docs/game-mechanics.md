@@ -100,11 +100,11 @@ shifts and bills, and shows the remaining estate visit budget at night.
 Each Valley daytime pass gives the farmer **two Morning actions and three Afternoon actions**. Spending the last action
 advances automatically once the current conversation, scene, or sheet closes. The Morning crew shift runs before
 Afternoon opens in the same town. The last Afternoon action opens the next town's Morning on the same date, or the shared
-estate after the fifth town. The day button lets you move on early. Shared night offers ten visits and ends when you
+estate after the fifth town. The action counter lets you move on early. Shared night offers ten visits and ends when you
 choose **Start next day**. Use the active farm for orders and actions.
 
-Open **Fast advance** from the Morning report or the daytime action counter. Choose a later town to start its Morning, or **Go to shared night**
-to finish all remaining daytime passes. Every pending crew shift runs in town order. Unused regular actions in the skipped
+Open **Fast advance** from the Morning report or the daytime action counter. Start the next phase, choose a later town to
+start its Morning, or **Go to shared night** to finish all remaining daytime passes. Every pending crew shift runs in town order. Unused regular actions in the skipped
 phases expire. The calendar advances when you end the shared night. With an empty estate, **Start next day** advances
 the night in one tap.
 

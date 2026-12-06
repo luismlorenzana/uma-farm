@@ -19,5 +19,5 @@ export default function RegionalAutoAdvance({ turn }: { turn: RegionalTurn }) {
       setFailed(true)
     })
   }, [navigate, turn])
-  return failed ? <p className="px-2 py-1 text-[13px] text-danger" role="alert">Couldn’t advance. Use the day button to retry.</p> : null
+  return failed ? <p className="px-2 py-1 text-[13px] text-danger" role="alert">Couldn’t advance. Tap the action counter to retry.</p> : null
 }

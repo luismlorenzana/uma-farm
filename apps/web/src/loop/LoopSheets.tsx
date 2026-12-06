@@ -68,20 +68,27 @@ function EndDay() {
 function FastAdvance({ onClose }: { onClose: () => void }) {
   const valley = useValley()
   const navigate = useNavigate()
+  const returnTo = withParam(useLocation(), 'sheet', null)
   const running = useRef(false)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState<string | null>(null)
   if (!valley || valley.region.turn.phase === 'night') return null
   const { turn } = valley.region
   const laterTowns = turn.towns.slice(turn.index + 1)
-  async function go(destination: RegionalDaytimeDestination) {
+  async function go(destination: RegionalDaytimeDestination | 'next') {
     if (running.current) return
     running.current = true
     setPending(true)
     setError(null)
     try {
-      await skipValleyDaytime(regionalPhaseKey(turn), destination)
-      navigate(destination === 'night' ? '/valley?view=estate' : regionalHref('town', destination), { replace: true })
+      const phase = regionalPhaseKey(turn)
+      if (destination === 'next') {
+        const advanced = await advanceRegionalPhase(phase)
+        navigate(advanced && turn.phase === 'afternoon' ? afterRegionalAfternoon(turn) : returnTo, { replace: true })
+      } else {
+        await skipValleyDaytime(phase, destination)
+        navigate(destination === 'night' ? '/valley?view=estate' : regionalHref('town', destination), { replace: true })
+      }
     } catch (err) {
       running.current = false
       setPending(false)
@@ -90,8 +97,12 @@ function FastAdvance({ onClose }: { onClose: () => void }) {
   }
   return <Sheet open title="Fast advance" label="Fast advance" onClose={onClose}>
     <div className="space-y-3">
-      <p className="text-[14px] text-ink-soft">Scheduled crews still work in skipped towns. Unused regular actions in skipped phases expire.</p>
-      <Button className="w-full" onClick={() => void go('night')} disabled={pending} data-advance-to="night">Go to shared night</Button>
+      <p className="text-[14px] text-ink-soft">Crews still work. Unused actions in skipped phases expire.</p>
+      <div className="flex flex-wrap gap-2">
+        {(turn.phase === 'morning' || laterTowns.length > 0) && <Button className="flex-1" variant="secondary"
+          onClick={() => void go('next')} disabled={pending} data-advance-next>{regionalStepLabel(turn)}</Button>}
+        <Button className="flex-1" onClick={() => void go('night')} disabled={pending} data-advance-to="night">Go to shared night</Button>
+      </div>
       {laterTowns.length > 0 && <section aria-label="Continue in a later town" className="space-y-1">
         <h3 className="text-micro">Continue in a later town</h3>
         <div className="grid grid-cols-2 gap-2">
