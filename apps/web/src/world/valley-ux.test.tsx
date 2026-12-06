@@ -1,11 +1,11 @@
 import 'fake-indexeddb/auto'
-import { activateRegionalTier, addGoods, CAST_REVISION, checkTierStory, encodeRegionalSave, finishRegionalPlayPhase, isRegionalSave, newLove, newRelationshipCredits, newRosterUma, newSave, OPENING_SCENE_ID, openRegionalSave, projectTierStory, regionalPhaseKey, tierStories, upgradeRoster } from '@farm/domain'
+import { activateRegionalTier, addGoods, CAST_REVISION, checkTierStory, encodeRegionalSave, finishRegionalPlayPhase, goToTown, isRegionalSave, newLove, newRelationshipCredits, newRosterUma, newSave, OPENING_SCENE_ID, openRegionalSave, playRegionalFarmAction, projectTierStory, regionalPhaseKey, tierStories, upgradeRoster } from '@farm/domain'
 import { KitStage } from '@luismlorenzana/uma-kit/ui'
 import { act, Suspense, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { BRIDGE_ID, FIXTURE_EDITION, TIER_MEMBERS, tierFixture, tierStoryFixture } from '../../../../packages/domain/src/region/tier.fixture'
+import { BRIDGE_ID, FIRST_ID, FIXTURE_EDITION, TIER_MEMBERS, tierFixture, tierStoryFixture } from '../../../../packages/domain/src/region/tier.fixture'
 import type { MasterView } from '../master/master'
 import type { RegionalEdition } from '../story/regional-delivery'
 
@@ -25,12 +25,14 @@ const { default: BookPage } = await import('../book/BookPage')
 const { default: DiaryPage } = await import('../loop/DiaryPage')
 const { default: WhatNext } = await import('../loop/WhatNext')
 const { default: ValleyMorning } = await import('./ValleyMorning')
+const { default: TownPage } = await import('../town/TownPage')
 const { FarmEntry } = await import('../app/RouteEntries')
 const { Shell } = await import('../shell/Shell')
 const { boot, useGame, resetGame, openCurrentEdition, syncNow, useLoopSave } = await import('../save/game')
 const { db, readSaveRow, safetyCopies } = await import('../save/db')
 const { saveApi } = await import('../api/client')
-const { storyReady } = await import('../story/story')
+const { selectStoryEdition, storyReady } = await import('../story/story')
+const { nameOfAnyone } = await import('../story/people')
 const { albumFixture } = await import('../album/testing')
 
 const roster = tierFixture()
@@ -90,6 +92,38 @@ afterEach(async () => {
 it('opens a local HD-2D farm section in a regional save', async () => {
   await render(<Suspense fallback={null}><FarmEntry /></Suspense>, '/?region=farm')
   await vi.waitFor(() => expect($('[data-local-farm]')).toBeTruthy())
+})
+
+it('counts town residents separately from scheduled visitors and keeps service roles out of People', async () => {
+  const mayor = '2000001'
+  const twoTiers = tierFixture(['T1', 'T2'])
+  const { pack: authored } = checkTierStory(projectTierStory(tierStoryFixture(), twoTiers), twoTiers)
+  const pack = { ...authored, town: { ...authored.town!, people: [{ characterId: mayor, game: 'hollis-pryor' }] } }
+  const { forTown } = tierStories(pack, twoTiers)
+  const previous = fixture.edition!
+  function installEdition(edition: RegionalEdition) {
+    const loaded = { ...edition.pack, castRevision: CAST_REVISION, coreCast: edition.pack.cast.umas.map(uma => uma.characterId) }
+    selectStoryEdition({ edition: { ...edition, pack: loaded }, pack: loaded, resolve: id => id, install: () => () => undefined })()
+  }
+  let state = openRegionalSave(activateRegionalTier(upgradeRoster(newSave('test-people', '2026-12-05T12:00:00Z')), twoTiers, FIXTURE_EDITION))
+  state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), forTown)
+  state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), forTown)
+  state = playRegionalFarmAction(state, regionalPhaseKey(state.turn), 'town-2', goToTown)
+  installEdition({ id: FIXTURE_EDITION, roster: twoTiers, pack, forTown })
+  try {
+    useGame.setState({ save: encodeRegionalSave(state) })
+    await render(<TownPage />, '/town?view=people&town=town-2')
+    expect($('[data-found]')?.textContent).toBe('20 residents · 1 visiting')
+    expect($(`[data-person-row="${FIRST_ID}"]`)?.textContent).toContain('From Home Town')
+    expect($(`[data-person-row="${mayor}"]`)).toBeNull()
+    expect(nameOfAnyone(null, pack, mayor)).toBe('The mayor')
+    await select('People town', 'town-3')
+    expect($('[data-found]')?.textContent).toBe('20 residents')
+    await select('People town', 'all')
+    expect($('[data-found]')?.textContent).toBe('100 residents')
+  } finally {
+    await act(async () => installEdition(previous))
+  }
 })
 
 it('loads a restarted cloud farm with credits and keeps the phone’s unfinished old farm', async () => {

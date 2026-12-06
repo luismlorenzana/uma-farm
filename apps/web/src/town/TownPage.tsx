@@ -293,9 +293,10 @@ function People({ save, pack, day, nameOf, onOpen }: { save: SaveV4; pack: Story
   const all = useMemo(() => peopleRows(save, pack, day, nameOf).filter(row => {
     if (!valley) return true
     const home = valley.region.homeTown[row.id]
-    if (row.role) return scope === 'all' || scope === valley.current
     return !!home && (scope === 'all' || scope === home || (scope === valley.current && day.where.has(row.id)))
   }), [save, pack, day, nameOf, valley, scope])
+  const visitors = valley && isTownSector(scope) ? all.filter(row => valley.region.homeTown[row.id] !== scope).length : 0
+  const count = valley ? `${all.length - visitors} residents${visitors ? ` · ${visitors} visiting` : ''}` : `${all.length} people`
   const matching = useMemo(() => findPeople(all, query).map(row => ({ ...row, filters: peopleFilters(save, row.id) })), [all, query, save])
   const rows = useMemo(() => sortPeople(filter ? matching.filter(row => row.filters.includes(filter)) : matching, sort, save), [filter, matching, sort, save])
   const pickFilter = (key: PeopleFilter) => navigate(withParam(location, 'filter', key !== filter ? key : null),
@@ -319,13 +320,13 @@ function People({ save, pack, day, nameOf, onOpen }: { save: SaveV4; pack: Story
           </Chip>
         })}
       </div>
-      <p className="text-[12px] text-ink-soft tabular-nums" data-found={rows.length}>{query.trim() || filter ? `${rows.length} of ${all.length}` : `${all.length} people`}</p>
+      <p className="text-[12px] text-ink-soft tabular-nums" data-found={rows.length}>{query.trim() || filter ? `${rows.length} of ${all.length}` : count}</p>
       {rows.length === 0 ? <p className="text-[14px] text-ink-soft" data-none>{filter ? 'No one matches this filter.' : 'No one by that name.'}</p> : (
         <ul className="grid gap-x-4 border-t border-hairline @xl:grid-cols-2">
           {rows.map((r) => {
             const home = valley?.region.homeTown[r.id]
             const visiting = !!home && home !== valley?.current && !!r.at
-            const actionable = !valley || (!!valley.current && (!!r.role || home === valley.current || visiting))
+            const actionable = !valley || (!!valley.current && (home === valley.current || visiting))
             const homeLabel = valley?.names.find(town => town.id === home)?.name
             const className = 'flex min-h-14 w-full items-center gap-3 px-3 py-1.5 text-left'
             const content = <>

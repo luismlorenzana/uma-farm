@@ -13,7 +13,7 @@ const GUIDE_TOPICS = {
     items: [
       ['time', 'What uses an action', 'Tending a tile, gathering, shipping a crate, talking and giving a gift all use the counter in the top bar.'],
       ['town', 'What is free', 'Go into town, browse menus, shop and read the calendar whenever you like.'],
-      ['night', 'What waits for night', 'Your Umas work their shifts, crops grow, and the bin pays when you end the day.'],
+      ['night', 'What waits for night', 'Crops grow and the bin pays when you end the day.'],
     ],
     example: 'Save an action for the shipping bin if you need money by morning.',
   },
