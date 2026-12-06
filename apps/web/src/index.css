@@ -18,9 +18,7 @@
   [data-bar-end] > span > svg { display: none; }
 
   [data-town-chip] > span > span:first-of-type { max-width: 5.5rem; }
-}
 
-@container valley-toolbar (width < 575px) {
   [data-kit="account-bar"] a[href="/account"] > span {
     justify-content: center;
     width: 2rem;
