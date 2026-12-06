@@ -1,9 +1,10 @@
-import { HARBOUR_INN, innResidents, placeBuilt, type SaveV4, type StoryPack, type TownDay } from '@farm/domain'
+import { awayOn, HARBOUR_INN, innResidents, onFarmToday, placeBuilt, townLocation, type SaveV4, type StoryPack, type TownDay } from '@farm/domain'
 import { withParam } from '@luismlorenzana/uma-kit/shell'
 import { Sheet } from '@luismlorenzana/uma-kit/ui'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { byRelationship } from '../loop/relationship-order'
+import { storyInTown, townScope, useValley, withTownScope } from '../world/town-scope'
 import { TownLibrary } from './TownLibrary'
 import { serviceOf, serviceReport, serviceStaff, TOWN_SERVICES, type ServiceId } from './services'
 
@@ -61,13 +62,17 @@ export function ServiceSheet({ id, save, pack, day, nameOf, close }: {
 }) {
   const location = useLocation()
   const [query, setQuery] = useState('')
+  const valley = useValley()
+  const requested = townScope(new URLSearchParams(location.search).get('town'), valley?.current, 'town-1')
+  const town = requested === 'all' ? valley?.current ?? 'town-1' : requested
   const service = serviceOf(id)
   if (!service && !['town-guide', 'town-garage', 'inn'].includes(id)) return null
   const worker = service ? serviceStaff(save, pack, id as ServiceId) : null
   const title = service?.title ?? (id === 'inn' ? 'Harbour Inn directory' : id === 'town-guide' ? 'Field guides' : 'Shared tools')
   const library = id === 'librarian' ? 'cookbook' : id === 'archivist' ? 'restaurant' : id === 'town-guide' ? 'guide' : null
-  const residents = id === 'inn' ? innResidents(save, pack).sort(byRelationship(save)) : []
-  const report = service ? serviceReport(id as ServiceId, save, pack) : id === 'town-garage' ? serviceReport('garage', save, pack) : []
+  const inn = valley ? { town, homeTown: valley.region.homeTown, estate: valley.region.estate } : undefined
+  const residents = id === 'inn' ? innResidents(save, pack, inn).sort(byRelationship(save)) : []
+  const report = service ? serviceReport(id as ServiceId, save, pack, inn) : id === 'town-garage' ? serviceReport('garage', save, pack) : []
   const params = new URLSearchParams(location.search)
   params.delete('service')
   const base = { ...location, search: params.toString() }
@@ -84,17 +89,23 @@ export function ServiceSheet({ id, save, pack, day, nameOf, close }: {
           {report.map((line, i) => <li className="py-2 text-sm" key={i}>{line}</li>)}
         </ul>}
         {id === 'inn' && <>
-          <p className="text-sm">{residents.length} Umas live at the Inn. Rooms move to the farm when assigned.</p>
+          <p className="text-sm" data-inn-town={valley ? town : undefined}>{residents.length} Umas live at the Inn{valley ? ` · ${valley.names.find(row => row.id === town)?.name ?? ''}` : ''}.</p>
           <input type="search" aria-label="Find an Inn resident" placeholder="Find an Inn resident" value={query}
             onChange={event => setQuery(event.target.value)} className="min-h-11 w-full rounded-md border border-hairline bg-panel px-3 text-base" />
           <ul className="grid gap-1 sm:grid-cols-2">
             {residents.filter(id => nameOf(id).toLowerCase().includes(query.trim().toLowerCase())).map(id => {
-              const at = day.where.get(id)
-              const params = new URLSearchParams({ at: at ?? HARBOUR_INN, uma: id })
+              const here = save.regionalView?.location(id, save.calendar.day)
+              const at = here?.place ?? day.where.get(id)
+              const destination = here?.town ?? (valley ? town : undefined)
+              const place = at ? townLocation(storyInTown(pack, destination), at)?.name : undefined
+              const farm = save.regionalView?.homeFarm(id) ?? save
+              const status = awayOn(save, id, save.calendar.day) ? 'On expedition'
+                : at === HARBOUR_INN ? 'In the lobby' : place ?? (onFarmToday(farm, storyInTown(pack, town), id) ? 'On the farm' : 'Location unavailable')
+              const params = new URLSearchParams({ view: 'people', uma: id, ...(at ? { at } : {}) })
               return <li key={id} className="flex min-h-11 items-center justify-between gap-1 rounded-md border border-hairline px-2 text-sm" data-inn-resident={id}>
                 <strong>{nameOf(id)}</strong>
-                {at ? <Link to={`/town?${params}`} state={{ back: true }} className="grid min-h-11 items-center text-xs underline">{at === HARBOUR_INN ? 'In the lobby' : 'Find her'} ›</Link>
-                  : <span className="text-xs text-ink-soft">Out today</span>}
+                {at || save.roster[id] ? <Link to={withTownScope(`/town?${params}`, destination)} state={{ back: true }} className="grid min-h-11 items-center text-xs underline">{status} ›</Link>
+                  : <span className="text-xs text-ink-soft">{status}</span>}
               </li>
             })}
           </ul>
@@ -104,7 +115,7 @@ export function ServiceSheet({ id, save, pack, day, nameOf, close }: {
           {id === 'innkeeper' && <Link to={placeBuilt(save, 'expeditions') ? '/town?at=expeditions&sheet=expeditions' : '/town?at=expeditions'} state={{ back: true }} className={labelClass}>Expedition provisions ›</Link>}
           {id === 'carpenter' && <Link to="/town?at=mayor&sheet=mayor" state={{ back: true }} className={labelClass}>Permits and credit ›</Link>}
           {to && !library && <Link to={to} state={{ back: true }} className={labelClass}>{id === 'expedition-outfitter' && !placeBuilt(save, 'expeditions') ? 'See post requirements' : service?.link} ›</Link>}
-          {id === 'innkeeper' && <Link to="/town?at=harbour-inn&sheet=inn" state={{ back: true }} className={labelClass}>Resident directory ›</Link>}
+          {id === 'innkeeper' && <Link to={withTownScope('/town?at=harbour-inn&sheet=inn', valley ? town : undefined)} state={{ back: true }} className={labelClass}>Resident directory ›</Link>}
           {id === 'town-garage' && <Link to="/?sheet=forge" state={{ back: true }} className={labelClass}>Open Forge ›</Link>}
           {worker && day.where.has(worker) && <Link to={`/town?at=${day.where.get(worker)}&uma=${worker}`} state={{ back: true }} className={labelClass}>Talk to {nameOf(worker)} ›</Link>}
         </div>

@@ -21,7 +21,7 @@
 import { byRelationship } from './relationship-order'
 import {
   homeOf, NEEDS_ROOM, OWN_HOUSE_WISH,
-  onFarmToday,
+  giftedToday, onFarmToday, talkedToday,
   ACTIVITY_NAMES, bar, beatOf, benchOpen, betterRings, bondHearts, bondOf, castOrder, CHORE_FONDNESS, choresTonight, closestFriend, dateOf, dishName, engravingOf, favouriteOf, farmPlace, giftsOf, isTownPerson,
   GIFT_POINTS_V4, goodName, hasPerk, homeOrHoused, invitedNow, isGoodId, KEEPSAKE_GROWN, KEEPSAKE_QUALITY, keepsakeOf, keepsakeQuality, LADDER_COLOURS, ladderOf, levelWords,
   linePlaces, morningRule, morningsToItem, nextBondHeart, pairLevels, pairName, pairOf, PERK_PLACE, perkLineOf, perksFor, petNameOf, readiness, readLevels, ringGrade, ringName,
@@ -168,7 +168,7 @@ export function heartRows(save: SaveV4, pack: HeartsPack, nameOf: NameOf): Heart
     const friends = love.stage === 'friendship' || love.stage === 'confession'
     return {
       id, name: nameOf(id), level: levelWords(love), stage: love.stage, bar: now, heart: heartBar(love, state), state, home,
-      invited: invitedNow(save, id), chatted: save.today.chats.includes(id), gifted: save.today.gifts.includes(id),
+      invited: invitedNow(save, id), chatted: talkedToday(save, id), gifted: giftedToday(save, id),
       // On the farm today: nothing to find.
       note: rowNote(state, now, home, state.ready ? beatPlace(pack, id, state.rung) : null, nameOf, festivalsOf(pack)) ?? roomNote(save, pack, id),
       filters: [...peopleFilters(save, id), ...(state.ready ? ['ready' as const] : []), ...(friends ? ['friends' as const] : []),

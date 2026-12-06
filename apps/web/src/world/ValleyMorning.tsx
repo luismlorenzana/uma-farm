@@ -53,7 +53,9 @@ export default function ValleyMorning({ save }: { save: FarmSave }) {
         {local.length > 5 && <Link className={cell} to={withTownScope('/hearts?filter=ready', valley.current)}>More ready events ›</Link>}
         {later.length > 0 && <details className="text-[13px]">
           <summary className="min-h-11 cursor-pointer py-2">{later.length} ready in other towns</summary>
-          <ul>{later.map(row => <li key={row.id} className="py-1">{nameOf(row.id)} · {labels.get(valley.region.homeTown[row.id]!)}</li>)}</ul>
+          <ul>{later.map(row => <li key={row.id}><Link className={cell} to={`/valley?event=${row.id}`} state={{ back: true }}>
+            {nameOf(row.id)} · {labels.get(valley.region.homeTown[row.id]!)} <span>Play ›</span>
+          </Link></li>)}</ul>
         </details>}
         {!day.festival && !day.celebrations.length && !ready.length && !occasions.length && !save.longGame?.morning &&
           <p className="py-1 text-[13px] text-ink-soft">No events ready. <Link to="/valley?sheet=calendar" className="font-semibold text-accent">Calendar ›</Link></p>}

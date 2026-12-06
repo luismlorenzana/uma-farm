@@ -160,14 +160,17 @@ export function regionalActionView(state: RegionalPlay, storyFor?: (town: Region
   }
   return {
     ...view, roster: activeRegionalSave(state).roster,
-    today: { ...view.today, regionalPass: { part: phase, limit } },
+    today: { ...view.today, dayParts: true, regionalPass: { part: phase, limit } },
     ...(storyFor ? { regionalView: {
       sector: town,
       homeFarm: id => regionalFarm(state, state.homeTown[id] ?? 'town-1'),
+      homeStory: id => storyFor(state.homeTown[id] ?? 'town-1'),
       local: id => town !== null && state.homeTown[id] === town,
+      location: (id, day) => forDay(day).get(id),
+      occasions: new Set(Object.values(state.days).flatMap(day => day.occasions ?? [])),
       presence: (id, day) => {
         const here = forDay(day).get(id)
-        return here && town !== null && here.town === town ? { at: here.place, by: 'routine' as const } : { at: null, by: null }
+        return here && here.town === town ? { at: here.place, by: here.by } : { at: null, by: null }
       },
       together: (a, b) => {
         if (phase === 'night') return !!state.estate.residents[a] && !!state.estate.residents[b]

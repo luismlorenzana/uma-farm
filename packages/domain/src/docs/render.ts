@@ -772,8 +772,8 @@ function routeCosts(): string {
 function lovePoints(): string {
   const gift = (['loved', 'liked', 'neutral', 'disliked'] as const).map((t) => `${cap(t)} ${GIFT_POINTS_V4[t] > 0 ? '+' : ''}${GIFT_POINTS_V4[t]}`).join(', ')
   return table(['Act', 'Points', 'Limit', 'Paid by'], [
-    ['Talk (her menu, or Chat on her profile)', `+${LOVE_POINTS.chat}`, 'One action; once a day each, where you meet her: on the farm, or in town where she is today', '`chatV4`'],
-    ['Gift (one good, its stars your choice)', `${gift}; × (1 + 0.1 a star above ★1)`, 'One action; one a day each, where you meet her; ×3 on her birthday', '`giftV4`'],
+    ['Talk (her menu, or Chat on her profile)', `+${LOVE_POINTS.chat}`, 'One action per Uma per calendar day, available once you’ve met her', '`chatV4`'],
+    ['Gift (one good, its stars your choice)', `${gift}; × (1 + 0.1 a star above ★1)`, 'One action per Uma per calendar day, available once you’ve met her. ×3 on her birthday', '`giftV4`'],
     ['Praise (a ★3+ day’s work, a rank-up, a Fine play)', `+${LOVE_POINTS.praise}`, 'Once a day, when earned', '`praiseV4`'],
     ['Her line (she worked it today)', `+${LOVE_POINTS.line}`, 'Paid at night, step 6', '`payLines`'],
     ['A festival together (its team or entry)', `+${LOVE_POINTS.festival}`, 'Once a festival a year each', '`festivalTogether`: the Cooking Contest’s cook, Derby casters who took their turn, the Animal Show handler and Harvest Cup presenters'],

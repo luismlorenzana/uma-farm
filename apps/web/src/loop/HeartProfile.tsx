@@ -46,7 +46,7 @@ import { findHer } from './schedule-words'
 import { WorkFacts, WorkSide } from './RosterAlbum'
 import type { LoopUmaRow } from './roster-view'
 import { umaBadges } from './UmaMarks'
-import { storyInTown, useValley } from '../world/town-scope'
+import { storyInTown, useValley, withTownScope } from '../world/town-scope'
 
 export type ProfileSide = 'hearts' | 'work'
 
@@ -131,13 +131,16 @@ export function HeartProfile({ save, pack, master, id, row, temperament, side, o
 export function TownCard({ save, pack, id }: { save: SaveV4; pack: HeartsPack; id: string }) {
   const find = findHer(save, pack, id)
   const waiting = save.love[id]?.stage === 'spouse'
+  const presence = save.regionalView?.location(id, save.calendar.day)
+  const valley = useValley()
+  const otherTown = presence && presence.town !== valley?.current ? valley?.names.find(row => row.id === presence.town)?.name : undefined
   return (
     <section className="mb-3 space-y-2 rounded-md border border-hairline bg-sunken/50 p-3" aria-label="Where she lives" data-town-card>
       <div className="space-y-0.5 text-[13px]" aria-label="Where to find her" data-find-her={find.at ?? (find.farm ? 'farm' : 'home')}>
         <p className="text-micro">Where to find her</p>
         <p className="flex min-h-8 items-center justify-between gap-2" data-find-today>
-          <span><span className="font-semibold">Today</span> · {find.today}</span>
-          {find.at && <Link to={`/town?at=${find.at}&uma=${id}`} state={{ back: true }} className="shrink-0 font-semibold text-accent-strong underline" data-action="find-her-today">Find her ›</Link>}
+          <span><span className="font-semibold">Today</span> · {find.today}{otherTown ? ` · ${otherTown}` : ''}</span>
+          {find.at && <Link to={withTownScope(`/town?at=${find.at}&uma=${id}`, presence?.town)} state={{ back: true }} className="shrink-0 font-semibold text-accent-strong underline" data-action="find-her-today">Find her ›</Link>}
         </p>
         {find.lines.map((l, i) => (
           <p key={i} className="text-ink-soft" data-find-line={l.at ?? 'home'}>{i === 0 && <span className="font-semibold text-ink">{find.season} · </span>}{l.text}</p>

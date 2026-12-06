@@ -3,7 +3,7 @@ import { eveningButton } from '../loop/evening-view'
 import {
   actionsLeft, anniversaryOffer, awayOn, birthdayOffer, canPlanWedding, configuredDuos, DAYS_PER_YEAR, duoKey, greaterLoveOf, isAnniversary, isBirthday,
   LADDER_COLOURS, ladderOf, levelWords, longGameEnabled, nightAvailable, NIGHT_VISITS, nightVisitCount, nightVisits, occasionsLeft, occasionsOn, partnerLock, wantsBirthdayAlone,
-  currentDatePeriod, festivalsOf, outingBlock, readiness, regionalActionsLeft, REGION_BUDGETS, townLocation, TRUE_LOVE, whereYouMeet, type FarmSave, type LadderName, type SpecialDays, type StoryPack,
+  currentDatePeriod, festivalsOf, outingBlock, readiness, regionalActionsLeft, REGION_BUDGETS, talkedToday, TRUE_LOVE, type FarmSave, type LadderName, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import { Link, useLocation } from 'react-router'
 import { withParam } from '@luismlorenzana/uma-kit/shell'
@@ -78,14 +78,10 @@ export function RelationshipPage({ save, pack, days, id, nameOf, homePack = pack
   const dates = datesFor(save, pack, days, id)
   const heart = love.stage === 'spouse' && longGameEnabled(save, pack) ? greaterLoveOf(save, id) : null
   const today = save.calendar.day
-  const meet = whereYouMeet(save, pack, id)
   const away = awayOn(save, id, today)
-  const talked = save.today.chats.includes(id)
-  const canTalk = !talked && actionsLeft(save) > 0
-  const talks = canTalk && !away && ((!valley && save.today.dayParts) || meet.here || meet.at !== null) ? 1 : 0
-  const town = meet.at ? townLocation(pack, meet.at)?.name ?? 'Town' : null
-  const talkStatus = talked ? 'Already talked today' : away ? 'Away on expedition' : !canTalk ? 'No actions left'
-    : meet.here || save.today.dayParts ? 'Costs 1 action' : town ? `Find her in town · ${town}` : 'At home today'
+  const talked = talkedToday(save, id)
+  const talks = !talked && actionsLeft(save) > 0 ? 1 : 0
+  const talkStatus = talked ? 'Already talked today' : talks ? 'Costs 1 action' : 'No regular actions left'
   const turn = valley?.region.turn
   const room = valley?.region.estate.residents[id]
   const availableTonight = valley ? !!room && !away && turn?.phase === 'night' : nightAvailable(save, pack, id)
@@ -139,8 +135,7 @@ export function RelationshipPage({ save, pack, days, id, nameOf, homePack = pack
         <h3>Time together today</h3>
         <p><strong data-talks-left={talks}>{talks} talk{talks === 1 ? '' : 's'} left</strong></p>
         <p>{talkStatus}</p>
-        {canTalk && !meet.here && meet.at && <Link className="lib-button"
-          to={`/town?${new URLSearchParams({ at: meet.at, uma: id })}`} state={{ back: true }}>Find her ›</Link>}
+        {talks > 0 && <Link className="lib-button" to={`/town?view=people&uma=${id}`} state={{ back: true }}>Open conversation ›</Link>}
         {save.today.dayParts && <p>{outing.open ? <Link className="lib-button" to={withParam(location, 'evening', id)} state={{ back: true }}>
           {period === 'morning' ? 'Morning outing' : 'Afternoon outing'} ›
         </Link> : outingBlock(save, pack, id) ?? outing.text}</p>}

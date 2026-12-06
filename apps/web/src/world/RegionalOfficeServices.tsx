@@ -9,9 +9,10 @@ import { serviceOf, serviceReport, type ServiceId } from '../town/services'
 
 const Stove = lazy(() => import('../loop/StovePlayer').then(module => ({ default: module.StoveScreen })))
 
-export default function RegionalOfficeServices({ office, save, pack, active, busy, left, change }: {
+export default function RegionalOfficeServices({ office, save, pack, active, busy, left, change, inn }: {
   office: string; save: FarmSave; pack: StoryPack; active: boolean; busy: boolean; left: number
   change(rule: (farm: FarmSave) => FarmSave): Promise<boolean>
+  inn?: Parameters<typeof serviceReport>[3]
 }) {
   const [play, setPlay] = useState<PlayInProgress | null>(null)
   const service = serviceOf(office)
@@ -46,7 +47,7 @@ export default function RegionalOfficeServices({ office, save, pack, active, bus
   }
   return <section className="region-office-service" aria-label={service.title}>
     <h3>{service.title}</h3>
-    <ul className="region-offices">{serviceReport(office as ServiceId, save, pack).map((line, index) => <li key={index}>{line}</li>)}</ul>
+    <ul className="region-offices">{serviceReport(office as ServiceId, save, pack, inn).map((line, index) => <li key={index}>{line}</li>)}</ul>
     {library && <section data-region-cookbook>
       <h3>Trout Grill</h3>
       <p>{recipeWords(TROUT_GRILL)} per portion</p>

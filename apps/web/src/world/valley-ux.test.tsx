@@ -229,6 +229,37 @@ it('counts town residents separately from scheduled visitors and keeps service r
   }
 })
 
+it('shows the selected town’s Inn residents and credit recipients, and keeps a remote Uma’s social actions available', async () => {
+  const current = useGame.getState().save!
+  const resident = active.find(member => member.town === 'rookhaven')!.storyId
+  const home = active.find(member => member.town === 'willowmere')!.storyId
+  useGame.setState({ save: { ...current, arrivals: [...current.arrivals, resident],
+    love: { ...current.love, [resident]: { ...newLove(), points: 1000 } }, relationshipCredits: newRelationshipCredits(300) } })
+  await render(<TownPage />, '/town?at=harbour-inn&sheet=inn&town=town-2')
+  expect($('[data-inn-town="town-2"]')).toBeTruthy()
+  expect(document.querySelectorAll('[data-inn-resident]')).toHaveLength(10)
+  expect($(`[data-inn-resident="${home}"]`)).toBeNull()
+  expect($(`[data-inn-resident="${resident}"] a[href*="town=town-2"]`)).toBeTruthy()
+
+  await render(<TownPage />, '/town?view=people')
+  const credits = () => [...document.querySelectorAll('button')].find(button => button.textContent === 'Relationship Credits')!
+  const recipients = () => [...document.querySelectorAll('[aria-label="Relationship Credits"] select option')].map(option => (option as HTMLOptionElement).value).filter(Boolean)
+  await act(async () => credits().click())
+  expect(recipients()).toContain(home)
+  expect(recipients()).not.toContain(resident)
+  await select('People town', 'town-2')
+  await act(async () => credits().click())
+  expect(recipients()).toContain(resident)
+  expect(recipients()).not.toContain(home)
+
+  await render(<LibraryPage />, `/library?uma=${resident}&page=profile`)
+  expect($('[data-find-today]')?.textContent).not.toContain('At home')
+  await render(<TownPage />, `/town?view=people&uma=${resident}&town=town-2`)
+  expect($('[data-her-menu] [data-action="menu-talk"]')?.hasAttribute('disabled')).toBe(false)
+  expect($('[data-her-menu] [data-action="menu-event"]')?.getAttribute('href')).toContain(`event=${resident}`)
+  expect($('[data-her-menu] [data-action="menu-evening"]')?.hasAttribute('disabled')).toBe(true)
+})
+
 it('loads a restarted cloud farm with credits and keeps the phone’s unfinished old farm', async () => {
   const uid = 'test-restarted-valley'
   const fresh = newSave(uid, '2026-12-03T00:00:00Z')

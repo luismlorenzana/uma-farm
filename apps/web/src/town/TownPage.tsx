@@ -1,7 +1,7 @@
 // The illustrated town and its People list. Walking and entering town are free.
 // Doors open a distinct destination with its services and the people on site.
 // Town conversations, shop sheets and authored location links use the same URL and story pack.
-import { agendaLink, CAST, festivalOn, festivalsOf, HARBOUR_INN, districtOf, placeBuilt, placeNameOf, publicTownPlace, TOWN_DISTRICTS, townOf, type SaveV4, type StoryPack, type TownDay } from '@farm/domain'
+import { agendaLink, CAST, festivalOn, festivalsOf, HARBOUR_INN, districtOf, placeBuilt, placeNameOf, publicTownPlace, talkedToday, TOWN_DISTRICTS, townOf, type SaveV4, type StoryPack, type TownDay } from '@farm/domain'
 import { PlaceHeader, useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
 import { Chip, Tabs } from '@luismlorenzana/uma-kit/ui'
 import { PEOPLE_FILTERS, peopleFilters, type PeopleFilter } from '../loop/people-filters'
@@ -21,7 +21,7 @@ import { HerMenu } from './HerMenu'
 import { WorldPlate } from '../world/WorldPlate'
 import { currentTownDay, townRoom } from '../world/town-places'
 import { sceneCoversWorld } from '../world/scene-cover'
-import { isTownSector, regionalHref, TownPicker, townScope, useValley, withTownScope } from '../world/town-scope'
+import { isTownSector, regionalHref, storyInTown, TownPicker, townScope, useValley } from '../world/town-scope'
 import innLobby from './art/inn-lobby.jpg'
 import { TownMap } from './TownMap'
 import { roomTownService, ServiceSheet, TownServices } from './TownServices'
@@ -94,8 +94,8 @@ export default function TownPage() {
         )}
       </PlaceHeader>}
       <main className="min-h-0 min-w-0 flex-1" data-town-scroll>
-        {save.today.town || (valley && view === 'people') ? (
-          <MasterGate>{(master) => (pack ? <Town save={save} pack={pack} master={master} view={view} /> : <p className="p-4 text-ink-soft">Loading…</p>)}</MasterGate>
+        {save.today.town || (valley && (view === 'people' || params.get('sheet') === 'inn')) ? (
+          <MasterGate>{(master) => (pack ? <Town save={save} pack={storyInTown(pack, scope)} master={master} view={view} /> : <p className="p-4 text-ink-soft">Loading…</p>)}</MasterGate>
         ) : (
           <div className="mx-auto max-w-sm px-4 pt-3">
             {tryArrival ? <IntoTown line="The town couldn’t open." /> : <p className="text-ink-soft" role="status">Opening town…</p>}
@@ -239,7 +239,7 @@ function Place({ view, save, pack, nameOf, onOpen }: { view: LocationView; save:
       {here.length === 0 ? <p className="text-[13px] text-ink-soft" data-nobody>No one’s here now.</p> : (
         <ul className="grid grid-cols-4 gap-1" data-here={here.length}>
           {here.map((id) => {
-            const talked = save.today.chats.includes(id)
+            const talked = talkedToday(save, id)
             return (
               <li key={id}>
                 <button type="button" onClick={() => onOpen(id)} className="flex min-h-11 w-full flex-col items-center gap-0.5 rounded-md py-1" aria-label={`${nameOf(id)}${save.roster[id] ? ', met' : ''}`}
@@ -308,7 +308,7 @@ function People({ save, pack, day, nameOf, onOpen }: { save: SaveV4; pack: Story
       <div className="flex flex-wrap items-center gap-2">
         {valley && scope && <TownPicker names={valley.names} value={scope} label="People town"
           pick={next => navigate(paramsTo(location, { town: next, uma: null, talk: null, at: null }), { replace: true, state: location.state })} />}
-        <RelationshipCredits pack={pack} nameOf={nameOf} />
+        <RelationshipCredits key={scope} pack={pack} nameOf={nameOf} scope={scope} />
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find by name" aria-label="Find by name" enterKeyHint="search"
           className="h-11 min-w-0 flex-1 rounded-md border border-hairline bg-panel px-3 text-[16px] text-ink placeholder:text-ink-faint" data-search />
         <Tabs label="Sort" value={sort} onChange={setSort} options={PEOPLE_SORTS} />
@@ -328,23 +328,22 @@ function People({ save, pack, day, nameOf, onOpen }: { save: SaveV4; pack: Story
           {rows.map((r) => {
             const home = valley?.region.homeTown[r.id]
             const visiting = !!home && home !== valley?.current && !!r.at
-            const actionable = !valley || (!!valley.current && (home === valley.current || visiting))
+            const local = !valley || (!!valley.current && (home === valley.current || visiting))
             const homeLabel = valley?.names.find(town => town.id === home)?.name
             const className = 'flex min-h-14 w-full items-center gap-3 px-3 py-1.5 text-left'
             const content = <>
               <Face id={r.id} size={40} name={r.name} />
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[15px] font-semibold">{r.name}</span>
-                <span className="block truncate text-[12px] text-ink-soft">{actionable ? r.where : homeLabel}{r.role ? ` · ${r.role}` : ''}{visiting ? ` · From ${homeLabel}` : ''}</span>
+                <span className="block truncate text-[12px] text-ink-soft">{local ? r.where : homeLabel}{r.role ? ` · ${r.role}` : ''}{visiting ? ` · From ${homeLabel}` : ''}</span>
               </span>
               {r.met && <span className="shrink-0 rounded-full bg-[#e0567a]/12 px-2 text-[11px] font-semibold text-[#c2385e]" data-met>Met</span>}
-              {r.today && actionable && <span className="shrink-0 text-[13px] font-bold text-success" aria-label="Talked today">✓</span>}
+                {r.today && <span className="shrink-0 text-[13px] font-bold text-success" aria-label="Talked today">✓</span>}
             </>
             return (
             <li key={r.id} className="border-b border-hairline">
-              {actionable ? <button type="button" onClick={() => onOpen(r.id, r.farm && !visiting ? null : r.at)} className={className}
+              {local || r.met ? <button type="button" onClick={() => onOpen(r.id, r.farm && !visiting ? null : r.at)} className={className}
                 data-person-row={r.id} data-where={r.farm && !visiting ? 'farm' : r.at ?? 'home'}>{content}</button>
-                : r.met ? <Link to={withTownScope(`/library?uma=${r.id}`, scope)} className={className} data-person-row={r.id}>{content}</Link>
                 : <div className={className} data-person-row={r.id}>{content}</div>}
             </li>
             )

@@ -2,25 +2,33 @@ import { allocateRelationshipCredits, cancelRelationshipReservation, levelWords,
 import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
 import { useMemo, useRef, useState } from 'react'
 import { commit, currentLoopSave, useLoopSave } from '../save/game'
+import { useValley, type TownScope } from '../world/town-scope'
 
 type Props = {
   pack: StoryPack
   nameOf: (id: string) => string
   initial?: string
+  scope?: TownScope
 }
 
-export function RelationshipCredits({ pack, nameOf, initial }: Props) {
+export function RelationshipCredits({ pack, nameOf, initial, scope }: Props) {
   const save = useLoopSave()
+  const valley = useValley()
+  const homes = valley?.region.homeTown
+  const town = scope ?? (initial ? homes?.[initial] : undefined) ?? valley?.current
   const ledger = save?.relationshipCredits
-  const roster = useMemo(() => new Set(pack.cast.umas.map(uma => uma.characterId)), [pack])
+  const roster = useMemo(() => new Set(pack.cast.umas.map(uma => uma.characterId).filter(id =>
+    !homes || (town && town !== 'all' ? homes[id] === town : !!homes[id]))), [pack, homes, town])
   const [open, setOpen] = useState(false)
-  const [selected, select] = useState(initial ?? '')
+  const [recipient, select] = useState(initial ?? '')
   const [query, setQuery] = useState('')
   const [amount, setAmount] = useState('')
   const [busy, setBusy] = useState(false)
   const busyRef = useRef(false)
   const [message, setMessage] = useState('')
+  const selected = roster.has(recipient) ? recipient : ''
   const name = selected ? nameOf(selected) : ''
+  const regionLabel = valley?.names.find(row => row.id === town)?.name ?? (valley ? 'All towns' : undefined)
   if (!save || !ledger) return null
   const route = save.arrivals.includes(selected) ? save.love[selected] : undefined
   const gap = selected ? relationshipFundingGap(ledger, selected, route) : 0
@@ -65,7 +73,7 @@ export function RelationshipCredits({ pack, nameOf, initial }: Props) {
           <input type="search" value={query} onChange={event => setQuery(event.target.value)}
             className="mt-1 h-11 w-full rounded-md border border-hairline bg-panel px-2" />
         </label>
-        <label className="block text-sm">Recipient
+        <label className="block text-sm">{regionLabel ? `Recipient · ${regionLabel}` : 'Recipient'}
           <select value={selected} onChange={event => pick(event.target.value)}
             className="mt-1 h-11 w-full rounded-md border border-hairline bg-panel px-2">
             <option value="">Choose an Uma</option>
@@ -73,6 +81,7 @@ export function RelationshipCredits({ pack, nameOf, initial }: Props) {
             {matching.map(id => <option key={id} value={id}>{nameOf(id)}</option>)}
           </select>
         </label>
+        {matching.length === 0 && <p className="text-sm text-ink-soft">No matching Umas.</p>}
         {selected && <section className="space-y-2">
           <p>{route ? levelWords(route, true) : 'Credits apply after her first meeting.'}</p>
           {reservation > 0 && <p>{reservation} reserved for her first meeting.</p>}

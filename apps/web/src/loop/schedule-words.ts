@@ -74,10 +74,19 @@ export function findHer(save: SaveV4, pack: Pack, id: string): FindHer {
     const { profession, town, farm } = weekly
     const works = isFarmhand(save, id)
     const shift = professionShift(pack, id, save.calendar.day)
-    const here = whereYouMeet(save, pack, id)
+    const region = save.regionalView
+    const located = region?.location(id, save.calendar.day)
+    const here = region ? {
+      at: located?.place ?? null,
+      farm: !located && (onFarmToday(region.homeFarm(id), pack, id) || (save.today.regionalPass?.part === 'night' && atHome(save, id))),
+    } : whereYouMeet(save, pack, id)
+    const place = here.at ? placeName(pack, here.at) : null
+    const status = here.farm ? 'On the farm' : here.at === HARBOUR_INN ? 'At the Harbour Inn'
+      : place ? `${place}${(located ? located.by === 'job' : shift === 'town') ? ', at work' : ''}`
+        : region ? 'Location unavailable' : 'At home'
     return {
-      today: away ? awayWords(away, save.calendar) : shift === 'off' ? (here.at ? `Day off · ${placeName(pack, here.at)}` : 'Day off')
-        : here.farm ? 'On the farm' : here.at ? `${placeName(pack, here.at)}${shift === 'town' ? ', at work' : ''}` : 'At home',
+      today: away ? awayWords(away, save.calendar) : shift === 'off' && (!region || place && here.at !== HARBOUR_INN)
+        ? place ? `Day off · ${place}` : 'Day off' : status,
       at: here.at,
       farm: here.farm,
       season: 'Each week',

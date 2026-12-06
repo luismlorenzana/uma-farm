@@ -10,8 +10,8 @@
 // (`?life=invited-to-work:<id>`). Her Ready event (Play · 1 on the Next card) plays from anywhere. Loaded on demand with
 // the Hearts tab.
 import {
-  actionsLeft, awayOn, birthdaysOf, canPraise, FAMILY_NAMES, farmInvitation, GOOD_FAMILIES, giftLineV4, giftPreview, goodName, goodOf, isBirthday, isDishId, LOVE_POINTS, todaysTalk,
-  townLocation, whereYouMeet, workBlock, YOU, type SaveV4, type StoryPack, type Temperament,
+  actionsLeft, birthdaysOf, canPraise, FAMILY_NAMES, farmInvitation, GOOD_FAMILIES, giftedToday, giftLineV4, giftPreview, goodName, goodOf, isBirthday, isDishId, LOVE_POINTS, talkedToday, todaysTalk,
+  workBlock, YOU, type SaveV4, type StoryPack, type Temperament,
 } from '@farm/domain'
 import { withParam } from '@luismlorenzana/uma-kit/shell'
 import { Button, Sheet, UiMark } from '@luismlorenzana/uma-kit/ui'
@@ -47,17 +47,13 @@ export function LoveActs({ save, pack, id, name, temperament, master, onPaid }: 
   const location = useLocation()
   const navigate = useNavigate()
   const birthdays = useMemo(() => birthdaysOf(pack, master.birthdays), [pack, master])
-  // Where you'd find her now: talks, gifts and the invitation to work need her in front of you.
-  const meet = useMemo(() => whereYouMeet(save, pack, id), [save, pack, id])
   if (!save.love[id]) return null
-  const talked = save.today.chats.includes(id)
-  const gave = save.today.gifts.includes(id)
+  const talked = talkedToday(save, id)
+  const gave = giftedToday(save, id)
   const praise = canPraise(save, id)
-  // A talk and a gift each take an action, with her in front of you.
-  const out = actionsLeft(save) === 0 || !meet.here
+  const out = actionsLeft(save) === 0
   const birthdayFund = save.today.eventFunding && isBirthday(birthdays, id, save.calendar.day, save.calendar)
     && !save.today.eventFunding.birthdays?.includes(id)
-  const chatBlocked = save.today.dayParts ? actionsLeft(save) === 0 || !!awayOn(save, id, save.calendar.day) : out
   const work = workBlock(save, id)
   const invite = farmInvitation(save, id)
   const evening = eveningButton(save, pack, id)
@@ -81,9 +77,8 @@ export function LoveActs({ save, pack, id, name, temperament, master, onPaid }: 
         </div>
       )}
       {(note || error) && <p role="status" className={`text-[13px] font-semibold ${error ? 'text-danger' : 'text-success'}`} data-love-note>{error ?? note}</p>}
-      {!meet.here && <MeetLine pack={pack} id={id} at={meet.at} />}
       <div className="grid grid-cols-3 gap-2">
-        <Button variant="secondary" size="md" className="px-2!" disabled={talked || chatBlocked} data-action="chat" aria-label={talked ? 'Chat done today' : `Chat, +${LOVE_POINTS.chat}, 1 action`}
+        <Button variant="secondary" size="md" className="px-2!" disabled={talked || out} data-action="chat" aria-label={talked ? 'Chat done today' : `Chat, +${LOVE_POINTS.chat}, 1 action`}
           onClick={() => void chatHer(id).then((r) => {
             paid(r.paid, `${gain(r.paid)} ♥`)
             // Today's talk plays on the dialogue engine, over the profile.
@@ -91,7 +86,7 @@ export function LoveActs({ save, pack, id, name, temperament, master, onPaid }: 
           }, fail)}>
           {talked ? 'Chat ✓' : 'Chat · 1'}
         </Button>
-        <Button variant="secondary" size="md" className="px-2!" disabled={gave || !meet.here || (out && !birthdayFund)} onClick={() => setGiving(true)} data-action="gift">{gave ? 'Gift ✓' : 'Gift · 1'}</Button>
+        <Button variant="secondary" size="md" className="px-2!" disabled={gave || (out && !birthdayFund)} onClick={() => setGiving(true)} data-action="gift">{gave ? 'Gift ✓' : 'Gift · 1'}</Button>
         {evening.open ? (
           <Link to={withParam(location, 'evening', id)} state={{ back: true }} data-action="evening"
             className="font-display inline-flex min-h-12 items-center justify-center gap-1 rounded-sm bg-[#c2385e] px-2 text-[15px] font-semibold tracking-tight text-white shadow-1">
@@ -102,7 +97,7 @@ export function LoveActs({ save, pack, id, name, temperament, master, onPaid }: 
         )}
       </div>
       {invite && (
-        <FarmInvitation reason={meet.here ? work : 'Find her in person to invite her.'} busy={inviting} onInvite={() => {
+        <FarmInvitation reason={work} busy={inviting} onInvite={() => {
           setInviting(true)
           void workOnce(id).then(() => {
             setError(null)
@@ -127,19 +122,6 @@ export function LoveActs({ save, pack, id, name, temperament, master, onPaid }: 
           }} />
       )}
     </div>
-  )
-}
-
-/** Where she is when she isn't in front of you: in town today at her place (a tap goes to her there; "go into town" first
- * if you haven't), or at home. */
-function MeetLine({ pack, id, at }: { pack: Pick<StoryPack, 'cast'> & Partial<Pick<StoryPack, 'town' | 'master'>>; id: string; at: string | null }) {
-  const place = at ? townLocation(pack, at)?.name ?? null : null
-  if (!at) return <p className="text-[13px] text-ink-soft" data-meet="home">At home today. Find her in town on her days.</p>
-  return (
-    <p className="flex min-h-11 items-center justify-between gap-2 text-[13px] text-ink-soft" data-meet={at}>
-      <span>In town today, at {place ?? 'her place'}. Talks and gifts are in person.</span>
-      <Link to={`/town?at=${at}&uma=${id}`} state={{ back: true }} className="shrink-0 font-semibold text-accent-strong underline" data-action="find-her">Find her ›</Link>
-    </p>
   )
 }
 
