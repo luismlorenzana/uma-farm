@@ -308,6 +308,24 @@ export function finishRegionalPlayPhase(
   return { ...result.state, turn: result.turn }
 }
 
+export type RegionalDaytimeDestination = RegionTown | 'night'
+
+/** Advance to a later town's morning or to shared night, running each pending crew shift in order. */
+export function skipRegionalDaytime(
+  state: RegionalPlay, expectedPhase: string, destination: RegionalDaytimeDestination,
+  storyFor?: (town: RegionTown) => StoryPack, talentOf: TalentOf = talentsD,
+): RegionalPlay {
+  const { turn } = state
+  if (turn.phase === 'night' || (destination !== 'night' && turn.towns.indexOf(destination) <= turn.index)) {
+    throw new SaveRuleError('not-ready', 'Choose a later town or shared night during the day.')
+  }
+  let next = finishRegionalPlayPhase(state, expectedPhase, storyFor, talentOf)
+  while (next.turn.phase !== 'night' && townInPlay(next.turn) !== destination) {
+    next = finishRegionalPlayPhase(next, regionalPhaseKey(next.turn), storyFor, talentOf)
+  }
+  return next
+}
+
 /** Forecast the next settlement using the same remaining shifts and bills as live play. */
 export function forecastRegionalNight(state: RegionalPlay, storyFor?: (town: RegionTown) => StoryPack, talentOf: TalentOf = talentsD): FarmSave {
   let forecast = state

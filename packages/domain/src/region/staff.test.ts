@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { newLove, newRosterUma, newSave } from '../save/v4'
 import { noPack } from '../story/placeholders'
 import { professionShift, professionWorker, WEEKDAYS, type TownProfession } from '../town/professions'
-import { finishRegionalPlayPhase, startRegionalPlay } from './play'
+import { finishRegionalPlayPhase, skipRegionalDaytime, startRegionalPlay } from './play'
 import { regionalStaff } from './staff'
 import { regionalPhaseKey, REGION_TOWNS } from './turn'
 
@@ -28,6 +28,7 @@ it('scopes 125 offices and their farm shifts to 250 unique residents for every d
   let state = startRegionalPlay(save, staff.homeTown)
   for (const [index, weekday] of WEEKDAYS.entries()) {
     const day = index + 1
+    const morning = state
     const todayWorkers = new Set<string>()
     for (const town of REGION_TOWNS) {
       const pack = storyFor(town)
@@ -54,6 +55,18 @@ it('scopes 125 offices and their farm shifts to 250 unique residents for every d
       state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), storyFor)
     }
     expect(todayWorkers.size).toBe(250)
+    if (day === 1) {
+      const afternoon = finishRegionalPlayPhase(morning, regionalPhaseKey(morning.turn), storyFor)
+      const later = skipRegionalDaytime(afternoon, regionalPhaseKey(afternoon.turn), 'town-3', storyFor)
+      expect(later.turn).toMatchObject({ day, index: 2, phase: 'morning', spent: 0 })
+      expect(later.days['town-1']).toBe(afternoon.days['town-1'])
+      expect(later.days['town-2']?.crew?.lines.length).toBeGreaterThan(0)
+      expect(later.days['town-3']?.crew).toBeUndefined()
+      expect(() => skipRegionalDaytime(later, regionalPhaseKey(afternoon.turn), 'night', storyFor)).toThrow('already ended')
+      const skipped = skipRegionalDaytime(later, regionalPhaseKey(later.turn), 'night', storyFor)
+      expect(skipped).toEqual(state)
+      expect(() => skipRegionalDaytime(skipped, regionalPhaseKey(skipped.turn), 'night', storyFor)).toThrow('during the day')
+    }
     state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), storyFor)
     expect(state.turn.day).toBe(day + 1)
   }

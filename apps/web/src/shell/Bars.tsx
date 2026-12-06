@@ -3,8 +3,8 @@
 // landscape="rail-and-bar"` (Shell.tsx).
 // - **The bar,** on top: the kit's chips, the date and season (the calendar) and the gold (the bin), and its sync chip
 //   while offline or paused; at its right end the farm's own pair, the day's actions left and End the day, then the
-//   kit's Menu. The actions left open nothing and grey at 0, so they aren't one of the kit's chips, which are links. When
-//   the day's last action is spent, End the day opens by itself ("Out of actions").
+//   kit's Menu. In the Valley, tap the daytime counter for Fast advance. On the original farm, the last action opens
+//   End the day ("Out of actions").
 // - **The rail,** down the left: Farm · Town · People · Book · Diary. A farm place's page (the Warehouse …)
 //   keeps Farm lit.
 import { actionsLeft, crewShiftEnabled, MORNING_ACTIONS, dateOf, dayActions, daySetState, eventActionsLeft, festivalOn, REGION_BUDGETS, regionalActionsLeft, SEASON_NAMES, type DaySet, type FarmSave, type Season } from '@farm/domain'
@@ -30,6 +30,7 @@ const blank = <span className="inline-block h-3 w-5 rounded-full bg-sunken" />
 /** The day's actions left, of the day's budget; faint once they're spent. On a special day, the event actions left
  * after them ("+3", a heart): only her events spend them. */
 function ActionsChip({ save }: { save: FarmSave | null }) {
+  const location = useLocation()
   const days = useSpecialDays()
   const turn = useGame(state => state.save?.region?.edition ? state.save.region.turn : null)
   const left = turn ? regionalActionsLeft(turn) : save ? actionsLeft(save) : null
@@ -42,18 +43,23 @@ function ActionsChip({ save }: { save: FarmSave | null }) {
   const phaseLeft = split && time === 'Morning' ? Math.max(0, MORNING_ACTIONS - save.today.actions) : left
   const phaseTotal = turn ? REGION_BUDGETS[turn.budget][turn.phase] : split ? time === 'Night' ? null : MORNING_ACTIONS : total
   const label = left === null ? 'Actions left' : `Actions left: ${phaseLeft}${phaseTotal === null ? '' : ` of ${phaseTotal}`}${events > 0 ? `, and ${events} bonus event actions` : ''}. ${time}`
-  return (
-    <span role="img" aria-label={label}
-      className="flex min-h-11 shrink-0 items-center justify-center" data-bar-chip="actions" data-day-part={time ?? undefined} data-actions={left ?? undefined} data-event-actions={events > 0 ? events : undefined}>
-      <span aria-hidden className={`flex h-8 items-center gap-1 rounded-full border border-hairline bg-panel/90 px-2 text-[13px] shadow-1 ${left === 0 && events === 0 ? 'text-ink-faint' : 'text-ink'}`}>
-        <StopwatchIcon size={16} />
-        {time && <span className="text-[11px] leading-none text-ink-soft">{time}</span>}
-        <span className={`font-display font-semibold tabular-nums ${left === 0 ? 'text-ink-faint' : ''}`}>{phaseLeft === null ? blank : phaseLeft}</span>
-        {phaseTotal !== null && <span className="text-[11px] text-ink-faint">/{phaseTotal}</span>}
-        {events > 0 && <span className="flex items-center gap-0.5 pl-0.5 font-display font-semibold text-[#c2385e] tabular-nums"><HeartIcon size={14} />+{events}</span>}
-      </span>
+  const fast = !!turn && turn.phase !== 'night'
+  const chip = {
+    className: 'flex min-h-11 shrink-0 items-center justify-center', 'data-bar-chip': 'actions',
+    'data-day-part': time ?? undefined, 'data-actions': left ?? undefined, 'data-event-actions': events > 0 ? events : undefined,
+  }
+  const counter = (
+    <span aria-hidden className={`flex h-8 items-center gap-1 rounded-full border border-hairline bg-panel/90 px-2 text-[13px] shadow-1 ${left === 0 && events === 0 ? 'text-ink-faint' : 'text-ink'}`}>
+      <StopwatchIcon size={16} />
+      {time && <span className="text-[11px] leading-none text-ink-soft">{time}</span>}
+      <span className={`font-display font-semibold tabular-nums ${left === 0 ? 'text-ink-faint' : ''}`}>{phaseLeft === null ? blank : phaseLeft}</span>
+      {phaseTotal !== null && <span className="text-[11px] text-ink-faint">/{phaseTotal}</span>}
+      {events > 0 && <span className="flex items-center gap-0.5 pl-0.5 font-display font-semibold text-[#c2385e] tabular-nums"><HeartIcon size={14} />+{events}</span>}
+      {fast && <span className="text-[11px] text-ink-soft">⌄</span>}
     </span>
   )
+  return fast ? <Link {...chip} to={withParam(location, 'sheet', 'fast-advance')} state={{ back: true }} aria-label={`Fast advance. ${label}`}>{counter}</Link>
+    : <span {...chip} role="img" aria-label={label}>{counter}</span>
 }
 
 /**

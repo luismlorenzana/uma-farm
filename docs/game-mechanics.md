@@ -101,6 +101,11 @@ to run that farm's Morning crew shift and begin the Afternoon in the same town. 
 on the same date. After all five passes, the estate offers ten shared night visits for the whole valley. Night settlement
 advances one date. Use the active farm for orders and actions.
 
+Open **Fast advance** from the Morning report or the daytime action counter. Choose a later town to start its Morning, or **Go to shared night**
+to finish all remaining daytime passes. Every pending crew shift runs in town order. Unused regular actions in the skipped
+phases expire. The calendar advances when you end the shared night. With an empty estate, **Start next day** advances
+the night in one tap.
+
 An original farm finishing its day before migration gives the farmer **five Morning actions and five Afternoon actions**.
 Manual chores keep their usual
 costs. Travel and browsing are free. Hangouts and dates still take two actions and use the existing outing slots.
