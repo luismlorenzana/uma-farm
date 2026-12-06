@@ -19,7 +19,7 @@ below. The page view is [her-look.html](../pages/her-look.html).
 | Chapters gated on builds (the Mine, the Quarry, the Cutter, the Kitchen, the Restaurant, the Forge), and ids for the dock and the boat | [Building](../game-mechanics.md#building): `dock` and `boat` are place ids a `built` gate can name | Shipped (F64) |
 | Group scenes for 10 families and 17 crews | [The roadmap's long game](../roadmap.md#phase-2-the-whole-farm) | Later, with Phase 2's long game |
 
-The original story requests above record the first games and packs. Today's 50 launch Umas share 25 town professions. The story release also holds material for later cast. [Current town schedule](../game-mechanics.md#town-professions-and-the-week)
+The original story requests above record the first games and packs. The 250 residents share 25 profession definitions, with schedules assigned by town. [Current town schedule](../game-mechanics.md#town-professions-and-the-week)
 
 ### From the character art
 
@@ -29,7 +29,7 @@ uma-platform's **Uma Character Art** (https://uma-platform.web.app/art) holds, f
 - the full-body 3D render (`outfit-renders`, 768×1024);
 - the **universe looks**: ChatGPT's owner-approved pictures of an Uma in another world, Farm Life among them.
 
-Farm Life is the live art source for all 50 launch Umas. Each has dialogue portraits, scene illustrations and three 64×88-cell walking wardrobes. The active night wardrobe has five pajama outfits and five anniversary outfits, with one solo bed splash per look. The 75 authored duos share 375 splash images across both partners' books.
+Farm Life is the standard art source for all 250 playable Umas. Each has dialogue portraits, scene illustrations and three 64×88-cell walking wardrobes. The active night wardrobe has five pajama outfits and five anniversary outfits, with one solo bed splash per look. Approved art for 58 current duos supplies 290 shared illustrations across both partners' books. The other duo visits use dialogue portraits.
 
 ### What the farm shows today
 
@@ -186,7 +186,7 @@ steps](../story-pack.md#steps)). The owner cross-references the outfits with the
 
 **For the character-art session (ChatGPT), standing guidance for each Uma's dialogue and big moments.**
 
-**Where it stands:** the 50 launch Umas have published art. Use the approved expression matrix when adding looks and confirm every new scene cue in the game. Earlier release manifests remain readable.
+Use the approved expression matrix when adding looks and confirm every new scene cue in the game. Earlier release manifests remain readable.
 
 ### What to draw
 

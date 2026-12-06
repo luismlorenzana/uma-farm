@@ -28,7 +28,7 @@ For the regional expansion, use the [five-town story format for FX5](five-town-s
 
 The story session is free. It builds the world, the backgrounds and the characters however it wants, and much of it may
 never appear in the game: it informs the dialogue that does. There are no layers, waves, counts or required shapes. This
-part says how the story's work reaches the game. Live play uses the 50 launch identities and their profession schedules. The pack can also carry drafts and bibles for later release characters. [The launch cast](game-mechanics.md#the-launch-cast) · [Town professions](game-mechanics.md#town-professions-and-the-week)
+part says how the story's work reaches the game. Live play uses the 250 active identities and their local profession schedules. Drafts and bibles for later characters stay in authoring. [The playable cast](game-mechanics.md#the-playable-cast) · [Town professions](game-mechanics.md#town-professions-and-the-week)
 
 ### What's the story's
 
@@ -353,7 +353,7 @@ The owner's standing direction for anything on screen (the placeholder and schoo
 
 | Field | What it does in play | Without it |
 |---|---|---|
-| `umas` | The cast, in its order: every character the pack holds. The order breaks ties wherever the game needs one. **The game plays the launch cast's 50 only** (the Ranker's Tier 1–5, [the launch cast](game-mechanics.md#the-launch-cast)): a character outside it stays in the pack and plays nowhere | The launch cast's 50, bare, on the default story |
+| `umas` | Every character the pack holds, in order. The order breaks ties. A regional release projects the cast to the promoted roster and requires a route for every active actor. | A local preview without a pack uses the development cast and default story |
 | `welcome` | **Retired** (the owner, 2026-11-14: no welcome week). Nobody comes to the Gate: you meet everyone by introducing yourself in town. A `welcome` is still read, and noted as retired; it acts on nothing | — |
 | `version`, `export`, `ranker` | The story's own (the sandbox's) | Nothing |
 
@@ -806,11 +806,11 @@ the first line. Any length the story wants.
 
 ### Weekly professions
 
-The launch cast uses a bundled roster of two Umas per profession until a complete authored plan replaces it.
-Set `professions` in the town file. Each row has a unique `id`, a short `name`, the workplace's map ID in
+The five-town edition projects each profession to the residents assigned to the local town. Set `professions`
+in the town file. Each row has a unique `id`, a short `name`, the workplace's map ID in
 `at`, an `off` weekday in lowercase, and two `partners` from `cast.json`. The first partner works the first
 three of the remaining weekdays in town. The second partner works the last three. Both take the listed
-day off. In a complete launch plan each of the 50 Umas appears once.
+day off. A partial roster can leave shifts vacant. See the [five-town format](five-town-story-format.md) for town-scoped assignments.
 
 ```json
 {
