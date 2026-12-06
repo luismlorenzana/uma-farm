@@ -5,6 +5,8 @@ export const TIER_PROTOCOL = 1
 /** Revision 2 retains the outgoing edition for a morning cutover. Revision 1 is the existing launch pointer. */
 export const TIER_COMPATIBILITY = 2
 export const TIER_POINTER = 'active.json'
+// A full valley includes 250 portraits, three walking atlases per resident and full-size and preview scene art.
+const MAX_TIER_FILES = 30_000
 export interface TierFile { path: string; sha256: string; bytes: number }
 export interface RetainedEdition extends TierFile { edition: string }
 export interface TierRelease {
@@ -38,7 +40,7 @@ function file(raw: unknown): TierFile {
 export function parseTierRelease(raw: unknown): TierRelease {
   const row = (raw ?? {}) as Partial<TierRelease>
   if (row.version !== TIER_PROTOCOL || row.save !== 9 || typeof row.build !== 'string'
-    || !/^(?:[a-f0-9]{40}|development)$/.test(row.build) || !Array.isArray(row.files) || row.files.length > 20_000
+    || !/^(?:[a-f0-9]{40}|development)$/.test(row.build) || !Array.isArray(row.files) || row.files.length > MAX_TIER_FILES
     || (row.compatibility !== undefined && row.compatibility !== 1 && row.compatibility !== TIER_COMPATIBILITY)
     || !Array.isArray(row.splashHashes) || row.splashHashes.some(hash => typeof hash !== 'string' || !CONTENT_SHA.test(hash))) {
     throw new Error('Unknown Farm release protocol.')
