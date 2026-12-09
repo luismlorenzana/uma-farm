@@ -249,7 +249,8 @@ once on the event date. You can visit even when you cannot enter.
 A ranked date has three actions for its own contest and one action for a social scene. Birthdays each supply their
 own Uma's action and New Year's has its own pool. A suitable scene or birthday gift uses its own action first.
 The first birthday scene or gift that year can add up to 25 relationship points on top of any regular gift points.
-The day's normal ten actions and five Night Visits keep their own limits. A day already in progress on the old
+These event allowances sit beside the daytime action budget and the night visit limit. In the Valley, each town has two
+Morning and three Afternoon actions, followed by ten visits at the shared estate. A day already in progress on the old
 version keeps its old shared event pool until night.
 
 A pinned plan appears in What Next, Requests, and the Work Calendar. Use **Protect these lots** to set aside exact
@@ -711,12 +712,11 @@ Back returns to where you were.
 
 #### Home: the farm map
 
-On a Valley save, Home opens the Valley or selected farm map. During that farm's daytime turn, tap a marked area or open
-**Farm tools** to reach its full local map and doors. A different farm's map offers a limited area preview. The active
-farm's HD-2D areas have straight overhead paths, tappable entrances and a destination list. Drag to pan or tap Zoom in to
-look closer. The list stays available when 3D is unavailable. **Estate gate** opens the shared estate.
-In the valley, the active farm's map opens these same scenes and uses that farm's plots, buildings and workers.
-Other farms can be checked from their maps between passes. The Estate gate opens the shared estate from any farm.
+On a Valley save, Home opens the Valley or selected farm map. In the active farm's daytime pass, tap an area to reach its
+local plots, buildings and workers. **Workshop** opens its Forge, Ring Bench, Warehouse, and the route to its stations
+and construction. Between passes, browse the area's summary, inspect the Warehouse, and plan crew orders. The active
+farm's HD-2D areas have straight overhead paths, tappable entrances and a destination list. Drag to pan or tap Zoom in
+to look closer. The list stays available when 3D is unavailable. **Estate gate** opens the shared estate from any farm.
 
 | Area | What you can open |
 |---|---|
@@ -866,10 +866,10 @@ A thin bar along the top of the page, always there. From the left:
 - **The sync chip** shows only while offline ("Offline") or paused ("Sync paused"), and opens Account.
 
 At its right end:
-- **Actions left**, a stopwatch and "7/10", greyed at 0. Morning lasts through the first five regular actions,
-  Afternoon through the next five. Night is shown when the regular actions run out. On a special day the event actions
-  left follow in rose, a heart and "+3" ("Actions left: 0 of 10, and 3 for events"). It opens nothing.
-- **End the day:** see [End the day](#end-the-day).
+- **Actions left** shows the current phase and remaining actions. In the Valley, tap it to open **Fast advance** and
+  move on early. Event allowances are separate from regular actions.
+- **Town picker** switches the view between the five towns. The current turn is marked in the picker.
+- **Start next day** ends the shared night. On an original single-town save, use [End the day](#end-the-day).
 - **Menu:** every place.
 
 #### The rail
@@ -3752,7 +3752,8 @@ reached True Love on the twentieth night with five visits and one stay each nigh
 
 ### Farmhands
 
-Open **Ledger → Work calendar** and select a farm to see 30 days per season in six columns and two rows. The active farm also links through **Farm tools → Work**. Swipe or use the arrows for days 13–24 and 25–30. Green counts show assigned orders,
+Open **Work** from a named farm, or use **Ledger → Work calendar** and select a farm. The calendar shows 30 days per
+season in six columns and two rows. Swipe or use the arrows for days 13–24 and 25–30. Green counts show assigned orders,
 with up to six portraits of Umas on those orders when the shift details are available. Amber counts show the
 priority jobs the shift still leaves open, such as dry crops, harvest, animal care, meals or another station load.
 Select a future date to see the Umas on shift, their orders, and the expected gaps using today’s crops, stock and plans.

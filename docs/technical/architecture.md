@@ -254,9 +254,9 @@ The game is laid out sideways, designed at 844 × 390 and checked at 667 × 375.
   the bar sit the sync warning and the page, which keeps clear of the right and bottom safe areas itself (`pr-safe
   pb-safe`).
 - **The bar** (`shell/Bars.tsx`) is `AccountBar landscape="bar"`: the kit's chips, the date (the season's mark, the day
-  and the season's name) and the gold, and its sync chip while offline or paused; in its `actions` slot the farm's own
-  actions-left chip (it opens nothing and greys at 0, so it isn't a kit chip, which is a link) and End the day; then the
-  kit's Menu. **The rail** is `BottomBar side="left"`: the five pages, labels under the icons, the active marker on its
+  and the season's name) and the gold, and its sync chip while offline or paused. The actions slot shows the town
+  picker and opens Fast advance through the daytime action counter. It offers Start next day during shared night.
+  **The rail** is `BottomBar side="left"`: the five pages, labels under the icons, the active marker on its
   inner edge.
 - **Two columns where they fit** come from container queries (`@container` on the page, `@lg:` / `@xl:` on its lists);
   Account's from the kit's `AccountPage columns={2}` (two CSS columns on a page at least 36rem wide).

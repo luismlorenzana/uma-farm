@@ -38,6 +38,21 @@ The shared account had no arrears on any season boundary. This verifies that an 
 unplanned farm across all seasons. It does not establish the capacity of large farms with competing animal or station work.
 The extra output from a larger roster on this fixture went to cooking, shipping and gathering once the starter row was covered.
 
+A second 120-day fixture used the published rota with prebuilt Coops, Barns and three stations, planted plans, opening
+stock and trained crew. No manual actions were taken. The table counts unfed animal-days, actionable dry tile-days after
+the shift, and station load actions. Each season's harvest reached every planned plot at crews of 10,
+20 and 50. Water work skipped crops that could no longer ripen before their season ended.
+
+| Crew | Planned plots | Spring / Summer / Autumn / Winter harvest actions | Unfed animal-days | Actionable dry tile-days | Mill / Sawmill / Smokehouse loads |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 0 / 0 / 0 / 0 | 138 | 0 | 0 / 0 / 0 |
+| 10 | 2 | 26 / 60 / 22 / 23 | 0 | 29 | 3 / 13 / 7 |
+| 20 | 3 | 34 / 96 / 31 / 31 | 0 | 12 | 2 / 20 / 5 |
+| 50 | 5 | 54 / 160 / 53 / 51 | 0 | 0 | 2 / 17 / 6 |
+
+One worker with two animals could not sustain the full enterprise. In the staffed tests, station production followed
+stock targets and suitable inputs. These numbers describe the given builds and orders, with one managed row per plot.
+
 ## 1. Five farm workspaces
 
 **Recommended model.** Keep all five farms independent and keep one wallet and one estate. Put the town and farm names together at the top of each farm page. Show the active daytime turn separately from the location being viewed. The persistent town picker changes view without spending an action. Fast advance remains an explicit move forward in the day. A closed turn can be inspected. Free crew orders and tracking changes can be scheduled ahead or for the next shift once a shift has finished, with timing shown before confirmation. Manual work, purchases, build orders and workshop bookings that affect the current turn still require the farm's active daytime pass. Keep crew and crop writes transactional with the existing save commit flow.
