@@ -18,6 +18,7 @@ import { useMaster } from '../master/master'
 import { useLoopSave } from '../save/game'
 import { namer } from '../story/people'
 import { useStory } from '../story/story'
+import { useFarmScope, withTownScope } from '../world/town-scope'
 import { BuildCard } from './BuildCard'
 import { Tempering } from './Tempering'
 import { changeHomestead } from './homestead-actions'
@@ -30,6 +31,7 @@ const LINK = 'inline-flex min-h-11 items-center font-semibold text-accent-strong
 
 export default function ForgeSheet() {
   const save = useLoopSave()
+  const { name, town } = useFarmScope()
   const location = useLocation()
   const leave = useLeave()
   const [params, setParams] = useSearchParams()
@@ -41,12 +43,12 @@ export default function ForgeSheet() {
     setParams(next, { replace: true })
   }
   if (!save) return null
-  return <Sheet open size="wide" title="Forge workshop" label="Forge workshop" onClose={() => leave(withParam(location, 'sheet', null))}>
+  return <Sheet open size="wide" title={name ? `Forge · ${name.farm}` : 'Forge workshop'} label="Forge workshop" onClose={() => leave(withParam(location, 'sheet', null))}>
     <div className="space-y-3 pb-3" data-forge-workshop>
       <nav className="flex flex-wrap items-center gap-2">
         <Button variant={!jewelTab ? 'primary' : 'secondary'} onClick={() => switchTab(false)} aria-pressed={!jewelTab}>Tool Rack</Button>
         <Button variant={jewelTab ? 'primary' : 'secondary'} onClick={() => switchTab(true)} aria-pressed={jewelTab}>Heirlooms</Button>
-        {benchOpen(save) ? <Link className={LINK} to="/?sheet=bench" state={{ back: true }}>Ring Bench ›</Link> : <span className="text-ink-soft">Ring Bench · After Romance 8</span>}
+        {benchOpen(save) ? <Link className={LINK} to={withTownScope('/?sheet=bench', town)} state={{ back: true }}>Ring Bench ›</Link> : <span className="text-ink-soft">Ring Bench · After Romance 8</span>}
       </nav>
       {jewelTab || placeBuilt(save, 'forge')
         ? <Workshop key={`${jewelTab}:${params.get('recipient')}:${params.get('piece')}:${params.get('tool')}:${params.get('from')}`} save={save} jewels={jewelTab}

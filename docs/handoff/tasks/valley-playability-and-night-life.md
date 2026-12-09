@@ -17,6 +17,8 @@ The Valley needs five farms the player can identify and manage. Night visits nee
 
 Passes 3 and 4 can ship independently of final stories. Settle the story format early so the pilot can run while the farms are being repaired. Use ordinary app PRs and separately approved story and art releases. Each behavioral PR updates the mechanics page, regenerates the docs and verifies the production build after deployment. No save reset or balance change is needed for passes 1, 3, 4, 5 and 7.
 
+The integrated version provides a read-only Warehouse for any farm. Workshop names the farm and shows its Forge and Ring Bench status. Ordering, installing and reserving stock stay in the active farm's turn. Visit receipts keep a stable variant ID, with a publishing check that preserves those variants' original words across later releases. The implementation keeps the established icon set on secondary screens and adds Valley, farm, work status and profession symbols to the primary surfaces.
+
 ## Verification recorded during implementation
 
 A disposable Valley ran 120 dates using the current published profession schedules, with 0, 1, 10, 20 and 50 hired workers

@@ -44,7 +44,7 @@ export const ROUTES: RouteObject[] = [
   { path: 'hearts', element: loading(<HeartsPage />) },
   { path: 'library', element: loading(<LibraryPage />) },
   { path: 'diary', element: loading(<DiaryPage />) },
-  { path: 'warehouse', element: loading(<FarmTurnRoute area="work"><WarehousePage /></FarmTurnRoute>) },
+  { path: 'warehouse', element: loading(<WarehousePage />) },
   { path: 'town', element: loading(<TownEntry />) },
   { path: 'book', element: loading(<BookPage />) },
   { path: 'guide', element: loading(<GuidePage />) },

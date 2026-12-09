@@ -277,7 +277,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
           <small>Rank {farmRankOf(farm.farm.points)} · {phaseTown === town ? `Active ${state.turn.phase}` : state.turn.phase === 'night' ? 'Shared night' : `${nameTown(phaseTown!)} is active`}</small></div>
         <Link className="region-control gap-1" to={farmHref(town, 'work')} state={{ back: true }}><ValleyIcon symbol="work" /> Work</Link>
         <Link className="region-control gap-1" to={farmHref(town, 'next')} state={{ back: true }}><ValleyIcon symbol="next" /> What Next?</Link>
-        <Link className="region-control gap-1" to={phaseTown === town ? withTownScope(regionUrl('work'), town) : townLink(town, 'farm') + '&area=work'}><ValleyIcon symbol="forge" /> Workshop</Link>
+        <Link className="region-control gap-1" to={townLink(town, 'farm') + '&area=work'}><ValleyIcon symbol="forge" /> Workshop</Link>
       </div>}
       {office && officePlace ? <div className="region-office-stage" data-office-room={office.id}>
         <WorldPlate save={officeFarm!} place={officePlace} room={isRoom(officePlace) ? officePlace : 'estate-office'}
@@ -290,7 +290,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
       </MapPlate> : mode === 'farm' ? <MapPlate src={TOWNS[town].farmArt} label={farmName(town)} aspect={town === 'town-1' ? 16 / 9 : 1.5}>
         {REGIONS.map(id => hotspot(
           edition && id === 'living' ? path + '?view=estate'
-            : edition && town === phaseTown ? withTownScope(regionUrl(id), town)
+            : edition && town === phaseTown && id !== 'work' ? withTownScope(regionUrl(id), town)
             : townLink(town, 'farm') + '&area=' + id,
           id === 'living' ? 'Estate gate' : id === 'work' ? 'Workshops' : FARM_REGIONS[id].label,
           town === 'town-1' ? FARM_REGIONS[id].at : FARM_POINTS[id], id, section === id,
@@ -330,13 +330,22 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
         </>}
         {section && farm && <>
           <h2>{FARM_REGIONS[section].label}</h2>
-          <p>{townName}{phaseTown !== town && ' · Daytime pass closed'}{farm.today.crew && ' · Morning crew finished'}</p>
+          <p>{farmName(town)}{phaseTown !== town && ' · Daytime pass closed'}{farm.today.crew && ' · Morning crew finished'}</p>
           {edition ? <>
             {section === 'farm' && <p>{farm.fields.plots.length} open plots</p>}
             {section === 'barns' && <p>{['coop', 'barn'].map(id => `${id === 'coop' ? 'Coop' : 'Barn'} ${placeBuilt(farm, id as 'coop' | 'barn') ? 'built' : 'unbuilt'}`).join(' · ')} · {farm.ranch.animals.length} animals</p>}
             {section === 'work' && <><p>Forge {placeBuilt(farm, 'forge') ? 'open' : 'opens at Rank 3'} · Ring Bench {benchOpen(farm) ? 'open' : 'locked'}</p>
-              <p>{farm.farm.builds.length} projects ordered · {farm.forge?.rack?.length ?? 0} tool copies</p></>}
-            <p>Manual work opens during this farm’s daytime pass.</p>
+              <p>{farm.farm.builds.length} projects ordered · {farm.forge?.rack?.length ?? 0} tool copies</p>
+              <div className="region-controls">
+                <Link className="region-control" to={farmHref(town, 'stock')} state={{ back: true }}>Warehouse</Link>
+                {phaseTown === town && <>
+                  <Link className="region-control" to={farmHref(town, 'forge')} state={{ back: true }}>Forge</Link>
+                  <Link className="region-control" to={farmHref(town, 'bench')} state={{ back: true }}>Ring Bench</Link>
+                  <Link className="region-control" to={withTownScope(regionUrl('work'), town)} state={{ back: true }}>Stations &amp; construction</Link>
+                </>}
+              </div>
+            </>}
+            {phaseTown !== town && <p>Manual work opens during this farm’s daytime pass.</p>}
             <Link className="region-control" to={farmHref(town, 'work')}>Plan work</Link>
           </> : <FarmDetails key={town + section} farm={farm} section={section} path={path} disabled={phaseTown !== town || left === 0 || pending}
             act={rule => change(current => playRegionalFarmAction(current, phase, town, rule))} />}

@@ -29,12 +29,12 @@ export function regionalHref(view: 'town' | 'farm', town?: RegionTown | null): s
   return `/valley?view=${view}${town ? `&town=${town}` : ''}`
 }
 
-export function useFarmScope() {
+export function useFarmScope(fallback?: RegionTown) {
   const { search } = useLocation()
   const stored = useGame(state => state.save)
   const valley = useValley()
   const asked = new URLSearchParams(search).get('town')
-  const town = isTownSector(asked) ? asked : valley?.current
+  const town = isTownSector(asked) ? asked : valley ? valley.current ?? fallback : undefined
   const farm = useMemo(() => town && valley && stored && isRegionalSave(stored)
     ? regionalFarm(openRegionalSave(stored), town) : null, [stored, valley, town])
   const name = valley?.names.find(row => row.id === town)
@@ -62,6 +62,7 @@ export function townSwitchHref(path: string, params: URLSearchParams, town: Regi
   if (path === '/library') return listView(path, ['sort', 'bookStatus'])
   if (path === '/book') return listView(path, ['view', 'workCalendar'])
   if (path === '/diary') return listView(path, [])
+  if (path === '/warehouse') return farmHref(town, 'stock')
   if (path === '/hearts') return listView(path, ['filter'])
   if (path === '/town' && params.get('view') === 'people') return `/town?view=people&town=${town}`
   if (path === '/field' || path === '/farm-work' || path === '/'

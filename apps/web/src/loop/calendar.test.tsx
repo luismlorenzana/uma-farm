@@ -33,6 +33,17 @@ const { storyReady } = await import('../story/story')
 const { castLens } = await import('../story/load')
 const { Shell } = await import('../shell/Shell')
 
+// Load the sheets and scene players before rendering so these tests wait for React,
+// rather than for Vite to transform a cold import on the first tap.
+await Promise.all([
+  import('./LoopSheets'),
+  import('./CalendarScreen'),
+  import('./NightVisits'),
+  import('./LifeScene'),
+  import('./OccasionPlayer'),
+  import('./EventPlayer'),
+])
+
 const AT = '2026-11-14T10:00:00.000Z'
 const [ONE, TWO, THREE] = ['9000001', '9000002', '9000003']
 const SHOW = farmDay({ year: 1, season: 'spring', day: 19 })
@@ -67,7 +78,7 @@ async function render(node: ReactNode, at: string) {
       </MemoryRouter>
     </KitStage>,
   ))
-  await act(async () => { await vi.dynamicImportSettled() })
+  await settle()
 }
 const $ = (selector: string) => document.body.querySelector(selector) as HTMLElement | null
 const $$ = (selector: string) => [...document.body.querySelectorAll(selector)] as HTMLElement[]
@@ -82,7 +93,7 @@ const find = async (selector: string): Promise<HTMLElement> => {
 const click = async (el: HTMLElement | null | undefined) => {
   expect(el).toBeTruthy()
   await act(async () => el!.click())
-  await act(async () => { await vi.dynamicImportSettled() })
+  await settle()
 }
 /** Taps the line in `frame` (each tap finishes a line, then goes on) until `selector` shows. */
 async function tapUntil(frame: string, selector: string) {
@@ -313,6 +324,7 @@ describe('the calendar', () => {
     const base = farm(SHOW, 9)
     useGame.setState({ uid: 'u1', status: 'ready', save: { ...base, today: { ...base.today, eventActions: 3 } } })
     await render(<p>Farm</p>, '/?sheet=calendar')
+    await find('[data-calendar]')
     expect($('[data-day-events]')?.textContent).toBe('0/3 bonus · 1 regular left')
     expect($('[data-action="play-occasion"]')?.dataset.funding).toBe('regular')
     await click($('[data-action="play-occasion"]'))

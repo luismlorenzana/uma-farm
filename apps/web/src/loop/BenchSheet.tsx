@@ -8,6 +8,7 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { RingArt } from '../items/RingArt'
 import { useLoopSave } from '../save/game'
+import { useFarmScope } from '../world/town-scope'
 import { changeHomestead } from './homestead-actions'
 import { CreditDetails } from './CreditPurchase'
 import { gold } from './money-words'
@@ -15,10 +16,11 @@ import { shortDate } from './words'
 
 export default function BenchSheet() {
   const save = useLoopSave()
+  const { name } = useFarmScope()
   const location = useLocation()
   const leave = useLeave()
   const close = () => leave(withParam(location, 'sheet', null))
-  return <Sheet open onClose={close} title="Ring Bench" label="The ring bench">
+  return <Sheet open onClose={close} title={name ? `Ring Bench · ${name.farm}` : 'Ring Bench'} label="The ring bench">
     {save && benchOpen(save) ? <Bench save={save} /> : <p>The Ring Bench opens the morning after Romance 8.</p>}
   </Sheet>
 }

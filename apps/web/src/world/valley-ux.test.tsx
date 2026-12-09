@@ -25,6 +25,7 @@ const { default: LibraryPage } = await import('../library/LibraryPage')
 const { default: BookPage } = await import('../book/BookPage')
 const { default: DiaryPage } = await import('../loop/DiaryPage')
 const { default: WhatNext } = await import('../loop/WhatNext')
+const { default: WarehousePage } = await import('../loop/WarehousePage')
 const { default: ValleyMorning } = await import('./ValleyMorning')
 const { default: TownPage } = await import('../town/TownPage')
 const { default: RegionalEntry } = await import('./RegionalEntry')
@@ -99,6 +100,17 @@ afterEach(async () => {
 it('opens a local HD-2D farm section in a regional save', async () => {
   await render(<Suspense fallback={null}><FarmEntry /></Suspense>, '/?region=farm')
   await vi.waitFor(() => expect($('[data-local-farm]')).toBeTruthy())
+})
+
+it('browses warehouse stock for the selected farm without offering writes during another farm’s turn', async () => {
+  await render(<WarehousePage />, '/warehouse?town=town-2&pick=bin&good=pine-plank')
+  expect($('[data-warehouse-town]')?.dataset.warehouseTown).toBe('town-2')
+  expect($('[data-item="pine-plank"]')).toBeNull()
+  expect($('[data-pick-bar], [data-action="ship-all"]')).toBeNull()
+
+  await render(<WarehousePage />, '/warehouse?town=town-1&good=pine-plank')
+  expect($('[data-item="pine-plank"]')).toBeTruthy()
+  expect($('[data-action="ship-all"]')).toBeTruthy()
 })
 
 it('opens People from the map, meets a visitor with a cross-town bond, and advances only after her scene closes', async () => {

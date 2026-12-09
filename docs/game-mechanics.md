@@ -73,7 +73,8 @@ effects, see the [live audit](technical/valley-live-audit.md#where-progress-live
 
 The town picker can browse any farm's painted map. Check the named farm, its rank and the active turn in the farm bar.
 **Work**, **What Next?** and **Workshop** open from that farm bar. Work orders can be edited for any farm and take effect
-at its next shift. Manual farm actions, purchases and construction need their farm's active daytime pass. Use the
+at its next shift. Open **Workshop** to find the farm’s Forge, Ring Bench, Warehouse and stations. You can inspect the
+Warehouse for any farm at any time. Manual farm actions, purchases and construction need their farm's active daytime pass. Use the
 **Work calendar** for completed shifts, forecasts and jobs blocked by supplies or facilities. Shared night uses the estate's visit controls.
 
 **Contents**
