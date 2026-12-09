@@ -12,6 +12,7 @@ import { countsWords } from '../loop/farm-view'
 import { awayFromWorld, farmPresence, residentTownPlace, type FarmActor } from './farm-presence'
 import type { CameraPose, ScenePoint } from './farm-region-stage'
 import { WorldProfiles, WorldPlate } from './WorldPlate'
+import { farmHref, regionalHref, withTownScope } from './town-scope'
 import overview from './farm-overview.webp'
 import './farm-world.css'
 
@@ -89,7 +90,7 @@ function SectionScene({ region, save, entrances, cast, name, open, pose, setPose
         {entrances.map(entrance => {
           const point = points.get(entrance.id)
           if (!point || point.x < .07 || point.x > .93 || point.y < .16 || point.y > .94) return null
-          return <Link key={entrance.id} to={entranceLink(region,entrance)} state={BACK} aria-label={entrance.name}
+          return <Link key={entrance.id} to={withTownScope(entranceLink(region,entrance), save.farmScope)} state={BACK} aria-label={entrance.name}
             className="farm-depth-door" style={{left:`${point.x*100}%`,top:`${point.y*100}%`}}
             data-world-entrance={entrance.id}>{entrance.name}</Link>
         })}
@@ -138,17 +139,18 @@ export function FarmWorld({ save, pack, master, talentOf, region, covered }: {
   return <>
     <section className="farm-world-section" data-farm-region={region} hidden={Boolean(actor && found && master && pack)}>
       <header className="flex min-h-11 shrink-0 items-center gap-2">
-        <Link to={selected ? regionUrl(region) : '/'} className={CONTROL}>{selected ? `‹ ${FARM_REGIONS[region].label}` : '‹ Farm map'}</Link>
-        <h1 className="font-display min-w-0 flex-1 truncate text-lg font-bold">{selected?.name ?? FARM_REGIONS[region].label}</h1>
+        <Link to={selected ? withTownScope(regionUrl(region), save.farmScope) : save.farmScope ? regionalHref('farm', save.farmScope) : '/'} className={CONTROL}>{selected ? `‹ ${FARM_REGIONS[region].label}` : '‹ Farm map'}</Link>
+        <h1 className="font-display min-w-0 flex-1 truncate text-lg font-bold">{selected?.name ?? FARM_REGIONS[region].label}{save.farmScope && pack?.world?.names?.farm && <small className="block truncate text-xs text-ink-soft">{pack.world.names.farm}</small>}</h1>
         {details && <small className="text-ink-soft">{details}</small>}
-        <Link to={withinRegion('/?sheet=next',region,selected?.id)} className={CONTROL}>What Next?</Link>
+        <Link to={withTownScope(withinRegion('/?sheet=next',region,selected?.id), save.farmScope)} className={CONTROL}>What Next?</Link>
+        {region === 'work' && save.farmScope && !selected && <Link to={farmHref(save.farmScope, 'bench')} className={CONTROL}>Ring Bench</Link>}
       </header>
       <div className="farm-world-split">
         <div className="relative flex min-h-0 min-w-0 overflow-hidden rounded-lg bg-sunken">
           {!covered && (!actor || !found) && (selected
             ? <WorldPlate save={save} place={selected.plate!} cast={cast.map(person => ({...person,name:name(person.id)}))} open={open}
                 roomNumber={region === 'living' ? Number(selected.id.split(':')[1]) : 0}
-                service={{ to: withinRegion(selected.to, region, selected.id), label: region === 'living' ? 'Manage rooms' : 'Use ' + selected.name }} />
+                service={{ to: withTownScope(withinRegion(selected.to, region, selected.id), save.farmScope), label: region === 'living' ? 'Manage rooms' : 'Use ' + selected.name }} />
             : <SectionScene region={region} save={save} entrances={entrances} cast={region === 'living' ? [] : cast} name={name} open={open} night={!period}
                 pose={camera[region] ?? START_POSE} setPose={pose => {
                   lastFarmCamera[region] = pose

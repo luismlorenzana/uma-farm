@@ -2,10 +2,13 @@ import { expect, it } from 'vitest'
 import { plantTile, tillTile, waterTile } from '../fields/fields'
 import { seedId } from '../goods/ids'
 import { parseSave } from '../save/save'
-import { newLove, newRosterUma, newSave, type FarmSave } from '../save/v4'
+import { bareTile, newLove, newRosterUma, newSave, type FarmSave } from '../save/v4'
+import { checkBible, NIGHT_BEATS } from '../story/authored'
+import { noPack } from '../story/placeholders'
+import { visitBeats } from '../romance/long-game'
 import {
-  estateVisitOf, finishRegionalPlayPhase, houseRegionalSpouse, playRegionalFarmAction,
-  regionalFarm, spendEstateVisit, startRegionalPlay,
+  editRegionalCrewPlan, estateVisitOf, finishRegionalPlayPhase, houseRegionalSpouse, playRegionalFarmAction,
+  regionalFarm, skipRegionalDaytime, spendEstateVisit, startRegionalPlay, stayAtEstate,
 } from './play'
 import { regionalActionsLeft, regionalPhaseKey } from './turn'
 
@@ -37,8 +40,49 @@ it('plays the existing farm actions and ten earned night visits on the same regi
   expect(state.save.longGame?.love[id]?.points).toBe(10)
   expect(state.save.longGame?.love[id]?.memories.length).toBeGreaterThan(0)
   expect(parseSave(JSON.parse(JSON.stringify(state.save))).longGame?.love[id]?.points).toBe(10)
-  state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn))
+  state = finishRegionalPlayPhase(stayAtEstate(state), regionalPhaseKey(state.turn))
   expect(state.save.calendar.day).toBe(3)
+  expect(state.save.longGame?.love[id]?.points).toBe(11)
   expect(state.visitors).toEqual([])
   expect(regionalFarm(state, 'town-1').fields.plots[0]!.tiles[plot]?.crop).toBe('carrot')
+})
+
+it('starts one local seasonal row without touching another farm, and plans the next crew from anywhere', () => {
+  const id = '9900001', other = '9900002'
+  const base = newSave('valley-starter', '2026-12-09T12:00:00Z')
+  const seed = { ...base, fields: { plots: [{ tiles: base.fields.plots[0]!.tiles.map(() => bareTile('clear')) }] },
+    roster: { [id]: { ...newRosterUma(1), farmhand: 1, autoWork: true as const }, [other]: { ...newRosterUma(1), farmhand: 1 } },
+  }
+  const world = { ...startRegionalPlay(seed, { [id]: 'town-1', [other]: 'town-2' }), edition: 'invented' }
+  expect(() => editRegionalCrewPlan(world, 'town-1', { worker: other, tasks: [] })).toThrow('assigned to this farm')
+  const planned = editRegionalCrewPlan(world, 'town-2', { worker: other, tasks: [{ kind: 'forage', area: 'woods' }] })
+  expect(planned.turn).toEqual(world.turn)
+  expect(planned.save.gold).toBe(world.save.gold)
+  const result = skipRegionalDaytime(planned, regionalPhaseKey(world.turn), 'night')
+  const first = regionalFarm(result, 'town-1'), second = regionalFarm(result, 'town-2')
+  expect(first.fields.plots[0]!.tiles.some(tile => tile.crop === 'carrot' && tile.watered)).toBe(true)
+  expect(second.fields).toEqual(regionalFarm(world, 'town-2').fields)
+  expect(second.today.crew?.jobs).toEqual(expect.arrayContaining([expect.objectContaining({ key: 'forage:woods', id: other })]))
+})
+
+it('rotates validated solo night scripts and replays an earned variant after it retires', () => {
+  const id = '9900001'
+  const variants = ['a-quiet-start', 'b-another-night'].map(variant => ({ id: variant, kind: 'pajamas',
+    beats: Object.fromEntries(NIGHT_BEATS.map(beat => [beat, [{ say: id, line: `${variant} · ${beat}`, emote: 'tender' }]])),
+  }))
+  const authored = checkBible({ nightVisits: { version: 1, variants } }, id, { umas: new Set([id]) })
+  expect(authored.errors).toEqual([])
+  const pack = { ...noPack(), bibles: new Map([[id, authored.value!]]) }
+  const first = newSave('night-variant', '2026-12-09T12:00:00Z')
+  const seed = { ...first, roster: { [id]: newRosterUma(1) }, love: { [id]: { ...newLove(), stage: 'spouse' as const, wed: 1 } } }
+  const world = houseRegionalSpouse(startRegionalPlay(seed), id, { wing: 'wing-1', room: 1 })
+  const night = skipRegionalDaytime(world, regionalPhaseKey(world.turn), 'night')
+  const visit = estateVisitOf(night, id, pack)!
+  expect(visit.variant).toBe('a-quiet-start')
+  const next = spendEstateVisit(night, regionalPhaseKey(night.turn), visit, 0, pack)
+  expect(estateVisitOf(next, id, pack)?.variant).toBe('b-another-night')
+  const bible = authored.value!
+  bible.nightVisits!.variants[0]!.retired = true
+  expect(visitBeats(pack, next.visitors[0]!, true)[0]!.steps).toContainEqual(expect.objectContaining({ line: 'a-quiet-start · morning' }))
+  expect(parseSave(JSON.parse(JSON.stringify(next.save))).longGame?.love[id]?.memories[0]?.variant).toBe('a-quiet-start')
 })

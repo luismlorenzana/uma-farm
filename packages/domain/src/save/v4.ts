@@ -763,6 +763,8 @@ export type FarmSave = Omit<SaveV6, 'version'> & {
   castLegacyHousehold?: number
   relationshipCredits?: SaveV8['relationshipCredits']
   /** Derived from a verified regional save, consumed only by gameplay selectors. */
+  /** Runtime sector for route and crew projections. Never written to the save. */
+  farmScope?: import('../region/turn').RegionTown
   regionalView?: {
     sector: import('../region/turn').RegionTown | null
     homeFarm(id: string): FarmSave

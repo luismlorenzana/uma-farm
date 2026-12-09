@@ -67,7 +67,7 @@ async function render(node: ReactNode, at: string) {
       </MemoryRouter>
     </KitStage>,
   ))
-  await settle()
+  await act(async () => { await vi.dynamicImportSettled() })
 }
 const $ = (selector: string) => document.body.querySelector(selector) as HTMLElement | null
 const $$ = (selector: string) => [...document.body.querySelectorAll(selector)] as HTMLElement[]
@@ -82,7 +82,7 @@ const find = async (selector: string): Promise<HTMLElement> => {
 const click = async (el: HTMLElement | null | undefined) => {
   expect(el).toBeTruthy()
   await act(async () => el!.click())
-  await settle()
+  await act(async () => { await vi.dynamicImportSettled() })
 }
 /** Taps the line in `frame` (each tap finishes a line, then goes on) until `selector` shows. */
 async function tapUntil(frame: string, selector: string) {
@@ -198,7 +198,7 @@ describe('the calendar', () => {
     await click(birthday())
     const stage = '[data-scene^="visit:birthday:"]'
     await tapUntil(stage, `${stage} [data-visit-beat="bedside"] [data-expression="loving"][data-portrait="wedding-night"]`)
-    const finish = () => $$('button').find(button => button.textContent === 'Finish')
+    const finish = () => $('button[aria-label="Goodnight"]')
     for (let i = 0; i < 20 && !finish(); i++) {
       const bubble = $(`${stage} button[data-step]:not([disabled])`)
       if (bubble) await click(bubble)

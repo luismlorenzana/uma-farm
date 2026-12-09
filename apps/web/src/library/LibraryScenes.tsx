@@ -7,6 +7,7 @@ import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { useIllustrationsState, usePicture } from '../dialogue/illustrations'
+import { usePrivateSplashPreview } from '../dialogue/private-splashes'
 import { routeRequirementWords } from '../loop/event-view'
 import { namer } from '../story/people'
 import { Avatar } from '../dialogue/Avatar'
@@ -33,10 +34,10 @@ function sceneArt(scene: BookScene, seen: readonly Illustration[]): Illustration
 }
 
 function Thumb({ picture, locked = false, owner }: { picture?: Illustration; locked?: boolean; owner?: string }) {
-  const { url } = usePicture(locked ? null : picture?.thumbnail?.path ?? null)
-  if (url) return <img className="lib-thumbnail" src={url} alt="" />
+  const { url: standard } = usePicture(locked ? null : picture?.thumbnail?.path ?? null)
+  const { ref, url } = usePrivateSplashPreview(locked ? null : picture?.sha256 ?? null)
   if (locked) return <span className="lib-thumbnail lib-silhouette" aria-hidden="true" />
-  return <span className="lib-thumbnail" aria-hidden="true">{owner ? <Avatar id={owner} size={38} label="" /> : '▤'}</span>
+  return <span ref={ref} className="lib-thumbnail overflow-hidden" aria-hidden="true">{url || standard ? <img className="size-full object-cover" src={url ?? standard ?? undefined} alt="" /> : owner ? <Avatar id={owner} size={38} label="" /> : '▤'}</span>
 }
 
 export default function LibraryScenes({ save, pack, days, id, master }: {

@@ -35,6 +35,7 @@ import { festivalBooked } from '../festivals/state'
 import { farmhands } from '../romance/loop'
 import { countChallenge, rankBenefits, type ChallengeEvent } from './rank-rules'
 import { crewStationTargets } from './supply-goals'
+import { recordPurchase } from './purchases'
 import { shipSurplus, surplusCrate } from './production'
 import type { Activity } from './ranks'
 import { talentYield, type TalentOf, type TalentStep } from './talents'
@@ -48,13 +49,15 @@ import type { FishingSpotId, ForestAreaId } from '../gathering/ids'
 import { gatherQuality, HOME_COUNT, keepsakeAt, sizeSkill, stationBuilt, type GatherPlace, type MadeTonight, type WorkPlace } from '../gathering/kinds'
 import { animalsIn, buyCrewFodder, careAt, collectAt, crewFodderOrder, feedAt, grassAt, grassLock, heartsOf, homeBuilt, readyIn } from '../ranch/ranch'
 import { LOAD_SIZE, loadAt, loadsToday, nextStationLoad } from '../gathering/stations'
-import { canSaveCropSeed, cropBaseGrade, cropGoodId, cropSeedId, goodOf, isCropId, type CropId } from '../goods/ids'
-import { goodCount, parseStockKey, stockKey } from '../save/warehouse'
+import { canSaveCropSeed, cropBaseGrade, cropGoodId, cropSeedId, goodOf, isCropId, seedId, type CropId } from '../goods/ids'
+import { addGoods, goodCount, parseStockKey, stockKey } from '../save/warehouse'
+import { lineOpen, shopLines } from '../save/shop'
+import { spendGold } from '../save/gold'
 import type { AptitudeUp, FarmhandLine } from '../night/summary'
 import type { PerkPack } from '../romance/perk-terms'
 import { SaveRuleError } from '../save/rules'
 import {
-  APTITUDE_IDS, FIELD_COLUMNS, FIELD_TILES, fieldIndex, fieldTiles, isOvergrown, MAX_TASKS, TILE_TASKS,
+  APTITUDE_IDS, FIELD_COLUMNS, FIELD_ROWS, FIELD_TILES, fieldIndex, fieldTiles, isOvergrown, MAX_TASKS, TILE_TASKS,
   type AptitudeId, type DigId, type FarmSave, type FarmTask, type RosterUma, type TaskKind, type TileTaskKind, type ToolId,
 } from '../save/v4'
 import type { StoryPack } from '../story/pack'
@@ -193,8 +196,10 @@ function orderedTasks(tasks: readonly FarmTask[]): TaskPass[] {
 }
 
 /** The same exact-grade, crop and season check used by the job and its forecast. */
-export function seedForTile(save: FarmSave, index: number, crop?: CropId, seeds = seedsInSeason(save)) {
-  const plan = plantingPlan(save, index)
+export function seedForTile(save: FarmSave, index: number, crop?: CropId, seeds = seedsInSeason(save), automatic = false) {
+  const chosen = plantingPlan(save, index)
+  const row = automatic && chosen === undefined && index < FIELD_TILES ? starterFieldRow(save) : undefined
+  const plan = row?.row === Math.floor(index / FIELD_COLUMNS) ? row.plan : chosen
   if (plan === null || plan?.crop === null) return undefined
   const named = plan?.crop ?? crop
   return seeds.find(seed => {
@@ -202,6 +207,30 @@ export function seedForTile(save: FarmSave, index: number, crop?: CropId, seeds 
     if (CROPS[seed.crop].woody ? !named : !ripensInTime(seed.crop, save.calendar)) return false
     return plan?.crop ? (seed.grade ?? cropBaseGrade(seed.crop)) === plan.grade : seed.grade === undefined
   })
+}
+
+/** A single starter row on a regional farm until the player sets a seasonal plan or manual plot orders. */
+export function starterFieldRow(save: FarmSave) {
+  const plot = save.fields.plots[0]
+  if (!save.farmScope || !plot || Object.keys(save.farm.fieldPlans ?? {}).length || Object.keys(save.farm.carrotRows ?? {}).length
+    || !Object.values(save.roster).some(hand => hand.farmhand !== undefined && hand.autoWork)
+    || Object.values(save.roster).some(hand => hand.tasks?.some(isTileTask))) return
+  const season = dateOf(save.calendar.day, save.calendar).season
+  const crop = ({ spring: 'carrot', summer: 'tomato', autumn: 'wheat', winter: 'oats' } as const)[season]
+  if (!growsIn(crop, season) || !ripensInTime(crop, save.calendar)) return
+  const scores = Array.from({ length: FIELD_ROWS }, (_, row) => ({ row, score: plot.tiles.slice(row * FIELD_COLUMNS, (row + 1) * FIELD_COLUMNS)
+    .reduce((sum, tile) => sum + (tile.crop === crop ? 10 : tile.ground === 'tilled' ? 3 : tile.ground === 'clear' ? 1 : 0), 0) }))
+  const row = scores.sort((a, b) => b.score - a.score || a.row - b.row)[0]!.row
+  return { row, plan: { crop, grade: cropBaseGrade(crop), harvestNext: false } }
+}
+
+/** One in-season starter seed may be bought with its sowing action above the shared cash floor. */
+export function starterSeedOrder(save: FarmSave, index: number) {
+  if (index >= FIELD_TILES) return undefined
+  const row = starterFieldRow(save)
+  if (!row || row.row !== Math.floor(index / FIELD_COLUMNS)) return undefined
+  const id = seedId(row.plan.crop)
+  return shopLines(save).find(line => line.id === id && lineOpen(save, line) && save.gold - line.price >= 250)
 }
 
 /** The aptitude a task practises: its own, a load its station's. */
@@ -568,9 +597,11 @@ function stepOf(save: FarmSave, id: string, task: FarmTask, level: number, fed: 
       let n = 0
       for (const i of empty) {
         if (n >= tilesAnAction('plant', level)) break
-        const seed = seedForTile(next, i, task.crop)
-        if (!seed) continue
-        next = sowTile(next, i, seed.id, id)
+        const seed = seedForTile(next, i, task.crop, undefined, automatic)
+        const order = !seed && automatic ? starterSeedOrder(next, i) : undefined
+        if (!seed && !order) continue
+        if (order) next = recordPurchase({ ...spendGold(next, order.price), items: addGoods(next.items, order.id, 1, 1) }, 'Seed · crew', order.price)
+        next = sowTile(next, i, seed?.id ?? order!.id, id)
         n++
       }
       return n === 0 ? null : { save: next, n, items: [], events: [] }

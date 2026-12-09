@@ -7,6 +7,8 @@ import { useGame } from '../save/game'
 import { namer } from '../story/people'
 import { useStory } from '../story/story'
 import { isTownSector, regionalHref, townSwitchHref, useValley } from './town-scope'
+import { farmRankOf } from '@farm/domain'
+import { townSymbol, ValleyIcon } from './ValleyIcon'
 
 const shortcut = 'flex min-h-11 items-center justify-center rounded-md border border-hairline px-2 text-[13px] font-semibold text-ink-soft'
 
@@ -35,8 +37,8 @@ export default function TownSwitchSheet({ onClose }: { onClose(): void }) {
           <Link to={destination} replace aria-current={id === selected ? 'location' : undefined} aria-label={`Browse ${name}`}
             className="flex min-h-11 min-w-0 flex-1 items-center justify-between gap-2 rounded-md px-1.5">
             <span className="min-w-0">
-              <span className="block text-[14px] font-bold leading-tight">{name}</span>
-              <span className="block text-[12px] leading-tight text-ink-soft">{farm}</span>
+              <span className="block text-[14px] font-bold leading-tight"><ValleyIcon symbol={townSymbol(id)} /> {name}</span>
+              <span className="block text-[12px] leading-tight text-ink-soft">{farm} · Rank {farmRankOf((id === 'town-1' ? save.farm : valley.region.farms[id]?.farm)?.points ?? 0)}</span>
               {id === valley.current && <span className="block text-[11px] font-semibold leading-tight text-accent">Active pass</span>}
             </span>
             {residents.length > 0 && <span className="flex shrink-0 items-center gap-0.5" data-town-relationships>

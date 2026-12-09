@@ -34,7 +34,7 @@ export function lastSay(steps: readonly Step[], who: string | null = null): { wh
   return null
 }
 
-export function Line({ step, nameOf, farmer, onNext, onHold, typed = false, auto = false, still = false, count = null, beat }: {
+export function Line({ step, nameOf, farmer, onNext, onHold, typed = false, auto = false, still = false, count = null, beat, advanceLabel, pending = false }: {
   step: Step; nameOf: (id: string) => string; farmer: string; onNext: () => void
   /** A hold skips (a heart event's). */
   onHold?: () => void
@@ -47,6 +47,8 @@ export function Line({ step, nameOf, farmer, onNext, onHold, typed = false, auto
   /** "3/12" in its footer. */
   count?: { at: number; of: number } | null
   beat?: number
+  advanceLabel?: string
+  pending?: boolean
 }) {
   const reduced = useReducedMotionSetting()
   const wait = 'wait' in step ? Math.min(5000, Math.max(0, step.wait)) : null
@@ -82,15 +84,16 @@ export function Line({ step, nameOf, farmer, onNext, onHold, typed = false, auto
     if (!full) setChars(text.length)
     else onNext()
   }
-  const footer = still ? null : typed ? (full ? `Tap to go on${onHold ? ' · hold to skip' : ''}` : 'Tap to finish') : `Tap to go on${count ? ` · ${count.at}/${count.of}` : ''}`
+  const footer = still ? null : pending ? 'Saving…' : full && advanceLabel ? advanceLabel
+    : typed ? (full ? `Tap to go on${onHold ? ' · hold to skip' : ''}` : 'Tap to finish') : `Tap to go on${count ? ` · ${count.at}/${count.of}` : ''}`
   // Over her illustration the text box is the stage's: the line sits in it, light on its dark glass.
   const art = useArtMode() !== 'none'
   return (
-    <button type="button" onClick={tap} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} disabled={still}
-      className={`w-full shrink-0 text-left disabled:opacity-100 ${art ? 'px-0.5' : 'rounded-md border border-hairline bg-panel p-4 shadow-2'}`} aria-label={still ? undefined : 'Next'}
+    <button type="button" onClick={tap} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} disabled={still || pending}
+      className={`min-h-11 w-full shrink-0 text-left disabled:opacity-100 ${art ? 'px-0.5' : 'rounded-md border border-hairline bg-panel p-4 shadow-2'}`} aria-label={still ? undefined : full ? advanceLabel ?? 'Next' : 'Next'}
       data-beat={beat} data-step={kind} aria-live="polite">
       {speaker && <p className={`font-display text-[15px] font-bold ${art ? 'text-[#ffb8cb]' : 'text-accent'}`} data-speaker>{nameOf(speaker)}</p>}
-      <p className={`pt-0.5 leading-snug ${typed ? `line-clamp-3 text-[16px] ${art ? (still ? '' : 'min-h-[2lh]') : 'min-h-[3lh]'}` : 'text-[17px]'} ${kind === 'say' ? (art ? 'text-white' : 'text-ink') : `${art ? 'text-white/80' : 'text-ink-soft'} italic`}`} data-line={text}>
+      <p className={`pt-0.5 leading-snug ${typed ? `text-[16px] ${art ? '' : 'line-clamp-3 min-h-[3lh]'}` : 'text-[17px]'} ${kind === 'say' ? (art ? 'text-white' : 'text-ink') : `${art ? 'text-white/80' : 'text-ink-soft'} italic`}`} data-line={text}>
         {text.slice(0, chars)}
       </p>
       {footer && <p className={`pt-1 text-right text-[12px] ${art ? 'text-white/55' : 'text-ink-faint'}`}>{footer}</p>}

@@ -38,6 +38,14 @@ it('rejects mismatched object bytes and refuses the cloud feed in auth-disabled 
   expect(await privateSplashStore({ AUTH_MODE: 'disabled', STORY_BUCKET: 'invented-bucket' }).image(NORMAL)).toBeNull()
 })
 
+it('retries a transient index failure without treating an approved variant as permanently absent', async () => {
+  const read = vi.fn(async (path: string) => path.endsWith('index.json') ? index([ASSET]) : IMAGE)
+  read.mockRejectedValueOnce(new Error('invented temporary error'))
+  const store = new PrivateSplashStore(read)
+  await expect(store.image(NORMAL)).rejects.toThrow()
+  await expect(store.image(NORMAL)).resolves.toEqual(IMAGE)
+})
+
 it('serves the verified PNG as a no-store, same-origin response and keeps the index internal', async () => {
   const store = new PrivateSplashStore(async path => path.endsWith('index.json') ? index([ASSET]) : IMAGE)
   const controller = new PrivateSplashController(store)

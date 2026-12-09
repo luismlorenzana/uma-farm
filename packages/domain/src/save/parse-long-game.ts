@@ -2,7 +2,7 @@ import { int, list, object, record } from './parse'
 import { dateOf, yearsSince } from '../farm/calendar'
 import { fail, member, outfit, unique } from './parse-loop'
 import {
-  COHORTS, DUO_LIMIT, NIGHT_VISITS, TRUE_LOVE, celebrationDate, duoKey, festivalGiftWindow, isCelebration, isDuoNightVariant, unlockedLooks, visitLookKind, visitMemoryKey,
+  COHORTS, DUO_LIMIT, NIGHT_VARIANT_ID, NIGHT_VISITS, TRUE_LOVE, celebrationDate, duoKey, festivalGiftWindow, isCelebration, isDuoNightVariant, unlockedLooks, visitLookKind, visitMemoryKey,
   type Celebration, type Cohort, type Duo, type GreaterLove, type LongGame, type Visit,
 } from './long-game'
 import { EVENING_KINDS, type SaveV4 } from './v4'
@@ -36,12 +36,14 @@ export function parseLongGame(value: unknown, path: string, save: SaveV4, nightL
     game.celebrations[id as Celebration] = int(date, path, scheduled ?? 1, today)
   }
   const visitOf = (value: unknown, memory = false): Visit => {
-    const row = object(value, path, ['who', 'kind', 'looks', 'day', 'anniversary', 'birthday', 'duoArt', 'duoCouch', ...(memory ? ['overnight'] : [])])
+    const row = object(value, path, ['who', 'kind', 'looks', 'day', 'anniversary', 'birthday', 'duoArt', 'duoCouch', 'variant', ...(memory ? ['overnight'] : [])])
     const who = unique(list(row.who, path, 1, 2).map(id => member(id, path, spouses)), path) as Visit['who']
     const day = int(row.day, path, Math.max(...who.map(id => save.love[id]!.wed!)), today)
     const kind = row.kind
     if (kind !== 'pajamas' && kind !== 'anniversary' && kind !== 'birthday') return fail(path, 'unknown visit kind')
     const duoArt = row.duoArt
+    const variant = row.variant
+    if (variant !== undefined && (who.length !== 1 || typeof variant !== 'string' || variant.length > 48 || !NIGHT_VARIANT_ID.test(variant))) return fail(path, 'unknown night story variant')
     if (duoArt !== undefined && (!isDuoNightVariant(duoArt) || kind !== 'pajamas' || who.length !== 2)) return fail(path, 'unknown duo bedtime art')
     if (row.duoCouch !== undefined && (row.duoCouch !== true || kind !== 'pajamas' || who.length !== 2)) return fail(path, 'unexpected duo couch art')
     const looks = list(row.looks, path, who.length, who.length).map((look, i) => int(look, path, 1, unlockedLooks(TRUE_LOVE, visitLookKind({ kind }, i))))
@@ -51,7 +53,7 @@ export function parseLongGame(value: unknown, path: string, save: SaveV4, nightL
     const birthday = kind === 'birthday' ? int(row.birthday, path, dateOf(day, save.calendar).year, dateOf(day, save.calendar).year) : undefined
     if (row.overnight !== undefined && (row.overnight !== true || day >= today)) fail(path, 'expected a past overnight visit')
     return { who, day, kind, looks, ...(anniversary === undefined ? {} : { anniversary }), ...(birthday === undefined ? {} : { birthday }),
-      ...(duoArt === undefined ? {} : { duoArt }), ...(row.duoCouch === true ? { duoCouch: true } : {}),
+      ...(duoArt === undefined ? {} : { duoArt }), ...(row.duoCouch === true ? { duoCouch: true } : {}), ...(variant === undefined ? {} : { variant }),
       ...(row.overnight === true ? { overnight: true } : {}) }
   }
   for (const [id, value] of Object.entries(record(raw.love, path))) {

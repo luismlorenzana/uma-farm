@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { Storage } from '@google-cloud/storage'
 import { authMode } from '@luismlorenzana/uma-server/auth'
-import { Controller, Get, Header, Inject, Module, NotFoundException, Param, StreamableFile } from '@nestjs/common'
+import { Controller, Get, Header, Inject, Module, NotFoundException, Param, ServiceUnavailableException, StreamableFile } from '@nestjs/common'
 import { REGIONAL_CONTENT } from '../story/regional-content'
 
 const UNIVERSE = 'farm-life'
@@ -54,12 +54,15 @@ export class PrivateSplashStore {
     if (!this.read || !hash.test(normalHash)) return null
     const now = this.now()
     if (!this.cached || this.cached.until <= now) {
-      this.cached = { until: now + INDEX_TTL, entries: this.read(`${PREFIX}/index.json`, MAX_INDEX_BYTES)
-        .then(readIndex, () => new Map()) }
+      const entries = this.read(`${PREFIX}/index.json`, MAX_INDEX_BYTES).then(readIndex).catch(error => {
+        if (this.cached?.entries === entries) this.cached = undefined
+        throw error
+      })
+      this.cached = { until: now + INDEX_TTL, entries }
     }
     const variant = (await this.cached.entries).get(normalHash)
     if (!variant) return null
-    const image = await this.read(`${PREFIX}/${variant.path}`, variant.bytes).catch(() => null)
+    const image = await this.read(`${PREFIX}/${variant.path}`, variant.bytes)
     return image?.length === variant.bytes && image.subarray(0, png.length).equals(png) && sha256(image) === variant.sha256
       ? image : null
   }
@@ -69,12 +72,17 @@ export function privateSplashStore(env = process.env): PrivateSplashStore {
   if (authMode(env.AUTH_MODE) !== 'enabled' || !env.STORY_BUCKET) return new PrivateSplashStore(null)
   const bucket = new Storage().bucket(env.STORY_BUCKET)
   return new PrivateSplashStore(async (path, maxBytes) => {
-    const file = bucket.file(path)
-    const [meta] = await file.getMetadata()
-    const size = Number(meta.size)
-    if (!Number.isSafeInteger(size) || size < 1 || size > maxBytes || !meta.generation || meta.contentEncoding) return null
-    const [bytes] = await bucket.file(path, { generation: meta.generation }).download()
-    return bytes.length <= maxBytes ? bytes : null
+    try {
+      const file = bucket.file(path)
+      const [meta] = await file.getMetadata()
+      const size = Number(meta.size)
+      if (!Number.isSafeInteger(size) || size < 1 || size > maxBytes || !meta.generation || meta.contentEncoding) return null
+      const [bytes] = await bucket.file(path, { generation: meta.generation }).download()
+      return bytes.length <= maxBytes ? bytes : null
+    } catch (error) {
+      if ((error as { code?: number } | null)?.code === 404) return null
+      throw error
+    }
   })
 }
 
@@ -88,7 +96,7 @@ export class PrivateSplashController {
   @Header('Cross-Origin-Resource-Policy', 'same-origin')
   async get(@Param('normalHash') normalHash: string): Promise<StreamableFile> {
     if (!await REGIONAL_CONTENT.standardSplashAllowed(normalHash)) throw new NotFoundException()
-    const image = await this.store.image(normalHash)
+    const image = await this.store.image(normalHash).catch(() => { throw new ServiceUnavailableException() })
     if (!image) throw new NotFoundException()
     return new StreamableFile(image, { type: 'image/png', length: image.length })
   }

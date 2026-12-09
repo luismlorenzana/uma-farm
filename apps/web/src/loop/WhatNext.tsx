@@ -9,12 +9,12 @@ import {
   type BuildPlace, type BuildNeed, type FarmSave, type FarmPlaceId,
 } from '@farm/domain'
 import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { ItemIcon } from '../items/ItemIcon'
 import { useGame, useLoopSave } from '../save/game'
 import { currentEdition, useSpecialDays, useStory } from '../story/story'
-import { regionalStepLabel, useValley } from '../world/town-scope'
+import { farmHref, isTownSector, regionalStepLabel, useFarmScope, useValley, withTownScope } from '../world/town-scope'
 import { FestivalNotice } from './EventAgenda'
 import { useMaster } from '../master/master'
 import { namer } from '../story/people'
@@ -44,7 +44,11 @@ const SOURCE: Partial<Record<string, { at: FarmPlaceId; label: string; order: st
 }
 
 function Action({ to, children }: { to: string; children: ReactNode }) {
-  return <Link className="inline-flex min-h-11 items-center font-semibold text-accent-strong" state={{ back: true }} to={to}>{children} ›</Link>
+  const { search } = useLocation()
+  const requested = new URLSearchParams(search).get('town')
+  const turn = useGame(state => state.save?.region?.turn)
+  const town = isTownSector(requested) ? requested : turn && turn.phase !== 'night' ? turn.towns[turn.index] : undefined
+  return <Link className="inline-flex min-h-11 items-center font-semibold text-accent-strong" state={{ back: true }} to={to.startsWith('/valley') ? to : withTownScope(to, town)}>{children} ›</Link>
 }
 
 function SourceAction({ save, line }: { save: FarmSave; line: BuildNeed }) {
@@ -331,6 +335,8 @@ function Focus({ save, town }: { save: FarmSave; town?: RegionTown }) {
     detail: 'Continue the current date in the valley.',
   } : suggested
   const rank = farmRankOf(save.farm.points)
+  const starter = rank < 3 && !active && !candidate ? starterGoals(save).find(goal => goal.have < goal.target && (
+    goal.id !== 'harvest' || readyTiles(save) > 0)) : undefined
   const next = nextFarmRank(save.farm.points)
   const projects = BUILD_PLACES.filter(project => project.opens.game && project.opens.rank <= rank && !['built', 'tonight'].includes(buildLock(save, project.id)?.by ?? ''))
   const free = forecast.lines.reduce((sum, line) => sum + line.actions - line.spent, 0)
@@ -363,6 +369,11 @@ function Focus({ save, town }: { save: FarmSave; town?: RegionTown }) {
       </div>
       <p className="max-w-prose text-sm text-ink-soft">{suggestion.detail}</p>
     </section>
+    {starter && <section className="rounded-md border border-hairline bg-panel p-2" aria-label="Starter goal">
+      <strong>{starter.label} · {starter.have}/{starter.target}</strong>
+      <p className="text-sm text-ink-soft">{starter.detail}</p>
+      <div className="flex flex-wrap gap-x-3"><Action to={starter.to}>{starter.place}</Action>{staffed > 0 && <Action to={orderLink(starter.key)}>Plan crew order</Action>}</div>
+    </section>}
     <Lumber save={save} />
     {active && <TrackedGoal save={save} goal={active} nightGold={picked.gold} />}
     <div className="grid grid-cols-1 items-start gap-2 min-[650px]:grid-cols-2">
@@ -515,7 +526,8 @@ export default function WhatNext({ onClose }: { onClose: () => void }) {
   const days = useSpecialDays() ?? { festivals: festivalsOf(story), birthdays: NO_BIRTHDAYS }
   const save = useLoopSave()
   const valley = useValley()
-  const farm = valley?.names.find(town => town.id === valley.current)
+  const scope = useFarmScope()
+  const farm = scope.name
   const estate = valley ? { free: Object.values(valley.region.estate.capacity).reduce((sum, rooms) => sum + rooms, 0)
     - Object.keys(valley.region.estate.residents).length } : undefined
   const [view, setView] = useState<'today' | 'ranch' | 'path'>('today')
@@ -527,7 +539,8 @@ export default function WhatNext({ onClose }: { onClose: () => void }) {
   if (!save) return null
   return <Sheet open onClose={onClose} size="wide" title={farm ? `What Next? · ${farm.farm}` : 'What Next?'} label="What Next?" >
     <div ref={top} className="space-y-3 pb-2">
-      {valley && !farm ? <div className="grid justify-items-start gap-1.5">
+      {farm && scope.farm && !scope.active ? <FarmPreview save={scope.farm} town={farm.id} />
+      : valley && !farm ? <div className="grid justify-items-start gap-1.5">
         <p>Shared night · {regionalActionsLeft(valley.region.turn)}/{REGION_BUDGETS[valley.region.turn.budget].night} visits left</p>
         <Action to="/valley?view=estate">Visit the estate</Action>
         <Action to="/valley?sheet=end">Start next day</Action>
@@ -544,4 +557,22 @@ export default function WhatNext({ onClose }: { onClose: () => void }) {
       </>}
     </div>
   </Sheet>
+}
+
+function FarmPreview({ save, town }: { save: FarmSave; town: RegionTown }) {
+  const rank = farmRankOf(save.farm.points)
+  const candidates = BUILD_PLACES.filter(place => place.opens.game && !placeBuilt(save, place.id) && !save.farm.builds.includes(place.id))
+    .sort((a, b) => a.opens.rank - b.opens.rank)
+  return <div className="space-y-2" data-next-farm={town}>
+    <p>Farm Rank {rank} · {save.fields.plots.length} plots · {save.ranch.animals.length} animals</p>
+    <p className="text-sm text-ink-soft">Plan work now. Orders and purchases open in this farm’s daytime pass.</p>
+    <Link className="flex min-h-11 items-center font-semibold text-accent-strong" to={farmHref(town, 'work')}>Open work board ›</Link>
+    {candidates.slice(0, 3).map(place => {
+      const needs = buildNeeds(save, place).filter(row => row.have < row.goods.count)
+      return <div key={place.id} className="rounded border border-hairline bg-panel p-2">
+        <strong>{place.name}</strong> · Rank {place.opens.rank} · {buildCostWords(place)}
+        {needs.map(row => <p key={buildGoodsWords(row.goods)} className="text-sm">{row.goods.count - row.have} {buildGoodsWords(row.goods)} needed</p>)}
+      </div>
+    })}
+  </div>
 }

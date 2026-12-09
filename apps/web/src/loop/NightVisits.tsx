@@ -211,8 +211,9 @@ function DuoEditor({ save, pack, nameOf, busy, run }: { save: FarmSave; pack: St
 
 interface VisitSceneProps {
   save: FarmSave; pack: StoryPack; visit: Visit; morning?: boolean; nameOf: NameOf; busy?: boolean; error?: string | null; onDone: () => void; onClose: () => void
+  onStay?: () => void
 }
-type NewVisitProps = Omit<VisitSceneProps, 'onDone'> & { onDone: (visit: Visit) => void }
+type NewVisitProps = Omit<VisitSceneProps, 'onDone' | 'onStay'> & { onDone: (visit: Visit, stay?: boolean) => void; canStay?: boolean }
 
 function useSharedVisitArt(visit: Visit, enabled: boolean) {
   const [host, partner] = visit.who
@@ -242,17 +243,18 @@ export function NewVisitScene(props: NewVisitProps) {
   return <SelectedVisitScene {...props} choices={options} couch={ready('couch')} />
 }
 
-function SelectedVisitScene({ choices, couch, onDone, visit, ...props }: NewVisitProps & { choices: readonly DuoNightVariant[]; couch: boolean }) {
+function SelectedVisitScene({ choices, couch, onDone, visit, canStay, ...props }: NewVisitProps & { choices: readonly DuoNightVariant[]; couch: boolean }) {
   const [played] = useState<Visit>(() => {
     const duoArt = choices[Math.floor(Math.random() * choices.length)]
     return { ...visit, ...(duoArt ? { duoArt } : {}), ...(couch ? { duoCouch: true } : {}) }
   })
-  return <VisitScene {...props} visit={played} onDone={() => onDone(played)} />
+  return <VisitScene {...props} visit={played} onDone={() => onDone(played)} onStay={canStay ? () => onDone(played, true) : undefined} />
 }
 
-function VisitScene({ save, pack, visit, morning, nameOf, busy = false, error, onDone, onClose }: VisitSceneProps) {
+function VisitScene({ save, pack, visit, morning, nameOf, busy = false, error, onDone, onClose, onStay }: VisitSceneProps) {
   const [part, setPart] = useState(0)
-  const scene = useMemo(() => visitBeats(pack, visit, morning), [pack, visit, morning])[part]
+  const beats = useMemo(() => visitBeats(pack, visit, morning), [pack, visit, morning])
+  const scene = beats[part]
   const { ready } = useSharedVisitArt(visit, !morning && !!(visit.duoArt || visit.duoCouch))
   const skipPrimary = !!scene?.sharedPose && !ready(scene.sharedPose)
   const duo = visit.who.length === 2
@@ -260,10 +262,13 @@ function VisitScene({ save, pack, visit, morning, nameOf, busy = false, error, o
   const optionalArt = useMemo(() => duo ? { alternatives: alternatives ?? [], skipPrimary } : undefined,
     [duo, alternatives, skipPrimary])
   const title = `${morning ? 'Morning' : visit.kind === 'anniversary' ? 'Anniversary ' + visit.anniversary : visit.kind === 'birthday' ? 'Birthday night' : 'Night visit'} · ${visit.who.map(nameOf).join(' & ')}`
-  if (!scene) return <Sheet open title={title} onClose={onClose} label={title}>
-    {error && <p role="alert" className="text-danger">{error}</p>}
-    <Button disabled={busy} onClick={onDone}>{morning ? 'Good morning' : 'Finish'}</Button>
-  </Sheet>
+  if (!scene) return null
+  const final = part === beats.length - 1
+  const ending = final ? { label: error ? 'Retry' : morning ? 'Good morning' : 'Goodnight', pending: busy, commit: onDone,
+    extra: (onStay || error) ? <div className="space-y-1">
+      {error && <p role="alert" className="text-sm">{error}</p>}
+      {onStay && <Button disabled={busy} variant="secondary" onClick={onStay}>Stay until morning</Button>}
+    </div> : undefined } : undefined
   const room = morning || scene.beat === 'bedside' ? 'bedroom'
     : scene.beat === 'farewell' ? 'home-threshold' : visit.who.length > 1 ? 'sitting-duo' : 'sitting-solo'
   const recordArt = (owner: string, id: string) => {
@@ -273,10 +278,10 @@ function VisitScene({ save, pack, visit, morning, nameOf, busy = false, error, o
     if (!partner || !pose) return seeIllustrationOnce(owner, id)
     return ready(pose) ? seeIllustrationsOnce([[owner, id], [partner, duoNightSceneId(owner, pose)]]) : Promise.resolve()
   }
-  return <Frame onIllustrationSeen={recordArt} title={title} label={title} scene={`visit:${visit.kind}:${part}`} onSkip={onClose} skipping={false}>
+  return <Frame onIllustrationSeen={recordArt} title={title} label={title} scene={`visit:${visit.kind}:${part}`} onSkip={onClose} skipping={busy} closeLabel="Back">
     <SceneLookProvider value={{ day: visit.day + (morning ? 1 : 0), leads: [scene.id], own: scene.outfit, portrait: scene.portrait, resilientPortrait: duo }}>
       <LifeScene key={part} id={scene.id} steps={scene.steps} optionalArt={optionalArt} nameOf={nameOf} farmer={save.farmer.name} atmosphere={environment(save, room, morning ? 'morning' : 'night', visit.day + (morning ? 1 : 0))}
-        onDone={() => setPart(part + 1)} data={{ 'data-visit-beat': scene.beat, 'data-visit-speaker': scene.id }} />
+        ending={ending} onDone={final ? onDone : () => setPart(part + 1)} data={{ 'data-visit-beat': scene.beat, 'data-visit-speaker': scene.id }} />
     </SceneLookProvider>
   </Frame>
 }

@@ -43,12 +43,13 @@ const errorWords = (err: unknown): string => (err instanceof Error ? err.message
 const daysList = (days: readonly number[]): string => (days.length === DAYS_PER_SEASON ? 'every day' : daysWords(days))
 
 /** The board: a card for each farmhand, in the order they work. */
-export function WorkBoard({ save }: { save: FarmSave }) {
+export function WorkBoard({ save, story, planning = false }: { save: FarmSave; story?: StoryPack | null; planning?: boolean }) {
   const location = useLocation()
   const navigate = useNavigate()
   const leave = useLeave()
   const master = useMaster()
-  const pack = useStory()
+  const global = useStory()
+  const pack = story ?? global
   const talents = useTalents()
   const nameOf = (id: string): string => (master.status === 'ready' ? master.view.album.get(id)?.name : undefined) ?? 'An Uma'
   const hands = handsInOrder(save).sort(byRelationship(save))
@@ -68,7 +69,7 @@ export function WorkBoard({ save }: { save: FarmSave }) {
   const [automationError, setAutomationError] = useState('')
   const budget = forecast.lines.reduce((sum, line) => sum + line.actions, 0)
   const spent = forecast.lines.reduce((sum, line) => sum + line.spent, 0)
-  const canStart = !save.today.regionalPass && crewShiftEnabled(save) && save.today.actions < MORNING_ACTIONS
+  const canStart = !save.farmScope && !save.today.regionalPass && crewShiftEnabled(save) && save.today.actions < MORNING_ACTIONS
   const passes = MORNING_ACTIONS - save.today.actions
   const [starting, setStarting] = useState(false)
   const [shiftError, setShiftError] = useState<string | null>(null)
@@ -116,7 +117,7 @@ export function WorkBoard({ save }: { save: FarmSave }) {
           New hires start on auto. They check farm coverage each shift after their own orders.</p>
         {unassigned > 0 && <Button variant="secondary" onClick={() => {
           setAutomationError('')
-          void enableUnassignedCrew().catch(error => setAutomationError(errorWords(error)))
+          void enableUnassignedCrew(save.farmScope).catch(error => setAutomationError(errorWords(error)))
         }}>Enable for {plural(unassigned, 'unassigned worker')}</Button>}
         {automationError && <p role="alert" className="text-danger">{automationError}</p>}
         <WeeklyCoverage save={save} story={pack} talents={talents.of} />
@@ -127,11 +128,11 @@ export function WorkBoard({ save }: { save: FarmSave }) {
       <Coverage suggestions={suggestions} nameOf={nameOf} />
       <details className="rounded-md border border-hairline bg-panel px-2">
         <summary className="min-h-11 cursor-pointer py-2 font-semibold">Browse jobs by place</summary>
-        <JobList rows={rows} nameOf={nameOf} forecast={!save.today.crew} />
+        <JobList rows={rows} nameOf={nameOf} forecast={!save.today.crew} town={save.farmScope} />
       </details>
-      <RestockList save={save} />
+      {!planning && <RestockList save={save} />}
       {hands.length > 0 && <ProductionForecast before={save} after={forecast.save} pack={pack} />}
-      <SurplusEditor save={save} />
+      {!planning && <SurplusEditor save={save} />}
       {hands.length === 0 ? (
         <p className="rounded-md border border-dashed border-hairline-strong px-3 py-3 text-[14px] text-ink-soft" data-no-hands>
           No farmhands yet. Once she’s a friend (Friendship 3), invite her to work: her menu in town.

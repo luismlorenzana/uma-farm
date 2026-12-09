@@ -19,7 +19,7 @@ import {
   sendExpedition, removeOrchard, saveCropSeeds, setFieldPlan, setCropReserve, type CropId, type FieldPlan, type RegionId, type RanchHome, type Season,
   setCollectionCap, setFishingMode, setStationPlan, setStockReserve, setSurplusPlan, recordLibrary, festivalsOf,
   type CollectionCap, type FishMode, type FishingSpotId, type StationTarget, type SurplusPlan,
-  encodeRegionalSave, finishRegionalPlayPhase, isRegionalSave, openRegionalSave, regionalPhaseKey, skipRegionalDaytime, type RegionalDaytimeDestination,
+  editRegionalCrewPlan, encodeRegionalSave, finishRegionalPlayPhase, isRegionalSave, openRegionalSave, regionalPhaseKey, skipRegionalDaytime, type CrewPlanEdit, type RegionalDaytimeDestination, type RegionTown,
 } from '@farm/domain'
 import { masterReady } from '../master/master'
 import { libraryChange } from '../library/changes'
@@ -236,11 +236,23 @@ export async function readSceneOnce(id: OpeningSceneId): Promise<void> {
 }
 
 /** A farmhand's tasks on the work board, in your order: free. */
-export const setCrewAutomation = (ids: readonly string[], enabled: boolean) => change(s => setAutoWork(s, ids, enabled))
-export const enableUnassignedCrew = () => change(s => setAutoWork(s, Object.keys(s.roster).filter(id =>
+async function applyCrewPlan(edit: CrewPlanEdit, fallback: (save: FarmSave) => FarmSave): Promise<void> {
+  const raw = useGame.getState().save
+  if (!raw || !isRegionalSave(raw) || !raw.region.edition) { await change(fallback); return }
+  const id = 'worker' in edit ? edit.worker : edit.workers[0]
+  if (!id) return
+  const town = raw.region.homeTown[id]
+  if (!town) throw new SaveRuleError('bad-job', 'This worker has no active farm.')
+  await commit(touched(encodeRegionalSave(editRegionalCrewPlan(openRegionalSave(raw), town, edit)), nowIso()))
+}
+
+export const setCrewAutomation = (ids: readonly string[], enabled: boolean) => applyCrewPlan({ workers: ids, automatic: enabled }, s => setAutoWork(s, ids, enabled))
+export const enableUnassignedCrew = (town?: RegionTown) => town ? setCrewAutomation(Object.entries(useGame.getState().save?.roster ?? {})
+  .filter(([id, hand]) => useGame.getState().save?.region?.homeTown[id] === town && hand.farmhand !== undefined && !hand.tasks?.length)
+  .map(([id]) => id), true) : change(s => setAutoWork(s, Object.keys(s.roster).filter(id =>
   !s.roster[id]?.tasks?.length && (!s.regionalView || s.regionalView.local(id))), true))
-export const setHandTasks = (id: string, tasks: readonly FarmTask[]) => change((s) => setTasks(s, id, tasks))
-export const copyHandTasks = (id: string, orders: readonly FarmTask[]) => change((s) => {
+export const setHandTasks = (id: string, tasks: readonly FarmTask[]) => applyCrewPlan({ worker: id, tasks }, s => setTasks(s, id, tasks))
+export const copyHandTasks = (id: string, orders: readonly FarmTask[]) => applyCrewPlan({ worker: id, tasks: orders, append: true }, (s) => {
   const tasks = [...s.roster[id]?.tasks ?? []]
   for (const order of orders) {
     if (tasks.some(existing => JSON.stringify(existing) === JSON.stringify(order))) throw new SaveRuleError('bad-job', 'She already has that task.')

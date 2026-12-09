@@ -39,7 +39,14 @@ export async function fetchPrivateSplash(normalHash: string, signal: AbortSignal
   const res = await fetch(`/api/private-splashes/${normalHash}`, {
     signal, cache: 'no-store', redirect: 'error', headers: { Authorization: `Bearer ${token}` },
   })
+  if (res.status === 429 || res.status >= 500) throw new Error('Private art temporarily unavailable.')
   return res.ok && res.headers.get('content-type') === 'image/png' ? res.blob() : null
+}
+
+export interface AccountPreferences { privateSplashes: boolean; revision: number }
+export const accountPreferencesApi = {
+  load: (signal?: AbortSignal) => request<AccountPreferences>('/api/account/preferences', { cache: 'no-store', signal }),
+  save: (value: AccountPreferences) => request<AccountPreferences>('/api/account/preferences', { method: 'PATCH', cache: 'no-store', body: JSON.stringify(value) }),
 }
 
 export const saveApi = {

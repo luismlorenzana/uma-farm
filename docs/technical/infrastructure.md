@@ -31,7 +31,7 @@ Never run `gcloud config set …`, and never touch uma-rpg's or uma-quest's piec
 | Site | `https://uma-farm.web.app`, Hosting site `uma-farm`, 20 versions kept |
 | Firebase web app | Uma Farm web; its public config is in `apps/web/.env.production` |
 | API URL | `https://farm-api-dadzqf3ula-uc.a.run.app` (also the parcel ping's audience) |
-| API | Cloud Run `farm-api`, `us-central1`, min 0, max 1, 512 MiB, 1 CPU, public at the edge. The owner guard covers every route except `/api/health`, and `/api/post/*` and `/api/push/tick`, which check their own tokens |
+| API | Cloud Run `farm-api`, `us-central1`, min 0, max 1, 512 MiB, 1 CPU, public at the edge. `/api/health` and `/api/ready` expose health and build status. Parcel POST and push tick routes check their own tokens. Gameplay and content require the owner guard. |
 | Runtime account | `farm-api-runtime`: `datastore.user` only on `projects/uma-rpg/databases/farm`; reader of the master bucket; accessor of `farm-vapid`; `storage.objectViewer` on `gs://uma-farm-content` only |
 | Database | Firestore `farm`, Native, `us-central1`, delete protection and point-in-time recovery on. Collections: `saves/{uid}` (`{ revision, save }`, the save as JSON text), `saveRescues/{uid}` (a refused upload, newest only), `saveBackups/{uid}-v{n}` (the stored document before a newer save version first replaces it), and `push/{uid}` (the devices' subscriptions, the app's schedule, `checkedAt`) |
 | Images | Artifact Registry `farm`, keeping the last 3 |
@@ -41,6 +41,7 @@ Never run `gcloud config set …`, and never touch uma-rpg's or uma-quest's piec
 | Parcels (parked) | The sender's routes `/api/post/*` accept a Google ID token whose audience is `FARM_API_URL` and whose account is on `POST_CALLERS` (`quest-api-runtime` first). No IAM grant, no keys. Only the ping is built |
 | Private content | **`gs://uma-farm-content`** (created 2026-11-12): the farm's private story pack, `us-central1`, Standard, uniform access, public access prevented, versioned, a noncurrent version deleted once 10 newer ones exist, label `app=farm`; its one reader `farm-api-runtime`. `farm-api` serves it at `/api/content/story…` behind the owner guard (`STORY_BUCKET`), published by `pnpm story:ship` (or `story:publish`, the step alone). The Umas still come through master data and their art through uma-art |
 | Owner-private splash feed | `gs://uma-farm-content/art-private/farm-life/farm-runtime/`, served only via the owner-guarded `/api/private-splashes/<sha256>` route. Uses the Farm's existing bucket access. **No-store** responses and no service worker caching. |
+| Account preferences | `accountPreferences/{uid}` in the same Farm Firestore database. The owner-guarded preference endpoint uses a revisioned transaction separate from saves and backups. |
 | Label | `app=farm` |
 | Local | API on 8101, web on 5194 (uma-rpg uses 8081 and 5174, uma-quest 8091 and 5184) |
 

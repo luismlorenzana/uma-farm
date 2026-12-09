@@ -43,12 +43,13 @@ import { talentTable } from './talents'
  * A short scene's steps, played: each line with the speaker's bust; she (`id`) stays on the stage through narration with
  * her last line's face; a choice is wording only, its `then` spliced in. `onDone` at its end, with the steps as played.
  */
-export function LifeScene({ id, steps: written, nameOf, farmer, atmosphere, illustrated = null, optionalArt, onDone, data = {} }: {
+export function LifeScene({ id, steps: written, nameOf, farmer, atmosphere, illustrated = null, optionalArt, onDone, ending, data = {} }: {
   id: string; steps: readonly Step[]; nameOf: (who: string) => string; farmer: string; atmosphere?: SceneEnvironment; onDone: (played: readonly Step[]) => void
   /** Which of her illustrated scenes this is (the wedding night, a night in, the morning greeting): her illustrations by
    * the default mapping, unless the story names its own. */
   illustrated?: IllustratedScene | null
   optionalArt?: OptionalIllustration
+  ending?: { label: string; commit(): void; pending: boolean; extra?: React.ReactNode }
   data?: { [key: `data-${string}`]: string | number | boolean | undefined }
 }) {
   const inherited = useEnvironment()
@@ -73,14 +74,17 @@ export function LifeScene({ id, steps: written, nameOf, farmer, atmosphere, illu
   const emote = speaker !== null && 'say' in step ? step.emote ?? null : lastSay(before, id)?.emote ?? null
   const next = nextSay(shown, cursor + 1)
   const current = environmentAt(shown, cursor, atmosphere ?? inherited)
+  const final = ending && shown.slice(cursor + 1).every(silent) ? ending : undefined
+  const advance = () => final ? (!final.pending && final.commit()) : setAt(cursor + 1)
   if ('choice' in step) {
     return <EnvironmentProvider value={current}>{art}<WordingChoice options={step.choice} farmer={farmer} bust={{ who: bust, name: nameOf(bust), emote }} onPick={(i) => { setPicks([...picks, i]); setAt(cursor + 1) }} /></EnvironmentProvider>
   }
   return (
     <>
       {art}
-      <Stage bust={{ who: bust, name: nameOf(bust), emote }} environment={current} next={next?.who === YOU ? null : next} onTap={() => setAt(cursor + 1)} data={data}>
-        <Line key={cursor} step={step} nameOf={nameOf} farmer={farmer} onNext={() => setAt(cursor + 1)} beat={cursor} typed />
+      <Stage bust={{ who: bust, name: nameOf(bust), emote }} environment={current} next={next?.who === YOU ? null : next} onTap={final ? undefined : advance} data={data} footer={final?.extra}>
+        <Line key={cursor} step={step} nameOf={nameOf} farmer={farmer} onNext={advance} beat={cursor} typed
+          advanceLabel={final?.label} pending={final?.pending} />
       </Stage>
     </>
   )

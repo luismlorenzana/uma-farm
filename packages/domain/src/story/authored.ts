@@ -26,7 +26,7 @@ import { CAST_IDS, isCastId } from './cast'
 import { EXPRESSION_IDS, isStoryOutfit, STORY_OUTFITS, type Expression, type StoryOutfit } from './look'
 import { EXPEDITION_OUTCOMES, type ExpeditionOutcome } from '../save/v4'
 import { ILLUSTRATION_ID } from '../save/gallery'
-import { ANNIVERSARY_LOOK_POINTS, DUO_LIMIT, PAJAMA_POINTS, VISIT_KINDS, duoKey, isCelebration, type Celebration, type Duo, type VisitKind } from '../save/long-game'
+import { ANNIVERSARY_LOOK_POINTS, DUO_LIMIT, NIGHT_VARIANT_ID, PAJAMA_POINTS, TRUE_LOVE, VISIT_KINDS, duoKey, isCelebration, type Celebration, type Duo, type VisitKind } from '../save/long-game'
 import { NO_ILLUSTRATION } from './illustrations'
 import { WEEKDAYS, type TownProfession } from '../town/professions'
 
@@ -266,6 +266,13 @@ export interface Gifts { loved?: string; liked?: string[]; disliked?: string[]; 
  * festival are the story's own. */
 export const NIGHT_BEATS = ['sitting', 'bedside', 'farewell', 'morning'] as const
 export type NightBeat = typeof NIGHT_BEATS[number]
+export interface NightVisitVariant {
+  id: string
+  kind: VisitKind
+  retired?: true
+  when?: { seasons?: Season[]; greaterLoveMin?: number; anniversaryMin?: number; memory?: string }
+  beats: Record<NightBeat, Step[]>
+}
 export interface NightScript {
   sitting?: string
   bedside?: string
@@ -301,6 +308,7 @@ export const nightBeatFace = (kind: VisitKind, beat: NightBeat): Emote =>
 export interface UmaBible {
   characterId: string
   marriedLife?: Partial<Record<VisitKind, Record<string, NightScript>>>
+  nightVisits?: { version: 1; variants: NightVisitVariant[] }
   outfitId?: string | null
   now?: string
   whyTheFarm?: string
@@ -1486,6 +1494,57 @@ function marriedLife(value: unknown, f: Findings): UmaBible['marriedLife'] {
   return out
 }
 
+function readNightVisits(value: unknown, owner: string, f: Findings): UmaBible['nightVisits'] {
+  if (value === undefined) return undefined
+  if (!isObject(value) || value.version !== 1 || !Array.isArray(value.variants) || value.variants.length > 128) {
+    f.errors.push('nightVisits: expected version 1 and up to 128 variants')
+    return undefined
+  }
+  const variants: NightVisitVariant[] = [], used = new Set<string>()
+  const validNumber = (n: unknown, min: number, max: number): n is number =>
+    typeof n === 'number' && Number.isSafeInteger(n) && n >= min && n <= max
+  for (const [i, row] of value.variants.entries()) {
+    const at = `nightVisits.variants[${i}]`
+    if (!isObject(row) || typeof row.id !== 'string' || row.id.length > 48 || !NIGHT_VARIANT_ID.test(row.id) || used.has(row.id)
+      || !oneOf(VISIT_KINDS, row.kind) || !isObject(row.beats) || (row.retired !== undefined && row.retired !== true)) {
+      f.errors.push(`${at}: expected a unique variant id, kind and four beats`)
+      continue
+    }
+    const when = row.when
+    if (when !== undefined && (!isObject(when) || Object.keys(when).some(key => !['seasons', 'greaterLoveMin', 'anniversaryMin', 'memory'].includes(key))
+      || (when.seasons !== undefined && (!Array.isArray(when.seasons) || !when.seasons.length || !when.seasons.every(s => oneOf(SEASONS, s))))
+      || (when.greaterLoveMin !== undefined && !validNumber(when.greaterLoveMin, 0, TRUE_LOVE))
+      || (when.anniversaryMin !== undefined && (row.kind !== 'anniversary' || !validNumber(when.anniversaryMin, 1, Number.MAX_SAFE_INTEGER)))
+      || (when.memory !== undefined && (typeof when.memory !== 'string' || when.memory.length > 96 || !/^[a-z\d:-]+$/.test(when.memory))))) {
+      f.errors.push(`${at}: invalid eligibility condition`)
+      continue
+    }
+    const beats: Partial<NightVisitVariant['beats']> = {}
+    for (const key of NIGHT_BEATS) {
+      const rawBeat = row.beats[key]
+      if (!Array.isArray(rawBeat) || rawBeat.length < 1 || rawBeat.length > 8) continue
+      const steps: Step[] = []
+      for (const step of rawBeat) {
+        if (!isObject(step)) continue
+        if ('narrate' in step && Object.keys(step).length === 1 && shown(step.narrate, 160, at, f)) steps.push({ narrate: step.narrate })
+        if ((step.say === owner || step.say === YOU) && Object.keys(step).every(key => ['say', 'line', 'emote'].includes(key))
+          && shown(step.line, 160, at, f) && (step.emote === undefined || oneOf(EMOTES, step.emote))) {
+          steps.push({ say: step.say, line: step.line, ...(step.emote === undefined ? {} : { emote: step.emote }) })
+        }
+      }
+      if (steps.length === rawBeat.length) beats[key] = steps
+    }
+    if (!beats.sitting || !beats.bedside || !beats.farewell || !beats.morning || Object.keys(row.beats).length !== NIGHT_BEATS.length) {
+      f.errors.push(`${at}: each beat needs one to eight narration or participant lines`)
+      continue
+    }
+    used.add(row.id)
+    variants.push({ id: row.id, kind: row.kind, beats: { sitting: beats.sitting, bedside: beats.bedside, farewell: beats.farewell, morning: beats.morning },
+      ...(when === undefined ? {} : { when: when as NightVisitVariant['when'] }), ...(row.retired ? { retired: true } : {}) })
+  }
+  return { version: 1, variants }
+}
+
 export function checkBible(raw: unknown, id: string, ctx: StoryContext): Read<UmaBible | null> {
   const f = findings()
   if (!isObject(raw)) { f.errors.push('Not a bible (an object); none is read'); return { value: null, ...f } }
@@ -1496,6 +1555,7 @@ export function checkBible(raw: unknown, id: string, ctx: StoryContext): Read<Um
   const proposed = new Set(Array.isArray(gifts?.proposed) ? gifts.proposed : [])
   const value = kept<UmaBible>(raw, {
     marriedLife: marriedLife(raw.marriedLife, f),
+    nightVisits: readNightVisits(raw.nightVisits, id, f),
     characterId: id,
     profileFacts: field(raw, 'profileFacts', (v) => {
       if (!Array.isArray(v) || v.length > 32) return undefined

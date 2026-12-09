@@ -1,5 +1,6 @@
-import { REGION_TOWNS, townInPlay, type RegionalTurn, type RegionTown, type StoryPack } from '@farm/domain'
+import { isRegionalSave, openRegionalSave, regionalFarm, REGION_TOWNS, townInPlay, type RegionalTurn, type RegionTown, type StoryPack } from '@farm/domain'
 import { useMemo } from 'react'
+import { useLocation } from 'react-router'
 import { useGame } from '../save/game'
 import { currentEdition } from '../story/story'
 
@@ -28,6 +29,26 @@ export function regionalHref(view: 'town' | 'farm', town?: RegionTown | null): s
   return `/valley?view=${view}${town ? `&town=${town}` : ''}`
 }
 
+export function useFarmScope() {
+  const { search } = useLocation()
+  const stored = useGame(state => state.save)
+  const valley = useValley()
+  const asked = new URLSearchParams(search).get('town')
+  const town = isTownSector(asked) ? asked : valley?.current
+  const farm = useMemo(() => town && valley && stored && isRegionalSave(stored)
+    ? regionalFarm(openRegionalSave(stored), town) : null, [stored, valley, town])
+  const name = valley?.names.find(row => row.id === town)
+  return { town, farm, name, active: !valley || !!town && valley.current === town, explicit: isTownSector(asked) }
+}
+
+export function farmHref(town: RegionTown, feature: 'fields' | 'animals' | 'forge' | 'bench' | 'tools' | 'stock' | 'work' | 'next') {
+  const route = {
+    fields: '/field', animals: '/?region=barns', forge: '/?region=work&sheet=forge', bench: '/?region=work&sheet=bench',
+    tools: '/farm-work', stock: '/warehouse', work: '/book?view=work', next: '/valley?view=farm&sheet=next',
+  }[feature]
+  return withTownScope(route, town)
+}
+
 /** Carry the current screen to a new town, leaving behind details that belong to a resident, district or farm. */
 export function townSwitchHref(path: string, params: URLSearchParams, town: RegionTown): string {
   const listView = (base: string, keys: readonly string[]) => {
@@ -44,7 +65,9 @@ export function townSwitchHref(path: string, params: URLSearchParams, town: Regi
   if (path === '/hearts') return listView(path, ['filter'])
   if (path === '/town' && params.get('view') === 'people') return `/town?view=people&town=${town}`
   if (path === '/field' || path === '/farm-work' || path === '/'
-    || (path === '/valley' && params.get('view') === 'farm')) return regionalHref('farm', town)
+    || (path === '/valley' && params.get('view') === 'farm')) {
+    return params.get('sheet') === 'next' ? farmHref(town, 'next') : regionalHref('farm', town)
+  }
   return regionalHref('town', town)
 }
 

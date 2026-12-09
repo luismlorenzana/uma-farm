@@ -44,6 +44,20 @@
   gap: .4rem;
 }
 .region-map-tools { inset: .4rem auto auto .5rem; }
+.region-farm-bar {
+  position: absolute;
+  z-index: 1;
+  inset: auto .5rem .4rem;
+  display: flex;
+  align-items: center;
+  gap: .35rem;
+  padding: .3rem .45rem;
+  border-radius: .55rem;
+  background: #172318ed;
+}
+.region-farm-bar > div { flex: 1; }
+.region-farm-bar strong { font-size: .9rem; }
+.region-farm-bar small { font-size: .72rem; color: #d0dec1; }
 .region-estate-controls { inset: auto .5rem .4rem auto; }
 .region-map-plate {
   position: relative;

@@ -143,6 +143,7 @@ export async function compileTierRelease({ from, out, roster, master, receipt, b
     if (errors.length) throw new Error(errors.join('\n'))
   } })
   const art = await stageMaster(master, receipt, stage, roster, build === 'development')
+  const packaged = { ...roster, contentRevision: SHA(JSON_BYTES([story.index.release, art.index.version])) }
   const writeIndex = async (stem, value) => {
     const bytes = JSON_BYTES(value), sha256 = SHA(bytes), path = stem + '.' + sha256 + '.json'
     await writeFile(join(stage, path), bytes, { flag: 'wx' })
@@ -150,13 +151,13 @@ export async function compileTierRelease({ from, out, roster, master, receipt, b
   }
   const release = content.parseTierRelease({
     version: 1, build, compatibility: content.TIER_COMPATIBILITY, save: 9,
-    roster: await writeIndex('roster/selection', roster),
+    roster: await writeIndex('roster/selection', packaged),
     story: await writeIndex('story/index', story.index),
     master: await writeIndex('master/index', art.index),
     files: [...Object.values(story.index.files), ...art.files],
     splashHashes: art.splashes,
   })
-  content.validateTierIndexes(release, roster, story.index)
+  content.validateTierIndexes(release, packaged, story.index)
   // The pointer is deliberately last. A candidate with a failed check has no active pointer.
   const pointer = join(stage, content.TIER_POINTER)
   await writeFile(pointer + '.part', JSON_BYTES(release), { flag: 'wx' })

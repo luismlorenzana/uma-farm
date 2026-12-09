@@ -72,6 +72,8 @@ export function Shell() {
   const save = useLoopSave()
   const region = useGame(s => s.save?.region?.edition ? s.save.region : undefined)
   const town = region && townInPlay(region.turn)
+  const requestedFarm = search.get('town')
+  const wrongFarm = region && region.turn.towns.some(id => id === requestedFarm) && requestedFarm !== town
   const opening: OpeningSceneId = town && town !== 'town-1' ? `scene:region:${town}` : OPENING_SCENE_ID
   const scene = save ? sceneDue(save, castIds(), opening) : null
   const read = search.get('read')
@@ -114,15 +116,15 @@ export function Shell() {
           {free && valleyMorning && save?.summary && location.pathname === '/valley' && !sheet && !read && !playing
             && !household && !occasion && !life && !visitMorning && !visitReplay && !gallery && !level && !evening &&
             <Suspense fallback={null}><ValleyMorning save={save} /></Suspense>}
-          {isLoopSheet(sheet) && !naming && !scene && <Suspense fallback={null}><LoopSheets key={sheet} sheet={sheet} /></Suspense>}
+          {isLoopSheet(sheet) && (!wrongFarm || !['bin', 'shop', 'rank'].includes(sheet)) && !naming && !scene && <Suspense fallback={null}><LoopSheets key={sheet} sheet={sheet} /></Suspense>}
           {naming && <Suspense fallback={null}><NameSheet /></Suspense>}
           {scene && <Suspense fallback={null}><ScenePlayer key={scene} scene={scene} /></Suspense>}
           {read && free && <Suspense fallback={null}><PairPlayer key={read} read={read} /></Suspense>}
           {album && free && <Suspense fallback={null}><Memories key={album} /></Suspense>}
           {playing && free && !read && <Suspense fallback={null}><EventPlayer key={playing} /></Suspense>}
           {evening && free && !read && !playing && <Suspense fallback={null}><EveningPlayer key={evening} /></Suspense>}
-          {sheet === 'forge' && free && <Suspense fallback={null}><ForgeSheet /></Suspense>}
-          {sheet === 'bench' && free && <Suspense fallback={null}><BenchSheet /></Suspense>}
+          {sheet === 'forge' && free && !wrongFarm && <Suspense fallback={null}><ForgeSheet /></Suspense>}
+          {sheet === 'bench' && free && !wrongFarm && <Suspense fallback={null}><BenchSheet /></Suspense>}
           {sheet === 'homestead' && free && <Suspense fallback={null}><HomesteadSheet /></Suspense>}
           {level && free && !read && !playing && <Suspense fallback={null}><NightLevel key={level} value={level} /></Suspense>}
           {household && free && !read && !playing && <Suspense fallback={null}><HouseholdPlayer key={household} value={household} replay={search.get('replay') === '1'} /></Suspense>}
@@ -132,9 +134,9 @@ export function Shell() {
             <NightVisits key={visitReplay ?? (visitMorning ? 'morning' : 'tonight')} replay={visitReplay} morning={visitMorning} />
           </Suspense>}
           {gallery && free && !read && !playing && <Suspense fallback={null}><Gallery key={gallery} id={gallery} /></Suspense>}
-          {sheet === 'kitchen' && free && <Suspense fallback={null}><KitchenSheet /></Suspense>}
-          {sheet === 'requests' && free && <Suspense fallback={null}><RequestsSheet /></Suspense>}
-          {sheet === 'restaurant' && free && <Suspense fallback={null}><RestaurantSheet /></Suspense>}
+          {sheet === 'kitchen' && free && !wrongFarm && <Suspense fallback={null}><KitchenSheet /></Suspense>}
+          {sheet === 'requests' && free && !wrongFarm && <Suspense fallback={null}><RequestsSheet /></Suspense>}
+          {sheet === 'restaurant' && free && !wrongFarm && <Suspense fallback={null}><RestaurantSheet /></Suspense>}
           {sheet === 'events' && free && <Suspense fallback={null}><EventAgenda key={search.get('eventDay') ?? 'today'} /></Suspense>}
           {sheet === 'contest' && free && <Suspense fallback={null}><ContestSheet /></Suspense>}
           {sheet === 'festival' && free && <Suspense fallback={null}><FestivalSheet /></Suspense>}

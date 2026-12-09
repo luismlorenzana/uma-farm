@@ -56,8 +56,25 @@ to Requests, expeditions or a selected festival exhibit stay protected.
 
 After the shared night, **Start the day** leads with ready relationship events, occasions and the festival agenda.
 The optional Valley report links to accounts. Staying after the final estate visit plays the morning scene before the
-summary. What Next uses the active farm's crew, rank and projects, forecasts the shared wallet after all remaining
-shifts and bills, and shows the remaining estate visit budget at night.
+summary. What Next shows the selected farm's rank and projects. The active farm also forecasts the remaining crew work
+and shared wallet after settlement. At the estate, it shows the remaining night visits.
+
+### Which farm am I on?
+
+The five farms are **Summerfield** in Willowmere, **Oakfield** in Rookhaven, **Highfield** in Larkcliff, **Amberfield** in
+Emberwick and **Reedfield** in Heronsford. Each has its own plots, row plans, Coop, Barn, livestock, feed, stations,
+buildings, Mine and Quarry, Warehouse, food, tools, Forge orders, workshops, work calendar and Farm Rank. Each farm's
+crew works there on its scheduled days, including spouses who have moved into the shared estate. Plan the next farm's
+seeds and stock separately. Move exact-grade lots with **Ledger → Send goods** during the source farm's turn.
+
+The farms share the calendar, wallet, loan balances, relationship credits, relationships and Library. The five-wing estate
+houses spouses across the Valley and has one shared night. For the detailed scope, including shared triggers with local
+effects, see the [live audit](technical/valley-live-audit.md#where-progress-lives).
+
+The town picker can browse any farm's painted map. Check the named farm, its rank and the active turn in the farm bar.
+**Work**, **What Next?** and **Workshop** open from that farm bar. Work orders can be edited for any farm and take effect
+at its next shift. Manual farm actions, purchases and construction need their farm's active daytime pass. Use the
+**Work calendar** for completed shifts, forecasts and jobs blocked by supplies or facilities. Shared night uses the estate's visit controls.
 
 **Contents**
 
@@ -135,6 +152,10 @@ that date with the old timing and switches at the next dawn.
 
 At night the bin pays, the farm eats and covers its bills, watered crops grow a stage, fed animals leave their goods,
 the stations’ loads finish, and the date turns. The morning card reports the crew’s work, rank and bond credit.
+
+The following diagram describes the original single-town day. In the Valley its daytime work happens across the five
+passes, with settlement and the next date following the shared night.
+
 ```
  the day: 10 actions, one a tap                    End the day ──► the night, in order
    clear · till · plant · water · harvest   a tile               1 the bin pays
@@ -689,7 +710,10 @@ Back returns to where you were.
 
 #### Home: the farm map
 
-Home opens on the painted farm map. Tap a marked area or its matching shortcut. Each area opens a local HD-2D scene with a straight overhead path, tappable entrances and a destination list. Drag to pan or tap Zoom in to look closer. The list stays available when 3D is unavailable.
+On a Valley save, Home opens the Valley or selected farm map. During that farm's daytime turn, tap a marked area or open
+**Farm tools** to reach its full local map and doors. A different farm's map offers a limited area preview. The active
+farm's HD-2D areas have straight overhead paths, tappable entrances and a destination list. Drag to pan or tap Zoom in to
+look closer. The list stays available when 3D is unavailable. **Estate gate** opens the shared estate.
 In the valley, the active farm's map opens these same scenes and uses that farm's plots, buildings and workers.
 Other farms can be checked from their maps between passes. The Estate gate opens the shared estate from any farm.
 
@@ -3727,7 +3751,7 @@ reached True Love on the twentieth night with five visits and one stay each nigh
 
 ### Farmhands
 
-Open **Farm → Work → Work calendar** to see 30 days per season in six columns and two rows. Swipe or use the arrows for days 13–24 and 25–30. Green counts show assigned orders,
+Open **Ledger → Work calendar** and select a farm to see 30 days per season in six columns and two rows. The active farm also links through **Farm tools → Work**. Swipe or use the arrows for days 13–24 and 25–30. Green counts show assigned orders,
 with up to six portraits of Umas on those orders when the shift details are available. Amber counts show the
 priority jobs the shift still leaves open, such as dry crops, harvest, animal care, meals or another station load.
 Select a future date to see the Umas on shift, their orders, and the expected gaps using today’s crops, stock and plans.
@@ -3738,7 +3762,13 @@ Restaurant can assign only actions left after crew work and other bookings.
 
 A farmhand who is [away on an expedition](#expeditions) misses her farm shifts. Her jobs stay on the work board while she's away.
 
-A friend you invite to work is a **farmhand** ([the invitation to work](#the-invitation-to-work)). Her profession sets three town shifts, three farm shifts and a separate day off. During the transition from Morning to Afternoon she runs the farm orders assigned to her. She eats two meals on her farm days. After marriage she moves into a farm room but keeps the same shifts. Aptitudes improve with practice, affecting yield, grade, and actions. The rules are `farm/farmhands.ts`.
+A friend you invite to work is a **farmhand** ([the invitation to work](#the-invitation-to-work)). Her profession sets three town shifts, three farm shifts and a separate day off. During her home farm's transition from Morning to Afternoon she runs the orders assigned to her. She eats two meals on her farm days. After marriage she can move to a room at the shared estate and still works her same shifts. Aptitudes improve with practice, affecting yield, grade, and actions. The rules are `farm/farmhands.ts` and `region/play.ts`.
+
+On an unplanned Valley farm with auto-workers, the crew can prepare, plant and tend one starter row on Plot 1. It uses
+an in-season base crop that has time to ripen, uses local seed stock first and can buy a base starter seed as part of the
+sowing action while leaving at least 250g in the shared wallet. Manual plot orders or a saved seasonal row plan take
+precedence. Important existing crop care and animal feeding come before opening more land. Planting can still wait on
+tilled soil, the right exact-grade seed, the season or capacity. The Work Calendar identifies jobs waiting for supplies.
 
 ```
  her farm days: three per week by profession, with staggered days off.
@@ -4439,7 +4469,11 @@ Your life with the Umas opens the homestead and the town:
 
 #### What Next?
 
-Open **What Next?** beside Work or in the menu. **Focus now** shows one action for today. Expand Crew and fields for the shift’s shortfalls, starter goals, restocking and the Work Calendar. Money and credit estimates tonight’s cash after food, upkeep and loan repayments. The remaining sections link to buildings, housing, ranching, recipes, the Tool Rack, relationships, jewelry, and town services.
+Open **What Next?** on the selected farm map or in **Menu**. **Focus now** shows one action for today and an early farm can
+see its next starter goal. A farm outside its daytime turn shows its near-term projects and missing goods, with a link to
+plan its crew. Expand Crew and fields for shortfalls, restocking and the Work Calendar. Money and credit estimates the
+shared wallet after food, upkeep and loan repayments. The remaining sections link to buildings, housing, ranching,
+recipes, the Tool Rack, relationships, jewelry, and town services.
 
 **Project lumber** shows how many logs the Sawmill still needs, then how many planks the next project needs, with separate counts for stock and overnight loads. The card links directly to the Woods, Sawmill and project.
 
@@ -5366,9 +5400,9 @@ At her big moments the scene opens onto a **full-screen illustration**. Master d
 └──────────────────────────────────────────────────────────────────────┘
 ```
 
-- **How it shows:** the picture fills the whole screen in landscape, behind the title line (light over a soft shade)
-  and the text box. **The text box** sits over the picture's lower edge: dark translucent glass, up to 46 rem wide, her
-  name in rose, her line in white, narration and thoughts in italics. At a choice the line before it and the options
+- **How it shows:** the scene fits the whole illustration against a black background. Black bars fill any surplus
+  space. The text box sits at the bottom right, up to 320 px wide, with her name in rose, her line in white, and
+  narration and thoughts in italics. **View art** hides the dialogue box and **Show dialogue** brings it back on the same beat. At a choice the line before it and the options
   sit in the same box, the options side by side where they fit. **No bust** while it's up.
 - **A tap** goes on as usual: on the line (and in the scenes where a tap on her bust goes on, a tap on the picture).
   Skip, Auto and Log work as before; a play's sheet sits over the picture.
@@ -7548,11 +7582,13 @@ decorations draw them:
 
 #### Greater Love and True Love
 
-Open **Night visits** from Tonight or the Homestead. The farm has five free visits per night. Each completed
-visit plays a sitting conversation, a quiet bedside scene and a farewell, then adds one Greater Love point.
-On the fifth visit, choose **Stay the night** for one more point the next morning. The spouse has to remain
-home and be the overnight companion. Expedition absences and birthday-alone wishes affect eligibility.
-Regular evenings keep their own costs and slots.
+In the Valley, open the **Shared estate** during Night to see **Tonight**. Find eligible spouses in the visit list, and use
+**Rooms** to manage the wings. All five towns share ten visits. Each visit plays a sitting conversation, a bedside scene and
+a farewell. **Goodnight** on the final line records one visit and one Greater Love point per participant. The tenth visit
+also offers **Stay until morning**. It keeps the eligible participants overnight and earns each one more point in the
+morning. **Start next day** ends Night. An original single-town save
+uses its Tonight or Homestead menu, five visits and its fifth-visit stay choice. Expedition absences, estate room
+assignment and birthday-alone wishes affect eligibility. Regular evenings keep their own costs and slots.
 
 | Wardrobe | Greater Love points for each look |
 |---|---|
@@ -7574,7 +7610,10 @@ A pajama duo visit has a shared couch conversation, followed by one of two bedti
 Lying down leads to a goodnight kiss. Kneeling leads to a crawling goodnight kiss. Each illustration is earned in both books,
 and replay remembers the couch and the selected sequence.
 Each shared illustration joins both books when it appears. Replays keep their recorded sequence. Both books and the Diary can replay a shared visit and
-its morning after a stay. Replays keep the original participants, host, dialogue and recorded looks. Retired pajama looks use the nearest earlier active slot for replay art. Replays cost no slots and grant
+its morning after a stay. Replays keep the original participants, host and recorded looks. New solo variants keep their
+authored ID in the receipt. The story pack keeps retired variants for replay. Older receipts can still play their legacy
+slot dialogues or fallbacks. The December 9 story snapshot has no solo authored visits and uses the shared fallback lines
+until the new scripts ship. Retired pajama looks use the nearest earlier active slot for replay art. Replays cost no slots and grant
 no relationship points or visit rewards.
 
 **True Love** is 120 points. Both spouses need True Love, their own rooms and to be home before a duo can visit.
@@ -7582,8 +7621,9 @@ Their Relationship pages show their partners and what still holds a pairing back
 roster. Editing creates a custom list of mutual pairs, with up to three partners per Uma. Even an empty custom list
 stays in effect until you choose **Use story duos**, which keeps all earned memories and progress.
 
-An eligible duo can share a pajama visit, a birthday, an anniversary or a regular evening. Casual visits play the
-pair’s own lines in speaker order. A shared occasion uses one slot, with the celebrant first in her formal look and her
+The Valley estate currently offers solo pajamas, birthday and anniversary visits and an eligible duo pajama visit.
+The older Night visits menu also has shared birthday and anniversary paths. Casual duo visits play the pair’s lines in
+speaker order when the script supplies them. A shared occasion uses one slot, with the celebrant first in her formal look and her
 own dialogue. Her guest wears pajamas and keeps her own occasion offer. A spouse who wants a private birthday
 can still celebrate solo. A shared evening keeps its original play and payment.
 
@@ -7818,9 +7858,10 @@ lost; nothing restores it automatically. The phone keeps its changes, and Accoun
 
 - Account also shows **Last synced**, the build, master data's release and the story's (**Story**: "Release 4, 14 Nov
   2026", or "No story yet"). Account scrolls, its panels two to a row where they fit. The chip opens Account.
-- **Private mode** in Account switches full-size splash art to an owner-published replacement when it matches the current
-  standard art. Scenes, solo and duo replays, and the full-screen gallery use the switch. Gallery thumbnails keep their
-  standard previews. Missing or unavailable replacements fall back to standard art. Each new session starts with Private mode off. Signing out also turns it off.
+- **Private mode** in Account is saved to the signed-in account. Live scenes, replays, the full-size viewer, and visible
+  earned Library and Gallery splash cards can show an approved exact-match replacement. Private cards load at most two
+  variants at a time. Missing or unavailable replacements use the usual standard art. When the account setting is off,
+  unresolved, or signed out, the session displays standard art.
 - **"Not backed up since …"** shows on every page once a sync has failed (not merely offline) with changes waiting and
   the last good sync is ten minutes old or more: "Not backed up since 8 Nov, 14:05. Your progress is only on this
   device." It opens Account.

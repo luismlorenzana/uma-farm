@@ -1,0 +1,63 @@
+# Valley live-game audit
+
+Checked December 9, 2026. Production `/api/ready` returned `ok: true` and `regional: true` for build `7846f3f5`. The checked-out Git tree matched that build. Story counts use the published edition snapshot `b009cb56`, read by the game’s reader as story `37e5f3f1`. Crew findings use disposable fixtures. This audit did not read the owner’s save or open any private images.
+
+## Where progress lives
+
+| Town | Farm | Save sector |
+|---|---|---|
+| Willowmere | Summerfield | `town-1` |
+| Rookhaven | Oakfield | `town-2` |
+| Larkcliff | Highfield | `town-3` |
+| Emberwick | Amberfield | `town-4` |
+| Heronsford | Reedfield | `town-5` |
+
+| Scope | What the live game keeps there |
+|---|---|
+| Each farm | Fields, row plans, planted crops and crop mastery, animals and the feed silo, the Coop and Barn, gathering and mining progress, buildings and projects, station loads, Kitchen and Restaurant workshop state, Warehouse, shipping bin, pantry, market, tools and tool copies, Forge queue, Ring Bench state, production reserves, work records, and local Farm Rank. A Coop built on Summerfield does not build one on Oakfield. Gold pays for each order from the same wallet, and a finished product stays in the farm that made it. |
+| Resident and home sector | Relationship, Library, gifts, rank and job orders follow the Uma. Her regular crew shift uses her home farm and its tools even after she moves to the estate. Her chapter’s farm gate reads her home farm. Office staffing and date availability use her schedule. Talking and ready special events are accessible without waiting for a compatible date shift. |
+| Valley | One civil date, gold balance, loan limit and liabilities, settlement ledger, relationship credits, and relationship and Library history. Income from all farms is settled at night. Sending eligible stock transfers an exact grade from one warehouse to another during the source farm’s turn. |
+| Shared estate | Spouse rooms across five wings, one night with ten visits, one shared morning and marriage milestones. Staying uses the last visit after all ten are spent. Continued married life and home rooms are shared across all five sectors. |
+| Mixed scope | The Forge, its orders, rings and tool stocks are local. The Romance 8 receipt that qualifies the player for Ring Bench access is Valley-wide, and the nightly check runs for each farm. Requests use the town’s local goods and workshop state, with proceeds going to the shared account. Festival dates are Valley-wide. The current festival journal and expedition records sit in shared save state, while their actions read farm context. Audit each festival and expedition surface for the entry lot, reward destination and participant credit before changing either rule. |
+
+This follows `packages/domain/src/region/{farms,play,turn}.ts`, the v9 parser and `apps/web/src/save/regional-game.ts`. The active-town projection is a full game-action view with the active farm’s stock and a Valley-wide social roster. A crew calculation instead projects only workers attached to that farm. The shared night’s general game-action view falls back to `town-1`; spending a visit has its own estate rules.
+
+## Confirmed mismatches and limits
+
+| Area | Live behavior and evidence | Docs correction or follow-up |
+|---|---|---|
+| Farm navigation | The Valley map can browse any farm. In the active sector, its destinations lead to the full farm UI, and **Farm tools** opens `/farm-work`. In other sectors, the farm sections are limited previews. `FarmEntry` and `RegionPage` take different paths into `FarmMap`; `FieldScreen` and `WhatNext` use `useLoopSave()`, which projects the active sector. The Forge is available through the active farm’s Work area or menu. | Document current access. Give each farm one named workspace with direct destinations. Carry a selected sector through views and enforce the active turn at writes. |
+| Time and skipping | Two Morning and three Afternoon actions in each town, sequentially. The last action advances after the active UI closes. Completing or skipping Morning runs that local crew once. Shared night alone advances the date. `region/turn.ts`, `region/play.ts`, `RegionalAutoAdvance.tsx`. | Historical 5+5 diagrams and five-visit references describe the old single-town loop. Keep historical studies dated and point to the Valley rules. |
+| Crew jobs | `work-coverage.ts` queries cleared plots for ripeness, water, soil and seeds. Unplanned or unsuitable land may produce no executable crop job. Unplanned prep is optional and `auto-crew.ts` discards optional non-gathering work. A matching plan promotes soil prep. Sowing still needs a tilled tile, an applicable season and seed, and spare capacity. The auto matcher also reserves some gathering and applies explicit tasks first. | Report blocked and idle jobs separately. Add bounded default field intent, seed procurement and a deterministic per-farm priority order. The owner’s exact field, crew, seed and calendar state remains unverified. |
+| Work forecast | The Ledger permits order edits in the active daytime pass. Other farms’ Work Calendars can be inspected. Future forecasts use current crops and stock with the selected date’s rota, with daily work reset. It does not grow intervening crops. | Label the distinction between completed work, forecast, blocked work and staffing gaps. Validate the forecast against the same per-town dispatcher the real shift uses. |
+| Night completion | `VisitScene` reaches the end of the final beat, then mounts a separate **Finish** sheet. The button really does commit the visit in `RegionPage` and `region/play.ts`. The tenth visit’s **Stay after the last visit** is another action on the estate page. Morning playback can also end on an acknowledgement. | Put the commit on the final story interaction, with meaningful choices on the last eligible visit and a clear retry if the commit fails. |
+| Solo dialogue | The published game reader loaded 250 bibles and zero with `marriedLife`. The 5 pajamas, 5 birthdays and 5 anniversaries per Uma comprise 3,750 possible slot scripts. All 15,000 supported beat fields are absent. `visitScript` and `visitBeats` therefore use shared default lines for solo visits. The same read found 75 configured duos with dialogue entries. | A complete route release checks cast, bibles and routes. It does not require married-life scripts. Give night writing its own coverage and validation gate. |
+| Replays | A visit receipt stores the day, participants, wardrobe slots, occasion and selected duo art sequence, plus an overnight marker where applicable. It does not pin dialogue. Replays resolve lines again from the current pack. | Correct the claim that the existing game preserves the original words. Pin new authored variants by ID and revision and preserve legacy replay lookup. |
+| Private art | `private-splashes.ts` keeps the opt-in in memory and aborts the image fetch plus decode after 2.5 seconds. Exact standard-art hashes and a guarded private index determine coverage. The prior count-only publishing receipt verified 400 variants for 40 Tier 1 Umas. A missing variant, slow fetch/decode, temporary service failure or mismatched hash can all show standard art. | A persisted setting fixes reload resets. Stable request handling and coverage checks are separately needed to diagnose intermittent substitutions. The cause of any given occurrence on the owner’s iPhone is unverified. |
+| Library art and scene layout | Full-size gallery and eligible replays already use private substitution. Library scene cards and Gallery grid fetch only standard thumbnails. The viewer fits the full image. The shared scene player instead uses `object-cover`, a bottom shade and a centered text panel up to 46 rem. | Use the private resolver on unlocked splash cards as well as viewers and replays. Fit full scene art on black with compact bottom-right dialogue. |
+| Account and infrastructure | The save remains local-first with revisioned cloud sync. A privacy preference does not currently have an account record. The API code accepts a 16 MiB JSON save body, while the architecture page cited 1 MB. | Correct the technical reference. Keep the planned preference separate from saves and provide status-only release checks. |
+
+## How these gaps made it to release
+
+The Valley release added farm state for five sectors and projected one sector at a time into screens built for a single
+farm. That was enough for the rules to run independently, but left the full tools and destination links tied to the turn
+cursor. Browsing a farm and working a farm became two different paths on the same map. A test that exercises only the active
+sector will miss the mismatch. Use deliberately different farm data in back, deep-link and town-switch tests.
+
+Earlier crop balance runs began with row plans, stock, equipment and enough workers on one farm. They show the capacity
+of a planned farm under sustained demand. They do not cover the first field on a sparsely staffed Valley farm or an owner
+who expects the crew to get started automatically. Include that scenario in regression tests before retuning the economy.
+
+The story gate treats a bible and its route as required coverage, and the art gate treats a valid bedside image as ready.
+Both pass independently of the visit-specific lines. A slideshow with the right look and correct point award therefore
+can still speak only defaults. Track playable dialogue coverage and line identity separately from routes, art and rewards.
+
+## Reproduced crew case
+
+A disposable Spring 1 morning with one eligible auto-worker, one overgrown field and no seeds produced one forage, one fish and one cook action. It prepared zero field tiles. The planner listed all 40 prep tiles as optional. Adding a Spring carrot plan to the same farm redirected all three actions to soil work and prepared one tile. Adding seeds to that fixture did not make the crew finish every step in one shift. This isolates one cause of the reported pattern and shows why a row plan by itself is an incomplete remedy for the first morning. Skipping the same fixture to shared night recorded its worker on the home farm, no worker on the next farm, and the same civil date.
+
+## Checks for the implementation review
+
+A device playthrough still needs to check route continuity, whether the progress labels make sense during a complete day, private mode after a real restart, and performance in the installed Home Screen app. Review local and shared wallet and stock mutations with disposable saves, including contest rewards and expedition returns, before proposing wider changes to the economy. Keep the production save and the released art indexes outside this implementation’s write scope.
+
+The [implementation packet](../handoff/tasks/valley-playability-and-night-life.md) includes the fixtures, ownership decisions, story handoff and release checks.

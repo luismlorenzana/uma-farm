@@ -22,7 +22,7 @@ reaches the game is the first part, [below](#how-the-story-reaches-the-game); ho
 [the game mechanics](game-mechanics.md#the-cast-and-the-story-pack). The page view is
 [story-pack.html](pages/story-pack.html).
 
-For the regional expansion, use the [five-town story format for FX5](five-town-story-format.md). It is the authoring contract for the upcoming regional reader.
+For the live Valley edition, use the [five-town story format for FX5](five-town-story-format.md). It defines the authored fields the regional reader projects into each town.
 
 ## How the story reaches the game
 
@@ -733,6 +733,12 @@ Each Uma's bible can add `marriedLife.pajamas` with keys `"1"` through `"10"`, a
 dialogue for the shared formal look. Each slot takes up to 160 characters per beat. `emotes` maps a beat to a
 [story expression](#steps). A duo override can set one beat without replacing her other faces.
 
+The Valley now also reads `umas/<id>.json.nightVisits` version 1. Each variant has a stable ID, four ordered beats and
+optional eligibility. A released variant can retire from rotation and remain available for Library replay. The
+[night story handoff](handoff/farm-night-story-brief.md) covers authoring, examples and `pnpm story:status --night-visits`.
+The December 9 published snapshot predates the night writing and has zero solo visit scripts. A complete route is a
+separate coverage check.
+
 ```json
 {
   "marriedLife": {
@@ -750,7 +756,7 @@ dialogue for the shared formal look. Each slot takes up to 160 characters per be
 Active pajama slots are 1, 2, 5, 9 and 10, with one bed splash per slot. A solo night visit uses its selected pajama or
 formal bedside splash from the opening through farewell. Use AN01 for the original wedding night and PJM01 for
 A Quiet Evening In and the companion’s morning narration. Older cue IDs select the same bedside art. The script's
-illustration override applies to the full solo visit. Duo visits cue art by speaker and beat. Saved visits retain their dialogue and recorded slot. A replay of an
+illustration override applies to the full solo visit. Duo visits cue art by speaker and beat. Saved visits retain the recorded slot and resolve dialogue from the current story. A replay of an
 older pajama slot uses the nearest earlier active slot for visuals.
 
 Without a script outfit override, the portrait resolver tries `pajamas-1`, `pajamas-2`, `pajamas-5`, `pajamas-9` or `pajamas-10` for pajama slots and `wedding-anniversary-1` through `wedding-anniversary-5` for formal slots.

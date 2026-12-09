@@ -22,6 +22,7 @@ import { WorldPlate } from '../world/WorldPlate'
 import { currentTownDay, townRoom } from '../world/town-places'
 import { sceneCoversWorld } from '../world/scene-cover'
 import { isTownSector, regionalHref, storyInTown, TownPicker, townScope, useValley } from '../world/town-scope'
+import { ValleyIcon } from '../world/ValleyIcon'
 import innLobby from './art/inn-lobby.jpg'
 import { TownMap } from './TownMap'
 import { roomTownService, ServiceSheet, TownServices } from './TownServices'
@@ -142,6 +143,10 @@ function Town({ save, pack, master, view }: { save: SaveV4; pack: StoryPack; mas
   }
   const covered = sceneCoversWorld(params)
   const services = params.get('service') ?? (['inn', 'town-guide', 'town-garage'].includes(params.get('sheet') ?? '') ? params.get('sheet') : null)
+  const local = params.get('town')
+  const valley = useValley()
+  const canBuy = !valley || !!valley.current && (!isTownSector(local) || local === valley.current)
+  const counter = params.get('sheet')
   // Her menu over the town: at her place when she's out (so Back returns there), else over where you are.
   const open = (id: string, at?: string | null) => navigate(paramsTo(location, { ...(at ? { at, district: null } : {}), uma: id }), { state: { back: true } })
   return (
@@ -178,17 +183,18 @@ function Town({ save, pack, master, view }: { save: SaveV4; pack: StoryPack; mas
       )}
       {services && <ServiceSheet key={services} id={services} save={save} pack={pack} day={day} nameOf={nameOf}
         close={() => leave(paramsTo(location, { service: null, sheet: null }))} />}
-      {params.get('sheet') === 'expeditions' && (
+      {!canBuy && ['expeditions', 'mayor', 'rancher'].includes(counter ?? '') && <p role="status" className="absolute bottom-2 left-3 rounded bg-panel p-2">This counter opens during its town’s daytime pass.</p>}
+      {canBuy && counter === 'expeditions' && (
         <Suspense fallback={null}>
           <ExpeditionSheet save={save} nameOf={nameOf} talentOf={talentsFor(master)} onClose={() => leave(paramsTo(location, { sheet: null }))} />
         </Suspense>
       )}
-      {params.get('sheet') === 'mayor' && (
+      {canBuy && counter === 'mayor' && (
         <Suspense fallback={null}>
           <MayorSheet title={views.find((v) => v.loc.id === 'mayor')?.loc.name ?? 'The Mayor’s Office'} onClose={() => leave(paramsTo(location, { sheet: null }))} />
         </Suspense>
       )}
-      {params.get('sheet') === 'rancher' && (
+      {canBuy && counter === 'rancher' && (
         <Suspense fallback={null}>
           <RancherSheet title={views.find((v) => v.loc.id === 'rancher')?.loc.name ?? 'The Rancher’s'} onClose={() => leave(paramsTo(location, { sheet: null }))} />
         </Suspense>
@@ -318,6 +324,7 @@ function People({ save, pack, day, nameOf, onOpen }: { save: SaveV4; pack: Story
           const count = matching.filter(row => row.filters.includes(key)).length
           return <Chip key={key} selected={filter === key} aria-label={full + ', ' + count} data-filter={key}
             className="min-h-11! shrink-0 px-2.5!" onClick={() => pickFilter(key)}>
+            <ValleyIcon symbol={key === 'true-love' ? 'trueLove' : key === 'married' ? 'rings' : key === 'partners' ? 'heart' : key === 'farmhands' ? 'friends' : 'person'} size={14} />
             {label}{count > 0 && <span className="tabular-nums">{count}</span>}
           </Chip>
         })}

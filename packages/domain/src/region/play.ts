@@ -1,4 +1,4 @@
-import { settleCrewShift } from '../farm/farmhands'
+import { setAutoWork, setTasks, settleCrewShift } from '../farm/farmhands'
 import { talentsD, type TalentOf } from '../farm/talents'
 import { setOrchardFruit } from '../fields/fields'
 import { settleAccounts, upkeepOf, UPKEEP_BUILDING, UPKEEP_RESIDENT, type FoodBill } from '../farm/economy'
@@ -23,7 +23,7 @@ import {
   buildSummary, householdMilestones, openRingBench, returnTheExpeditions, levelAtNight, unlockTownNotes, festivalPreparations,
 } from '../night/end-day'
 import { SaveRuleError } from '../save/rules'
-import { isDishId, newTodayV4, type FarmSave, type TodayV4 } from '../save/v4'
+import { isDishId, newTodayV4, type FarmSave, type FarmTask, type TodayV4 } from '../save/v4'
 import { ESTATE_WINGS, moveEstateResident, type Estate, type EstateRoom } from './estate'
 import { farmForTown, startTownFarms, transferTownStock, withTownFarm, withValleyFinances, type TownFarms } from './farms'
 import { finishRegionalPhase, REGION_BUDGETS, REGION_TOWNS, regionalPhaseKey, spendRegionalActions, startRegionalTurn, townInPlay, type RegionalTurn, type RegionTown } from './turn'
@@ -78,7 +78,7 @@ export function activeRegionalSave(state: RegionalPlay): FarmSave {
 
 function recordShared(state: RegionalPlay, after: FarmSave): FarmSave {
   const before = state.save
-  const { regionalView: _runtime, ...clean } = after
+  const { regionalView: _runtime, farmScope: _sector, ...clean } = after
   if (!state.edition) return clean
   const active = (id: string) => regionalActorActive(state, id)
   const restore = <T>(old: Record<string, T>, updated: Record<string, T>): Record<string, T> =>
@@ -138,7 +138,7 @@ export function regionalFarm(state: RegionalPlay, town: RegionTown): FarmSave {
     ? active.diary.milestones.filter(id => !id.startsWith('town-'))
     : active.diary.milestones.includes(`${town}:${CAFE_TUTORIAL_DONE}`) ? [CAFE_TUTORIAL_DONE] : [])
   const view = {
-    ...local, roster, today,
+    ...local, roster, today, ...(state.edition ? { farmScope: town } : {}),
     farm: withValleyFinances(local.farm, active.farm),
     diary: { ...active.diary, shipped: state.shipments[town] ?? {}, milestones },
   }
@@ -210,6 +210,25 @@ export function playRegionalFarmAction(
   const after = act(before)
   const turn = spendRegionalActions(state.turn, expectedPhase, after.today.actions - before.today.actions)
   return { ...recordFarm(state, town, after), turn }
+}
+
+export type CrewPlanEdit = { worker: string; tasks: readonly FarmTask[]; append?: boolean } | { workers: readonly string[]; automatic: boolean }
+
+/** Planning has no action cost. Only the local worker records can change. */
+export function editRegionalCrewPlan(state: RegionalPlay, town: RegionTown, edit: CrewPlanEdit): RegionalPlay {
+  const farm = regionalFarm(state, town)
+  const ids = 'worker' in edit ? [edit.worker] : edit.workers
+  if (ids.some(id => farm.roster[id]?.farmhand === undefined)) throw new SaveRuleError('bad-job', 'Choose a farmhand assigned to this farm.')
+  let planned: FarmSave
+  if ('worker' in edit) {
+    const tasks = edit.append ? [...farm.roster[edit.worker]?.tasks ?? []] : []
+    for (const task of edit.tasks) {
+      if (edit.append && tasks.some(existing => JSON.stringify(existing) === JSON.stringify(task))) throw new SaveRuleError('bad-job', 'She already has that task.')
+      tasks.push(task)
+    }
+    planned = setTasks(farm, edit.worker, tasks)
+  } else planned = setAutoWork(farm, edit.workers, edit.automatic)
+  return { ...state, save: { ...state.save, roster: { ...state.save.roster, ...planned.roster } } }
 }
 
 /** Read receipts, household decisions and other free actions can be committed from the estate. */

@@ -1,6 +1,10 @@
 # Four-season crew balance
 F117, November 24, 2026. Each case ran 120 consecutive in-game days with the ordinary morning shift and end-of-day rules. Test farms began at Rank 10 to give every roster access to the same jobs. The results measure farm work under sustained demand.
 
+These are single-farm fixtures with prepared seasonal plans, supplies and tools. Valley crews are split by home farm.
+The same roster count across the Valley gives less capacity on any individual farm. See the
+[live work audit](../technical/valley-live-audit.md#reproduced-crew-case) for the unplanned early-game baseline.
+
 ## How much land the crew can handle
 
 | Farmhands | On shift | 40 tiles per plot | 24 tiles per plot | 16 tiles per plot |

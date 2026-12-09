@@ -20,6 +20,7 @@ import { nightWords } from './board-words'
 import { forecastCrewOn, plannedWorkDay, workRows } from './work-plan'
 import { FestivalImpact } from './FestivalCrew'
 import { JobList } from './JobList'
+import { ValleyIcon } from '../world/ValleyIcon'
 
 const LAST_PAGE = Math.ceil(DAYS_PER_SEASON / CALENDAR_PAGE_SIZE) - 1
 const coveredTone = 'bg-emerald-100 text-emerald-900'
@@ -133,6 +134,11 @@ export default function WorkCalendar({ save, town, townPicker, pack, readOnly = 
       <aside className="min-w-0 flex-[2] overflow-y-auto rounded-md border border-hairline bg-panel p-2 text-[13px]" aria-label="Selected day's work" data-work-day-detail>
         <h2 className="font-display text-[17px] font-bold">{chosen.day !== null ? shortDate(chosen.day, save.calendar) : SEASON_NAMES[season] + ' ' + chosenNumber}</h2>
         <p className="text-ink-soft">{recorded ? 'End-of-day record' : actual ? 'Morning shift complete' : isToday ? 'Today’s shift forecast' : chosen.day === null ? 'Date added later' : 'Forecast using current crops, stock and orders'}</p>
+        {chosen.live && <div className="flex flex-wrap gap-1 py-1" aria-label="Work status totals">
+          <span className="rounded bg-emerald-100 px-1 text-emerald-900"><ValleyIcon symbol="check" size={12} /> {total(chosen.record?.covered)} {actual ? 'worked' : 'covered'}</span>
+          <span className="rounded bg-amber-100 px-1 text-amber-950"><ValleyIcon symbol="pending" size={12} /> {total(chosen.record?.missing)} open</span>
+          <span className="rounded bg-panel px-1"><ValleyIcon symbol="blocked" size={12} /> {chosen.live.needs.filter(need => need.blocked).length} blocked</span>
+        </div>}
         {!readOnly && [...save.forge?.installed ?? [], ...save.forge?.rack ?? [], ...save.forge?.tool ? [save.forge.tool] : []].filter(order => order.due === chosen.day).map(order =>
           <Link key={order.tool} className="flex min-h-11 items-center font-semibold" to={`/?sheet=forge&tool=${order.tool}`}>{toolTierName(order.tier)} {TOOL_NAMES[order.tool]} ready ›</Link>)}
         {!readOnly && plan && chosen.day === plan.day && <Link to={agendaLink(plan.day)} state={{ back: true }} className="flex min-h-11 items-center font-semibold text-accent">
@@ -142,7 +148,7 @@ export default function WorkCalendar({ save, town, townPicker, pack, readOnly = 
         {chosen.record ? <WorkDetails record={chosen.record} /> : <p className="py-2">No shift recorded.</p>}
         {chosen.live && <>
           <p className="mb-2" data-calendar-action-budget>{plural(lines.length, 'worker')} · {spent}/{budget} actions {actual ? 'used' : 'forecast'} · {budget - spent} free</p>
-          <JobList rows={rows} nameOf={nameOf} day={actual ? undefined : chosen.day ?? undefined} forecast={!actual} link={!readOnly} />
+          <JobList rows={rows} nameOf={nameOf} day={actual ? undefined : chosen.day ?? undefined} forecast={!actual} town={town} />
         </>}
         {chosen.live && !lines.length && <p className="my-2 text-ink-soft">No crew on the farm this day.</p>}
         {lines.length > 0 && <><h3 className="mt-2 font-semibold">Crew on the farm</h3><ul>
@@ -150,7 +156,7 @@ export default function WorkCalendar({ save, town, townPicker, pack, readOnly = 
             <span>{plural(line.tasks + (line.automatic ?? 0) + (line.forge ?? 0), 'order')}{line.forge ? ' · Forge assistant' : ''} · {line.spent ? nightWords(line) : '0 of ' + plural(line.actions, 'action') + ' used'}</span>
           </li>)}
         </ul></>}
-        {chosen.live && !readOnly && <Link to={withTownScope('/book?view=work', town)} className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent">Edit work orders</Link>}
+        {chosen.live && <Link to={withTownScope('/book?view=work', town)} className="mt-2 inline-flex min-h-11 items-center font-semibold text-accent">Edit work orders</Link>}
       </aside>
     </div>
   </div>, document.body)

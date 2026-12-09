@@ -9,9 +9,9 @@ import { useAuth } from '@luismlorenzana/uma-kit/auth'
 import { AlbumArtProvider } from '@luismlorenzana/uma-kit/album'
 import { BootGates } from '@luismlorenzana/uma-kit/places'
 import { KitStage } from '@luismlorenzana/uma-kit/ui'
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { Outlet } from 'react-router'
-import { setPrivateSplashMode } from '../dialogue/private-splashes'
+import { openPrivatePreference } from '../dialogue/private-preference'
 import { ALBUM_ART } from '../master/album-art'
 import { boot, NEWER_SAVE_WORDS, startSyncTriggers, useGame } from '../save/game'
 import { signInEnabled } from './firebase-config'
@@ -36,7 +36,8 @@ export function Root() {
   // instead of the kit's generic "couldn't open".
   const [newer, setNewer] = useState(false)
   useEffect(() => startSyncTriggers(), [])
-  useEffect(() => { setPrivateSplashMode(false) }, [auth.user?.uid])
+  const owner = import.meta.env.PROD && auth.authRequired ? auth.user?.uid ?? null : null
+  useLayoutEffect(() => openPrivatePreference(owner), [owner])
   const bootFor = useCallback(async ({ uid }: { uid: string }): Promise<{ firstLaunch: boolean }> => {
     let result: { startOver: boolean }
     try {
