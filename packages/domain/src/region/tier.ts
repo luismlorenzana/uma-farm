@@ -31,6 +31,8 @@ export interface TierRoster {
   ranker: { revision: number; sha256: string }
   tiers: FarmTier[]
   members: TierMember[]
+  /** Packaged content can advance at dawn without changing the Ranker placements. */
+  contentRevision?: string
 }
 
 const validTier = (value: unknown): value is FarmTier => FARM_TIERS.some(tier => tier === value)
@@ -66,7 +68,11 @@ export function parseTierRoster(raw: unknown): TierRoster {
   for (const tier of tiers) {
     if (members.filter(member => member.tier === tier).length !== 50) throw new Error(`${tier} needs ten verified actors in each town.`)
   }
-  return { version: 1, ranker: { revision: ranker.revision, sha256: ranker.sha256 }, tiers, members }
+  if (row.contentRevision !== undefined && (typeof row.contentRevision !== 'string' || !CONTENT_SHA.test(row.contentRevision))) {
+    throw new Error('Invalid regional content revision.')
+  }
+  return { version: 1, ranker: { revision: ranker.revision, sha256: ranker.sha256 }, tiers, members,
+    ...(row.contentRevision === undefined ? {} : { contentRevision: row.contentRevision }) }
 }
 
 export const activeTierMembers = (roster: TierRoster): TierMember[] => roster.members.filter(member => roster.tiers.includes(member.tier))

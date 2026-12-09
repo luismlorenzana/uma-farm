@@ -4,7 +4,7 @@
 // The next line's bust is preloaded while this one shows. While her illustration is up (`Illustration.tsx`) there's no
 // bust: the line or the choices sit in the text box over the picture's lower edge, and a tap on the picture is the
 // line's tap. Loaded with the players.
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { PreloadLine, SceneBust, useSceneSpeaker } from './Bust'
 import { useArtMode } from './Illustration'
 import { useMaster } from '../master/master'
@@ -44,13 +44,16 @@ export function Stage({ bust, next = null, backdrop = null, onTap, data = {}, pa
 }) {
   const shared = useEnvironment()
   const art = useArtMode()
+  const [viewArt, showArt] = useState(false)
   if (art !== 'none') {
     return (
-      <div className="relative z-10 flex min-h-0 flex-1 flex-col justify-end px-3 pb-3" data-scene-row data-art-stage={art} {...data}>
-        {onTap && <div aria-hidden className="absolute inset-0" onClick={onTap} data-art-tap />}
-        <div className="relative mx-auto flex max-h-full w-full max-w-[46rem] min-h-0 flex-row flex-wrap gap-2 overflow-y-auto rounded-xl border border-white/15 bg-[#17121c]/72 px-4 py-2.5 text-white shadow-3 backdrop-blur-md"
+      <div className="relative z-10 flex min-h-0 flex-1 flex-col items-end justify-end gap-1 pb-3 pl-3 pr-4" data-scene-row data-art-stage={art} {...data}>
+        {onTap && !viewArt && <div aria-hidden className="absolute inset-0" onClick={onTap} data-art-tap />}
+        <button type="button" className="relative shrink-0 min-h-11 rounded-md bg-black/75 px-2 text-xs text-white" onClick={() => showArt(value => !value)}>{viewArt ? 'Show dialogue' : 'View art'}</button>
+        <div hidden={viewArt} className="relative max-h-full w-[clamp(230px,44%,320px)] min-h-0 overflow-y-auto overscroll-contain rounded-xl border border-white/15 bg-[#17121c]/92 px-3 py-2 text-white shadow-3"
           data-art-box>
           {children}
+          {footer}
         </div>
       </div>
     )

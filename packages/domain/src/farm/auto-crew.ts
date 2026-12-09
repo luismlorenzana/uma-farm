@@ -81,18 +81,19 @@ export function autoJobs(save: FarmSave, pack: SchedulePack | null, budget: Shif
     if (task.kind === 'load' && !optional && (save.farm.stationPlans?.[task.station] || (task.station === 'sawmill' && lumber)) && loadsToday(save, task.station).length === 0) return [{ task, priority: 3.5 }]
     if (task.kind === 'ship-surplus') return save.farm.surplusSettings?.paused ? [] : [{ task, priority: 4 }]
     if (task.kind === 'plant') {
-      if (!budget.spare) return []
+      if (!budget.spare && !save.farmScope) return []
       if (batching?.plot === (task.plot ?? 0)) return [
         { task: { ...task, tiles: task.tiles.filter(i => rowOf(i) === batching.row) }, priority: 1.5 },
         { task, priority },
       ]
+      if (save.farmScope) return [{ task, priority: 4.25 }]
     }
     if (!optional) return [{ task, priority }]
     if (task.kind !== 'chop' && task.kind !== 'forage' && task.kind !== 'fish' && task.kind !== 'mine') return []
     if (task.kind === 'mine' && task.floor !== undefined) return []
     const food = gatheringFood && (task.kind === 'forage' || task.kind === 'fish')
     if (!budget.spare && !food) return []
-    const base = budget.reserved ? .5 : food ? 9 : 12
+    const base = budget.reserved ? (save.farmScope ? 7 : .5) : food ? 9 : 12
     const completed = budget.done[task.kind]
     const turn = (GATHERING_ORDER.indexOf(task.kind) - firstJob + GATHERING_ORDER.length) % GATHERING_ORDER.length
     const pinnedLogs = needLogs && task.kind === 'chop'

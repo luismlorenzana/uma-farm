@@ -132,8 +132,9 @@ describe('duo night fallbacks', () => {
     await click(button('Stand-in 1 & Stand-in 2'))
     await find(`[data-visit-speaker="${TWO}"][data-visit-beat="sitting"]`)
     await tapUntil(`[data-visit-speaker="${ONE}"][data-visit-beat="farewell"]`)
-    for (let n = 0; n < 5 && !button('Finish'); n++) await click($('button[data-step]'))
-    await click(button('Finish'))
+    const goodnight = () => $('button[aria-label="Goodnight"]')
+    for (let n = 0; n < 5 && !goodnight(); n++) await click($('button[data-step]'))
+    await click(goodnight())
     await until(() => save().longGame?.night?.visits.length === 1)
     const visit = save().longGame!.night!.visits[0]!
     expect(visit.who).toEqual([TWO, ONE])

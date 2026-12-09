@@ -188,9 +188,25 @@ const DUO_NIGHT_DEFAULTS = [
     farewell: 'Sleep well, both of you.', morning: 'Good morning, both of you. Let’s take the morning slowly.' },
 ] as const
 
+function chooseNightVariant(save: SaveV4, pack: LifePack, visit: Visit): string | undefined {
+  if (visit.who.length !== 1) return undefined
+  const id = visit.who[0]
+  const heart = greaterLoveOf(save, id)
+  const season = dateOf(visit.day, save.calendar).season
+  const seen = new Map<string, number>()
+  for (const memory of heart.memories) if (memory.variant) seen.set(memory.variant, memory.day)
+  for (const recent of nightVisits(save)) if (recent.variant && recent.who[0] === id) seen.set(recent.variant, recent.day)
+  return pack.bibles.get(id)?.nightVisits?.variants.filter(({ kind, retired, when }) => kind === visit.kind && !retired
+    && (!when?.seasons || when.seasons.includes(season)) && heart.points >= (when?.greaterLoveMin ?? 0)
+    && (visit.anniversary ?? 0) >= (when?.anniversaryMin ?? 0)
+    && (!when?.memory || save.memories[id]?.includes(when.memory)))
+    .sort((a, b) => (seen.get(a.id) ?? 0) - (seen.get(b.id) ?? 0) || a.id.localeCompare(b.id))[0]?.id
+}
+
 /** The game and the authoring preview play these beats in the same speaker order. */
 export function visitBeats(pack: LifePack, visit: Visit, morning = false) {
   const solo = visit.who.length === 1
+  const variant = solo && visit.variant ? pack.bibles.get(visit.who[0])?.nightVisits?.variants.find(row => row.id === visit.variant && row.kind === visit.kind) : undefined
   const speakers = visit.who.map((id, i) => ({ id, script: visitScript(pack, visit, i),
     kind: i === 0 ? visit.kind : 'pajamas' as const, wardrobe: visitLookKind(visit, i),
     slot: visitLookKind(visit, i) === 'pajamas' ? activePajamaSlot(visit.looks[i]!) : visit.looks[i]! }))
@@ -209,9 +225,10 @@ export function visitBeats(pack: LifePack, visit: Visit, morning = false) {
       ? (shared && authored === 'none' ? [] : [shared ? authored : undefined, wardrobeArt].filter((id): id is string => !!id && id !== illustration))
       : undefined
     if (illustration) steps.push({ illustration })
-    if (beat === 'bedside' && i === 0) steps.push({ narrate: partner ? 'The three of you settle in together as the house grows quiet.' : 'You sit by the bedside as the house grows quiet.' })
+    if (!variant && beat === 'bedside' && i === 0) steps.push({ narrate: partner ? 'The three of you settle in together as the house grows quiet.' : 'You sit by the bedside as the house grows quiet.' })
     const fallback = visit.who.length === 2 && kind === 'pajamas' ? DUO_NIGHT_DEFAULTS[i]![beat] : defaultNightScript(kind)[beat]
-    steps.push({ say: id, line: script[beat] ?? fallback, emote: script.emotes?.[beat] ?? nightBeatFace(kind, beat) })
+    if (variant) steps.push(...variant.beats[beat])
+    else steps.push({ say: id, line: script[beat] ?? fallback, emote: script.emotes?.[beat] ?? nightBeatFace(kind, beat) })
     return { id, beat, steps, artFallbacks, sharedPose: shared ? pose : undefined, outfit: script.outfit ?? (wardrobe === 'anniversary' ? 'wedding-night' as const : 'pajamas' as const),
       portrait: script.outfit ? undefined : visitPortraitKey(wardrobe, slot) }
   }))
@@ -243,7 +260,9 @@ export function planVisit(save: SaveV4, pack: LifePack, who: Visit['who'], kind:
     const eligible = formalLooks(save, id)
     return chosenLook ?? eligible.find(slot => slot > heart.anniversaries) ?? eligible[0]!
   })
-  return { day: save.calendar.day, kind, who, looks, ...(anniversary === null ? {} : { anniversary }), ...(birthday === null ? {} : { birthday }) }
+  const visit: Visit = { day: save.calendar.day, kind, who, looks, ...(anniversary === null ? {} : { anniversary }), ...(birthday === null ? {} : { birthday }) }
+  const variant = chooseNightVariant(save, pack, visit)
+  return variant ? { ...visit, variant } : visit
 }
 
 function award(heart: GreaterLove, day: number): GreaterLove {

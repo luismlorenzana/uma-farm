@@ -6,14 +6,15 @@ This is the active queue. [Game mechanics](../game-mechanics.md) describes shipp
 
 Tiers 1–5 are live with the W84 story, 50 residents in each of five towns, and the shared estate. Fresh farms start on Spring 1 of Year 1 in the active edition. Existing Valley farms can open a new edition at their next unspent morning. Earned wedding milestones keep their dates during a regular edition upgrade, and new milestones count active spouses. [Tier releases](../tier-releases.md) · [Save recovery](../technical/architecture.md#dexie)
 
-The Uma Library and gallery grids use lightweight previews. Live scenes, full-screen art and replays open the matching full-size file. Standard art uses a single verified disk copy with a byte budget. Owner-private splash variants use session-only image URLs. Follow the [art release guide](../design/her-look.md#delivery) and [cache design](../technical/architecture.md#the-pwa-and-the-precache) for follow-up work.
+The Uma Library and gallery grids use lightweight standard previews. Live scenes, full-screen art and replays open the matching full-size file. Standard art uses a single verified disk copy with a byte budget. The Farm account stores the owner's Private mode toggle. Private image URLs are temporary and earned cards load replacements only while visible. Follow the [art release guide](../design/her-look.md#delivery) and [cache design](../technical/architecture.md#the-pwa-and-the-precache) for follow-up work.
 
-The five towns share the profession definitions, with separate schedules, counter availability and morning crews. The Festival agenda and eligible True Love visits use the active edition. [Current game](../roadmap.md#where-we-are)
+The five towns share profession definitions and each farm has its own stock, buildings, projects and morning crew. The Festival agenda and eligible True Love visits use the active edition. [Current game](../roadmap.md#where-we-are)
 
 ## Open packets
 
 | Work | What remains |
 |---|---|
+| Valley playability and married life | Verify farm navigation, field work, the Work Calendar, shorter night visits, full-image dialogue, private preferences and menu iconography. [Live audit](../technical/valley-live-audit.md) · [Implementation packet](tasks/valley-playability-and-night-life.md) · [Night story handoff](farm-night-story-brief.md) |
 | Installed iPhone review | Check the full roster, five-town navigation and shared night on the installed app. Run one device pass for the [Field and Pond](tasks/F103-hd2d-farm.md), [painted maps and doors](tasks/F115-hd2d-map-navigation.md), and [indoor camera and lighting](tasks/F120-hd2d-interior-renderer.md). Measure startup, room frame times, memory and cached storage. Check a field, the Library room, a crowded room, a gallery page and a full-size replay in Balanced and Saver, including a warm offline launch. |
 | Farm-work feedback | Review which farm jobs still need in-world animation or item feedback. [Roadmap Phase 3](../roadmap.md#phase-3-feel-and-polish) |
 | Save reliability and release visibility | Verify alerts, scheduled exports and a restore exercise on a disposable save. Add in-app release notes. [Roadmap Phase 4](../roadmap.md#phase-4-steady) |

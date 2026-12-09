@@ -111,8 +111,8 @@ function Book({ save, pack, regional }: { save: FarmSave; pack: StoryPack | null
         className="flex min-h-11 items-center justify-between rounded-md border border-hairline bg-panel px-3 text-[13px] font-semibold">
         Festival prizes <span>{gold(save.eventJournal!.results!.reduce((sum, row) => sum + row.gold, 0))} ›</span>
       </Link>}
-      {canEdit ? <WorkBoard key={regional?.sector} save={save} />
-        : <p className="rounded-md border border-hairline p-2 text-[13px]" data-work-readonly>Work orders open during this farm’s daytime pass.</p>}
+      {!canEdit && <p className="rounded-md border border-hairline p-2 text-[13px]" data-work-planning>{save.today.crew ? 'Morning work is complete. Edits apply on the next shift.' : 'Planning for this farm’s next shift.'}</p>}
+      <WorkBoard key={regional?.sector} save={save} story={pack} planning={!canEdit} />
       {params.has('workCalendar') && <Suspense fallback={null}><WorkCalendar save={save}
         town={regional?.sector} townPicker={regional?.calendarPicker} pack={pack} readOnly={!canEdit} /></Suspense>}
       {regional && params.has('transfer') && <Suspense fallback={null}><StockTransfer /></Suspense>}

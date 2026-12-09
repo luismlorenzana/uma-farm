@@ -1,8 +1,12 @@
 # Farm regional expansion
 
+This packet records the pre-release development and test plan. The five-town edition is live. Use the
+[live audit](../../technical/valley-live-audit.md) for current behavior and the
+[Valley playability packet](valley-playability-and-night-life.md) for follow-up work.
+
 Build five towns and their farms on one date, with one shared estate and night. The expansion integrates 200 new actors and adds a zero-action relationship credit balance. Activate the owner's reset after the full cast is available and the production refund preview has been reviewed.
 
-## Current work
+## Development checkpoints
 
 - The dev app has a playable `/region` route with an isolated local save. The overview links five town paintings, five farm maps, and the five-wing residence. Districts link to the existing modeled room types. The playtest uses the existing farm actions, runs morning workers only for their assigned town, saves the current pass on reload, and advances one shared date after the estate night. Town and farm labels are provisional.
 - Ten new map paintings are original Farm assets under `apps/web/src/world/region-art/`. These cover the district overview, the central estate, four neighboring towns, and four neighboring farms. The original town and farm use their established plates. The overview anchors are in the same aspect-ratio frame as its image. The new JPEGs load with their destination.

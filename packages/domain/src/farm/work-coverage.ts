@@ -1,4 +1,4 @@
-import { type FarmSave, DIGS, RANCH_HOMES, type FarmTask, type RanchHome, type TaskKind, type TileTaskKind, fieldIndex, fieldTiles, isOvergrown } from '../save/v4'
+import { type FarmSave, DIGS, FIELD_COLUMNS, RANCH_HOMES, type FarmTask, type RanchHome, type TaskKind, type TileTaskKind, fieldIndex, fieldTiles, isOvergrown } from '../save/v4'
 import type { FarmhandLine } from '../night/summary'
 import { dateOf, DAYS_PER_SEASON, DAYS_PER_YEAR } from './calendar'
 import { animalsIn, crewFodderOrder, FODDER_PRICE, grassLock } from '../ranch/ranch'
@@ -13,7 +13,7 @@ import { FULL_HAULS, haulsToday } from '../gathering/hauls'
 import { digFloor } from '../gathering/digs'
 import { cropBaseGrade, cropGoodId, cropSeedId } from '../goods/ids'
 import { goodCount, parseStockKey } from '../save/warehouse'
-import { seedForTile, taskLock, workKey } from './farmhands'
+import { seedForTile, starterFieldRow, starterSeedOrder, taskLock, workKey } from './farmhands'
 import { crewStationTargets } from './supply-goals'
 import { surplusCrate } from './production'
 import type { SchedulePack } from '../town/town'
@@ -79,31 +79,34 @@ export function workNeeds(save: FarmSave, pack: SchedulePack | null, includeOpti
   add({ kind: 'cook' }, 1, meals, meals + ' meals short' + (canCook ? '' : ' · needs ingredients'), !canCook)
 
   const seeds = seedsInSeason(save)
+  const starter = starterFieldRow(save)
   const { day } = save.calendar
   const nights = DAYS_PER_SEASON - dateOf(day, save.calendar).day + 1
   const nextSeason = dateOf(day + nights, save.calendar).season
   const marked = save.workshops.festival?.mark?.tile
   for (const [plot, { tiles }] of save.fields.plots.entries()) {
     const ripe: number[] = [], dry: number[] = [], empty: number[] = [], managed: number[] = [], spare: number[] = []
-    let supplied = 0
+    let supplied = 0, canRestock = false
     tiles.forEach((tile, i) => {
       const index = fieldIndex(plot, i)
       if (tile.ready && harvestGrade(save, tile, index, 10) !== null) ripe.push(i)
       if (tile.crop && needsWater(tile) && (index === marked || CROPS[tile.crop].woody
         || growsIn(tile.crop, nextSeason) || nightsLeft(tile) <= nights)) dry.push(i)
       if (tile.crop) return
-      const plan = plantingPlan(save, index)
+      if (starter && (plot !== 0 || starter.row !== Math.floor(i / FIELD_COLUMNS))) return
+      const plan = plot === 0 && starter?.row === Math.floor(i / FIELD_COLUMNS) ? starter.plan : plantingPlan(save, index)
       if (plan === null || plan?.crop === null) return
       if (isOvergrown(tile.ground) || tile.ground === 'clear') (plan?.crop ? managed : spare).push(i)
       if (tile.ground !== 'tilled') return
       empty.push(i)
-      const seed = seedForTile(save, index, undefined, seeds.filter(seed => seed.count > 0))
+      const seed = seedForTile(save, index, undefined, seeds.filter(seed => seed.count > 0), true)
       if (seed) { seed.count--; supplied++ }
+      else if (!canRestock && plot === 0 && starter) canRestock = !!starterSeedOrder(save, index)
     })
     add(plotWork('harvest', plot, ripe), 2, ripe.length, ripe.length + ' ripe tiles')
     add(plotWork('water', plot, dry), 3, dry.length, dry.length + ' to water')
     add(plotWork('till', plot, managed), 5, managed.length, managed.length + ' planned tiles to prepare')
-    add(plotWork('plant', plot, empty), 6, empty.length, supplied + '/' + empty.length + ' tiles have suitable seeds', supplied === 0)
+    add(plotWork('plant', plot, empty), 6, empty.length, canRestock ? 'Crew can buy starter seeds' : supplied + '/' + empty.length + ' tiles have suitable seeds', supplied === 0 && !canRestock)
     if (!managed.length) add(plotWork('till', plot, spare), 10, spare.length, spare.length + ' tiles can be prepared', false, true)
   }
 

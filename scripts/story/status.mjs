@@ -22,7 +22,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const { draftNotes, leftWords, PARTS, umaStatus } = await import(pathToFileURL(join(ROOT, 'packages/domain/src/story/complete.ts')).href)
 const { PAJAMA_SLOTS, ANNIVERSARY_LOOK_POINTS } = await import(pathToFileURL(join(ROOT, 'packages/domain/src/save/long-game.ts')).href)
 const FORMAL_SLOTS = ANNIVERSARY_LOOK_POINTS.map((_, i) => i + 1)
-const USAGE = 'pnpm story:status [--tier <n> | --ids <id,…> | --all] [--married-life] [--from <dir>]'
+const USAGE = 'pnpm story:status [--tier <n> | --ids <id,…> | --all] [--married-life] [--night-visits | --require-night-visits] [--previous-night-pack <dir>] [--from <dir>]'
 
 /** The ids the status reads when none are named: every Uma with a route, in the cast's order (then any other route). */
 export function withRoute(files) {
@@ -68,17 +68,18 @@ export function parseArgs(argv) {
     const flag = args[i]
     if (flag === '--all') { options.all = true; continue }
     if (flag === '--married-life') { options.marriedLife = true; continue }
-    if (!['--tier', '--ids', '--from'].includes(flag)) throw new StoryToolRefused(`Unknown: ${flag}. Usage: ${USAGE}`)
+    if (flag === '--night-visits' || flag === '--require-night-visits') { options.nightVisits = true; options.requireNightVisits = flag === '--require-night-visits'; continue }
+    if (!['--tier', '--ids', '--from', '--previous-night-pack'].includes(flag)) throw new StoryToolRefused(`Unknown: ${flag}. Usage: ${USAGE}`)
     const value = args[++i]
     if (value === undefined) throw new StoryToolRefused(`${flag} needs a value. Usage: ${USAGE}`)
-    options[flag.slice(2)] = value
+    options[flag === '--previous-night-pack' ? 'previousNightPack' : flag.slice(2)] = value
   }
   if (options.all && (options.tier !== undefined || options.ids !== undefined)) throw new StoryToolRefused('--all, --tier and --ids each name the Umas: one at a time')
   return options
 }
 
 /** The status of the pack in `from` for the Umas named, as lines; with `names` from master data when it's there. */
-export async function status({ from, tier, ids, all = false, marriedLife = false, env = process.env, master } = {}) {
+export async function status({ from, tier, ids, all = false, marriedLife = false, nightVisits = false, requireNightVisits = false, previousNightPack, env = process.env, master } = {}) {
   const dir = packDir(from, env)
   const read = await readPack(dir)
   const { files } = releaseCheck(read.files)
@@ -89,6 +90,19 @@ export async function status({ from, tier, ids, all = false, marriedLife = false
   const what = chosen ? chosen.from : all ? 'the whole cast' : 'every Uma with a route'
   const shown = dir.startsWith(ROOT) ? relative(ROOT, dir) : dir
   const lines = [`Story status: ${shown}, ${what} (${list.length} Uma${list.length === 1 ? '' : 's'})`, '', ...statusLines(files, list, names)]
+  if (previousNightPack) {
+    const previous = releaseCheck((await readPack(packDir(previousNightPack, env))).files).files
+    for (const id of list) {
+      const variants = new Map((files.umas[id]?.nightVisits?.variants ?? []).map(variant => [variant.id, variant]))
+      for (const before of previous.umas[id]?.nightVisits?.variants ?? []) {
+        const now = variants.get(before.id)
+        if (!now || now.kind !== before.kind || JSON.stringify(now.beats) !== JSON.stringify(before.beats)) {
+          throw new StoryToolRefused(`${id} ${before.id}: keep the released story for replay and publish any rewrite under a new ID.`)
+        }
+      }
+    }
+    lines.push('', 'Previous night variants verified for replay.')
+  }
   if (marriedLife) {
     lines.push('', 'Married Life looks (hers · default · missing)')
     for (const id of list) {
@@ -100,6 +114,23 @@ export async function status({ from, tier, ids, all = false, marriedLife = false
       }
       lines.push(`  ${id} ${names.get(id) ?? ''} · Pajamas ${count('pajamas', PAJAMA_SLOTS)} · Anniversary ${count('anniversary', FORMAL_SLOTS)} · Birthday ${count('birthday', FORMAL_SLOTS)}`)
     }
+  }
+  if (nightVisits) {
+    const requirements = [['pajamas', 10, 2], ['birthday', 3, 1], ['anniversary', 3, 1]]
+    const missing = []
+    lines.push('', 'Night visits (active variants · unconditional)')
+    for (const id of list) {
+      const variants = files.umas[id]?.nightVisits?.variants?.filter(variant => !variant.retired) ?? []
+      const verified = requirements.map(([kind, count, baseline]) => {
+        const ofKind = variants.filter(variant => variant.kind === kind)
+        const free = ofKind.filter(variant => !Object.keys(variant.when ?? {}).length).length
+        const distinct = new Set(ofKind.map(variant => JSON.stringify(variant.beats))).size
+        if (distinct < count || free < baseline || distinct < ofKind.length) missing.push(`${id} ${kind}`)
+        return `${kind} ${distinct}/${count} · ${free}/${baseline}`
+      })
+      lines.push(`  ${id} ${verified.join(' / ')}`)
+    }
+    if (requireNightVisits && missing.length) throw new StoryToolRefused(`Night visit coverage is incomplete or duplicated in ${missing.length} actor/kind groups. Run --night-visits to review counts.`)
   }
   return lines
 }

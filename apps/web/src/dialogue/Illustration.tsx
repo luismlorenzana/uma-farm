@@ -53,20 +53,22 @@ export function ArtHost({ onSeen, children }: { onSeen?: (owner: string, scene: 
   const paths = useMemo(() => (ills && cue ? [...new Set(illustrationCues(cue.steps).flatMap(a => sceneFor(ills.scenes, a)?.path ?? []))] : []), [ills, cue])
   usePreloadPictures(optional ? [] : paths)
   const picture = usePicture(optional ? null : scene?.path ?? null)
-  const privateSplash = usePrivateSplash(scene?.sha256 ?? null)
+  const privateScene = scene ?? candidates[0]
+  const privateSplash = usePrivateSplash(privateScene?.sha256 ?? null)
   const url = privateSplash.url ?? (optional ? fallbackPicture?.url ?? null : picture.url)
   const mode: ArtMode = privateSplash.loading ? 'loading' : url ? 'up' : optional || !cue?.ask ? 'none'
     : state === 'loading' || (scene && !picture.failed) ? 'loading' : 'none'
   const value = useMemo(() => ({ mode, set }), [mode, set])
   // Shown: it joins her gallery for good.
   const owner = cue?.owner ?? null
-  const shown = mode === 'up' && scene ? scene.id : null
+  const revealed = privateSplash.url ? privateScene : scene
+  const shown = mode === 'up' && revealed ? revealed.id : null
   useEffect(() => {
     if (owner && shown) void onSeen?.(owner, shown).catch(() => undefined)
   }, [owner, shown]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <ArtContext.Provider value={value}>
-      <ArtLayer key={String(privateSplash.enabled)} active={mode !== 'none'} url={mode === 'up' ? url : null} label={mode === 'up' ? scene?.title ?? null : null} id={shown} />
+      <ArtLayer key={String(privateSplash.enabled)} active={mode !== 'none'} url={mode === 'up' ? url : null} label={mode === 'up' ? revealed?.title ?? null : null} id={shown} />
       {children}
     </ArtContext.Provider>
   )
@@ -122,18 +124,16 @@ function ArtLayer({ active, url, label, id }: { active: boolean; url: string | n
   const fade = reduced ? undefined : `${leaving ? 'portrait-face-out' : 'portrait-face-in'} ${ART_FADE_MS}ms ease-out both`
   return (
     <div role={label ? 'img' : undefined} aria-label={label ?? undefined} aria-hidden={label ? undefined : true}
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#140f18]" style={fade ? { animation: fade } : undefined}
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-black" style={fade ? { animation: fade } : undefined}
       data-illustration={id ?? (active ? 'loading' : 'leaving')}>
       {layers.map((u, i) => {
         const newest = i === layers.length - 1
         return (
-          <img key={u} src={u} alt="" draggable={false} className="absolute inset-0 size-full object-cover object-[50%_15%] select-none"
+          <img key={u} src={u} alt="" draggable={false} className="absolute inset-0 size-full object-contain select-none"
             style={newest && layers.length > 1 && !reduced ? { animation: `portrait-face-in ${ART_FADE_MS}ms ease-out both` } : undefined}
             data-illustration-picture={newest ? id ?? undefined : undefined} />
         )
       })}
-      <div className="absolute inset-x-0 top-0 h-20" style={{ background: 'linear-gradient(to bottom, rgb(0 0 0 / 0.45), transparent)' }} />
-      <div className="absolute inset-x-0 bottom-0 h-1/2" style={{ background: 'linear-gradient(to top, rgb(0 0 0 / 0.5), transparent)' }} />
     </div>
   )
 }

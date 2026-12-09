@@ -43,10 +43,12 @@ images under `art-private/farm-life/farm-runtime/` in the existing Farm content 
 splash SHA-256, resolves it through the server-side index, and checks the variant size and SHA-256. The route requires
 the normal owner guard and returns 404 in auth-disabled previews.
 
-Private mode is an in-memory display preference. The browser requests a full-size variant only while the preference
-is on and a matching game scene opens. It makes an authorized no-store request and releases the temporary image URL
-when leaving the scene or turning the preference off. The standard release, thumbnail and offline caches contain
-standard art. Missing, corrupt, slow and obsolete variants fall back to that standard artwork. Test fixtures must
+Private mode is stored in the authenticated Farm account's `accountPreferences/{uid}` document, outside the save.
+Current scenes and full-size viewer requests resolve a variant against its exact standard SHA-256. Visible earned Library
+and Gallery tiles can resolve a private replacement through a two-request queue. The client uses authorized no-store
+requests and revokes temporary image URLs when leaving the view or turning the preference off. The standard release,
+thumbnail and offline caches contain standard art. Missing, corrupt, slow and obsolete variants fall back to that artwork.
+Full views retry a transient request within a seven-second fetch and decode budget. Test fixtures must
 contain invented images only. The owner reviews actual images in their own session.
 
 ### Packages and versions
@@ -99,16 +101,18 @@ uma-platform, never in a copy here.
 
 | Path | Page |
 |---|---|
-| `/` | Painted Farm overview and section or room entry. Grid mode stays available. |
-| `/field` | Playable HD-2D plots and direct Grid view. |
+| `/` | Redirects an ordinary Valley visit to `/valley`. Explicit legacy area and quick-look queries can still open the local Farm page. |
+| `/valley` | Painted Valley, town, farm and shared estate maps. A farm can be browsed by sector. Its active daytime pass opens the full local farm tools. |
+| `/farm-work` | Main Farm tools page projected from the active daytime farm. |
+| `/field` | Playable HD-2D plots and direct Grid view for the active daytime farm. |
 | `/library` | Uma Library shelves and books. Queries select the book, page, gallery or replay. |
 | `/guide` | Index of contextual Farm guides. |
 | `/warehouse` | The Warehouse; `?pick=bin` picks a crate to ship |
 | `/diary` | The Diary |
 | `/hearts` | People, the Umas' page (`?view=work` the roster's album, `?uma=<id>` her profile) |
 | `/roster` | Redirects to `/hearts?view=work`, keeping `?uma=` |
-| `/town` | The Town (`town/TownPage.tsx`; `?view=people` everyone in town, `?talk=<id>` a talk) |
-| `/book` | Ledger (`book/BookPage.tsx`) |
+| `/town` | Regional Town map and districts. People, conversation and detailed destination links use `TownPage`. |
+| `/book` | Ledger and Work Calendar. Shows Valley finances and the selected farm's stock, rank and work. |
 | `/account` | Account and device safety copies |
 | anything else | Redirects to `/` |
 
@@ -117,7 +121,12 @@ Sheets and scenes are query parameters on the page under them:
   pond's, a station);
 - **`?sheet=`** `menu`, `end`, `calendar`, `bin`, `shop`, `rank`, `homestead` (with `&house=<n>`) and `bench`;
 - **full-screen scenes** `?event=`, `?ask=`, `?memory=`, `?album=`, `?read=`, `?evening=`, `?level=` and
-  `?household=`.
+  `?household=`. Estate visits start on the estate map. Night visit and morning replays use `?visitReplay=` and `?visitMorning=`.
+
+The regional day cursor belongs to the save. `regionalFarm(state, town)` projects a single town's assets and crew.
+`regionalActionView(state)` projects the in-turn farm with shared social state for the original gameplay surfaces. Some
+farm links still only use the latter: selecting a town for browsing does not switch the day's active farm. See the
+[live audit](valley-live-audit.md#confirmed-mismatches-and-limits).
 
 | Folder | What |
 |---|---|
@@ -285,7 +294,7 @@ It prints the main and initial JS against the budget. Its own tests are
 
 ## The API
 
-- **`apps/api/src/main.ts`:** global prefix `/api`, JSON bodies up to 1 MB, CORS for `ALLOWED_ORIGIN` (default
+- **`apps/api/src/main.ts`:** global prefix `/api`, JSON bodies up to 16 MiB, CORS for `ALLOWED_ORIGIN` (default
   `http://localhost:5194`; production is same-origin through Hosting), listening on `PORT` (8080; 8101 on the dev
   server).
 - **`app.module.ts`:** config, the owner guard, the master data proxy, the story pack's route, the save and push modules,
@@ -299,7 +308,7 @@ uma-server's `AuthModule`, applied to every route:
 - a Firebase ID token (`Authorization: Bearer …`) whose email is `ALLOWED_EMAIL` (any case) gets in, as the token's uid;
 - no token, or an invalid one: 401. A valid token for anyone else, or no `ALLOWED_EMAIL` set: 403;
 - `AUTH_MODE=disabled` lets every request in as the uid `local-dev`, without calling Firebase;
-- `@Public()` routes skip it: health, the parcel ping and the push tick, which check their own tokens. The master and
+- `@Public()` routes skip it: health and readiness, and the parcel ping and push tick, which check their own tokens. The master and
   content controllers also carry the guard themselves, so neither can go out unguarded.
 
 ### Routes
@@ -307,10 +316,14 @@ uma-server's `AuthModule`, applied to every route:
 | Route | Guard | What |
 |---|---|---|
 | `GET /api/health` | Public | `{ ok, build }`, the deploy's commit (`BUILD_ID`) |
+| `GET /api/ready` | Public | `{ ok, build, regional }` when the scoped release is ready. 503 when readiness fails. |
 | `GET /api/save` | Owner | The stored envelope `{ revision, save }`, or `{ revision: 0, save: null }` |
 | `PUT /api/save` | Owner | `{ baseRevision, save }`: stored as the next revision, or refused ([below](#revisions-and-refusals)) |
 | `GET /api/master/*` | Owner | uma-platform's release: `files/` (cached for good), `manifests/` and `channels/` (no-cache). `MASTER_BUCKET` in production, `MASTER_DIR` locally |
 | `GET /api/content/*` | Owner | The story pack ([below](#the-story-packs-delivery)) |
+| `GET /api/private-splashes/:normalHash` | Owner | A no-store PNG for an exact, eligible standard splash hash when an approved replacement exists. |
+| `GET /api/account/preferences` | Owner | `{ privateSplashes, revision }`, default off. A no-store account setting independent of cloud saves. |
+| `PATCH /api/account/preferences` | Owner | Writes only `privateSplashes` against its revision, returning 409 if a concurrent device changed it. |
 | `POST /api/post/ping` | Its own token | `{ ok: true }` for a Google-signed ID token whose audience is `FARM_API_URL` and whose email is on `POST_CALLERS`; anything else 401 |
 | `GET /api/push/key` | Owner | `{ publicKey }`, the VAPID key; 404 while push is off |
 | `POST /api/push/subscription` | Owner | A browser's `PushSubscription` (an https endpoint, `p256dh`, `auth`), kept with the newest five; 204 |

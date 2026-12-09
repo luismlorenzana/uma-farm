@@ -7,7 +7,7 @@ import { dateDayOf, isShippableId, KEEP_ALL, setSurplusReserve, surplusStock } f
 import { changeHomestead } from './homestead-actions'
 import {
   actionsLeft, availableStock, baseGoodId, binTotal, canSaveCropSeed, CATALOGUE, cropBaseGrade, cropGoodId, cropGradeOf, crateWorth, discovered, goodName,
-  goodOf, ingredientSources, isGoodId, itemNameOf, MAX_PRODUCTION_TARGET, SEED_BATCH, seedKnowledge, seedOf, seedOutput, type CropId, type CrateLine, type FarmSave,
+  goodOf, ingredientSources, isGoodId, itemNameOf, MAX_PRODUCTION_TARGET, SEED_BATCH, seedKnowledge, seedOf, seedOutput, type CropId, type CrateLine, type FarmSave, type RegionTown,
 } from '@farm/domain'
 import { PlaceHeader, useLeave } from '@luismlorenzana/uma-kit/shell'
 import { Button, Chip, Sheet } from '@luismlorenzana/uma-kit/ui'
@@ -16,16 +16,20 @@ import { useSearchParams } from 'react-router'
 import { GuideContent } from '../guide/Guide'
 import { ItemIcon } from '../items/ItemIcon'
 import { useLoopSave } from '../save/game'
+import { regionalHref, useFarmScope, withTownScope } from '../world/town-scope'
 import { reserveGood, saveSeeds, shipPicked } from './actions'
 import { Notes, useAct } from './FarmPanels'
 import { easedWords, firstTab, goldWords, goodFacts, shelfOf, starWords, warehouseTabs, type GoodRow, type Shelf, type StarCell } from './goods-view'
 
 export default function WarehousePage() {
-  const save = useLoopSave()
+  const activeSave = useLoopSave()
+  const scope = useFarmScope('town-1')
   const [params] = useSearchParams()
+  const save = scope.active ? activeSave : scope.farm
   if (!save) return null
   const good = params.get('good')
-  return <Warehouse key={good ?? ''} save={save} picking={params.get('pick') === 'bin'} initialGood={good} />
+  return <Warehouse key={`${scope.town}:${good}`} save={save} picking={scope.active && params.get('pick') === 'bin'}
+    initialGood={good} readOnly={!scope.active} town={scope.town} farmName={scope.name?.farm} />
 }
 
 const errorWords = (err: unknown): string => (err instanceof Error ? err.message : 'That didn’t work. Try again.')
@@ -47,7 +51,10 @@ function crateLines(crate: Readonly<Record<string, number>>): CrateLine[] {
   })
 }
 
-function Warehouse({ save, picking, initialGood }: { save: FarmSave; picking: boolean; initialGood: string | null }) {
+function Warehouse({ save, picking, initialGood, readOnly, town, farmName }: {
+  save: FarmSave; picking: boolean; initialGood: string | null; readOnly: boolean
+  town?: RegionTown | null | undefined; farmName?: string | undefined
+}) {
   const leave = useLeave()
   const tabs = useMemo(() => warehouseTabs(save), [save])
   const [shelf, setShelf] = useState<Shelf>(() => {
@@ -99,10 +106,10 @@ function Warehouse({ save, picking, initialGood }: { save: FarmSave; picking: bo
   const tonight = binTotal(save.bin, dateDayOf(save.calendar.day, save.calendar), save.farm.market)
   const left = actionsLeft(save)
   return (
-    <div className="absolute inset-0 flex flex-col" data-page="warehouse" data-pick={picking || undefined}>
+    <div className="absolute inset-0 flex flex-col" data-page="warehouse" data-warehouse-town={town ?? undefined} data-pick={picking || undefined}>
       <PlaceHeader
-        title={picking ? 'Ship to the bin' : 'Warehouse'}
-        onBack={() => leave(picking ? '/?sheet=bin' : '/')}
+        title={picking ? 'Ship to the bin' : farmName ? `Warehouse · ${farmName}` : 'Warehouse'}
+        onBack={() => leave(picking ? withTownScope('/?sheet=bin', town) : town ? regionalHref('farm', town) : '/')}
         about={<GuideContent topic={picking ? 'economy' : 'warehouse'}>
           <p>Goods sell at their grade’s price. Seasonal demand adds 20%. Large sales ease the price for a few days.</p>
         </GuideContent>}
@@ -110,6 +117,7 @@ function Warehouse({ save, picking, initialGood }: { save: FarmSave; picking: bo
       />
       <main className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="space-y-3 px-4 pt-3 pb-6">
+          {readOnly && <p className="text-sm text-ink-soft">Stock is available to inspect. Shipping and reserves open in this farm’s daytime pass.</p>}
           <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]" role="group" aria-label="Families">
             {tabs.map((t) => (
               <Chip key={t.shelf} selected={t.shelf === tab.shelf} className="min-h-11" onClick={() => setShelf(t.shelf)} data-shelf={t.shelf}>
@@ -159,12 +167,12 @@ function Warehouse({ save, picking, initialGood }: { save: FarmSave; picking: bo
             {picked > 0 && <Button variant="secondary" onClick={() => setCrate({})} data-action="clear-crate">Clear</Button>}
             <Button disabled={busy || picked === 0 || left === 0} onClick={() => ship(lines, () => {
               setCrate({})
-              leave('/?sheet=bin')
+              leave(withTownScope('/?sheet=bin', town))
             })} data-action="ship-crate">{usesReserve ? 'Ship with reserve' : 'Ship'} · 1 action</Button>
           </div>
         </div>
       )}
-      <GoodSheet save={save} id={open} row={openRow} onClose={() => setOpen(null)} onShipAll={shipAll} busy={busy || left === 0} error={error} />
+      <GoodSheet save={save} id={open} row={openRow} onClose={() => setOpen(null)} onShipAll={shipAll} busy={busy || left === 0} error={error} readOnly={readOnly} />
     </div>
   )
 }
@@ -246,8 +254,9 @@ function GoodLine({ row, picking, crate, onOpen, onPick, onPickAll }: {
 }
 
 /** A good's sheet: its family, grade and form, what it refines into or from, its stars, and Ship all · 1 action. */
-function GoodSheet({ save, id, row, onClose, onShipAll, busy, error }: {
+function GoodSheet({ save, id, row, onClose, onShipAll, busy, error, readOnly }: {
   save: FarmSave; id: string | null; row: GoodRow | undefined; onClose: () => void; onShipAll: (row: GoodRow) => void; busy: boolean; error: string | null
+  readOnly: boolean
 }) {
   const good = id === null ? undefined : goodOf(id)
   const crop = id === null ? undefined : cropGradeOf(id)
@@ -258,7 +267,7 @@ function GoodSheet({ save, id, row, onClose, onShipAll, busy, error }: {
       open={row !== undefined || good !== undefined}
       onClose={onClose}
       title={crop ? `${itemNameOf(crop.crop)} G${crop.grade}` : row?.name ?? (good && `${itemNameOf(baseGoodId(good.id))} G${good.grade}`)}
-      footer={row?.sells
+      footer={row?.sells && !readOnly
         ? <Button className="w-full" disabled={busy} onClick={() => onShipAll(row)} data-action="ship-all">{reserved ? 'Ship all, including reserve' : 'Ship all'} · {goldWords(row.worth)} · 1 action</Button>
         : undefined}
     >
@@ -284,9 +293,9 @@ function GoodSheet({ save, id, row, onClose, onShipAll, busy, error }: {
           {sources.map((source) => <p key={source.label}>{source.label} · Rank {source.rank}</p>)}
         </div>
       )}
-      {good && isGoodId(good.id) && <ReservePanel key={good.id} save={save} id={good.id} grade={good.grade} />}
-      {(good?.id ?? row?.id) && <SurplusReserve key={good?.id ?? row!.id} save={save} id={good?.id ?? row!.id} />}
-      {crop && <CropSeedPanel key={`${crop.crop}:${crop.grade}`} save={save} {...crop} held={row?.total ?? 0} />}
+      {!readOnly && good && isGoodId(good.id) && <ReservePanel key={good.id} save={save} id={good.id} grade={good.grade} />}
+      {!readOnly && (good?.id ?? row?.id) && <SurplusReserve key={good?.id ?? row!.id} save={save} id={good?.id ?? row!.id} />}
+      {!readOnly && crop && <CropSeedPanel key={`${crop.crop}:${crop.grade}`} save={save} {...crop} held={row?.total ?? 0} />}
     </Sheet>
   )
 }

@@ -4,15 +4,15 @@ Uma Farm is a private landscape farm-life game. You reclaim a farm, meet the ret
 
 ## The game in one line
 
-Grow a farm with the Umas you meet in town, then build a life with them as their work frees up yours.
+Grow five farms with the Umas you meet in their towns, then build a life with them at one shared estate as their work frees up yours.
 
 ## Pillars
 
 | Pillar | What it means in play |
 |---|---|
-| Time makes choices matter | Five Morning and five Afternoon actions share the work of the farm and town. Most farm jobs take a regular action. Outings and festival entries have their own costs. |
+| Time makes choices matter | Each town gives two Morning and three Afternoon actions. All five towns share one date and then one estate night. Fast advance saves manual taps while crews still run their shifts. |
 | A working roster changes the day | The farmer starts by hand. Hired Umas run a morning shift on their farm days. Set orders or let Auto Work cover priority jobs. Aptitudes, tools and available stock affect what a shift accomplishes. |
-| Each Uma keeps her own life | Each town has 50 residents and 25 jobs with staggered days off. Scheduled outings read their availability. Moving to the farm after marriage keeps the weekly work schedule. |
+| Each Uma keeps her own life | Each town has 50 residents and 25 jobs with staggered days off. The schedule restricts dates. Talking and ready special events are available independently. Moving to the estate after marriage keeps her weekly work schedule. |
 | The farm funds its own growth | Rank opens projects. What Next links to the actual materials, stock, crew and cash you need. Food, upkeep and repayments matter. Surplus policies preserve useful stock and ship the rest. |
 | Relationships have a history | Each Uma has her own chapters and dates. The Library keeps earned scenes, discoveries and milestones. Birthdays, anniversaries and visiting at night keep married life active. |
 
@@ -20,7 +20,7 @@ Grow a farm with the Umas you meet in town, then build a life with them as their
 
 | Screen | What you do there |
 |---|---|
-| Farm | Open a painted map, choose an HD-2D area, and enter a building or work a plot. Grid mode offers direct tile controls. Work, Work Calendar and What Next are available from the farm. |
+| Farm | Browse each named farm and its rank. Go straight to Work, What Next or the Workshop. Edit crew orders ahead of their shift. Use the local daytime pass to work plots and enter working destinations. |
 | Town | Choose a district and a destination. Use the service, check who is on site, or tap a person's portrait or sprite to open a full-screen conversation. Travel is free. |
 | Calendar | Browse 30 days per season in two rows of six. Choose a date to read its events and relevant Umas. The Work Calendar uses the same format for appointments, completed orders and gaps. |
 | Uma Library | Sort unlocked books by relationship, cast order or name, or browse by tier. Books open to Relationship and include abilities, scenes, history, discoveries and jewelry. |
@@ -29,9 +29,9 @@ Grow a farm with the Umas you meet in town, then build a life with them as their
 ## A day: limited actions
 
 1. Start Day links to ready Uma scenes and current festivals, with work and settlement results available in its details.
-2. Spend the five Morning actions. Before Afternoon, the crew works on crops, animals, cooking, gathering, processing and restocking as assigned.
-3. Use the five Afternoon actions on the farm, town, or an available outing. Holidays and birthdays have their own event pools. The calendar and festival agenda show what is available.
-4. At Night, spend up to five shared visits with eligible spouses at home, then end the day. Shipping, meals, upkeep and repayments settle overnight.
+2. Spend up to two Morning actions. At the transition to Afternoon that town's crew runs one shift on its own farm.
+3. Use up to three Afternoon actions. The next town opens on the same date. Fast advance can skip manual actions in the remaining towns and still runs their crews. Holidays and birthdays have separate event pools.
+4. Spend up to ten visits at the shared estate, then end the day. Shipping, meals, upkeep and repayments settle once for the Valley.
 
 ## The farm loop and economy
 
@@ -43,7 +43,7 @@ Meet her in town, build Friendship, and invite her to work when ready. Continue 
 
 ## The dialogue engine and art
 
-The full-screen dialogue engine takes over from maps and rooms. It uses the location backdrop, portrait outfit and expression, or the full-size scene painting for its authored beat. All 250 playable Umas have published art. Gallery cards load small thumbnails and the viewer and replays load the full-size art. Dialogue expressions, gallery scenes and movement wardrobes are separate art sets. See [her look](her-look.md) and [the story pack](../story-pack.md) for authoring.
+The full-screen dialogue engine takes over from maps and rooms. It uses the location backdrop and portrait or fits the full painting on black with dialogue at the bottom right. An account can opt into approved private replacements for visible earned cards, the full-size viewer, replays and live splash scenes. Dialogue expressions, gallery scenes and movement wardrobes are separate art sets. See [her look](her-look.md) and [the story pack](../story-pack.md) for authoring.
 
 ## Historical studies
 

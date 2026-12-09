@@ -9,7 +9,7 @@ import { APP_BUILD_ID } from '../app/build'
 import { setAskBeforeEnd, useAskBeforeEnd } from '../loop/ask'
 import { lockOf, placeLink } from '../loop/farm-map'
 import { useLoopSave } from '../save/game'
-import { isTownSector, regionalHref, townScope, useValley, withTownScope } from '../world/town-scope'
+import { farmHref, isTownSector, regionalHref, townScope, useValley, withTownScope } from '../world/town-scope'
 
 const ACCOUNT = { key: 'account', name: 'Account', to: '/account' }
 const NEXT = { key: 'next', name: 'What Next?', to: '/?sheet=next' }
@@ -64,13 +64,13 @@ function LoopMenu() {
     { key: 'towns', label: 'Towns', places: valley.names.map(({ id, name }) => ({ key: id, name, to: regionalHref('town', id) })) },
     ...(current ? [{ key: 'current-farm', label: current.farm, places: [
       { key: 'farm-board', name: 'Work board', to: withTownScope('/book?view=work', current.id) },
-      { key: 'farm-tools', name: 'Farm tools', to: '/farm-work' },
+      { key: 'farm-tools', name: 'Farm tools', to: farmHref(current.id, 'tools') },
     ] }, ...places.filter(group => group.key !== 'town')] : []),
   ] : places
   return (
     <>
       {valley && <p className="mb-2 text-[13px] text-ink-soft" data-menu-location>{current ? `${current.name} · ${valley.region.turn.phase === 'morning' ? 'Morning' : 'Afternoon'}` : 'Shared night'}</p>}
-      <PlaceMenu groups={valleyGroups} extra={[NEXT, GUIDES, ACCOUNT]} />
+      <PlaceMenu groups={valleyGroups} extra={[viewed ? { ...NEXT, to: farmHref(viewed.id, 'next') } : NEXT, GUIDES, ACCOUNT]} />
       <div className="mt-3 flex items-center justify-between gap-3 rounded-md border border-hairline px-3 py-1" data-setting="ask-end-day">
         <span className="text-[14px] font-semibold">Ask before ending the day</span>
         {/* A 44 pt target around the track, as the Notifications switch. */}

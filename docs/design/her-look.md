@@ -335,3 +335,8 @@ The story may name other scenes of hers for its own moments; these nine are the 
 ### Delivery
 
 Publish the approved art to Uma Character Art's Farm Life universe. Run the private master-data release workflow, verify candidate identities, full-size files and preview hashes, and promote it. The gallery thumbnail is derived during packing at up to 320 pixels wide. Keep source art and drafts in ignored content folders and private storage. [Illustrations publishing](https://github.com/luismlorenzana/uma-platform/blob/main/docs/sprites/illustrations.md)
+
+Owner-private splash replacements have a separate publishing and verification workflow. The account toggle allows eligible
+illustrations in scenes, replays, the viewer and visible earned Library and Gallery cards to use their approved variant.
+Standard previews remain available. Keep owner-only files outside the standard packing flow.
+[Private splash delivery](../technical/architecture.md#private-splash-delivery)

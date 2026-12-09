@@ -2,6 +2,10 @@
 
 The live edition includes Tiers 1–5 across five towns and farms, with 50 residents per town and one shared estate. It uses the W84 story and Ranker revision 489, selected by franchise group and stable identity. The release keeps Tier 1's established routes and adds the approved cast, routes, art and shared scenes for Tiers 2–5.
 
+Newly compiled editions bind the packaged roster envelope to the story and standard art versions. A content-only update
+with the same Ranker placement therefore gets a new edition ID and uses the normal verified morning cutover. Preserve
+published night variant IDs and contents for replay when preparing a new story pack.
+
 | Ranker group | Town and farm | Save sector |
 |---|---|---|
 | UMA | Willowmere and Summerfield | town-1 |

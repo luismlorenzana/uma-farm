@@ -4,7 +4,11 @@ For release membership, follow [Farm tier releases](tier-releases.md). The forma
 
 FX5 can author against this contract. It extends the current Farm story files and keeps the existing fifty's cast entries, dialogue, routes, jobs, notes, and opening in their current form. Examples use invented actors, houses, and lines.
 
-The regional development branch already has five stable save sectors, separate farms and office staff, and one estate night. Its implementation is in `packages/domain/src/region/{turn,farms,play,staff}.ts`. The current story readers in [authored.ts](../packages/domain/src/story/authored.ts) and [pack.ts](../packages/domain/src/story/pack.ts) still resolve a single town, world, and opening. The authored fields and regional scene lookups below are the FX5 contract. They need reader integration and a regional release check before publication. The existing pack checker can preserve unknown keys without using or validating them.
+The live Valley edition has five stable save sectors, separate farms and office staff, and one estate night. The reader
+accepts regional fields in [authored.ts](../packages/domain/src/story/authored.ts) and
+[pack.ts](../packages/domain/src/story/pack.ts). [The regional story adapter](../packages/domain/src/region/tier-story.ts)
+projects one shared pack into the local town, world and opening. The authored contract below covers W67 and FX5.
+See the [live audit](technical/valley-live-audit.md) for the UI and save behavior.
 
 Paths below are relative to the Farm story pack root. Keep the existing files and `version: 1` where present.
 
@@ -152,7 +156,10 @@ Keep one `town.json.people[]` list with the existing `characterId` and `game` ro
 
 ## 11. Packs
 
-FX5 authors one complete regional candidate. `world.json.expansionCast` lists all 200 newcomer IDs. Every ID resolves to exactly one `cast.json.umas[]` entry with a town, a bible and a route. Example field: `"expansionCast": ["9900001", "9900002"]`. The regional branch's current activation check also requires all 200, 50 actors per sector, 50 complete classes, 25 fully staffed offices per town, and approved base art.
+FX5's complete regional candidate lists all 200 newcomer IDs in `world.json.expansionCast`. Every ID resolves to
+one `cast.json.umas[]` entry with a town, a bible and a route. Example field: `"expansionCast": ["9900001", "9900002"]`.
+The live edition includes all five tiers. Smaller tier releases validate their active members and can leave office
+seats open. The requirements for any cutover are in the tier release guide.
 
 GX10 delivery follows **50 characters per main tier**, ten in each of the five towns, including ten Umas in Willowmere. The release builder selects active membership from the pinned Ranker tiers and projects `world.json.expansionCast` to the active newcomers. The town format is shared across tiers. The [tier release guide](tier-releases.md) defines sparse office staffing and when cross-tier content becomes playable.
 
@@ -162,4 +169,4 @@ GX10 delivery follows **50 characters per main tier**, ten in each of the five t
 - **T3:** All 99 home branches resolve, including 36 split houses. Shared public place IDs resolve in every town without town-suffixed copies.
 - **T4 and T5:** There are four local world entries with six named spots each and four first-morning openings. Original local text and the opening still resolve in Willowmere.
 - **T6:** Plan 800 visits across an authored year. Verify the host, venue, and date, and preserve four authored town days per newcomer per season.
-- **T7:** Keep actor and place IDs stable. Verify contextual names, the local progression gate, pair co-presence and existing replays, the shared estate, and one Harvest Cup. The live release waits for the regional reader and activation checks.
+- **T7:** Keep actor and place IDs stable. Verify contextual names, the local progression gate, pair co-presence and existing replays, the shared estate, and one Harvest Cup. Apply the same checks to future tier releases.

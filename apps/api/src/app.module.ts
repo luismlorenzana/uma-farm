@@ -3,6 +3,7 @@ import { AuthModule, authMode } from '@luismlorenzana/uma-server/auth'
 import { DirectoryReleaseSource, fileSource, ReleaseProxyModule } from '@luismlorenzana/uma-server/content'
 import { Module } from '@nestjs/common'
 import { PrivateSplashModule } from './art/private-splashes'
+import { AccountPreferencesModule } from './account/account-preferences'
 import { ConfigModule, ConfigService } from '@nestjs/config'
 import { HealthController } from './health.controller'
 import { PingController, PING_VERIFIER, googleVerifier } from './post/ping.controller'
@@ -33,6 +34,7 @@ const master = fileSource({ bucket: process.env.MASTER_BUCKET, dir: resolve(proc
     storyPackModule(),
     regionalContentModule(),
     PrivateSplashModule,
+    AccountPreferencesModule,
     SaveModule,
     PushModule,
   ],

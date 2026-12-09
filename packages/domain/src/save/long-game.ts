@@ -22,6 +22,7 @@ export type Duo = [string, string]
 export type NightKind = 'pajamas' | 'anniversary'
 export const VISIT_KINDS = ['pajamas', 'anniversary', 'birthday'] as const
 export type VisitKind = typeof VISIT_KINDS[number]
+export const NIGHT_VARIANT_ID = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/
 export const DUO_NIGHT_SEQUENCES = {
   recline: ['recline', 'kiss'],
   kneel: ['kneel', 'crawl-kiss'],
@@ -36,6 +37,8 @@ export interface Visit {
   kind: VisitKind
   who: [string] | Duo
   looks: number[]
+  /** Stable authored variant. Published variants remain in the actor's bible when retired. */
+  variant?: string
   /** The two shared bedtime illustrations played in a pajama duo visit. */
   duoArt?: DuoNightVariant
   /** The shared couch illustration was selected for the conversation. */
@@ -96,7 +99,7 @@ export function endingRecord(save: Pick<SaveV4, 'diary' | 'farm' | 'roster'>): N
 }
 
 export const isCelebration = (id: string): id is Celebration => (CELEBRATIONS as readonly string[]).includes(id)
-export const visitMemoryKey = (visit: Visit): string => [visit.kind, visit.who.join(':'), visit.looks.join(':'), ...(visit.duoArt ? [visit.duoArt] : []), ...(visit.duoCouch ? ['couch'] : [])].join('/')
+export const visitMemoryKey = (visit: Visit): string => [visit.kind, visit.who.join(':'), visit.looks.join(':'), ...(visit.duoArt ? [visit.duoArt] : []), ...(visit.duoCouch ? ['couch'] : []), ...(visit.variant ? [`variant:${visit.variant}`] : [])].join('/')
 export const duoKey = ([a, b]: Duo): string => [a, b].sort((x, y) =>
   Number(x.replace(/^s/, '')) - Number(y.replace(/^s/, '')) || x.localeCompare(y)).join(':')
 

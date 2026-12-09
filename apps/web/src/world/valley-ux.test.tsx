@@ -25,6 +25,7 @@ const { default: LibraryPage } = await import('../library/LibraryPage')
 const { default: BookPage } = await import('../book/BookPage')
 const { default: DiaryPage } = await import('../loop/DiaryPage')
 const { default: WhatNext } = await import('../loop/WhatNext')
+const { default: WarehousePage } = await import('../loop/WarehousePage')
 const { default: ValleyMorning } = await import('./ValleyMorning')
 const { default: TownPage } = await import('../town/TownPage')
 const { default: RegionalEntry } = await import('./RegionalEntry')
@@ -99,6 +100,17 @@ afterEach(async () => {
 it('opens a local HD-2D farm section in a regional save', async () => {
   await render(<Suspense fallback={null}><FarmEntry /></Suspense>, '/?region=farm')
   await vi.waitFor(() => expect($('[data-local-farm]')).toBeTruthy())
+})
+
+it('browses warehouse stock for the selected farm without offering writes during another farm’s turn', async () => {
+  await render(<WarehousePage />, '/warehouse?town=town-2&pick=bin&good=pine-plank')
+  expect($('[data-warehouse-town]')?.dataset.warehouseTown).toBe('town-2')
+  expect($('[data-item="pine-plank"]')).toBeNull()
+  expect($('[data-pick-bar], [data-action="ship-all"]')).toBeNull()
+
+  await render(<WarehousePage />, '/warehouse?town=town-1&good=pine-plank')
+  expect($('[data-item="pine-plank"]')).toBeTruthy()
+  expect($('[data-action="ship-all"]')).toBeTruthy()
 })
 
 it('opens People from the map, meets a visitor with a cross-town bond, and advances only after her scene closes', async () => {
@@ -349,20 +361,20 @@ it('switches towns from an open book, carries the scope to the Ledger and calend
   expect($('nav[aria-label="Pages"] a[aria-label="Town"]')?.getAttribute('href')).toBe('/valley?view=town&town=town-3')
   await click('nav[aria-label="Pages"] a[aria-label="Ledger"]')
   expect($('[data-ledger-town]')?.dataset.ledgerTown).toBe('town-3')
-  expect($('[data-work-readonly]')).toBeTruthy()
+  expect($('[data-work-planning]')).toBeTruthy()
   await click('a[aria-label^="Calendar"]')
   await act(async () => vi.dynamicImportSettled())
   await vi.waitFor(() => expect($('[data-calendar]')?.dataset.calendarTown).toBe('town-3'))
   expect(useGame.getState().save).toBe(changed)
 })
 
-it('keeps the work board local and offers read-only forecasts for another farm', async () => {
+it('shows the selected local work board and enables planning for another farm', async () => {
   await render(<BookPage />, '/book?view=work')
   expect($('[data-hands]')?.dataset.hands).toBe('10')
   await select('Ledger farm', 'town-2')
   expect($('[data-ledger-town]')?.dataset.ledgerTown).toBe('town-2')
-  expect($('[data-hands]')).toBeNull()
-  expect($('[data-work-readonly]')).toBeTruthy()
+  expect($('[data-hands]')?.dataset.hands).toBe('10')
+  expect($('[data-work-planning]')).toBeTruthy()
   await select('Ledger farm', 'town-1')
   expect($('[data-hands]')?.dataset.hands).toBe('10')
 })

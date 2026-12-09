@@ -30,6 +30,7 @@ import { useStory } from '../story/story'
 import { namer } from '../story/people'
 import { HerMenu } from '../town/HerMenu'
 import { farmPresence } from '../world/farm-presence'
+import { regionalHref, withTownScope } from '../world/town-scope'
 import type { ScenePoint } from '../world/farm-region-stage'
 
 const PlotDepth = lazy(() => import('../world/PlotDepth').catch(() => ({ default: ({ fallback }: { fallback: ReactNode }) => <>{fallback}</> })))
@@ -54,14 +55,14 @@ export default function FieldRoute() {
   const rowN = rawRow === null ? null : intParam(rawRow)
   // A field index from an older link: its plot and its tile there.
   if (rawPlot === null && tileN !== null && tileN >= FIELD_TILES) {
-    return <Navigate to={`/field?plot=${Math.floor(tileN / FIELD_TILES) + 1}&tile=${tileN % FIELD_TILES}`} replace state={location.state} />
+    return <Navigate to={withTownScope(`/field?plot=${Math.floor(tileN / FIELD_TILES) + 1}&tile=${tileN % FIELD_TILES}`, save.farmScope)} replace state={location.state} />
   }
   const plot = plotN !== null && plotN >= 1 && plotN <= FIELD_PLOTS.length ? plotN - 1 : null
   const cleared = plot !== null && plot < save.fields.plots.length
   const tile = cleared && tileN !== null && tileN < FIELD_TILES ? tileN : null
   const row = cleared && tile === null && rowN !== null && rowN >= 1 && rowN <= FIELD_ROWS ? rowN - 1 : null
   if (plot === null || (rawTile !== null && tile === null) || (rawRow !== null && row === null)) {
-    return <Navigate to={`/field${plot !== null && plot > 0 ? `?plot=${plot + 1}` : ''}`} replace state={location.state} />
+    return <Navigate to={withTownScope(`/field${plot !== null && plot > 0 ? `?plot=${plot + 1}` : ''}`, save.farmScope)} replace state={location.state} />
   }
   return <FieldScreen save={save} at={{ plot, tile, row }} />
 }
@@ -159,7 +160,7 @@ function FieldScreen({ save, at }: { save: FarmSave; at: FieldAt }) {
   // With nothing due, what the plot still needs: its ground to clear or till.
   const due = counts.length > 0 ? counts.join(' · ') : tally.clear > 0 ? `${tally.clear} to clear or till` : 'Nothing due'
   // Every move inside the screen replaces the entry and keeps how it was reached, so leaving goes back to the farm.
-  const go = useCallback((to: string) => navigate(to, { replace: true, state: location.state }), [navigate, location.state])
+  const go = useCallback((to: string) => navigate(withTownScope(to, save.farmScope), { replace: true, state: location.state }), [navigate, location.state, save.farmScope])
   const turn = useCallback((by: number) => {
     const next = at.plot + by
     if (next < 0 || next >= pages.length) return
@@ -203,18 +204,18 @@ function FieldScreen({ save, at }: { save: FarmSave; at: FieldAt }) {
   const prev = pages[at.plot - 1]
   const next = pages[at.plot + 1]
   if (speaker && pack && master.status === 'ready') {
-    const back = fieldPath(at.plot, at.tile !== null ? { tile: at.tile } : at.row !== null ? { row: at.row } : {})
+    const back = withTownScope(fieldPath(at.plot, at.tile !== null ? { tile: at.tile } : at.row !== null ? { row: at.row } : {}), save.farmScope)
     return <HerMenu id={speaker} save={save} pack={pack} master={master.view} day={townDay(save, pack)}
       nameOf={nameOf} farmSetting="fields" onClose={() => { setOpened(undefined); leave(back) }} />
   }
   return (
     <div className="pl-safe pr-safe pb-safe absolute inset-0 flex flex-col bg-[#9cc27a]" data-field-screen data-plot-page={at.plot + 1}>
       <header className="flex min-h-12 shrink-0 items-center gap-1 border-b border-hairline bg-panel/95 pr-1 shadow-1">
-        <button type="button" onClick={() => leave('/')} className="flex min-h-11 shrink-0 items-center gap-0.5 px-2 text-[14px] font-semibold text-ink" data-action="to-farm">
+        <button type="button" onClick={() => leave(save.farmScope ? regionalHref('farm', save.farmScope) : '/')} className="flex min-h-11 shrink-0 items-center gap-0.5 px-2 text-[14px] font-semibold text-ink" data-action="to-farm">
           <span aria-hidden className="text-[20px] leading-none">‹</span> Farm
         </button>
         <div className="min-w-0 flex-1 px-1">
-          <h1 className="font-display truncate text-[17px] leading-tight font-bold">{page.name}</h1>
+          <h1 className="font-display truncate text-[17px] leading-tight font-bold">{page.name}{save.farmScope && pack?.world?.names?.farm && ` · ${pack.world.names.farm}`}</h1>
           <p className="truncate text-[12px] text-ink-soft" data-plot-counts>{page.cleared ? due : (page.lock ?? 'Ready to clear')}</p>
         </div>
         <PageDots pages={pages} plot={at.plot} onPick={(p) => { setNote(null); go(fieldPath(p)) }} />
@@ -309,7 +310,7 @@ function PlotGrid({ save, plot, tile, row, size, state, points }: {
           const label = `Row ${r + 1}${hands.length > 0 ? `: ${[...new Set(hands.map((h) => nameOf(h.id)))].join(', ')} ${hands.length === 1 ? 'works' : 'work'} it` : ''}`
           return (
             <div key={r} role="row" className="contents">
-              <Link to={fieldPath(plot, { row: r })} replace state={state} aria-label={label} aria-current={row === r ? 'true' : undefined}
+              <Link to={withTownScope(fieldPath(plot, { row: r }), save.farmScope)} replace state={state} aria-label={label} aria-current={row === r ? 'true' : undefined}
                 className={`flex flex-col items-center justify-center gap-0.5 rounded-[4px] text-[12px] font-bold ${points ? 'absolute border-2 border-transparent bg-clip-padding' : 'mr-1'} ${row === r ? 'bg-panel text-ink' : 'bg-panel/70 text-ink-soft'}`}
                 style={points ? projectedCell(points, r, -1) : undefined}
                 data-row-tab={r + 1} data-row-hands={hands.length || undefined}>
@@ -327,7 +328,7 @@ function PlotGrid({ save, plot, tile, row, size, state, points }: {
                 const index = fieldIndex(plot, i)
                 return (
                   <div key={i} role="gridcell" className={points ? 'absolute' : 'p-[2px]'} style={points ? projectedCell(points, r, c) : undefined}>
-                    <Link to={fieldPath(plot, { tile: i })} replace state={state} aria-label={tileLabel(save, index)} aria-current={tile === i ? 'true' : undefined}
+                    <Link to={withTownScope(fieldPath(plot, { tile: i }), save.farmScope)} replace state={state} aria-label={tileLabel(save, index)} aria-current={tile === i ? 'true' : undefined}
                       className={`relative block size-full rounded-[4px] ${points ? 'hover:bg-white/15 focus-visible:bg-white/25' : ''} ${tile === i ? (points ? 'bg-white/30' : 'z-10 outline-[3px] outline-offset-1 outline-white outline-solid') : ''}`}
                       data-tile={i} data-crop={t.crop ?? undefined} data-ready={t.ready || undefined} data-grade={t.grade}>
                       {!points && <TileArt tile={t} cell={size} />}

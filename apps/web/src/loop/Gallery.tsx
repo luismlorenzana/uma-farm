@@ -10,7 +10,7 @@ import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { useIllustrationsState, usePicture } from '../dialogue/illustrations'
-import { usePrivateSplash } from '../dialogue/private-splashes'
+import { usePrivateSplash, usePrivateSplashPreview } from '../dialogue/private-splashes'
 import { useMaster } from '../master/master'
 import { useLoopSave } from '../save/game'
 import { nameOfAnyone } from '../story/people'
@@ -67,11 +67,12 @@ export default function Gallery({ id }: { id: string }) {
 
 /** A seen one's tile: its picture at 16:9, its title under it. */
 function Tile({ scene }: { scene: Illustration }) {
-  const { url } = usePicture(scene.thumbnail?.path ?? null)
+  const { url: standard } = usePicture(scene.thumbnail?.path ?? null)
+  const { ref, url } = usePrivateSplashPreview(scene.sha256)
   return (
     <>
-      <span className="block aspect-[16/9] overflow-hidden rounded-lg bg-white/8 shadow-2 ring-1 ring-white/10">
-        {url && <img src={url} alt="" draggable={false} className="size-full object-cover select-none" />}
+      <span ref={ref} className="block aspect-[16/9] overflow-hidden rounded-lg bg-white/8 shadow-2 ring-1 ring-white/10">
+        {(url ?? standard) && <img src={url ?? standard ?? undefined} alt="" draggable={false} className="size-full object-cover select-none" />}
       </span>
       <span className="mt-1.5 line-clamp-2 block text-[13px] leading-snug font-semibold">{scene.title}</span>
     </>
