@@ -11,7 +11,11 @@ export function FarmEntry() {
   const location = useLocation()
   const params = new URLSearchParams(location.search)
   const localFarm = ['region', 'peek', 'tile'].some(key => params.has(key))
-  return regional && !localFarm ? <Navigate to={'/valley' + location.search} replace /> : <FarmMap />
+  if (regional && !localFarm) {
+    if (!params.has('view')) params.set('view', 'farm')
+    return <Navigate to={`/valley?${params}`} replace state={location.state} />
+  }
+  return <FarmMap />
 }
 
 export function TownEntry() {

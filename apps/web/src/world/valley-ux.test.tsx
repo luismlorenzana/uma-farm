@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { activateRegionalTier, addGoods, CAST_REVISION, checkTierStory, encodeRegionalSave, FARM_RANK_POINTS, finishRegionalPlayPhase, goToTown, isRegionalSave, newLove, newRelationshipCredits, newRosterUma, newSave, OPENING_SCENE_ID, openRegionalSave, pairKey, payBuild, placeBuilt, playRegionalFarmAction, projectTierStory, regionalFarm, regionalPhaseKey, REGION_TOWNS, skipRegionalDaytime, spend, tierStories, upgradeRoster } from '@farm/domain'
+import { activateRegionalTier, addGoods, boardOpen, CAST_REVISION, checkTierStory, encodeRegionalSave, FARM_RANK_POINTS, finishRegionalPlayPhase, goToTown, isRegionalSave, newLove, newRelationshipCredits, newRosterUma, newSave, OPENING_SCENE_ID, openRegionalSave, pairKey, payBuild, placeBuilt, playRegionalFarmAction, projectTierStory, regionalActionView, regionalFarm, regionalPhaseKey, REGION_TOWNS, skipRegionalDaytime, spend, tierStories, upgradeRoster } from '@farm/domain'
 import { KitStage } from '@luismlorenzana/uma-kit/ui'
 import { act, Suspense, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -102,6 +102,60 @@ afterEach(async () => {
 it('opens a local HD-2D farm section in a regional save', async () => {
   await render(<Suspense fallback={null}><FarmEntry /></Suspense>, '/?region=farm')
   await vi.waitFor(() => expect($('[data-local-farm]')).toBeTruthy())
+})
+
+it('carries a browsed farm from its ring shelf through transfer without touching the active pass', async () => {
+  const saved = useGame.getState().save!
+  if (!isRegionalSave(saved)) throw new Error('Expected the regional test edition.')
+  const first = openRegionalSave({ ...saved, arrivals: Object.keys(saved.roster), diary: { ...saved.diary, read: [OPENING_SCENE_ID] } })
+  const second = first.farms['town-2']!
+  await act(async () => useGame.setState({ save: encodeRegionalSave({ ...first, farms: {
+    ...first.farms, 'town-2': { ...second, items: addGoods(second.items, 'ring-g1', 1, 1) },
+  } }) }))
+  await act(async () => root.render(<MemoryRouter initialEntries={['/warehouse?town=town-2&shelf=rings']}>
+    <KitStage layout="landscape"><Routes><Route element={<Shell />}>
+      <Route path="warehouse" element={<WarehousePage />} /><Route path="book" element={<BookPage />} />
+    </Route></Routes></KitStage>
+  </MemoryRouter>))
+  expect($('[data-warehouse-town="town-2"] [data-item="ring-g1"]')).toBeTruthy()
+  await click('a[href="/book?transfer=rings&town=town-2"]')
+  await vi.waitFor(() => expect($('[data-stock-transfer] [data-farm-context="town-2"]')).toBeTruthy())
+  expect($('[data-stock-transfer] option[value="ring-g1@1"]')).toBeTruthy()
+  expect($('[data-send-stock]')).toBeNull()
+  expect(useGame.getState().save?.region?.turn).toEqual(first.turn)
+})
+
+it('opens a named remote town counter and local kitchen before its pass without offering mutations', async () => {
+  const saved = useGame.getState().save!
+  if (!isRegionalSave(saved)) throw new Error('Expected the regional test edition.')
+  const first = openRegionalSave({ ...saved, arrivals: Object.keys(saved.roster), diary: { ...saved.diary, read: [OPENING_SCENE_ID] } })
+  const second = first.farms['town-2']!
+  await act(async () => useGame.setState({ save: encodeRegionalSave({ ...first, farms: {
+    ...first.farms, 'town-2': { ...second, buildings: { ...second.buildings, kitchen: 1 } },
+  } }) }))
+  await render(<TownPage />, '/town?town=town-2&at=rancher&sheet=rancher')
+  expect($('[data-town-destination="rancher"]')).toBeTruthy()
+  expect($('[data-rancher]')).toBeNull()
+
+  await act(async () => root.render(<MemoryRouter initialEntries={['/valley?view=farm&town=town-2&sheet=kitchen']}>
+    <KitStage layout="landscape"><Routes><Route element={<Shell />}>
+      <Route path="valley" element={<RegionalEntry />} />
+    </Route></Routes></KitStage>
+  </MemoryRouter>))
+  await vi.waitFor(() => expect($('[data-kitchen-sheet="1"] [data-farm-context="town-2"]')).toBeTruthy())
+  expect($('[data-action="kitchen-play"]')).toBeNull()
+  expect(useGame.getState().save?.region?.turn).toEqual(first.turn)
+})
+
+it('uses residents of the receiving town for the Requests board unlock', () => {
+  const saved = useGame.getState().save!
+  if (!isRegionalSave(saved)) throw new Error('Expected the regional test edition.')
+  const first = openRegionalSave(saved)
+  const ids = Object.keys(first.save.roster).filter(id => first.homeTown[id] === 'town-2')
+  const state = { ...first, save: { ...first.save, roster: Object.fromEntries(ids.map(id => [id, first.save.roster[id]!])) } }
+  expect(boardOpen(regionalActionView(state, fixture.edition!.forTown))).toBe(false)
+  const next = skipRegionalDaytime(state, regionalPhaseKey(state.turn), 'town-2', fixture.edition!.forTown)
+  expect(boardOpen(regionalActionView(next, fixture.edition!.forTown))).toBe(true)
 })
 
 it('keeps the master character name when an active Uma has no outfit row', () => {
@@ -261,7 +315,7 @@ it('jumps to a later town and shared night through the action counter, then ends
     await click('[data-bar-end]')
     await vi.waitFor(() => expect(useGame.getState().save?.region?.turn).toMatchObject({ day: 2, index: 0, phase: 'morning', spent: 0 }))
     expect($('[data-action="end-anyway"]')).toBeNull()
-    await vi.waitFor(() => expect($('[data-location]')?.dataset.location).toBe('/valley'))
+    await vi.waitFor(() => expect($('[data-location]')?.dataset.location).toBe('/valley?view=farm'))
     await vi.waitFor(() => expect($('[aria-label="Valley morning"] a[href="/valley?sheet=fast-advance"]')).toBeTruthy())
     await syncNow()
   } finally {

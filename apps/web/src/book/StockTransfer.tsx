@@ -1,6 +1,6 @@
 import {
-  encodeRegionalSave, goodName, isRegionalSave, movableTownStock, openRegionalSave, parseStockKey,
-  regionalFarm, regionalPhaseKey, sendRegionalStock, touched, type RegionTown, workStock,
+  encodeRegionalSave, goodName, goodOf, isRegionalSave, movableTownStock, openRegionalSave, parseStockKey,
+  regionalPhaseKey, sendRegionalStock, touched, type RegionTown, workStock,
 } from '@farm/domain'
 import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
 import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
@@ -8,7 +8,8 @@ import { useMemo, useRef, useState } from 'react'
 import { useLocation } from 'react-router'
 import { ItemIcon } from '../items/ItemIcon'
 import { commit, useGame } from '../save/game'
-import { TownPicker, useValley } from '../world/town-scope'
+import { TownPicker, useFarmScope, useValley } from '../world/town-scope'
+import { FarmContext } from '../world/FarmContext'
 
 const field = 'min-h-11 w-full rounded-md border border-hairline-strong bg-panel px-2 text-[14px]'
 
@@ -17,13 +18,14 @@ export default function StockTransfer() {
   const leave = useLeave()
   const valley = useValley()
   const save = useGame(state => state.save)
-  const from = valley?.current
-  const view = useMemo(() => save && isRegionalSave(save) && from ? regionalFarm(openRegionalSave(save), from) : null, [save, from])
+  const { town: from, farm: view, active } = useFarmScope('town-1')
+  const rings = new URLSearchParams(location.search).get('transfer') === 'rings'
   const rows = useMemo(() => view ? Object.keys(workStock(view.items)).flatMap(key => {
     const { id, stars } = parseStockKey(key)!
+    if (rings && goodOf(id)?.family !== 'rings') return []
     const count = movableTownStock(view, key)
     return count > 0 ? [{ key, id, name: goodName(id), stars, count }] : []
-  }).sort((a, b) => a.name.localeCompare(b.name) || a.stars - b.stars) : [], [view])
+  }).sort((a, b) => a.name.localeCompare(b.name) || a.stars - b.stars) : [], [view, rings])
   const [destination, setDestination] = useState<RegionTown>()
   const [selected, setSelected] = useState('')
   const [quantity, setQuantity] = useState('1')
@@ -39,7 +41,7 @@ export default function StockTransfer() {
   const count = Number(quantity)
   const ready = !!lot && Number.isSafeInteger(count) && count >= 1 && count <= lot.count
   async function send() {
-    if (sending.current || !save || !isRegionalSave(save) || !from || !to || !lot || !ready) return
+    if (!active || sending.current || !save || !isRegionalSave(save) || !from || !to || !lot || !ready) return
     sending.current = true
     setBusy(true)
     setError('')
@@ -57,13 +59,15 @@ export default function StockTransfer() {
       setBusy(false)
     }
   }
-  return <Sheet open title="Send goods" onClose={close} footer={from && lot && to && <Button className="w-full"
+  return <Sheet open title={rings ? 'Send wedding rings' : 'Send goods'} onClose={close} footer={active && from && lot && to && <Button className="w-full"
     disabled={!ready || busy} onClick={() => void send()} data-send-stock>Send goods</Button>}>
     <div className="space-y-2" data-stock-transfer>
+      <FarmContext />
       <p role="status" className="text-[13px]" data-transfer-success>{notice}</p>
       {error && <p role="alert" className="text-[13px] text-danger">{error}</p>}
       {!from ? <p>Send goods during a farm’s daytime pass.</p> : <>
-        <p className="text-[13px]">From <b>{valley.names.find(farm => farm.id === from)?.farm}</b> · 0 actions</p>
+        <p className="text-[13px]">{active ? <>From <b>{valley.names.find(farm => farm.id === from)?.farm}</b> · 0 actions</>
+          : 'Send goods during this farm’s daytime pass.'}</p>
         {lot && to ? <>
           <div className="grid grid-cols-[auto_1fr] items-center gap-2">
             <span className="text-[13px] font-semibold">To</span>

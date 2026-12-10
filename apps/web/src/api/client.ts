@@ -32,15 +32,18 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   return body as T
 }
 
-/** Deliberately bypass the persistent content and service-worker art caches. */
-export async function fetchPrivateSplash(normalHash: string, signal: AbortSignal, preview = false): Promise<Blob | null> {
+/** The owner cache supplies a validator explicitly. Private PNGs never go through the ordinary HTTP or SW cache. */
+export async function fetchPrivateSplash(normalHash: string, signal: AbortSignal, preview = false, known?: string) {
   const token = await tokenProvider()
   if (!token || signal.aborted) return null
   const res = await fetch(`/api/private-splashes/${normalHash}${preview ? '?view=preview' : ''}`, {
-    signal, cache: 'no-store', redirect: 'error', headers: { Authorization: `Bearer ${token}` },
+    signal, cache: 'no-store', redirect: 'error', headers: { Authorization: `Bearer ${token}`, ...(known ? { 'If-None-Match': known } : {}) },
   })
+  if (res.status === 304 && known && res.headers.get('ETag') === known) return 'valid' as const
   if (res.status === 429 || res.status >= 500) throw new Error('Private art temporarily unavailable.')
-  return res.ok && res.headers.get('content-type') === 'image/png' ? res.blob() : null
+  if (!res.ok || res.headers.get('content-type') !== 'image/png') return null
+  const tag = res.headers.get('ETag')
+  return { blob: await res.blob(), tag: tag && /^"[a-f0-9]{64}"$/.test(tag) ? tag : null }
 }
 
 export interface AccountPreferences { privateSplashes: boolean; revision: number }

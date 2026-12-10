@@ -15,6 +15,7 @@ import { ItemIcon } from '../items/ItemIcon'
 import { useGame, useLoopSave } from '../save/game'
 import { currentEdition, useSpecialDays, useStory } from '../story/story'
 import { isTownSector, regionalStepLabel, storyInTown, useFarmScope, useValley, withTownScope } from '../world/town-scope'
+import { FarmContext } from '../world/FarmContext'
 import { FestivalNotice } from './EventAgenda'
 import { useMaster } from '../master/master'
 import { namer } from '../story/people'
@@ -548,6 +549,7 @@ export default function WhatNext({ onClose }: { onClose: () => void }) {
   if (!save) return null
   return <Sheet open onClose={onClose} size="wide" title={farm ? `What Next? · ${farm.farm}` : 'What Next?'} label="What Next?" >
     <div ref={top} className="space-y-3 pb-2">
+      {farm && <FarmContext changeTown />}
       {valley && !farm ? <div className="grid justify-items-start gap-1.5">
         <p>Shared night · {regionalActionsLeft(valley.region.turn)}/{REGION_BUDGETS[valley.region.turn.budget].night} visits left</p>
         <Action to="/valley?view=estate">Visit the estate</Action>

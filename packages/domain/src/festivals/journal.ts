@@ -5,9 +5,10 @@ import { addGoods, parseStockKey, takeGoods } from '../save/warehouse'
 import { SaveRuleError } from '../save/rules'
 import { hasPrice, priceOf } from '../goods/prices'
 import { availableDishes } from '../expeditions/stock'
+import type { RegionTown } from '../region/turn'
 
 export interface EventStock { key: string; count: number }
-export interface FestivalPlan { id: FestivalId; day: number; stock: EventStock[] }
+export interface FestivalPlan { id: FestivalId; day: number; stock: EventStock[]; town?: RegionTown }
 export interface FestivalReceipt {
   id: FestivalId
   day: number
@@ -74,7 +75,8 @@ export function setFestivalPlan<S extends FarmSave>(save: S, plan: FestivalPlan 
     const at = parseStockKey(row.key)!
     next = { ...next, items: takeGoods(next.items, at.id, at.stars, row.count) }
   }
-  return { ...next, eventJournal: { ...next.eventJournal, plan: { ...plan, stock: plan.stock.map(row => ({ ...row })) } } }
+  return { ...next, eventJournal: { ...next.eventJournal, plan: { id: plan.id, day: plan.day,
+    stock: plan.stock.map(row => ({ ...row })), ...(save.farmScope ? { town: save.farmScope } : {}) } } }
 }
 
 /** Preview and entry share this release. A failed validation leaves the original held lots intact. */

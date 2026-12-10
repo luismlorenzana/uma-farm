@@ -4,6 +4,7 @@ import { int, list, object, oneOf, record, text } from './parse'
 import { fail, member, unique } from './parse-loop'
 import { isStockId, parseStockKey } from './warehouse'
 import type { TodayV4 } from './v4'
+import { REGION_TOWNS } from '../region/turn'
 
 export function parseEventFunding(value: unknown, path: string, roster: ReadonlySet<string>): NonNullable<TodayV4['eventFunding']> {
   const raw = object(value, path, ['contest', 'newYear', 'festival', 'social', 'birthdays'])
@@ -35,8 +36,9 @@ export function parseEventJournal(value: unknown, path: string, roster: Readonly
   const out: EventJournal = {}
   if (raw.plan !== undefined) {
     const at = path + '.plan'
-    const o = object(raw.plan, at, ['id', 'day', 'stock'])
-    out.plan = { id: oneOf(o.id, at + '.id', FESTIVAL_IDS), day: int(o.day, at + '.day', today, today + 120), stock: stock(o.stock, at + '.stock') }
+    const o = object(raw.plan, at, ['id', 'day', 'stock', 'town'])
+    out.plan = { id: oneOf(o.id, at + '.id', FESTIVAL_IDS), day: int(o.day, at + '.day', today, today + 120), stock: stock(o.stock, at + '.stock'),
+      ...(o.town === undefined ? {} : { town: oneOf(o.town, at + '.town', REGION_TOWNS) }) }
   }
   if (raw.visits !== undefined) {
     out.visits = list(raw.visits, path + '.visits', 0, 600).map((row, i) => {

@@ -3,6 +3,7 @@
 // (swapping at once with reduced motion), the dark ground while it loads, her bust for a moment she has no scene for or
 // a picture that can't load, each one shown handed to the gallery once; and the source reading her manifest from the
 // release, with nothing fetched for an Uma the family doesn't hold.
+import 'fake-indexeddb/auto'
 import { illustrate, illustrationAt, sceneSteps, type Step } from '@farm/domain'
 import { createReleaseClient, type MasterData } from '@luismlorenzana/uma-data'
 import { buildMemoryRelease, createMemorySource, syntheticIllustrations, syntheticMasterData } from '@luismlorenzana/uma-data/testing'
@@ -76,6 +77,39 @@ afterEach(async () => {
 })
 
 describe('private mode with an invented splash', () => {
+  it('uses an authenticated validator after reopening and downloads the bytes only once', async () => {
+    const scope = { uid: 'invented-replay-owner', revision: 1 }
+    const tag = `"${'a'.repeat(64)}"`
+    const fetchSplash = vi.fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(new Blob(['invented png']), { headers: { 'Content-Type': 'image/png', ETag: tag } }))
+      .mockResolvedValueOnce(new Response(null, { status: 304, headers: { ETag: tag } }))
+    vi.stubGlobal('fetch', fetchSplash)
+    vi.stubGlobal('Image', class { async decode() {} })
+    vi.stubGlobal('URL', class extends URL {
+      static override createObjectURL() { return 'blob:invented-reopened' }
+      static override revokeObjectURL() {}
+    })
+    setTokenProvider(async () => 'invented-token')
+    const cache = await import('./private-image-cache')
+    try {
+      setPrivateSplashMode(true, scope)
+      await act(async () => root.render(scene(ID, CONFESSION, 2)))
+      const disk = await cache.openPrivateImageCache(scope, () => true)
+      const key = `full:${ILLS.scenes[1]!.sha256}`
+      await vi.waitFor(async () => expect((await disk?.get(key))?.tag).toBe(tag))
+      await act(async () => root.render(null))
+      setPrivateSplashMode(false)
+      setPrivateSplashMode(true, scope)
+      await act(async () => root.render(scene(ID, CONFESSION, 2)))
+      await vi.waitFor(() => expect($('[data-illustration-picture]')?.getAttribute('src')).toBe('blob:invented-reopened'))
+      expect(fetchSplash).toHaveBeenCalledTimes(2)
+      expect(fetchSplash.mock.calls[1]?.[1]?.headers).toEqual({ Authorization: 'Bearer invented-token', 'If-None-Match': tag })
+    } finally {
+      setPrivateSplashMode(false)
+      await cache.clearPrivateImageCache(scope.uid)
+    }
+  })
+
   it('fetches only when enabled, shows the same scene, and removes the memory URL when disabled', async () => {
     const fetchSplash = vi.fn(async () => new Response(new Blob(['synthetic image bytes']), { headers: { 'Content-Type': 'image/png' } }))
     const revoke = vi.fn()

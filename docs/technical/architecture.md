@@ -45,11 +45,17 @@ the normal owner guard and returns 404 in auth-disabled previews.
 
 Private mode is stored in the authenticated Farm account's `accountPreferences/{uid}` document, outside the save.
 Current scenes and full-size viewer requests resolve a variant against its exact standard SHA-256. Visible earned Library
-and Gallery tiles can resolve a private replacement through a two-request queue. The client uses authorized no-store
-requests and revokes temporary image URLs when leaving the view or turning the preference off. A 16 MiB memory buffer can
-reuse a decoded request's bytes for up to three minutes. Turning Private mode off or changing authentication sessions
-clears the buffer. The standard release, thumbnail and offline caches contain standard art. Missing, corrupt, slow and
-obsolete variants fall back to that artwork.
+and Gallery tiles can resolve a private replacement through a two-request queue. Authorized no-store requests bypass the
+ordinary HTTP and service worker caches. Decoded images can be reused from a 16 MiB memory buffer during the session.
+Viewed variants with a server validator also go into the dedicated `uma-farm-owner-art` IndexedDB database, capped at
+192 MiB. The database binds its lease to the verified account and Private mode preference revision. Reloading verifies
+the account and preference first. The first view of a cached image in that session sends its validator to the guarded
+endpoint. A 304 reuses the saved bytes, and a new digest replaces them. Missing or unavailable variants use standard art.
+
+Turning Private mode off or signing out clears device copies and revokes the cache lease. A new account or preference
+revision replaces the prior lease. In-flight writes check the lease inside the same storage transaction. The app revokes
+temporary image URLs on leaving a view or disabling Private mode. Save backups and the standard art cache use their own
+stores. The device may evict cached files and the app can fetch them again when authorized.
 Full views retry a transient request within a seven-second fetch and decode budget. Test fixtures must
 contain invented images only. The owner reviews actual images in their own session.
 
@@ -323,7 +329,7 @@ uma-server's `AuthModule`, applied to every route:
 | `PUT /api/save` | Owner | `{ baseRevision, save }`: stored as the next revision, or refused ([below](#revisions-and-refusals)) |
 | `GET /api/master/*` | Owner | uma-platform's release: `files/` (cached for good), `manifests/` and `channels/` (no-cache). `MASTER_BUCKET` in production, `MASTER_DIR` locally |
 | `GET /api/content/*` | Owner | The story pack ([below](#the-story-packs-delivery)) |
-| `GET /api/private-splashes/:normalHash` | Owner | A no-store PNG for an exact, eligible standard splash hash when an approved replacement exists. |
+| `GET /api/private-splashes/:normalHash` | Owner | A no-store PNG and digest validator for an eligible standard splash hash. A matching `If-None-Match` returns 304 after the owner and current variant checks. |
 | `GET /api/account/preferences` | Owner | `{ privateSplashes, revision }`, default off. A no-store account setting independent of cloud saves. |
 | `PATCH /api/account/preferences` | Owner | Writes only `privateSplashes` against its revision, returning 409 if a concurrent device changed it. |
 | `POST /api/post/ping` | Its own token | `{ ok: true }` for a Google-signed ID token whose audience is `FARM_API_URL` and whose email is on `POST_CALLERS`; anything else 401 |

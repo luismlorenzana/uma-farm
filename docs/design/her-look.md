@@ -341,6 +341,9 @@ illustrations in scenes, replays, the viewer and visible earned Library and Gall
 Standard previews remain available. Keep owner-only files outside the standard packing flow.
 [Private splash delivery](../technical/architecture.md#private-splash-delivery)
 
+Viewed owner variants can be saved in the account-scoped device cache. A replay checks the current approved digest when
+reopening the app. A changed or withdrawn variant takes effect on that check. Opt-out and sign-out clear device copies.
+
 The owner may prepare and approve a small PNG for each replacement. The private runtime index can include a `preview`
 object with the same slot, with `path` in `previews/<slot>.<sha256>.private.png`, `sha256` and `bytes`. The Game API
 verifies the path, digest and 512 KiB limit and serves it through the same signed-in guard. Full-size scenes still use the

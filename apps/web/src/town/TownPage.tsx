@@ -22,7 +22,7 @@ import { HerMenu } from './HerMenu'
 import { WorldPlate } from '../world/WorldPlate'
 import { currentTownDay, townRoom } from '../world/town-places'
 import { sceneCoversWorld } from '../world/scene-cover'
-import { isTownSector, regionalHref, storyInTown, TownPicker, townScope, useValley } from '../world/town-scope'
+import { isTownSector, regionalHref, storyInTown, TownPicker, townScope, useFarmScope, useValley, withTownScope } from '../world/town-scope'
 import { relationshipSymbol, ValleyIcon } from '../world/ValleyIcon'
 import innLobby from './art/inn-lobby.jpg'
 import { TownMap } from './TownMap'
@@ -50,7 +50,7 @@ import { RelationshipCredits } from '../library/RelationshipCredits'
 type NameOf = (id: string) => string
 
 export default function TownPage() {
-  const save = useLoopSave()
+  const activeSave = useLoopSave()
   const pack = useStory()
   const [params] = useSearchParams()
   const location = useLocation()
@@ -58,26 +58,28 @@ export default function TownPage() {
   const leave = useLeave()
   const valley = useValley()
   const scope = valley ? townScope(params.get('town'), valley.current) : undefined
+  const farm = useFarmScope('town-1')
+  const view: View = params.get('view') === 'people' ? 'people' : 'map'
+  const save = valley && view === 'map' && !farm.active ? farm.farm : activeSave
   useEffect(() => void storyReady().catch(() => undefined), [])
-  const arrived = save?.today.town
-  const day = save?.calendar.day
+  const arrived = activeSave?.today.town
+  const day = activeSave?.calendar.day
   const [tryArrival, setTryArrival] = useState(false)
   useEffect(() => {
     if (arrived !== false || (valley && (!valley.current || (isTownSector(scope) && scope !== valley.current)))) return
     setTryArrival(false)
     void intoTown().catch(() => setTryArrival(true))
   }, [arrived, day, scope, valley?.current])
-  if (!save) return null
-  const view: View = params.get('view') === 'people' ? 'people' : 'map'
+  if (!save || !activeSave) return null
   // The view rides in the URL; replacing keeps Back's way to the farm.
   const candidate = params.get('uma') ?? params.get('talk')
   const talking = Boolean(candidate && pack && (pack.cast.umas.some(member => member.characterId === candidate) || townOf(pack).byId.has(candidate)))
   const setView = (next: View) => navigate(valley && next === 'map' ? regionalHref('town', isTownSector(scope) ? scope : valley.current)
     : withParam(location, 'view', next === 'people' ? 'people' : null), { replace: true, state: location.state })
-  const mapCanvas = view === 'map' && save.today.town
+  const mapCanvas = view === 'map' && (save.today.town || !!valley)
   return (
     <div className={'absolute inset-0 flex '+(mapCanvas?'flex-row':'flex-col')} data-page="town" data-view={view}>
-      {mapCanvas && !talking && !sceneCoversWorld(params) && <aside className="town-map-sidebar" aria-label="Town controls">
+      {mapCanvas && !valley && !talking && !sceneCoversWorld(params) && <aside className="town-map-sidebar" aria-label="Town controls">
         <button type="button" onClick={()=>leave('/')} aria-label="Back to the farm">‹ Farm</button>
         {params.has('district') && !params.has('at') && <button type="button" data-town-overview onClick={()=>navigate(paramsTo(location,{district:null}),{state:{back:true}})}>All town</button>}
         <button type="button" onClick={()=>setView('people')}>People</button>
@@ -85,7 +87,7 @@ export default function TownPage() {
         <Link to={withParam(location,'sheet','shop')} state={{back:true}} data-action="shop">Shop</Link>
         <GuideButton topic="town" label="About the town" />
       </aside>}
-      {!mapCanvas && !talking && !sceneCoversWorld(params) && <PlaceHeader title={valley && view === 'people' ? 'People' : placeNameOf(pack, 'town')}
+      {!mapCanvas && !talking && !sceneCoversWorld(params) && <PlaceHeader title={valley && view === 'people' ? 'People' : farm.name?.name ?? placeNameOf(pack, 'town')}
         onBack={() => leave(valley ? regionalHref('town', isTownSector(scope) ? scope : valley.current) : '/')}
         about={<About />} words={{ back: valley ? 'Back to town map' : 'Back to the farm', about: 'About the town' }}>
         {(save.today.town || (valley && view === 'people')) && (
@@ -96,8 +98,8 @@ export default function TownPage() {
         )}
       </PlaceHeader>}
       <main className="min-h-0 min-w-0 flex-1" data-town-scroll>
-        {save.today.town || (valley && (view === 'people' || params.get('sheet') === 'inn')) ? (
-          <MasterGate>{(master) => (pack ? <Town save={save} pack={storyInTown(pack, scope)} master={master} view={view} /> : <p className="p-4 text-ink-soft">Loading…</p>)}</MasterGate>
+        {save.today.town || valley ? (
+          <MasterGate>{(master) => (pack ? <Town save={save} social={activeSave} pack={storyInTown(pack, scope)} master={master} view={view} /> : <p className="p-4 text-ink-soft">Loading…</p>)}</MasterGate>
         ) : (
           <div className="mx-auto max-w-sm px-4 pt-3">
             {tryArrival ? <IntoTown line="The town couldn’t open." /> : <p className="text-ink-soft" role="status">Opening town…</p>}
@@ -118,7 +120,7 @@ function About() {
   )
 }
 
-function Town({ save, pack, master, view }: { save: SaveV4; pack: StoryPack; master: MasterView; view: View }) {
+function Town({ save, social, pack, master, view }: { save: SaveV4; social: SaveV4; pack: StoryPack; master: MasterView; view: View }) {
   const festival = festivalOn(save.calendar.day, festivalsOf(pack), save.calendar)
   const [params] = useSearchParams()
   const location = useLocation()
@@ -139,6 +141,10 @@ function Town({ save, pack, master, view }: { save: SaveV4; pack: StoryPack; mas
   // Walking between places is free: replacing keeps Back's way to the farm.
   const go = (at: string) => navigate(paramsTo(location, { at, district: null }), { state: { back:true } })
   const goDistrict = (id: string | null) => {
+    if (save.farmScope) {
+      navigate(regionalHref('town', save.farmScope), { state: { back: true } })
+      return
+    }
     const next = TOWN_DISTRICTS.find(entry => entry.id === id)
     navigate(paramsTo(location, { district: next?.id ?? null, at: null }), { state: { back:true } })
   }
@@ -156,10 +162,11 @@ function Town({ save, pack, master, view }: { save: SaveV4; pack: StoryPack; mas
         <div className={'flex h-full min-h-0 flex-col '+(here?'gap-1 px-3 pt-1 pb-2':'')} data-town-today={day.where.size}>
           {here ? <>
             <div className="flex min-h-11 shrink-0 items-center gap-2">
-              <button type="button" onClick={() => goDistrict(district?.id ?? null)} className="min-h-11 rounded-md border border-hairline px-2 text-xs font-semibold" data-town-district-back>‹ {district?.label ?? 'Town map'}</button>
+              <button type="button" onClick={() => goDistrict(district?.id ?? null)} className="min-h-11 rounded-md border border-hairline px-2 text-xs font-semibold" data-town-district-back>‹ {valley ? 'Town map' : district?.label ?? 'Town map'}</button>
               <h2 className="font-display min-w-0 flex-1 truncate text-lg font-bold" data-place-name>{here.loc.name}</h2>
-              {festival && <Link to={agendaLink(save.calendar.day, '/town')} state={{ back: true }} className="min-h-11 inline-flex items-center px-1 text-sm font-semibold text-accent" data-town-festival>🏆 {festival.name}</Link>}
-              <button type="button" onClick={() => goDistrict(null)} className="min-h-11 px-2 text-xs font-semibold" data-town-overview>All town</button>
+              {festival && <Link to={withTownScope(agendaLink(save.calendar.day, '/town'), save.farmScope)} state={{ back: true }} className="min-h-11 inline-flex items-center px-1 text-sm font-semibold text-accent" data-town-festival>🏆 {festival.name}</Link>}
+              {valley ? <Link to={withTownScope('/town?view=people', save.farmScope)} className="flex min-h-11 items-center px-2 text-xs font-semibold" state={{ back: true }}>People</Link>
+                : <button type="button" onClick={() => goDistrict(null)} className="min-h-11 px-2 text-xs font-semibold" data-town-overview>All town</button>}
             </div>
             <div className="grid min-h-0 flex-1 grid-cols-[minmax(0,2.9fr)_minmax(150px,1fr)] gap-2" data-town-destination={here.loc.id} data-place-kind={room ? 'interior' : 'outdoor'}>
               <WorldPlate active={!params.has('sheet')&&!params.has('service')} save={save} place={here.loc.id} room={room} service={service} {...(here.loc.id === HARBOUR_INN ? { art:innLobby } : {})}
@@ -169,7 +176,7 @@ function Town({ save, pack, master, view }: { save: SaveV4; pack: StoryPack; mas
             </div>
           </> : <div className="relative h-full min-h-0">
             <TownMap district={district} views={views} onDistrict={goDistrict} onGo={go} />
-            {festival && <Link to={agendaLink(save.calendar.day, '/town')} state={{ back: true }} data-town-festival
+            {festival && <Link to={withTownScope(agendaLink(save.calendar.day, '/town'), save.farmScope)} state={{ back: true }} data-town-festival
               className="absolute bottom-2 right-2 inline-flex min-h-11 items-center rounded-md bg-panel px-2.5 text-sm font-semibold text-accent shadow-2">🏆 {festival.name} ›</Link>}
           </div>}
         </div>
@@ -179,7 +186,7 @@ function Town({ save, pack, master, view }: { save: SaveV4; pack: StoryPack; mas
         </div>
       )}
       {uma && (
-        <HerMenu key={uma} id={uma} save={save} pack={pack} master={master} day={day} nameOf={nameOf}
+        <HerMenu key={uma} id={uma} save={social} pack={pack} master={master} day={day} nameOf={nameOf}
           onClose={() => leave(paramsTo(location, { uma: null, talk: null }))} />
       )}
       {services && <ServiceSheet key={services} id={services} save={save} pack={pack} day={day} nameOf={nameOf}

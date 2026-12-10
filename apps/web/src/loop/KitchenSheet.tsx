@@ -20,7 +20,7 @@ import { byRelationship } from './relationship-order'
 import { GuideButton } from '../guide/Guide'
 import { useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { Avatar } from '../dialogue/Avatar'
+import { UmaIdentity } from '../dialogue/UmaIdentity'
 import { ItemIcon } from '../items/ItemIcon'
 import { useMaster } from '../master/master'
 import { useLoopSave } from '../save/game'
@@ -30,21 +30,25 @@ import { serveTheStaffMeal, startKitchen, upgradeTheKitchen } from './kitchen-ac
 import MealDishes from './MealDishes'
 import { useTalents } from './talents'
 import { plural } from './words'
+import { FarmContext } from '../world/FarmContext'
+import { useFarmScope, withTownScope } from '../world/town-scope'
 
 /** `?sheet=kitchen`: the Kitchen over the farm. */
 export default function KitchenSheet() {
-  const save = useLoopSave()
+  const active = useLoopSave()
+  const scope = useFarmScope('town-1')
+  const save = scope.active ? active : scope.farm
   const location = useLocation()
   const leave = useLeave()
   if (!save) return null
-  return <Kitchen save={save} onClose={() => leave(withParam(location, 'sheet', null))} />
+  return <Kitchen key={scope.town} save={save} readOnly={!scope.active} onClose={() => leave(withParam(location, 'sheet', null))} />
 }
 
 /** Well fed's days in words: "tomorrow", "2 days". */
 const fedWords = (days: number): string => (days === 1 ? 'through tomorrow' : `${days} days`)
 const errorWords = (e: unknown): string => (e instanceof Error ? e.message : 'That didn’t work. Try again.')
 
-function Kitchen({ save, onClose }: { save: SaveV4; onClose: () => void }) {
+function Kitchen({ save, onClose, readOnly }: { save: SaveV4; onClose: () => void; readOnly: boolean }) {
   const navigate = useNavigate()
   const location = useLocation()
   const [busy, setBusy] = useState(false)
@@ -68,16 +72,26 @@ function Kitchen({ save, onClose }: { save: SaveV4; onClose: () => void }) {
     return (
       <Sheet open onClose={onClose} size="wide" title="Kitchen" label="The Kitchen">
         <div className="mx-auto max-w-md space-y-3 pb-2" data-kitchen-sheet={0}>
-          <ContestCard save={save} />
+          <FarmContext changeTown />
+          {!readOnly && <ContestCard save={save} />}
           <p className="text-[14px] text-ink-soft" data-kitchen-unbuilt>Build the Kitchen first: the Farm Rank offers it at 3.</p>
         </div>
       </Sheet>
     )
   }
+  if (readOnly) return <Sheet open onClose={onClose} size="wide" title="Kitchen" label="The Kitchen">
+    <div className="space-y-3" data-kitchen-sheet={level}>
+      <FarmContext changeTown />
+      <p>Level {level} · {plural(base, 'dish', 'dishes')} a play · {dishesHeld(save).reduce((sum, lot) => sum + lot.count, 0)} dishes held</p>
+      <Link to={withTownScope('/?region=work&sheet=restaurant&recipes=1', save.farmScope)} state={{ back: true }}
+        className="inline-flex min-h-11 items-center font-semibold">Restaurant recipes · {knownRestaurantRecipes(save).length} learned ›</Link>
+      <Recipes save={save} />
+    </div>
+  </Sheet>
   return (
     <Sheet open onClose={onClose} size="wide" title="Kitchen" label="The Kitchen"
       footer={<p className="min-h-5 text-center text-[13px] text-ink-soft" role={note ? 'status' : undefined} data-kitchen-note>{note ?? `Level ${level} · ${plural(base, 'dish', 'dishes')} a play`}</p>}>
-      <div className="@container pb-2"><div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2" data-kitchen-sheet={level}>
+      <div className="@container pb-2"><FarmContext changeTown /><div className="grid grid-cols-1 gap-4 @3xl:grid-cols-2" data-kitchen-sheet={level}>
         <div className="space-y-3">
           <ContestCard save={save} />
           <TodaysPlay save={save} busy={busy} onPlay={(menu, assistant) => void act(async () => {
@@ -219,8 +233,7 @@ function TodaysPlay({ save, busy, onPlay }: { save: SaveV4; busy: boolean; onPla
             return (
               <button key={id} type="button" aria-pressed={helper === id} onClick={() => setAssistant(id)} disabled={busy}
                 className={`flex min-h-11 items-center gap-1.5 rounded-full border pr-3 pl-1 text-[13px] ${helper === id ? 'border-accent bg-accent/10 font-semibold' : 'border-hairline'}`} data-assistant={id}>
-                <Avatar id={id} size={32} label={nameOf(id)} />
-                <span>{nameOf(id)} · {APTITUDE_NAMES.cook} {lv} · ×{term.toFixed(2)}</span>
+                <UmaIdentity save={save} id={id} name={nameOf(id)} detail={`${APTITUDE_NAMES.cook} ${lv} · ×${term.toFixed(2)}`} />
               </button>
             )
           })}

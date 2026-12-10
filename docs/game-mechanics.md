@@ -93,6 +93,18 @@ automatic field settings, station targets and project pins can be edited outside
 and construction need their farm's active daytime pass. Use the
 **Work calendar** for completed shifts, forecasts and jobs blocked by supplies or facilities. Shared night uses the estate's visit controls.
 
+Farm screens distinguish the farm being browsed from the town that has the turn. Farm Rank, Stock, the bin, Shop,
+Requests, Kitchen, Restaurant, Forge, Ring Bench and What Next can switch farms from the relevant panel. The scoped
+view uses that farm's own stock and unlocks. The Requests board opens after meeting five residents of that town.
+Open **Send rings** from the Rings shelf to select an exact ring lot from that Warehouse. The sending farm must have
+the turn. While browsing another farm, festival preparation shows its stock and the active farm keeps its actions.
+The Valley keeps one festival plan. Reserved exhibit lots return to the farm that supplied them when a plan is replaced
+or expires. An older plan without a recorded source uses Summerfield for its return.
+
+Starting or ending a day opens the active farm. The morning summary also links to its town and work board. The night
+counter opens the shared estate, and a character's Library shortcut opens her visit choices directly. The estate still
+offers the full spouse list from that view.
+
 **Contents**
 
 - **[Part 1 — The farm's days and work](#part-1--the-farms-days-and-work)**
