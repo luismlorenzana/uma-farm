@@ -30,7 +30,7 @@ it('scopes 125 offices and their farm shifts to 250 unique residents for every d
     const day = index + 1
     const morning = state
     const todayWorkers = new Set<string>()
-    for (const town of REGION_TOWNS) {
+    for (const town of morning.turn.towns) {
       const pack = storyFor(town)
       expect(pack.town.professions).toHaveLength(25)
       state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), storyFor)
@@ -57,11 +57,11 @@ it('scopes 125 offices and their farm shifts to 250 unique residents for every d
     expect(todayWorkers.size).toBe(250)
     if (day === 1) {
       const afternoon = finishRegionalPlayPhase(morning, regionalPhaseKey(morning.turn), storyFor)
-      const later = skipRegionalDaytime(afternoon, regionalPhaseKey(afternoon.turn), 'town-3', storyFor)
+      const later = skipRegionalDaytime(afternoon, regionalPhaseKey(afternoon.turn), 'town-5', storyFor)
       expect(later.turn).toMatchObject({ day, index: 2, phase: 'morning', spent: 0 })
       expect(later.days['town-1']).toBe(afternoon.days['town-1'])
       expect(later.days['town-2']?.crew?.lines.length).toBeGreaterThan(0)
-      expect(later.days['town-3']?.crew).toBeUndefined()
+      expect(later.days['town-5']?.crew).toBeUndefined()
       expect(() => skipRegionalDaytime(later, regionalPhaseKey(afternoon.turn), 'night', storyFor)).toThrow('already ended')
       const skipped = skipRegionalDaytime(later, regionalPhaseKey(later.turn), 'night', storyFor)
       expect(skipped).toEqual(state)

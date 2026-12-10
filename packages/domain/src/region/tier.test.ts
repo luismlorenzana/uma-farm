@@ -17,7 +17,7 @@ import { checkTierAddition, activeTierMembers, parseTierRoster, tierHomeTowns } 
 import { checkTierStory, projectTierStory, regionalPresence, tierStories } from './tier-story'
 import { activeRegionalSave, estateVisitOf, finishRegionalPlayPhase, playRegionalFarmAction, regionalActionView, regionalFarm, spendEstateVisit } from './play'
 import { activateRegionalTier, encodeRegionalSave, openRegionalSave } from './snapshot'
-import { REGION_TOWNS, regionalPhaseKey } from './turn'
+import { REGION_TOWNS, regionalPhaseKey, type RegionTown } from './turn'
 import { BRIDGE_ID, FIRST_ID, FIXTURE_EDITION, FIXTURE_NEXT_EDITION, tierFixture, tierStoryFixture } from './tier.fixture'
 
 const stamp = '2026-12-03T00:00:00Z'
@@ -115,10 +115,10 @@ describe('a five-town Tier 1', () => {
     })
     let state = openRegionalSave(activateRegionalTier(fresh, roster, FIXTURE_EDITION))
     const next = () => { state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), forTown) }
-    const slots: number[] = []
-    for (const town of REGION_TOWNS) {
+    const slots = new Map<RegionTown, number>()
+    for (const town of state.turn.towns) {
       const tile = regionalFarm(state, town).fields.plots[0]!.tiles.findIndex(item => item.ground === 'clear')
-      slots.push(tile)
+      slots.set(town, tile)
       const place = (rule: Parameters<typeof playRegionalFarmAction>[3]) => {
         state = playRegionalFarmAction(state, regionalPhaseKey(state.turn), town, rule)
       }
@@ -144,14 +144,14 @@ describe('a five-town Tier 1', () => {
     expect(saved.region.homeTown).toEqual(tierHomeTowns(roster))
     expect(saved.longGame?.love[FIRST_ID]?.points).toBe(10)
     expect(saved.region.visitors).toHaveLength(0)
-    for (const [i, town] of REGION_TOWNS.entries()) {
+    for (const [town, tile] of slots) {
       const farm = regionalFarm(openRegionalSave(saved), town)
-      expect(farm.fields.plots[0]?.tiles[slots[i]!]?.crop).toBe('carrot')
+      expect(farm.fields.plots[0]?.tiles[tile]?.crop).toBe('carrot')
     }
     expect(() => parseSave({ ...saved, version: 7 })).toThrow()
     const workers = new Map(REGION_TOWNS.map(town => [town, new Set<string>()]))
     for (let day = 2; day <= 120; day++) {
-      for (const town of REGION_TOWNS) {
+      for (const town of state.turn.towns) {
         next()
         for (const worker of state.days[town]?.crew?.lines ?? []) {
           expect(state.homeTown[worker.id]).toBe(town)
