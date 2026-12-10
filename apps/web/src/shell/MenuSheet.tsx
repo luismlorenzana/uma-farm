@@ -54,24 +54,26 @@ function LoopMenu() {
   const farm = useFarmScope('town-1')
   const places = loopMenuGroups(farm.farm ?? activeSave)
   const valleyGroups: MenuGroup[] = valley ? [
-    { key: 'valley', label: 'Valley', places: [
+    { key: 'quick', label: farm.name?.farm ?? 'Valley', places: [
+      { key: 'people', name: 'People', to: withTownScope('/town?view=people', scope) },
+      ...(farm.town ? [
+        { key: 'farm-board', name: 'Work board', to: farmHref(farm.town, 'work') },
+        { key: 'next', name: 'What Next?', to: farmHref(farm.town, 'next') },
+        { key: 'farm-tools', name: 'Workshop', to: farmHref(farm.town, 'tools') },
+      ] : []),
+      { key: 'calendar', name: 'Calendar', to: withTownScope('/valley?sheet=calendar', scope) },
+      { key: 'work', name: 'Work calendar', to: withTownScope('/book?view=work&workCalendar=1', isTownSector(scope) ? scope : current?.id) },
+    ] },
+    { key: 'valley', label: 'Maps and places', places: [
       { key: 'region', name: 'Valley map', to: '/valley' },
       { key: 'estate', name: 'Shared estate', to: '/valley?view=estate' },
       { key: 'library', name: 'Uma Library', to: withTownScope('/library', scope) },
-      { key: 'people', name: 'People', to: withTownScope('/town?view=people', scope) },
-      { key: 'calendar', name: 'Calendar', to: withTownScope('/valley?sheet=calendar', scope) },
-      { key: 'work', name: 'Work calendar', to: withTownScope('/book?view=work&workCalendar=1', isTownSector(scope) ? scope : current?.id) },
       { key: 'farm-map', name: 'Farm map', to: regionalHref('farm', viewed?.id ?? current?.id) },
     ] },
     { key: 'towns', label: 'Towns', places: valley.names.map(({ id, name }) => ({ key: id, name, to: regionalHref('town', id) })) },
-    ...(farm.town ? [{ key: 'current-farm', label: farm.name?.farm ?? 'Farm', places: [
-      { key: 'farm-board', name: 'Work board', to: farmHref(farm.town, 'work') },
-      { key: 'farm-tools', name: 'Workshop', to: farmHref(farm.town, 'tools') },
-      { key: 'warehouse', name: 'Warehouse', to: farmHref(farm.town, 'stock') },
-      { key: 'next', name: 'What Next?', to: farmHref(farm.town, 'next') },
-    ] }, ...places.filter(group => group.key !== 'town').map(group => ({ ...group, places: group.places.map(place => ({
+    ...(farm.town ? places.filter(group => group.key !== 'town').map(group => ({ ...group, places: group.places.map(place => ({
       ...place, to: withTownScope(place.to, farm.town),
-    })) }))] : []),
+    })) })) : []),
   ] : places
   return (
     <>
@@ -105,7 +107,7 @@ function ValleyMenu({ groups }: { groups: readonly MenuGroup[] }) {
     </li>)}
   </ul>
   return <nav aria-label="Valley destinations" className="space-y-2" data-valley-menu>
-    {groups.map(group => group.key === 'valley' || group.key === 'current-farm' ? <section key={group.key}>
+    {groups.map(group => group.key === 'quick' ? <section key={group.key}>
       <h3 className="font-display py-1 text-sm font-semibold">{group.label}</h3>{links(group.places)}
     </section> : <details key={group.key} className="rounded border border-hairline px-2 pb-1">
       <summary className="flex min-h-11 cursor-pointer items-center font-semibold">{group.label}</summary>{links(group.places)}
