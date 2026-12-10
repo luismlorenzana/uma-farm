@@ -77,7 +77,7 @@ function RecordedVisit(props: VisitSceneProps) {
     })
     return () => { waiting = false }
   }, [edition, request])
-  const loaded = resolved?.id === edition && resolved.request === request ? resolved : null
+  const loaded = resolved && resolved.id === edition && resolved.request === request ? resolved : null
   if (!edition || loaded?.story) return <VisitScene {...props} pack={loaded?.story ?? pack} />
   return <Sheet open title="Night memory" onClose={onClose}>
     {loaded ? <div className="space-y-2"><p role="status">Connect to load the story from that night.</p>

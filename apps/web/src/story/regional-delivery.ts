@@ -34,7 +34,8 @@ async function open(release: TierRelease) {
   const pack = { ...storyPack, coreCast, castRevision: CAST_REVISION, edition: release.roster.sha256 }
   const { forTown } = tierStories(pack, roster)
   const objects = new Map(release.files.filter(file => file.path.startsWith('master/')).map(file => [file.sha256, file]))
-  return { edition: { id: release.roster.sha256, roster, pack, forTown }, content: scopedMaster(master, objects) }
+  const edition: RegionalEdition = { id: release.roster.sha256, roster, pack, forTown }
+  return { edition, content: scopedMaster(master, objects) }
 }
 
 async function cached(): Promise<TierRelease | null> {
