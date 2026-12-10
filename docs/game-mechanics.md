@@ -75,7 +75,7 @@ houses spouses across the Valley and has one shared night. For the detailed scop
 effects, see the [live audit](technical/valley-live-audit.md#where-progress-lives).
 
 The town picker can browse any farm's painted map. The strip above the map names the farm and shows its rank, plots and
-animals. Tap the farm name for its rank breakdown and unlocks. Open **Work**, **Warehouse**, **Rings**, **What Next?** or
+animals. Tap the farm name for its rank breakdown and unlocks. Open **Work**, **Stock**, **Rings**, **What Next?** (**Goals** on small screens) or
 **Shop** from the strip. The map hotspots open the HD-2D areas, with separate entrances for the Coop, Barn and stations.
 **Workshops** on the map opens Forge, Ring Bench and construction destinations. Working Umas appear in the map's portrait
 strip and in their assigned areas during the active farm pass. The estate gate opens the shared spouse residence.

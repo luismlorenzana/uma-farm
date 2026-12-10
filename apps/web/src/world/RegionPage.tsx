@@ -286,16 +286,20 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
       {edition && mode && <nav className="region-map-tools" aria-label="Map controls" data-farm-sector={farm ? town : undefined}>
         <Link className="region-control" to={path} aria-label="Valley map"><ValleyIcon symbol="valley" /></Link>
         {farm ? <Link className="region-map-title" to={farmHref(town, 'rank')} state={{ back: true }} aria-label={`${farmName(town)} Farm Rank ${farmRankOf(farm.farm.points)}`}>
-          <ValleyIcon symbol={townSymbol(town)} /> <span><strong>{farmName(town)}</strong><small>Rank {farmRankOf(farm.farm.points)} · {farm.fields.plots.length} plots · {farm.ranch.animals.length} animals</small></span>
+          <ValleyIcon symbol={townSymbol(town)} /> <span><strong>{farmName(town)}</strong>
+            <small>Rank {farmRankOf(farm.farm.points)} <span title={`${farm.fields.plots.length} plots`}><ValleyIcon symbol="field" size={12} /> {farm.fields.plots.length}</span>
+              <span title={`${farm.ranch.animals.length} animals`}><ValleyIcon symbol="animal" size={12} /> {farm.ranch.animals.length}</span></small></span>
         </Link> : <strong className="region-map-title">{mode === 'estate' ? 'Shared estate' : townName}</strong>}
         <div className="region-map-actions">
           {farm && <>
             <Link className="region-control gap-1" to={farmHref(town, 'work')} state={{ back: true }}><ValleyIcon symbol="work" /> Work</Link>
-            <Link className="region-control gap-1" to={farmHref(town, 'stock')} state={{ back: true }}><ValleyIcon symbol="crate" /> Warehouse</Link>
+            <Link className="region-control gap-1" to={farmHref(town, 'stock')} state={{ back: true }} aria-label="Warehouse"><ValleyIcon symbol="crate" /> Stock</Link>
             <Link className="region-control gap-1" to={farmHref(town, 'rings')} state={{ back: true }}><ValleyIcon symbol="rings" /> Rings</Link>
-            <Link className="region-control gap-1" to={farmHref(town, 'next')} state={{ back: true }}><ValleyIcon symbol="next" /> What Next?</Link>
           </>}
           {(mode === 'town' || farm) && <Link className="region-control gap-1" to={farmHref(town, 'shop')} state={{ back: true }}><ValleyIcon symbol={officeSymbol('grocer')} /> Shop</Link>}
+          {farm && <Link className="region-control gap-1" to={farmHref(town, 'next')} state={{ back: true }} aria-label="What Next?">
+            <ValleyIcon symbol="next" /> <span className="hidden min-[720px]:inline">What Next?</span><span className="min-[720px]:hidden">Goals</span>
+          </Link>}
           {mode === 'town' && <>
             <Link className="region-control" to={withTownScope('/town?view=people', town)} state={{ back: true }}>People</Link>
             <Link className="region-control" to={townLink(town, 'farm')}>Farm</Link>

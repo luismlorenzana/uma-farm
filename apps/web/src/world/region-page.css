@@ -64,8 +64,11 @@
   min-height: 44px;
   font-size: .9rem;
 }
-.region-map-title strong, .region-map-title small { display: block; }
-.region-map-title small { font-size: .7rem; color: #d0dec1; }
+.region-map-title strong { display: block; }
+.region-map-title small, .region-map-title small > span { display: flex; align-items: center; gap: .18rem; white-space: nowrap; }
+.region-map-title small { gap: .4rem; font-size: .7rem; color: #d0dec1; }
+.region-map-actions { min-width: 0; }
+.region-map-actions .region-control { padding-inline: .4rem; min-width: 44px; }
 .region-map-actions, .region-people { overflow-x: auto; white-space: nowrap; }
 .region-map-actions > *, .region-people > * { flex: none; }
 .region-people > a { display: flex; align-items: center; min-height: 44px; padding: 0 .35rem; }
