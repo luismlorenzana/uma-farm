@@ -25,14 +25,16 @@ export function nameOfAnyone(view: NamesView | null, pack: StoryPack | null, who
   if (isCastId(id)) return CAST[id].role
   const authored = pack?.world?.expansionCast?.includes(id) ? castEntry(pack, id)?.name : undefined
   if (authored) return authored
+  const name = view?.names?.get(id)
   const row = view?.album.get(id)?.name
-  if (row) return row
+  if (row && row !== unknownName(id)) return row
   if (isSister(id)) {
     const elder = view?.outfits.get(sisterOutfit(id))?.characterId
     return (pack ? sisterNameOf(pack, id, elder ? view?.names?.get(elder) ?? null : null) : null) ?? unknownName(id)
   }
-  const name = view?.names?.get(id)
   if (name) return name
+  const castName = pack && castEntry(pack, id)?.name
+  if (castName) return castName
   const role = pack && townOf(pack).byId.get(id)?.role
   return role ? CAST[role].role : unknownName(id)
 }

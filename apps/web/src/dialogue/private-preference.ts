@@ -4,6 +4,8 @@ import { setPrivateSplashMode } from './private-splashes'
 
 let account: string | null = null
 let generation = 0
+let session = 0
+let loading: AbortController | undefined
 type Preference = { value: AccountPreferences | null; busy: boolean; error?: string }
 let current: Preference = { value: null, busy: false }
 const listeners = new Set<() => void>()
@@ -11,24 +13,44 @@ const subscribe = (listener: () => void) => { listeners.add(listener); return ()
 const update = (next: Preference) => { current = next; for (const notify of listeners) notify() }
 export const usePrivatePreference = () => useSyncExternalStore(subscribe, () => current, () => current)
 
-/** A different authentication session always drops the old account's displayed images immediately. */
-export function openPrivatePreference(uid: string | null) {
+function loadPreference() {
+  if (!account || current.busy) return
+  loading?.abort()
   const abort = new AbortController()
+  loading = abort
   const request = ++generation
-  account = uid
-  setPrivateSplashMode(false)
-  update({ value: null, busy: !!uid })
-  if (uid) void accountPreferencesApi.load(abort.signal).then(value => {
+  update({ value: current.value, busy: true })
+  void accountPreferencesApi.load(abort.signal).then(value => {
     if (request !== generation) return
     setPrivateSplashMode(value.privateSplashes === true)
     update({ value, busy: false })
   }, () => {
-    if (request === generation) update({ value: null, busy: false, error: 'Couldn’t load this setting.' })
+    if (request !== generation) return
+    setPrivateSplashMode(false)
+    update({ value: null, busy: false, error: 'Couldn’t load this setting.' })
   })
-  return () => { abort.abort(); if (request === generation) openPrivatePreference(null) }
 }
 
-export function retryPrivatePreference() { openPrivatePreference(account) }
+/** A different authentication session always drops the old account's displayed images immediately. */
+export function openPrivatePreference(uid: string | null) {
+  const activeSession = ++session
+  generation++
+  loading?.abort()
+  account = uid
+  setPrivateSplashMode(false)
+  update({ value: null, busy: false })
+  const foreground = () => { if (activeSession === session && document.visibilityState === 'visible') loadPreference() }
+  if (uid) {
+    loadPreference()
+    document.addEventListener('visibilitychange', foreground)
+  }
+  return () => {
+    document.removeEventListener('visibilitychange', foreground)
+    if (activeSession === session) openPrivatePreference(null)
+  }
+}
+
+export function retryPrivatePreference() { loadPreference() }
 
 export async function changePrivatePreference(privateSplashes: boolean) {
   const { value, busy } = current

@@ -41,6 +41,8 @@ export interface PackFiles {
 }
 
 export interface StoryPack {
+  /** Immutable regional edition that delivered this pack. */
+  readonly edition?: string
   /** Ordered shelf IDs and save schema activation for a checked roster release. */
   readonly coreCast?: readonly string[]
   readonly castRevision?: number

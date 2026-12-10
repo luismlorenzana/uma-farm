@@ -16,6 +16,7 @@ import { GuideButton } from '../guide/Guide'
 import { useMaster } from '../master/master'
 import { safetyCopies, type SafetyCopy } from '../save/db'
 import { useStory } from '../story/story'
+import { ValleyIcon } from '../world/ValleyIcon'
 import { restoreSafetyCopy, seeReplaced, useGame } from '../save/game'
 import { dateWords } from '../shell/SyncWarning'
 import { storyWords, syncWords } from './sync-words'
@@ -89,7 +90,7 @@ function PrivateMode() {
   return (
     <Panel label="Private mode">
       <label className="flex min-h-11 items-center justify-between gap-3">
-        <span>Use private splash art <span className="block text-[12px] text-ink-soft">{busy ? 'Syncing…' : 'Saved to this account'}</span></span>
+        <span><span className="valley-title"><ValleyIcon symbol="shield" /> Use private splash art</span><span className="block text-[12px] text-ink-soft">{busy ? 'Syncing…' : 'Saved to this account'}</span></span>
         <input type="checkbox" role="switch" aria-label="Private mode" checked={enabled} disabled={busy || !value}
           onChange={event => void changePrivatePreference(event.target.checked)} className="size-5 accent-current" />
       </label>

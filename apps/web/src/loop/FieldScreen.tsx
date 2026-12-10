@@ -30,7 +30,7 @@ import { useStory } from '../story/story'
 import { namer } from '../story/people'
 import { HerMenu } from '../town/HerMenu'
 import { farmPresence } from '../world/farm-presence'
-import { regionalHref, withTownScope } from '../world/town-scope'
+import { regionalHref, storyInTown, useFarmScope, withTownScope } from '../world/town-scope'
 import type { ScenePoint } from '../world/farm-region-stage'
 
 const PlotDepth = lazy(() => import('../world/PlotDepth').catch(() => ({ default: ({ fallback }: { fallback: ReactNode }) => <>{fallback}</> })))
@@ -43,7 +43,9 @@ const intParam = (value: string | null): number | null => (value !== null && /^\
 /** `/field`, `?plot=<n>` (1 first), `?tile=<i>` (0–39 on its plot) or `?row=<r>` (1–5). An unknown one is dropped; a
  * tile's link from the farm map before plots (`?tile=` past 39) lands on its plot. */
 export default function FieldRoute() {
-  const save = useLoopSave()
+  const activeSave = useLoopSave()
+  const scope = useFarmScope('town-1')
+  const save = scope.active ? activeSave : scope.farm
   const [params] = useSearchParams()
   const location = useLocation()
   if (!save) return null
@@ -64,7 +66,7 @@ export default function FieldRoute() {
   if (plot === null || (rawTile !== null && tile === null) || (rawRow !== null && row === null)) {
     return <Navigate to={withTownScope(`/field${plot !== null && plot > 0 ? `?plot=${plot + 1}` : ''}`, save.farmScope)} replace state={location.state} />
   }
-  return <FieldScreen save={save} at={{ plot, tile, row }} />
+  return <FieldScreen key={scope.town} save={save} readOnly={!scope.active} at={{ plot, tile, row }} />
 }
 
 /** The field's path for a plot, with its tile or row. */
@@ -113,7 +115,7 @@ function FieldHelp() {
   )
 }
 
-function FieldScreen({ save, at }: { save: FarmSave; at: FieldAt }) {
+function FieldScreen({ save, at, readOnly }: { save: FarmSave; at: FieldAt; readOnly: boolean }) {
   const navigate = useNavigate()
   const location = useLocation()
   const leave = useLeave()
@@ -124,15 +126,16 @@ function FieldScreen({ save, at }: { save: FarmSave; at: FieldAt }) {
   const [opened, setOpened] = useState<string>()
   const [params] = useSearchParams()
   const master = useMaster()
-  const pack = useStory()
+  const story = useStory()
+  const pack = story ? storyInTown(story, save.farmScope) : null
   const { of } = useTalents()
   const presence = useMemo(() => farmPresence(save, pack, of).actors, [save, pack, of])
   const nameOf = namer(master.status === 'ready' ? master.view : null, pack)
-  const canTalk = Boolean(pack && master.status === 'ready')
+  const canTalk = Boolean(!readOnly && pack && master.status === 'ready')
   const crew = canTalk ? [...presence.values()].filter(actor => actor.door === 'fields:' + at.plot)
     .slice(0, 3).map(actor => ({ ...actor, name: nameOf(actor.id) })) : []
   const requested = params.get('fieldUma')
-  const speaker = requested && (requested === opened || crew.some(actor => actor.id === requested)) ? requested : null
+  const speaker = !readOnly && requested && (requested === opened || crew.some(actor => actor.id === requested)) ? requested : null
   const reserve = crew.length ? 44 : 0
   const [area, tileSize] = useTileSize(!panel, reserve, Boolean(speaker))
   const open = (id: string) => {
@@ -223,7 +226,7 @@ function FieldScreen({ save, at }: { save: FarmSave; at: FieldAt }) {
         {page.cleared && canDraw && <button type="button" className="min-h-11 shrink-0 rounded-md border border-hairline px-2 text-[13px] font-semibold"
           data-action="plot-view" onClick={() => setGridView(value => !value)}>{gridView ? 'HD-2D' : 'Grid'}</button>}
         <FieldHelp />
-        <DayActions />
+        {readOnly ? <span className="shrink-0 px-1 text-xs text-ink-soft">Planning</span> : <DayActions />}
       </header>
       <div className="relative flex min-h-0 flex-1">
         <div ref={area} className="relative min-w-0 flex-1 select-none" style={{ touchAction: 'pan-y' }}
@@ -236,12 +239,15 @@ function FieldScreen({ save, at }: { save: FarmSave; at: FieldAt }) {
                 {points => <PlotGrid save={save} plot={at.plot} tile={at.tile} row={at.row} size={tileSize} state={location.state} points={points} />}
               </PlotDepth></Suspense>
               : grid
-            : <LockedPlot save={save} page={page} size={tileSize} onCleared={(words) => setNote(words)} />}
+            : <LockedPlot save={save} page={page} size={tileSize} readOnly={readOnly} onCleared={(words) => setNote(words)} />}
           {!panel && prev && <Arrow side="left" page={prev} onClick={() => turn(-1)} />}
           {!panel && next && <Arrow side="right" page={next} onClick={() => turn(1)} />}
         </div>
         {at.tile !== null && <Side label={tileView(save, fieldIndex(at.plot, at.tile)).title} onClose={close} data={{ 'data-tile-sheet': fieldIndex(at.plot, at.tile) }}>
-          <TilePanel save={save} index={fieldIndex(at.plot, at.tile)} />
+          {readOnly ? <div className="space-y-2 p-3">
+            <p>{tileLabel(save, fieldIndex(at.plot, at.tile))}</p>
+            <p className="text-sm text-ink-soft">Manual work opens in this farm’s daytime pass.</p>
+          </div> : <TilePanel save={save} index={fieldIndex(at.plot, at.tile)} />}
         </Side>}
         {at.row !== null && <Side label={`Row ${at.row + 1}`} onClose={close} data={{ 'data-row-sheet': at.row + 1 }}>
           <RowPanel save={save} plot={at.plot} row={at.row} />
@@ -358,7 +364,7 @@ import { CreditPurchase } from './CreditPurchase'
 
 /** A plot not cleared yet: wild ground behind a card that says what opens it, its cost, and Clear once its Farm Rank has
  * come. */
-function LockedPlot({ save, page, size, onCleared }: { save: FarmSave; page: PlotPage; size: number; onCleared: (words: string) => void }) {
+function LockedPlot({ save, page, size, readOnly, onCleared }: { save: FarmSave; page: PlotPage; size: number; readOnly: boolean; onCleared: (words: string) => void }) {
   const { note, error, busy, run } = useAct(page.plot)
   const cost = page.opens.by === 'clear' ? page.opens.gold : 0
   const rank = page.opens.by === 'clear' ? page.opens.rank : 1
@@ -379,10 +385,10 @@ function LockedPlot({ save, page, size, onCleared }: { save: FarmSave; page: Plo
         <p className="text-[14px] font-semibold" data-plot-lock>{page.offered ? 'Ready to clear' : (page.lock ?? `Opens at Farm Rank ${rank}`)}</p>
         <p className="text-[13px] text-ink-soft">Farm Rank {rank} · {cost.toLocaleString('en-US')}g and an action. It opens at once, wild: clear and till its tiles. No upkeep.</p>
         <Notes note={note} error={error} />
-        {page.offered && <CreditPurchase save={save} cost={cost} title={page.name}
+        {page.offered && !readOnly && <CreditPurchase save={save} cost={cost} title={page.name}
           lock={plotLockWords(plotLock({ ...save, gold: cost }, page.plot))} order={s => clearPlot(s, page.plot)}
           onDone={() => onCleared(`${page.name} is yours.`)} />}
-        {page.offered && (
+        {page.offered && !readOnly && (
           <Button className="w-full" disabled={busy || page.lock !== null} onClick={clear} data-action="clear-plot">
             {page.lock ?? `Clear ${page.name} · ${cost.toLocaleString('en-US')}g · 1 action`}
           </Button>
@@ -446,7 +452,7 @@ function RowPanel({ save, plot, row }: { save: FarmSave; plot: number; row: numb
         </ul>
       )}
       <p className="text-[12px] text-ink-faint">Your own tools work a tile at a time: tap a tile.</p>
-      <Link to="/book" state={{ back: true }} className="flex min-h-11 items-center justify-center rounded-md border border-hairline-strong text-[14px] font-semibold" data-action="work-board">
+      <Link to={withTownScope('/book?view=work', save.farmScope)} state={{ back: true }} className="flex min-h-11 items-center justify-center rounded-md border border-hairline-strong text-[14px] font-semibold" data-action="work-board">
         The work board
       </Link>
     </div>
@@ -460,7 +466,7 @@ function RowPlanEditor({ save, plot, row, today }: { save: FarmSave; plot: numbe
   const hasOtherSeason = SEASONS.some((other) => other !== season && rowPlan(save, plot, row, other))
   const grades = plan?.crop ? cropGrades(plan.crop) : []
   const choices = CROP_IDS.filter((crop) => plantableIn(crop, season)).sort((a, b) => itemNameOf(a).localeCompare(itemNameOf(b)))
-  const setPlan = (next: FieldPlan | null) => run(planFieldRow(plot, row, season, next).then(() => null))
+  const setPlan = (next: FieldPlan | null) => run(planFieldRow(plot, row, season, next, save.farmScope).then(() => null))
   const chooseCrop = (value: string) => {
     if (value === '') return setPlan(null)
     if (value === 'any') return setPlan({ crop: null, harvestNext: false })

@@ -7,6 +7,7 @@ import {
 } from './long-game'
 import { EVENING_KINDS, type SaveV4 } from './v4'
 import { parseStockKey } from './warehouse'
+import { readVisitBeats } from '../story/authored'
 
 export function parseLongGame(value: unknown, path: string, save: SaveV4, nightLimit = NIGHT_VISITS): LongGame {
   const today = save.calendar.day
@@ -36,7 +37,7 @@ export function parseLongGame(value: unknown, path: string, save: SaveV4, nightL
     game.celebrations[id as Celebration] = int(date, path, scheduled ?? 1, today)
   }
   const visitOf = (value: unknown, memory = false): Visit => {
-    const row = object(value, path, ['who', 'kind', 'looks', 'day', 'anniversary', 'birthday', 'duoArt', 'duoCouch', 'variant', ...(memory ? ['overnight'] : [])])
+    const row = object(value, path, ['who', 'kind', 'looks', 'day', 'anniversary', 'birthday', 'duoArt', 'duoCouch', 'variant', 'storyEdition', 'script', ...(memory ? ['overnight'] : [])])
     const who = unique(list(row.who, path, 1, 2).map(id => member(id, path, spouses)), path) as Visit['who']
     const day = int(row.day, path, Math.max(...who.map(id => save.love[id]!.wed!)), today)
     const kind = row.kind
@@ -44,6 +45,15 @@ export function parseLongGame(value: unknown, path: string, save: SaveV4, nightL
     const duoArt = row.duoArt
     const variant = row.variant
     if (variant !== undefined && (who.length !== 1 || typeof variant !== 'string' || variant.length > 48 || !NIGHT_VARIANT_ID.test(variant))) return fail(path, 'unknown night story variant')
+    const edition = row.storyEdition
+    if (edition !== undefined && (!variant || typeof edition !== 'string' || !/^[a-f0-9]{64}$/.test(edition))) return fail(path, 'invalid saved story edition')
+    let script: Visit['script']
+    if (row.script !== undefined) {
+      const saved = object(row.script, path, ['release', 'beats'])
+      const beats = variant && readVisitBeats(saved.beats, who[0], variant, kind)
+      if (!beats || (saved.release !== undefined && (typeof saved.release !== 'string' || !/^[a-f0-9]{8,64}$/.test(saved.release)))) return fail(path, 'invalid saved night story')
+      script = { beats, ...(saved.release === undefined ? {} : { release: saved.release }) }
+    }
     if (duoArt !== undefined && (!isDuoNightVariant(duoArt) || kind !== 'pajamas' || who.length !== 2)) return fail(path, 'unknown duo bedtime art')
     if (row.duoCouch !== undefined && (row.duoCouch !== true || kind !== 'pajamas' || who.length !== 2)) return fail(path, 'unexpected duo couch art')
     const looks = list(row.looks, path, who.length, who.length).map((look, i) => int(look, path, 1, unlockedLooks(TRUE_LOVE, visitLookKind({ kind }, i))))
@@ -54,7 +64,7 @@ export function parseLongGame(value: unknown, path: string, save: SaveV4, nightL
     if (row.overnight !== undefined && (row.overnight !== true || day >= today)) fail(path, 'expected a past overnight visit')
     return { who, day, kind, looks, ...(anniversary === undefined ? {} : { anniversary }), ...(birthday === undefined ? {} : { birthday }),
       ...(duoArt === undefined ? {} : { duoArt }), ...(row.duoCouch === true ? { duoCouch: true } : {}), ...(variant === undefined ? {} : { variant }),
-      ...(row.overnight === true ? { overnight: true } : {}) }
+      ...(edition ? { storyEdition: edition } : {}), ...(script ? { script } : {}), ...(row.overnight === true ? { overnight: true } : {}) }
   }
   for (const [id, value] of Object.entries(record(raw.love, path))) {
     member(id, path, spouses)

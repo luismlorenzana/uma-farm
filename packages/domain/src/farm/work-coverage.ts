@@ -13,14 +13,14 @@ import { FULL_HAULS, haulsToday } from '../gathering/hauls'
 import { digFloor } from '../gathering/digs'
 import { cropBaseGrade, cropGoodId, cropSeedId } from '../goods/ids'
 import { goodCount, parseStockKey } from '../save/warehouse'
-import { seedForTile, starterFieldRow, starterSeedOrder, taskLock, workKey } from './farmhands'
+import { automaticFieldRows, automaticSeedOrder, seedForTile, taskLock, workKey } from './farmhands'
 import { crewStationTargets } from './supply-goals'
 import { surplusCrate } from './production'
 import type { SchedulePack } from '../town/town'
 
 export type WorkNeed = { task: FarmTask; priority: number; count: number; need: string; blocked?: true; optional?: true }
 export type WorkTotals = Partial<Record<TaskKind, number>>
-export type WorkDayRecord = { day: number; allocated: number; covered: WorkTotals; missing: WorkTotals }
+export type WorkDayRecord = { day: number; allocated: number; covered: WorkTotals; missing: WorkTotals; blocked?: WorkTotals }
 
 export function plotWork(kind: TileTaskKind, plot: number, tiles: number[]): FarmTask {
   return { kind, tiles, ...(plot ? { plot } : {}) }
@@ -79,7 +79,7 @@ export function workNeeds(save: FarmSave, pack: SchedulePack | null, includeOpti
   add({ kind: 'cook' }, 1, meals, meals + ' meals short' + (canCook ? '' : ' · needs ingredients'), !canCook)
 
   const seeds = seedsInSeason(save)
-  const starter = starterFieldRow(save)
+  const autoRows = automaticFieldRows(save)
   const { day } = save.calendar
   const nights = DAYS_PER_SEASON - dateOf(day, save.calendar).day + 1
   const nextSeason = dateOf(day + nights, save.calendar).season
@@ -93,15 +93,16 @@ export function workNeeds(save: FarmSave, pack: SchedulePack | null, includeOpti
       if (tile.crop && needsWater(tile) && (index === marked || CROPS[tile.crop].woody
         || growsIn(tile.crop, nextSeason) || nightsLeft(tile) <= nights)) dry.push(i)
       if (tile.crop) return
-      if (starter && (plot !== 0 || starter.row !== Math.floor(i / FIELD_COLUMNS))) return
-      const plan = plot === 0 && starter?.row === Math.floor(i / FIELD_COLUMNS) ? starter.plan : plantingPlan(save, index)
+      const automatic = autoRows.get(Math.floor(index / FIELD_COLUMNS))
+      const plan = automatic ?? plantingPlan(save, index)
+      if (!automatic && save.farmScope && plan === undefined) return
       if (plan === null || plan?.crop === null) return
       if (isOvergrown(tile.ground) || tile.ground === 'clear') (plan?.crop ? managed : spare).push(i)
       if (tile.ground !== 'tilled') return
       empty.push(i)
-      const seed = seedForTile(save, index, undefined, seeds.filter(seed => seed.count > 0), true)
+      const seed = seedForTile(save, index, undefined, seeds.filter(seed => seed.count > 0), true, autoRows)
       if (seed) { seed.count--; supplied++ }
-      else if (!canRestock && plot === 0 && starter) canRestock = !!starterSeedOrder(save, index)
+      else if (!canRestock && automatic) canRestock = !!automaticSeedOrder(save, index, autoRows)
     })
     add(plotWork('harvest', plot, ripe), 2, ripe.length, ripe.length + ' ripe tiles')
     add(plotWork('water', plot, dry), 3, dry.length, dry.length + ' to water')
@@ -170,16 +171,19 @@ export function workNeeds(save: FarmSave, pack: SchedulePack | null, includeOpti
 
 export function workDayRecord(save: FarmSave, lines: readonly FarmhandLine[], needs: readonly WorkNeed[]): WorkDayRecord {
   const covered: WorkTotals = {}
-  const missing: WorkTotals = {}
+  const missing: WorkTotals = {}, blockedBySupplies: WorkTotals = {}
   for (const row of lines) {
     for (const kind of Object.keys(row.done) as TaskKind[]) {
       covered[kind] = (covered[kind] ?? 0) + 1
     }
   }
   for (const { task, optional, blocked } of needs) {
-    if (!optional && !blocked) missing[task.kind] = (missing[task.kind] ?? 0) + 1
+    if (optional) continue
+    const totals = blocked ? blockedBySupplies : missing
+    totals[task.kind] = (totals[task.kind] ?? 0) + 1
   }
-  return { day: save.calendar.day, allocated: lines.reduce((sum, row) => sum + row.tasks + (row.automatic ?? 0) + (row.forge ?? 0), 0), covered, missing }
+  return { day: save.calendar.day, allocated: lines.reduce((sum, row) => sum + row.tasks + (row.automatic ?? 0) + (row.forge ?? 0), 0), covered, missing,
+    ...(Object.keys(blockedBySupplies).length ? { blocked: blockedBySupplies } : {}) }
 }
 
 export function recordWorkDay(save: FarmSave, lines: readonly FarmhandLine[], pack: SchedulePack | null): FarmSave {

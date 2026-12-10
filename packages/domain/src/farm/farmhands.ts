@@ -196,10 +196,10 @@ function orderedTasks(tasks: readonly FarmTask[]): TaskPass[] {
 }
 
 /** The same exact-grade, crop and season check used by the job and its forecast. */
-export function seedForTile(save: FarmSave, index: number, crop?: CropId, seeds = seedsInSeason(save), automatic = false) {
+export function seedForTile(save: FarmSave, index: number, crop?: CropId, seeds = seedsInSeason(save), automatic = false,
+  managed?: ReturnType<typeof automaticFieldRows>) {
   const chosen = plantingPlan(save, index)
-  const row = automatic && chosen === undefined && index < FIELD_TILES ? starterFieldRow(save) : undefined
-  const plan = row?.row === Math.floor(index / FIELD_COLUMNS) ? row.plan : chosen
+  const plan = automatic && chosen === undefined ? (managed ?? automaticFieldRows(save)).get(Math.floor(index / FIELD_COLUMNS)) : chosen
   if (plan === null || plan?.crop === null) return undefined
   const named = plan?.crop ?? crop
   return seeds.find(seed => {
@@ -209,27 +209,38 @@ export function seedForTile(save: FarmSave, index: number, crop?: CropId, seeds 
   })
 }
 
-/** A single starter row on a regional farm until the player sets a seasonal plan or manual plot orders. */
-export function starterFieldRow(save: FarmSave) {
-  const plot = save.fields.plots[0]
-  if (!save.farmScope || !plot || Object.keys(save.farm.fieldPlans ?? {}).length || Object.keys(save.farm.carrotRows ?? {}).length
-    || !Object.values(save.roster).some(hand => hand.farmhand !== undefined && hand.autoWork)
-    || Object.values(save.roster).some(hand => hand.tasks?.some(isTileTask))) return
+/** Select one row per cleared, unplanned plot. Grow conservatively with the roster, while
+ * the dispatcher reserves each actual shift's actions for established crops and livestock first. */
+export function automaticFieldRows(save: FarmSave) {
+  const rows = new Map<number, { crop: CropId; grade: number; harvestNext: false }>()
+  const limit = save.farm.autoFields?.rows ?? 8
+  if (!save.farmScope || limit === 0) return rows
+  const hands = Object.values(save.roster).filter(hand => hand.farmhand !== undefined)
+  const automatic = hands.filter(hand => hand.autoWork).length
+  if (!automatic) return rows
   const season = dateOf(save.calendar.day, save.calendar).season
   const crop = ({ spring: 'carrot', summer: 'tomato', autumn: 'wheat', winter: 'oats' } as const)[season]
-  if (!growsIn(crop, season) || !ripensInTime(crop, save.calendar)) return
-  const scores = Array.from({ length: FIELD_ROWS }, (_, row) => ({ row, score: plot.tiles.slice(row * FIELD_COLUMNS, (row + 1) * FIELD_COLUMNS)
-    .reduce((sum, tile) => sum + (tile.crop === crop ? 10 : tile.ground === 'tilled' ? 3 : tile.ground === 'clear' ? 1 : 0), 0) }))
-  const row = scores.sort((a, b) => b.score - a.score || a.row - b.row)[0]!.row
-  return { row, plan: { crop, grade: cropBaseGrade(crop), harvestNext: false } }
+  if (!growsIn(crop, season) || !ripensInTime(crop, save.calendar)) return rows
+  const assigned = new Set(hands.flatMap(hand => (hand.tasks ?? []).filter(isTileTask).map(task => task.plot ?? 0)))
+  for (const key of [...Object.keys(save.farm.fieldPlans ?? {}), ...Object.keys(save.farm.carrotRows ?? {})]) assigned.add(Number(key.split(':')[0]))
+  const capacity = Math.min(limit, 1 + Math.floor(automatic / 8))
+  for (const [plotIndex, plot] of save.fields.plots.entries()) {
+    if (rows.size >= capacity) break
+    if (assigned.has(plotIndex)) continue
+    const scores = Array.from({ length: FIELD_ROWS }, (_, row) => ({ row, score: plot.tiles.slice(row * FIELD_COLUMNS, (row + 1) * FIELD_COLUMNS)
+      .reduce((sum, tile) => sum + (tile.crop === crop ? 10 : tile.ground === 'tilled' ? 3 : tile.ground === 'clear' ? 1 : 0), 0) }))
+    const row = scores.sort((a, b) => b.score - a.score || a.row - b.row)[0]!.row
+    rows.set(plotIndex * FIELD_ROWS + row, { crop, grade: cropBaseGrade(crop), harvestNext: false })
+  }
+  return rows
 }
 
 /** One in-season starter seed may be bought with its sowing action above the shared cash floor. */
-export function starterSeedOrder(save: FarmSave, index: number) {
-  if (index >= FIELD_TILES) return undefined
-  const row = starterFieldRow(save)
-  if (!row || row.row !== Math.floor(index / FIELD_COLUMNS)) return undefined
-  const id = seedId(row.plan.crop)
+export function automaticSeedOrder(save: FarmSave, index: number, managed = automaticFieldRows(save)) {
+  if (save.farm.autoFields?.buySeeds === false) return undefined
+  const row = managed.get(Math.floor(index / FIELD_COLUMNS))
+  if (!row) return undefined
+  const id = seedId(row.crop)
   return shopLines(save).find(line => line.id === id && lineOpen(save, line) && save.gold - line.price >= 250)
 }
 
@@ -597,8 +608,9 @@ function stepOf(save: FarmSave, id: string, task: FarmTask, level: number, fed: 
       let n = 0
       for (const i of empty) {
         if (n >= tilesAnAction('plant', level)) break
-        const seed = seedForTile(next, i, task.crop, undefined, automatic)
-        const order = !seed && automatic ? starterSeedOrder(next, i) : undefined
+        const managed = automatic ? automaticFieldRows(next) : undefined
+        const seed = seedForTile(next, i, task.crop, undefined, automatic, managed)
+        const order = !seed && automatic ? automaticSeedOrder(next, i, managed) : undefined
         if (!seed && !order) continue
         if (order) next = recordPurchase({ ...spendGold(next, order.price), items: addGoods(next.items, order.id, 1, 1) }, 'Seed · crew', order.price)
         next = sowTile(next, i, seed?.id ?? order!.id, id)

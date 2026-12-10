@@ -13,6 +13,7 @@ import { awayFromWorld, farmPresence, residentTownPlace, type FarmActor } from '
 import type { CameraPose, ScenePoint } from './farm-region-stage'
 import { WorldProfiles, WorldPlate } from './WorldPlate'
 import { farmHref, regionalHref, withTownScope } from './town-scope'
+import { placeSymbol, ValleyIcon } from './ValleyIcon'
 import overview from './farm-overview.webp'
 import './farm-world.css'
 
@@ -40,17 +41,17 @@ function Overview({ save, pack }: { save: FarmSave; pack: StoryPack | null }) {
       <img src={overview} alt="" draggable={false} width={1440} height={810} />
       {REGIONS.map(region => {
         const { label,at:[x,y] } = FARM_REGIONS[region]
-        return <Link key={region} to={regionUrl(region)} state={BACK} data-region-target={region} className="farm-world-hotspot"
+        return <Link key={region} to={withTownScope(regionUrl(region), save.farmScope)} state={BACK} data-region-target={region} className="farm-world-hotspot"
           style={{ left:`${x}%`, top:`${y}%` }}>
           <span>{label}</span>{details[region] && <small>{details[region]}</small>}
         </Link>
       })}
-      <Link to="/town" state={BACK} className="farm-world-hotspot farm-world-road" data-world-road>To town ›</Link>
+      <Link to={withTownScope('/town', save.farmScope)} state={BACK} className="farm-world-hotspot farm-world-road" data-world-road>To town ›</Link>
     </div>
     <nav className="farm-world-shortcuts" aria-label="Farm destinations">
       {festival && <Link to={agendaLink(save.calendar.day)} state={BACK} data-farm-festival>🏆 {festival.name}</Link>}
-      {REGIONS.map(region => <Link key={region} to={regionUrl(region)} state={BACK}>{FARM_REGIONS[region].label}</Link>)}
-      <Link to="/town" state={BACK}>Town</Link>
+      {REGIONS.map(region => <Link key={region} to={withTownScope(regionUrl(region), save.farmScope)} state={BACK}>{FARM_REGIONS[region].label}</Link>)}
+      <Link to={withTownScope('/town', save.farmScope)} state={BACK}>Town</Link>
       {import.meta.env.DEV && <Link to="/region" state={BACK}>Region playtest</Link>}
     </nav>
   </section>
@@ -100,8 +101,8 @@ function SectionScene({ region, save, entrances, cast, name, open, pose, setPose
   </Suspense>
 }
 
-export function FarmWorld({ save, pack, master, talentOf, region, covered }: {
-  save: FarmSave; pack: StoryPack | null; master: MasterView | null; talentOf: TalentOf; region?: FarmRegion | undefined; covered: boolean
+export function FarmWorld({ save, pack, master, talentOf, region, covered, readOnly = false }: {
+  save: FarmSave; pack: StoryPack | null; master: MasterView | null; talentOf: TalentOf; region?: FarmRegion | undefined; covered: boolean; readOnly?: boolean
 }) {
   const [params] = useSearchParams()
   const location = useLocation()
@@ -115,7 +116,7 @@ export function FarmWorld({ save, pack, master, talentOf, region, covered }: {
   if (!region) return <Overview save={save} pack={pack} />
   const period = currentDatePeriod(save)
   const selected = entrances.find(entrance => entrance.id === params.get('door') && !entrance.locked && entrance.plate)
-  const actor = params.get('farmUma')
+  const actor = readOnly ? null : params.get('farmUma')
   const cast = [...(presence?.actors.values() ?? [])].filter(person => person.region === region && (!selected || selected.id === person.door))
   const close = () => {
     const next = new URLSearchParams(params)
@@ -124,6 +125,10 @@ export function FarmWorld({ save, pack, master, talentOf, region, covered }: {
   }
   const open = (id:string) => {
     if (!cast.some(person => person.id === id)) return
+    if (readOnly) {
+      navigate(withTownScope(`/town?view=people&uma=${encodeURIComponent(id)}`, save.farmScope), { state: BACK })
+      return
+    }
     const next = new URLSearchParams(params)
     next.set('farmUma',id)
     navigate(location.pathname + '?' + next.toString(),{state:BACK})
@@ -150,7 +155,7 @@ export function FarmWorld({ save, pack, master, talentOf, region, covered }: {
           {!covered && (!actor || !found) && (selected
             ? <WorldPlate save={save} place={selected.plate!} cast={cast.map(person => ({...person,name:name(person.id)}))} open={open}
                 roomNumber={region === 'living' ? Number(selected.id.split(':')[1]) : 0}
-                service={{ to: withTownScope(withinRegion(selected.to, region, selected.id), save.farmScope), label: region === 'living' ? 'Manage rooms' : 'Use ' + selected.name }} />
+                service={{ to: withTownScope(withinRegion(selected.to, region, selected.id), save.farmScope), label: region === 'living' ? 'Manage rooms' : `${readOnly ? 'Inspect' : 'Use'} ${selected.name}` }} />
             : <SectionScene region={region} save={save} entrances={entrances} cast={region === 'living' ? [] : cast} name={name} open={open} night={!period}
                 pose={camera[region] ?? START_POSE} setPose={pose => {
                   lastFarmCamera[region] = pose
@@ -158,17 +163,17 @@ export function FarmWorld({ save, pack, master, talentOf, region, covered }: {
                 }} />)}
         </div>
         <aside className="min-h-0 min-w-0 space-y-2 overflow-y-auto overscroll-contain pr-1" aria-label={selected ? 'Room and people' : 'Destinations and people'}>
-          {selected ? <Link className={CONTROL + ' justify-center bg-accent'} to={withinRegion(selected.to,region,selected.id)} state={BACK}>
-              {region === 'living' ? 'Manage rooms' : 'Use ' + selected.name}
+          {selected ? <Link className={CONTROL + ' justify-center bg-accent'} to={withTownScope(withinRegion(selected.to,region,selected.id), save.farmScope)} state={BACK}>
+              {region === 'living' ? 'Manage rooms' : `${readOnly ? 'Inspect' : 'Use'} ${selected.name}`}
             </Link>
             : <ul className="space-y-1">{entrances.map(entrance => <li key={entrance.id}>
-              <Link to={entranceLink(region,entrance)} className={CONTROL} state={BACK} data-region-destination={entrance.id}
+              <Link to={withTownScope(entranceLink(region,entrance), save.farmScope)} className={CONTROL} state={BACK} data-region-destination={entrance.id}
                 data-locked={entrance.locked ? true : undefined}>
-                <span className="min-w-0 flex-1">{entrance.name}</span>
+                <ValleyIcon symbol={placeSymbol(entrance.id)} /><span className="min-w-0 flex-1">{entrance.name}</span>
                 {(entrance.locked || entrance.detail) && <small className="max-w-[50%] text-right text-ink-soft" data-tag={entrance.locked ? undefined : true}>{entrance.locked ?? entrance.detail}</small>}
               </Link>
             </li>)}</ul>}
-          {region === 'work' && !selected && <Link className={CONTROL} to="/book?view=work" state={BACK}>Work board</Link>}
+          {region === 'work' && !selected && <Link className={CONTROL} to={withTownScope('/book?view=work', save.farmScope)} state={BACK}>Work board</Link>}
           {region === 'living' && !selected && <Link className={CONTROL} to="/?region=living&sheet=homestead" state={BACK}>Manage homes</Link>}
           {region === 'living' && !period && <Link className={CONTROL} to={selected ? regionUrl(region,selected.id)+'&visits=1' : '/?region=living&visits=1'} state={BACK}>Night visits</Link>}
           {region !== 'living' && listPeople(cast,name,open)}

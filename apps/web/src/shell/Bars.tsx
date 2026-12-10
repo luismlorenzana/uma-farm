@@ -19,6 +19,7 @@ import { useGame, useLoopSave, type SyncStatus } from '../save/game'
 import { useSpecialDays, useStoryYear } from '../story/story'
 import { GoldCoin } from './Gold'
 import { isTownSector, regionalHref, regionalStepLabel, useValley, withTownScope } from '../world/town-scope'
+import { ValleyIcon, type ValleySymbol } from '../world/ValleyIcon'
 
 /** A season's dot: the date's mark where the pinned uma-art has no season mark. */
 function SeasonDot({ season }: { season: Season }) {
@@ -50,7 +51,7 @@ function ActionsChip({ save }: { save: FarmSave | null }) {
   }
   const counter = (
     <span aria-hidden className={`flex h-8 items-center gap-1 rounded-full border border-hairline bg-panel/90 px-2 text-[13px] shadow-1 ${left === 0 && events === 0 ? 'text-ink-faint' : 'text-ink'}`}>
-      <StopwatchIcon size={16} />
+      {regional ? <ValleyIcon symbol={time === 'Night' ? 'moon' : time === 'Morning' ? 'sunup' : 'sun'} size={16} /> : <StopwatchIcon size={16} />}
       {time && <span className="text-[11px] leading-none text-ink-soft">{time}</span>}
       <span className={`font-display font-semibold tabular-nums ${left === 0 ? 'text-ink-faint' : ''}`}>{phaseLeft === null ? blank : phaseLeft}</span>
       {phaseTotal !== null && <span className="text-[11px] text-ink-faint">/{phaseTotal}</span>}
@@ -103,7 +104,7 @@ function TownSwitchChip() {
   return <Link to={withParam(location, 'sheet', 'towns')} state={{ back: true }} aria-label={`Choose a town · ${name}`}
     data-town-chip className="flex min-h-11 min-w-11 shrink-0 items-center justify-center">
     <span className="flex h-8 items-center gap-1 rounded-full border border-hairline bg-panel/90 px-2 text-[13px] font-semibold text-ink shadow-1">
-      <VenueIcon size={16} />
+      <ValleyIcon symbol={town?.id ?? (query.get('view') === 'estate' ? 'estate' : 'valley')} size={16} />
       <span className="max-w-[7rem] truncate">{name}</span>
       <span aria-hidden className="text-ink-soft">⌄</span>
     </span>
@@ -154,12 +155,15 @@ export function FarmBar() {
 
 export type RailPage = 'farm' | 'town' | 'people' | 'book' | 'diary'
 
+const railIcon = (symbol: ValleySymbol, base: IconComponent): IconComponent =>
+  Object.assign(({ size }: Parameters<IconComponent>[0]) => <ValleyIcon symbol={symbol} size={size ?? 24} />, { iconName: base.iconName })
+
 const RAIL: readonly { key: RailPage; to: string; label: string; Icon: IconComponent }[] = [
-  { key: 'farm', to: '/', label: 'Farm', Icon: CarrotIcon },
-  { key: 'town', to: '/town', label: 'Town', Icon: VenueIcon },
-  { key: 'people', to: '/library', label: 'Library', Icon: HeartIcon },
-  { key: 'book', to: '/book', label: 'Ledger', Icon: CoinIcon },
-  { key: 'diary', to: '/diary', label: 'Diary', Icon: BookIcon },
+  { key: 'farm', to: '/', label: 'Farm', Icon: railIcon('field', CarrotIcon) },
+  { key: 'town', to: '/town', label: 'Town', Icon: railIcon('town', VenueIcon) },
+  { key: 'people', to: '/library', label: 'Library', Icon: railIcon('shelf', HeartIcon) },
+  { key: 'book', to: '/book', label: 'Ledger', Icon: railIcon('ledger', CoinIcon) },
+  { key: 'diary', to: '/diary', label: 'Diary', Icon: railIcon('diary', BookIcon) },
 ]
 
 /** The rail page a path belongs to: the farm's places keep Farm lit; Account none. */

@@ -3,16 +3,14 @@ import { Link } from 'react-router'
 import { plural } from '../loop/words'
 import { orderLink, type WorkRow } from './work-plan'
 import { withTownScope } from '../world/town-scope'
-import { ValleyIcon } from '../world/ValleyIcon'
+import { jobSymbol, placeSymbol, ValleyIcon } from '../world/ValleyIcon'
 import type { RegionTown } from '@farm/domain'
-
-const jobSymbol = { harvest: 'crop', plant: 'crop', till: 'field', water: 'water', load: 'forge',
-  forage: 'gather', chop: 'wood', fish: 'fish', care: 'animal', mine: 'forge', cook: 'kitchen', 'save-seed': 'crop', 'ship-surplus': 'crate' } as const
 
 function JobLine({ row, nameOf, link, day, forecast, town }: {
   row: WorkRow; nameOf: (id: string) => string; link: boolean; day?: number; forecast: boolean; town?: RegionTown
 }) {
   const { need, lock, scheduled, worked } = row
+  const symbol = row.task.kind === 'load' ? placeSymbol(row.task.station) : jobSymbol(row.task.kind)
   const assigned = worked.length ? worked.map(({ id, actions }) => nameOf(id) + ' · ' + plural(actions, 'action')).join(', ')
     : scheduled.length ? 'Scheduled · ' + scheduled.map(nameOf).join(', ') : ''
   const status = lock ?? (need ? need.blocked ? 'Needs supplies' : need.optional
@@ -22,8 +20,8 @@ function JobLine({ row, nameOf, link, day, forecast, town }: {
   return <li className="border-b border-hairline py-1.5" data-work-job={row.key}
     data-job-status={lock ? 'locked' : need?.blocked ? 'supplies' : need ? need.optional ? 'optional' : 'open' : worked.length ? 'worked' : 'idle'}>
     {link && !lock ? <Link to={withTownScope(orderLink(row.key, day), town)} state={{ back: true }} className="flex min-h-11 items-center justify-between gap-1 font-semibold text-accent-strong">
-      <span><ValleyIcon symbol={jobSymbol[row.task.kind]} /> {row.label}</span><span aria-hidden>›</span>
-    </Link> : <strong className="block"><ValleyIcon symbol={jobSymbol[row.task.kind]} /> {row.label}</strong>}
+      <span><ValleyIcon symbol={symbol} /> {row.label}</span><span aria-hidden>›</span>
+    </Link> : <strong className="block"><ValleyIcon symbol={symbol} /> {row.label}</strong>}
     {assigned && <p className={worked.length || scheduled.length ? 'rounded bg-emerald-100 px-1 text-emerald-900' : 'text-ink-soft'}>{assigned}</p>}
     <p className={need && !lock ? 'w-fit rounded bg-amber-100 px-1 text-amber-950' : 'text-ink-soft'}>{status === 'No work ready' && row.idle ? row.idle : status}</p>
     {need && <p className="text-ink-soft">{need.need}</p>}

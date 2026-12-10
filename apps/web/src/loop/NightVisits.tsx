@@ -17,6 +17,7 @@ import { MasterGate } from '../master/MasterGate'
 import { currentLoopSave, useLoopSave } from '../save/game'
 import { namer } from '../story/people'
 import { useStory } from '../story/story'
+import { loadRegionalReplayStory } from '../story/regional-delivery'
 import { changeHomestead } from './homestead-actions'
 import { EveningScene } from './EveningPlayer'
 import { LifeScene } from './LifeScene'
@@ -55,10 +56,33 @@ export default function NightVisits({ replay, morning }: { replay: string | null
     if (outing && owner && outing.who.includes(owner)) return <EveningScene save={save} pack={pack} master={master}
       id={outing.who[0]} name={nameOf(outing.who[0])} role="spouse" kind={outing.kind} partner={outing.who[1]} day={outing.day} onDone={close} />
     if (replay || morning) return found
-      ? <VisitScene save={save} pack={pack} visit={found} morning={playMorning} nameOf={nameOf} onDone={close} onClose={close} />
+      ? <RecordedVisit save={save} pack={pack} visit={found} morning={playMorning} nameOf={nameOf} onDone={close} onClose={close} />
       : <Sheet open title="Night memories" onClose={close}><p>That scene hasn’t been seen.</p></Sheet>
     return <Visits save={save} pack={pack} birthdays={birthdays} birthday={birthday} focus={focus} nameOf={nameOf} onClose={close} />
   }}</MasterGate>, document.body)
+}
+
+function RecordedVisit(props: VisitSceneProps) {
+  const { pack, visit, onClose } = props
+  const edition = visit.storyEdition !== pack.edition ? visit.storyEdition : undefined
+  const [request, retry] = useState(0)
+  const [resolved, setResolved] = useState<{ id: string; request: number; story?: StoryPack } | null>(null)
+  useEffect(() => {
+    if (!edition) return
+    let waiting = true
+    void loadRegionalReplayStory(edition).then(story => {
+      if (waiting) setResolved({ id: edition, request, story })
+    }, () => {
+      if (waiting) setResolved({ id: edition, request })
+    })
+    return () => { waiting = false }
+  }, [edition, request])
+  const loaded = resolved && resolved.id === edition && resolved.request === request ? resolved : null
+  if (!edition || loaded?.story) return <VisitScene {...props} pack={loaded?.story ?? pack} />
+  return <Sheet open title="Night memory" onClose={onClose}>
+    {loaded ? <div className="space-y-2"><p role="status">Connect to load the story from that night.</p>
+      <Button onClick={() => retry(at => at + 1)}>Retry</Button></div> : <p role="status">Opening the story from that night…</p>}
+  </Sheet>
 }
 
 function Visits({ save, pack, birthdays, birthday, focus, nameOf, onClose }: {

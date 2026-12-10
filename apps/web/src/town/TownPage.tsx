@@ -22,7 +22,7 @@ import { WorldPlate } from '../world/WorldPlate'
 import { currentTownDay, townRoom } from '../world/town-places'
 import { sceneCoversWorld } from '../world/scene-cover'
 import { isTownSector, regionalHref, storyInTown, TownPicker, townScope, useValley } from '../world/town-scope'
-import { ValleyIcon } from '../world/ValleyIcon'
+import { relationshipSymbol, ValleyIcon } from '../world/ValleyIcon'
 import innLobby from './art/inn-lobby.jpg'
 import { TownMap } from './TownMap'
 import { roomTownService, ServiceSheet, TownServices } from './TownServices'
@@ -324,7 +324,7 @@ function People({ save, pack, day, nameOf, onOpen }: { save: SaveV4; pack: Story
           const count = matching.filter(row => row.filters.includes(key)).length
           return <Chip key={key} selected={filter === key} aria-label={full + ', ' + count} data-filter={key}
             className="min-h-11! shrink-0 px-2.5!" onClick={() => pickFilter(key)}>
-            <ValleyIcon symbol={key === 'true-love' ? 'trueLove' : key === 'married' ? 'rings' : key === 'partners' ? 'heart' : key === 'farmhands' ? 'friends' : 'person'} size={14} />
+            <ValleyIcon symbol={relationshipSymbol(key)} size={14} />
             {label}{count > 0 && <span className="tabular-nums">{count}</span>}
           </Chip>
         })}

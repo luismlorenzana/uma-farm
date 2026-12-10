@@ -18,7 +18,7 @@ import {
   type CalendarDay, type DayFace, type FarmSave, type Season, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import { withParam } from '@luismlorenzana/uma-kit/shell'
-import { Button, ChevronLeftIcon, ChevronRightIcon, CloseIcon, HeartIcon, RibbonIcon, SparkIcon, StopwatchIcon, TrophyIcon } from '@luismlorenzana/uma-kit/ui'
+import { Button, ChevronLeftIcon, ChevronRightIcon, CloseIcon, HeartIcon, RibbonIcon, SparkIcon, StopwatchIcon } from '@luismlorenzana/uma-kit/ui'
 import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useLocation, useNavigate } from 'react-router'
@@ -29,6 +29,7 @@ import { useGame, useLoopSave } from '../save/game'
 import { namer } from '../story/people'
 import { currentEdition, useSpecialDays, useStory } from '../story/story'
 import { isTownSector, storyInTown, TownPicker, townScope, useValley } from '../world/town-scope'
+import { ValleyIcon } from '../world/ValleyIcon'
 import { CalendarFaces } from './CalendarFaces'
 import { CALENDAR_GRID, CALENDAR_PAGE_SIZE, cellFaces, cellLabel, cellMarks, dayHeading, eventActionWords, faceWords, faintFace } from './calendar-view'
 import { townRows, type TownRow } from './schedule-words'
@@ -187,7 +188,7 @@ function Header({ save, days, season, onSeason, onClose, townPicker, turn }: { s
   const total = turn ? REGION_BUDGETS[turn.budget][turn.phase] : dayActions(save)
   return (
     <header className="flex min-h-12 shrink-0 flex-wrap items-center gap-1 pr-1 pl-3">
-      <h2 className="font-display shrink-0 text-[17px] font-bold whitespace-nowrap" data-calendar-title>{shortDate(today, save.calendar)} · Year {date.year}</h2>
+      <h2 className="valley-title font-display shrink-0 text-[17px] font-bold whitespace-nowrap" data-calendar-title><ValleyIcon symbol="calendar" />{shortDate(today, save.calendar)} · Year {date.year}</h2>
       {townPicker}
       <ol className="flex min-w-0 flex-1 justify-center gap-0.5" aria-label="Seasons">
         {SEASONS.map((s) => (
@@ -234,9 +235,9 @@ function Cell({ day, chosen, focus, nameOf, onPick }: { day: CalendarDay; chosen
           <span className="font-display text-[17px] leading-none font-bold">{day.date.day}</span>
           <span className="text-[9px] leading-none opacity-70">{weekdayShort(weekdayOf(day.day))}</span>
           {marks.newYear && <SparkIcon size={14} aria-hidden />}
-          {marks.festival && <TrophyIcon size={14} aria-hidden />}
+          {marks.festival && <ValleyIcon symbol="trophy" size={14} />}
           {marks.holiday && <RibbonIcon size={14} aria-hidden />}
-          {day.weddings.length > 0 && <HeartIcon size={14} aria-hidden />}
+          {day.weddings.length > 0 && <ValleyIcon symbol="rings" size={14} />}
           {day.celebrations.length > 0 && !marks.newYear && <SparkIcon size={14} aria-hidden />}
           {marks.minor && <span aria-hidden className="size-1.5 rounded-full bg-current opacity-70" />}
           {marks.eventActions > 0 && day.when !== 'past' && <span className={`text-[9px] leading-none font-semibold ${today ? '' : 'text-[#c2385e]'}`} data-cell-events>♥+{marks.eventActions}</span>}
@@ -292,7 +293,7 @@ function DayPanel({ save, pack, days, day, nameOf, planner, focus, previous, nex
         {day.newYear && <li className="flex items-center gap-2" data-entry="new-year"><SparkIcon size={16} /> New Year’s</li>}
         {day.festival && (
           <li data-entry="festival" data-festival-row={day.festival.id}>
-            <span className="flex items-center gap-2"><TrophyIcon size={16} /> {day.festival.name}</span>
+            <span className="flex items-center gap-2"><ValleyIcon symbol="trophy" size={16} /> {day.festival.name}</span>
             {day.festival.happens && <span className="block pl-6 text-[13px] text-ink-soft" data-festival-happens>{day.festival.happens}</span>}
             {day.when === 'today' && day.festival.rule === CONTEST_ID && <Link className="flex min-h-11 items-center pl-6 font-semibold text-accent"
               to="/?sheet=contest" state={{ back: true }}>Cooking Contest ›</Link>}

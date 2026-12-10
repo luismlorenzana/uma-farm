@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { Storage } from '@google-cloud/storage'
 import { authMode } from '@luismlorenzana/uma-server/auth'
-import { Controller, Get, Header, Inject, Module, NotFoundException, Param, ServiceUnavailableException, StreamableFile } from '@nestjs/common'
+import { Controller, Get, Header, Inject, Module, NotFoundException, Param, Query, ServiceUnavailableException, StreamableFile } from '@nestjs/common'
 import { REGIONAL_CONTENT } from '../story/regional-content'
 
 const UNIVERSE = 'farm-life'
@@ -9,6 +9,7 @@ const COLLECTION = 'farm-runtime'
 const PREFIX = `art-private/${UNIVERSE}/${COLLECTION}`
 const MAX_INDEX_BYTES = 2 * 1024 * 1024
 const MAX_IMAGE_BYTES = 16 * 1024 * 1024
+const MAX_PREVIEW_BYTES = 512 * 1024
 const INDEX_TTL = 60_000
 const sha256 = (bytes: string | Uint8Array) => createHash('sha256').update(bytes).digest('hex')
 const hash = /^[a-f0-9]{64}$/
@@ -20,7 +21,8 @@ type RecordValue = Record<string, unknown>
 const record = (value: unknown): RecordValue | null =>
   value && typeof value === 'object' && !Array.isArray(value) ? value as RecordValue : null
 
-interface Variant { path: string; sha256: string; bytes: number }
+interface ImageObject { path: string; sha256: string; bytes: number }
+interface Variant extends ImageObject { preview?: ImageObject }
 
 function readIndex(bytes: Buffer | null): Map<string, Variant> {
   const entries = new Map<string, Variant>()
@@ -39,7 +41,12 @@ function readIndex(bytes: Buffer | null): Map<string, Variant> {
     const expectedSlot = sha256(JSON.stringify([UNIVERSE, COLLECTION, actorId, 'splash', id]))
     const expectedPath = `images/${expectedSlot}.${digest}.private.png`
     if (slot !== expectedSlot || path !== expectedPath || entries.has(sourceSha256)) return new Map()
-    entries.set(sourceSha256, { path: expectedPath, sha256: digest, bytes: size })
+    const preview = record(item.preview)
+    const thumbnail = preview && typeof preview.sha256 === 'string' && hash.test(preview.sha256)
+      && typeof preview.bytes === 'number' && Number.isSafeInteger(preview.bytes) && preview.bytes >= png.length && preview.bytes <= MAX_PREVIEW_BYTES
+      && preview.path === `previews/${expectedSlot}.${preview.sha256}.private.png`
+      ? { path: preview.path, sha256: preview.sha256, bytes: preview.bytes } : undefined
+    entries.set(sourceSha256, { path: expectedPath, sha256: digest, bytes: size, ...(thumbnail ? { preview: thumbnail } : {}) })
   }
   return entries
 }
@@ -50,7 +57,7 @@ export class PrivateSplashStore {
 
   constructor(private readonly read: ObjectReader | null, private readonly now = Date.now) {}
 
-  async image(normalHash: string): Promise<Buffer | null> {
+  async image(normalHash: string, preview = false): Promise<Buffer | null> {
     if (!this.read || !hash.test(normalHash)) return null
     const now = this.now()
     if (!this.cached || this.cached.until <= now) {
@@ -60,7 +67,8 @@ export class PrivateSplashStore {
       })
       this.cached = { until: now + INDEX_TTL, entries }
     }
-    const variant = (await this.cached.entries).get(normalHash)
+    const entry = (await this.cached.entries).get(normalHash)
+    const variant = preview ? entry?.preview : entry
     if (!variant) return null
     const image = await this.read(`${PREFIX}/${variant.path}`, variant.bytes)
     return image?.length === variant.bytes && image.subarray(0, png.length).equals(png) && sha256(image) === variant.sha256
@@ -94,9 +102,10 @@ export class PrivateSplashController {
   @Header('Cache-Control', 'private, no-store')
   @Header('X-Content-Type-Options', 'nosniff')
   @Header('Cross-Origin-Resource-Policy', 'same-origin')
-  async get(@Param('normalHash') normalHash: string): Promise<StreamableFile> {
+  async get(@Param('normalHash') normalHash: string, @Query('view') view?: string): Promise<StreamableFile> {
+    if (view !== undefined && view !== 'preview') throw new NotFoundException()
     if (!await REGIONAL_CONTENT.standardSplashAllowed(normalHash)) throw new NotFoundException()
-    const image = await this.store.image(normalHash).catch(() => { throw new ServiceUnavailableException() })
+    const image = await this.store.image(normalHash, view === 'preview').catch(() => { throw new ServiceUnavailableException() })
     if (!image) throw new NotFoundException()
     return new StreamableFile(image, { type: 'image/png', length: image.length })
   }

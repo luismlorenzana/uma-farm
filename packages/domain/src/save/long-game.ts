@@ -1,5 +1,6 @@
 import { dateDayOf, DAYS_PER_SEASON, DAYS_PER_YEAR, yearlyDate } from '../farm/calendar'
 import type { EveningKind, SaveV4 } from './v4'
+import type { NightVisitVariant } from '../story/authored'
 
 export const COHORTS = [5, 10, 15, 20, 25, 30, 35, 40, 45, 50] as const
 export type Cohort = typeof COHORTS[number]
@@ -39,6 +40,8 @@ export interface Visit {
   looks: number[]
   /** Stable authored variant. Published variants remain in the actor's bible when retired. */
   variant?: string
+  storyEdition?: string
+  script?: { release?: string; beats: NightVisitVariant['beats'] }
   /** The two shared bedtime illustrations played in a pajama duo visit. */
   duoArt?: DuoNightVariant
   /** The shared couch illustration was selected for the conversation. */

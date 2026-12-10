@@ -21,6 +21,7 @@ import { useLoopSave } from '../save/game'
 import { namer } from '../story/people'
 import { useSpecialDays, useStory } from '../story/story'
 import { isTownSector, storyInTown, TownPicker, townScope, useValley, withTownScope, type TownScope } from '../world/town-scope'
+import { ValleyIcon } from '../world/ValleyIcon'
 import { MarriedLife } from './MarriedLife'
 import { Jewelry } from './Jewelry'
 import { RelationshipPage } from './RelationshipPage'
@@ -154,7 +155,7 @@ function ShelfView({ save, pack, days, master, params, shelves, order, setOrder,
   const people = withTownScope('/town?view=people', scope)
   return <>
     <header className="lib-head">
-      <div><h1>Uma Library</h1><p>{met} of {total} met</p></div>
+      <div><h1 className="valley-title"><ValleyIcon symbol="shelf" size={22} /> Uma Library</h1><p>{met} of {total} met</p></div>
       {shelf && shelves.length > 1 && <nav aria-label="Shelves" className="lib-pagination">
         <button type="button" className={button} disabled={!shelves[shown - 1]} onClick={() => setShelf(shown - 1)} aria-label="Previous shelf">‹</button>
         <span aria-live="polite">{order === 'tier' ? `${shelf.name} · ` : ''}{shown + 1}/{shelves.length}</span>
@@ -169,7 +170,7 @@ function ShelfView({ save, pack, days, master, params, shelves, order, setOrder,
           <option value="">All books</option>
           {PEOPLE_FILTERS.map(({ key, full }) => <option key={key} value={key}>{full.split(' · ')[0]}</option>)}
         </select>}
-        <Link className={button} to={valley ? people : '/hearts'} state={{ back: true }}>{valley ? 'People' : 'People & work'}</Link>
+        <Link className={`${button} valley-title`} to={valley ? people : '/hearts'} state={{ back: true }}><ValleyIcon symbol="friends" /> {valley ? 'People' : 'People & work'}</Link>
         <GuideButton topic="library" title="Uma Library" label="About the Library">
           <p>Meet an Uma to place her book on the shelf. Playing her scenes, learning her tastes and reaching milestones fills the book.</p>
           <p>Open a book, read a page or replay a scene for free.</p>

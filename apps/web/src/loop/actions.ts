@@ -17,7 +17,7 @@ import {
   type CrateLine, type HarvestReceipt, type Haul, type Measured, type StationId, seeIllustration, setAutoWork, setTasks, type FarmTask,
   buyAnimal, buyFodder, careFor, collect, cutGrass, feedAnimal, takeStairs, workFace, type Animal, type AnimalKind, type Collected, type DigId, type Face,
   sendExpedition, removeOrchard, saveCropSeeds, setFieldPlan, setCropReserve, type CropId, type FieldPlan, type RegionId, type RanchHome, type Season,
-  setCollectionCap, setFishingMode, setStationPlan, setStockReserve, setSurplusPlan, recordLibrary, festivalsOf,
+  setCollectionCap, setFishingMode, setStationPlan, setStockReserve, setSurplusPlan, pinSupplyProject, recordLibrary, festivalsOf,
   type CollectionCap, type FishMode, type FishingSpotId, type StationTarget, type SurplusPlan,
   editRegionalCrewPlan, encodeRegionalSave, finishRegionalPlayPhase, isRegionalSave, openRegionalSave, regionalPhaseKey, skipRegionalDaytime, type CrewPlanEdit, type RegionalDaytimeDestination, type RegionTown,
 } from '@farm/domain'
@@ -149,11 +149,16 @@ export const plantAt = (tile: number, seed: string) => change((s) => plantTile(s
 export const waterAt = (tile: number) => change((s) => waterTile(s, tile))
 export const saveSeeds = (crop: CropId, grade: number, improve: boolean, count: number, useReserved = false) =>
   change((s) => saveCropSeeds(s, crop, grade, improve, count, useReserved))
-export const planFieldRow = (plot: number, row: number, season: Season, plan: FieldPlan | null) => change((s) => setFieldPlan(s, plot, row, season, plan))
+export const planFieldRow = (plot: number, row: number, season: Season, plan: FieldPlan | null, town?: RegionTown) =>
+  applyCrewPlan({ fieldPlan: plan, plot, row, season }, s => setFieldPlan(s, plot, row, season, plan), town)
 export const reserveCrop = (crop: CropId, grade: number, count: number) => change((s) => setCropReserve(s, crop, grade, count))
 export const reserveGood = (id: string, count: number) => change((s) => setStockReserve(s, id, count))
 export const planSurplus = (plan: SurplusPlan | null) => change((s) => setSurplusPlan(s, plan))
-export const planStation = (station: StationId, targets: readonly StationTarget[]) => change((s) => setStationPlan(s, station, targets))
+export const planStation = (station: StationId, targets: readonly StationTarget[], town?: RegionTown) =>
+  applyCrewPlan({ stationPlan: targets, station }, s => setStationPlan(s, station, targets), town)
+export const planProject = (project: FarmPlaceId, town?: RegionTown) => applyCrewPlan({ project }, s => pinSupplyProject(s, project), town)
+export const planAutomaticFields = (fieldsPolicy: NonNullable<FarmSave['farm']['autoFields']>, town: RegionTown) =>
+  applyCrewPlan({ fieldsPolicy }, s => s, town)
 export const pickCollectionCap = (kind: AnimalKind, cap: CollectionCap) => change((s) => setCollectionCap(s, kind, cap))
 export const pickFishingMode = (spot: FishingSpotId, mode: FishMode) => change((s) => setFishingMode(s, spot, mode))
 export const removeOrchardAt = (tile: number) => change((s) => removeOrchard(s, tile))
@@ -236,14 +241,15 @@ export async function readSceneOnce(id: OpeningSceneId): Promise<void> {
 }
 
 /** A farmhand's tasks on the work board, in your order: free. */
-async function applyCrewPlan(edit: CrewPlanEdit, fallback: (save: FarmSave) => FarmSave): Promise<void> {
+async function applyCrewPlan(edit: CrewPlanEdit, fallback: (save: FarmSave) => FarmSave, scope?: RegionTown): Promise<void> {
   const raw = useGame.getState().save
   if (!raw || !isRegionalSave(raw) || !raw.region.edition) { await change(fallback); return }
-  const id = 'worker' in edit ? edit.worker : edit.workers[0]
-  if (!id) return
-  const town = raw.region.homeTown[id]
-  if (!town) throw new SaveRuleError('bad-job', 'This worker has no active farm.')
-  await commit(touched(encodeRegionalSave(editRegionalCrewPlan(openRegionalSave(raw), town, edit)), nowIso()))
+  const world = openRegionalSave(raw)
+  if ('workers' in edit && !edit.workers.length) return
+  const id = 'worker' in edit ? edit.worker : 'workers' in edit ? edit.workers[0] : undefined
+  const town = scope ?? (id ? raw.region.homeTown[id] : currentLoopSave()?.farmScope)
+  if (!town) throw new SaveRuleError('bad-job', 'Choose a farm before planning work.')
+  await commit(touched(encodeRegionalSave(editRegionalCrewPlan(world, town, edit)), nowIso()))
 }
 
 export const setCrewAutomation = (ids: readonly string[], enabled: boolean) => applyCrewPlan({ workers: ids, automatic: enabled }, s => setAutoWork(s, ids, enabled))

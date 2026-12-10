@@ -17,6 +17,7 @@ import { GuideContent } from '../guide/Guide'
 import { ItemIcon } from '../items/ItemIcon'
 import { useLoopSave } from '../save/game'
 import { regionalHref, useFarmScope, withTownScope } from '../world/town-scope'
+import { ValleyIcon } from '../world/ValleyIcon'
 import { reserveGood, saveSeeds, shipPicked } from './actions'
 import { Notes, useAct } from './FarmPanels'
 import { easedWords, firstTab, goldWords, goodFacts, shelfOf, starWords, warehouseTabs, type GoodRow, type Shelf, type StarCell } from './goods-view'
@@ -126,7 +127,7 @@ function Warehouse({ save, picking, initialGood, readOnly, town, farmName }: {
               </Chip>
             ))}
           </div>
-          <label className="flex w-fit items-center gap-2 text-[13px]">Grade
+          <label className="flex w-fit items-center gap-2 text-[13px]"><ValleyIcon symbol="gem" /> Grade
             <select className="min-h-11 rounded-sm border border-hairline-strong bg-panel px-2" value={gradeFilter} onChange={(e) => setGradeFilter(Number(e.currentTarget.value))}>
               <option value={0}>All grades</option>
               {Array.from({ length: 10 }, (_, i) => i + 1).map((grade) => <option key={grade} value={grade}>G{grade}</option>)}

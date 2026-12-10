@@ -30,8 +30,9 @@ const SELECT = 'min-h-11 max-w-full rounded-md border border-hairline bg-panel p
 const LINK = 'inline-flex min-h-11 items-center font-semibold text-accent-strong'
 
 export default function ForgeSheet() {
-  const save = useLoopSave()
-  const { name, town } = useFarmScope()
+  const activeSave = useLoopSave()
+  const { active, farm, name, town } = useFarmScope('town-1')
+  const save = active ? activeSave : farm
   const location = useLocation()
   const leave = useLeave()
   const [params, setParams] = useSearchParams()
@@ -50,10 +51,11 @@ export default function ForgeSheet() {
         <Button variant={jewelTab ? 'primary' : 'secondary'} onClick={() => switchTab(true)} aria-pressed={jewelTab}>Heirlooms</Button>
         {benchOpen(save) ? <Link className={LINK} to={withTownScope('/?sheet=bench', town)} state={{ back: true }}>Ring Bench ›</Link> : <span className="text-ink-soft">Ring Bench · After Romance 8</span>}
       </nav>
+      {!active && <p className="text-sm text-ink-soft">Orders and gifts open in this farm’s daytime pass.</p>}
       {jewelTab || placeBuilt(save, 'forge')
-        ? <Workshop key={`${jewelTab}:${params.get('recipient')}:${params.get('piece')}:${params.get('tool')}:${params.get('from')}`} save={save} jewels={jewelTab}
+        ? <Workshop key={`${town}:${jewelTab}:${params.get('recipient')}:${params.get('piece')}:${params.get('tool')}:${params.get('from')}`} save={save} jewels={jewelTab} readOnly={!active}
           initialRecipient={params.get('recipient')} initialPiece={params.get('piece')} initialTool={params.get('tool')} initialFrom={params.get('from')} />
-        : <Restore save={save} />}
+        : active ? <Restore save={save} /> : <p>The Forge can be restored at Farm Rank 3.</p>}
     </div>
   </Sheet>
 }
@@ -73,8 +75,8 @@ import { CreditPurchase } from './CreditPurchase'
 
 type SourceTier = Exclude<ToolTier, 5>
 
-function Workshop({ save, jewels, initialRecipient, initialPiece, initialTool, initialFrom }: {
-  save: FarmSave; jewels: boolean; initialRecipient: string | null; initialPiece: string | null; initialTool: string | null; initialFrom: string | null
+function Workshop({ save, jewels, initialRecipient, initialPiece, initialTool, initialFrom, readOnly }: {
+  save: FarmSave; jewels: boolean; initialRecipient: string | null; initialPiece: string | null; initialTool: string | null; initialFrom: string | null; readOnly: boolean
 }) {
   const pack = useStory()
   const master = useMaster()
@@ -92,7 +94,7 @@ function Workshop({ save, jewels, initialRecipient, initialPiece, initialTool, i
   const [busy, setBusy] = useState(false)
   const inFlight = useRef(false)
   const run = async (rule: (save: FarmSave) => FarmSave, success: string) => {
-    if (inFlight.current) return
+    if (readOnly || inFlight.current) return
     inFlight.current = true
     setBusy(true)
     setMessage(null)
@@ -121,7 +123,7 @@ function Workshop({ save, jewels, initialRecipient, initialPiece, initialTool, i
     {!jewels && current && <div className="rounded-md border border-hairline bg-panel p-2" data-tool-order={current.tool}>
       <strong>{toolTierName(current.tier)} {TOOL_NAMES[current.tool]} · Ready {ready(current.due)}</strong>
       {current.assistant && <p className="text-ink-soft">Prepared with {nameOf(current.assistant)}</p>}
-      <Tempering key={current.ordered} order={current} />
+      {!readOnly && <Tempering key={current.ordered} order={current} />}
     </div>}
     {jewels && <div className="space-y-2">
       <label className="flex flex-wrap items-center gap-2">For
@@ -134,7 +136,7 @@ function Workshop({ save, jewels, initialRecipient, initialPiece, initialTool, i
         {nameOf(row.recipient)} · {HEIRLOOMS[row.piece].name} · Ready {ready(row.due)}
       </p>)}
     </div>}
-    {assistants.length > 0 && (!jewels || !order) && <div className="space-y-1">
+    {!readOnly && assistants.length > 0 && (!jewels || !order) && <div className="space-y-1">
       <label className="flex flex-wrap items-center gap-2">Morning assistant
         <select className={SELECT} aria-label="Morning assistant" value={assistant ?? ''} onChange={event => chooseHelper(event.target.value)}>
           <option value="">Work solo</option>{assistants.map(id => <option key={id} value={id}>{nameOf(id)} · 1 crew action</option>)}
@@ -178,11 +180,11 @@ function Workshop({ save, jewels, initialRecipient, initialPiece, initialTool, i
           <p>{order.gifted ? formalLooks(save, recipient).includes(HEIRLOOMS[piece].look) ? 'Look unlocked' : 'Gifted · Needs Greater Love'
             : order.ready ? 'Ready to give' : `In progress · Ready ${ready(order.due)}`}</p>
           {order.assistant && <p className="text-ink-soft">Prepared with {nameOf(order.assistant)}</p>}
-          {order.ready && !order.gifted && <Button disabled={busy} onClick={() => void run(s => giveHeirloom(s, recipient, piece), 'Gifted.')}>Give to {nameOf(recipient)}</Button>}
+          {!readOnly && order.ready && !order.gifted && <Button disabled={busy} onClick={() => void run(s => giveHeirloom(s, recipient, piece), 'Gifted.')}>Give to {nameOf(recipient)}</Button>}
         </div> : recipe && <>
           <Materials save={save} materials={recipe.materials} />
           <p className="font-semibold">{recipe.gold.toLocaleString()}g · 1 action · Ready {ready(save.calendar.day + recipe.days)}</p>
-          {anyReserved && <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={useReserved}
+          {!readOnly && <>{anyReserved && <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={useReserved}
             onChange={event => setReserved(event.target.checked)} /> Use protected stock for this order</label>}
           {jewels && recipient && <Button variant="secondary" disabled={busy} onClick={() => void run(
             s => trackHeirloom(s, recipient, piece), tracked ? 'Tracking cleared.' : 'Added to What Next?',
@@ -199,12 +201,12 @@ function Workshop({ save, jewels, initialRecipient, initialPiece, initialTool, i
             lock={jewels ? heirloomLock({ ...save, gold: recipe.gold }, recipient, piece, artReady, useReserved)
               : rackOrderLock({ ...save, gold: recipe.gold }, tool, from, useReserved)}
             order={s => jewels ? orderHeirloom(s, recipient, piece, artReady, pack, assistant, useReserved)
-              : orderRackTool(s, tool, from, pack, assistant, useReserved)} />
+              : orderRackTool(s, tool, from, pack, assistant, useReserved)} /></>}
         </>}
         {message && <p role={error ? 'alert' : 'status'} className={error ? 'text-danger' : 'text-success'}>{message}</p>}
       </div>
     </div>
-    {!jewels && assistant && canPractice && <details className="rounded-md border border-hairline px-2">
+    {!readOnly && !jewels && assistant && canPractice && <details className="rounded-md border border-hairline px-2">
       <summary className="flex min-h-11 items-center font-semibold">Practice fitting</summary>
       <div className="space-y-2 pb-2">
         <label className="flex flex-wrap items-center gap-2">Tier
@@ -244,8 +246,8 @@ function Materials({ save, materials }: { save: FarmSave; materials: readonly Fo
           {row.held > row.free && <span className="text-ink-soft"> · {row.held - row.free} protected</span>}
           {queued > 0 && <span className="text-ink-soft"> · {queued} refining</span>}</p>
         {row.free < row.count && <div className="flex flex-wrap gap-x-3">
-          <Link className={LINK} to={`/?peek=${station}&output=${row.id}&quantity=${row.count}`}>Set {farmPlace(station)?.name} target ›</Link>
-          {station !== 'sawmill' && <Link className={LINK} to={`/?peek=${dig}&floor=${floor}`}>{farmPlace(dig)?.name} · Floor {floor} ›</Link>}
+          <Link className={LINK} to={withTownScope(`/?peek=${station}&output=${row.id}&quantity=${row.count}`, save.farmScope)}>View {farmPlace(station)?.name} ›</Link>
+          {station !== 'sawmill' && <Link className={LINK} to={withTownScope(`/?peek=${dig}&floor=${floor}`, save.farmScope)}>{farmPlace(dig)?.name} · Floor {floor} ›</Link>}
         </div>}
       </li>
     })}

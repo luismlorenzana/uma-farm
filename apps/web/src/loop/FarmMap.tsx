@@ -15,7 +15,7 @@
 import {
   agendaLink, calendarDay, canSpendForEvent, contestBlock, contestDefault, CONTEST_ID, eventActionsLeft, relationshipEventCost,
   festivalEntryLock, festivalsOf, householdReady, isFarmContest, nextFestival, NO_BIRTHDAYS, noPack,
-  benchOpen, HEIRLOOMS, TOOL_NAMES, toolTierName, chapterTitle, farmPlace, fieldCounts, FIELD_COLUMNS, herChapters, homesteadShown, isBuildPlace, placeBuilt, placeOpen, placeWordsOf, stationBuilt,
+  animalsIn, benchOpen, buildCostWords, buildNeeds, buildGoodsWords, HEIRLOOMS, TOOL_NAMES, toolTierName, chapterTitle, farmPlace, fieldCounts, FIELD_COLUMNS, herChapters, homesteadShown, isBuildPlace, loadsToday, placeBuilt, placeOpen, placeWordsOf, stationBuilt,
   type BuildPlace, type FarmPlace, type FarmSave,
 } from '@farm/domain'
 import { PeekPanel, useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
@@ -26,6 +26,7 @@ import { Avatar } from '../dialogue/Avatar'
 import { FarmWorld } from '../world/FarmWorld'
 import { sceneCoversWorld } from '../world/scene-cover'
 import { regionFromParams } from '../world/farm-regions'
+import { farmHref, storyInTown, useFarmScope, withTownScope } from '../world/town-scope'
 import type { FieldPondReviewProps } from '../hd2d/FieldPondReview'
 import { GuideContent } from '../guide/Guide'
 import { masterReady, useMaster } from '../master/master'
@@ -65,14 +66,16 @@ function FieldPondUnavailable({ onUnavailable }: FieldPondReviewProps) {
 export default function FarmRoute() {
   const [params] = useSearchParams()
   const location = useLocation()
-  const save = useLoopSave()
+  const activeSave = useLoopSave()
+  const scope = useFarmScope('town-1')
+  const save = scope.active ? activeSave : scope.farm
   const peekId = params.get('peek')
   const peek = farmPlace(peekId)
   const tile = params.get('tile')
-  if (tile !== null) return <Navigate to={`/field?tile=${encodeURIComponent(tile)}`} replace />
+  if (tile !== null) return <Navigate to={withTownScope(`/field?tile=${encodeURIComponent(tile)}`, scope.town)} replace />
   if (peekId !== null && (!peek || peek.id === 'fields')) return <Navigate to={withParam(location, 'peek', null)} replace />
   if (!save) return null
-  return <FarmScreen save={save} peek={peek} />
+  return <FarmScreen save={save} peek={peek} readOnly={!scope.active} />
 }
 
 /** Who's Ready today, read live; nobody before the pack loads. */
@@ -142,7 +145,7 @@ function FieldSign({ save, cell, name }: { save: FarmSave; cell: number; name: s
   )
 }
 
-function FarmScreen({ save, peek }: { save: FarmSave; peek: FarmPlace | undefined }) {
+function FarmScreen({ save, peek, readOnly }: { save: FarmSave; peek: FarmPlace | undefined; readOnly: boolean }) {
   // The night reads master data: load it with the farm, so End the day doesn't wait for it. A failure shows
   // when the day ends, with Try again.
   useEffect(() => void masterReady().catch(() => undefined), [])
@@ -170,17 +173,18 @@ function FarmScreen({ save, peek }: { save: FarmSave; peek: FarmPlace | undefine
     setParams(next, { replace: true, state: location.state as unknown })
   }, [choosePreview, location.state, params, requested, setParams])
   const leave = useLeave()
-  const legacy = params.get('map') === 'tiles' || preview || previewFailed
-  const region = regionFromParams(params)
+  const legacy = !readOnly && (params.get('map') === 'tiles' || preview || previewFailed)
+  const region = regionFromParams(params) ?? (location.pathname === '/farm-work' ? 'work' : undefined)
   const [scroll, cell] = useCell(legacy)
   const talents = useTalents()
   const readyNow = useReadyNow(save)
   const hearts = useMemo(() => new Set(readyNow.map((r) => r.id)), [readyNow])
-  const story = useStory()
+  const currentStory = useStory()
+  const story = currentStory ? storyInTown(currentStory, save.farmScope) : null
   const master = useMaster()
   const nameOf = (id: string) => (master.status === 'ready' ? master.view.album.get(id)?.name : undefined) ?? 'An Uma'
   const { lots, road, cols } = mapLots(homesteadShown(save))
-  const covered = peek !== undefined || params.has('sheet') || sceneCoversWorld(params) || params.has('farmUma')
+  const covered = peek !== undefined || params.has('sheet') || sceneCoversWorld(params) || (!readOnly && params.has('farmUma'))
   const peekWords = peek ? placeWordsOf(story, peek.id) : null
   const close = () => {
     const next = new URLSearchParams(location.search)
@@ -197,7 +201,7 @@ function FarmScreen({ save, peek }: { save: FarmSave; peek: FarmPlace | undefine
   return (
     <>
       {!legacy && <FarmWorld save={save} pack={story} master={master.status === 'ready' ? master.view : null}
-        talentOf={talents.of} region={region} covered={covered || save.summary !== null} />}
+        talentOf={talents.of} region={region} readOnly={readOnly} covered={covered || (!save.farmScope && save.summary !== null)} />}
       {legacy && <div ref={scroll} hidden={previewReady} className="absolute inset-0 overflow-x-auto overflow-y-hidden overscroll-contain" data-farm-scroll>
         <div className="relative" style={{ width: cols * cell, height: MAP_ROWS * cell, background: '#9cc27a' }} data-farm-map data-cell={cell}>
           {/* The woods' edge: forage and chop. */}
@@ -265,7 +269,7 @@ function FarmScreen({ save, peek }: { save: FarmSave; peek: FarmPlace | undefine
         </div>
       </div>}
       {legacy && <Link to="/" className="absolute left-2 top-2 z-20 grid min-h-11 place-items-center rounded-md bg-panel px-3 font-semibold" onClick={() => choosePreview(false)}>‹ Farm map</Link>}
-      {preview && (
+      {!readOnly && preview && (
         <div className={`absolute inset-0 ${previewReady ? '' : 'invisible'}`}>
           <Suspense fallback={null}>
             <FieldPondReview save={save} story={story} covered={covered || save.summary !== null} hop={hop}
@@ -273,8 +277,8 @@ function FarmScreen({ save, peek }: { save: FarmSave; peek: FarmPlace | undefine
           </Suspense>
         </div>
       )}
-      {(!region || legacy) && !params.has('farmUma') && <FarmHelp onPreview={legacy && !previewReady ? () => choosePreview(true) : undefined} />}
-      {!legacy && !region && <Link to="/?map=tiles" className="absolute left-2 top-2 z-10 grid min-h-11 place-items-center rounded-md bg-panel px-2 text-xs font-semibold" data-tile-map>Tile map</Link>}
+      {!readOnly && (!region || legacy) && !params.has('farmUma') && <FarmHelp onPreview={legacy && !previewReady ? () => choosePreview(true) : undefined} />}
+      {!readOnly && !legacy && !region && <Link to="/?map=tiles" className="absolute left-2 top-2 z-10 grid min-h-11 place-items-center rounded-md bg-panel px-2 text-xs font-semibold" data-tile-map>Tile map</Link>}
       {(previewFailed || (preview && !previewReady)) && (
         <p role="status" className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-panel px-3 py-2 text-[12px] shadow-2">
           {previewFailed ? 'Field and Pond is unavailable. Tile map restored.' : 'Loading Field and Pond…'}
@@ -289,7 +293,8 @@ function FarmScreen({ save, peek }: { save: FarmSave; peek: FarmPlace | undefine
           words={{ close: 'Close', about: `About ${theName(peekWords.name)}`, backTo: 'Back to the farm' }}
           focusKey={`${previewReady ? '[data-field-pond] ' : ''}[data-place="${peek.id}"]`}
         >
-          {peek.id === 'forge' ? <ForgeEntrance save={save} />
+          {readOnly ? isStation(peek.id) && stationBuilt(save, peek.id) ? <StationPanel save={save} station={peek.id} readOnly />
+            : <PlaceInspection save={save} place={peek} /> : peek.id === 'forge' ? <ForgeEntrance save={save} />
             : peek.id === 'forest' || peek.id === 'fishery' ? <GatherPanel save={save} place={peek.id} selected={params.get('spot')} />
               : peek.id === 'gate' && lockOf(save, peek) === null ? <GatePeek save={save} />
                 : isStation(peek.id) && placeOpen(save, peek) && stationBuilt(save, peek.id) ? <StationPanel save={save} station={peek.id} />
@@ -298,14 +303,31 @@ function FarmScreen({ save, peek }: { save: FarmSave; peek: FarmPlace | undefine
                       : <PlacePeek save={save} place={peek} />}
         </PeekPanel>
       )}
-      {!save.today.regionalPass && <Morning save={save} open={!covered} />}
+      {!save.farmScope && !save.today.regionalPass && <Morning save={save} open={!covered} />}
     </>
   )
 }
 
+function PlaceInspection({ save, place }: { save: FarmSave; place: FarmPlace }) {
+  const town = save.farmScope!
+  const ready = placeBuilt(save, place.id)
+  const lock = lockOf(save, place)
+  return <div className="space-y-2 p-4" data-place-inspection={place.id}>
+    <p className="text-sm text-ink-soft">Orders and manual work open in this farm’s daytime pass.</p>
+    {isBuildPlace(place) && !ready && <><p>{lock ?? 'Ready to build'} · {buildCostWords(place)}</p>
+      {buildNeeds(save, place).filter(row => row.have < row.goods.count).map(row => <p key={buildGoodsWords(row.goods)}>
+        {row.goods.count - row.have} {buildGoodsWords(row.goods)} needed
+      </p>)}</>}
+    {isHome(place.id) && ready && <><p>{save.ranch.silo} fodder · {animalsIn(save, place.id).length} animals</p>
+      <ul>{animalsIn(save, place.id).map(animal => <li key={animal.id} className="capitalize">{animal.kind} · {animal.ready ? 'Ready to collect' : animal.fed ? 'Fed' : 'Needs feed'}</li>)}</ul></>}
+    {isStation(place.id) && ready && <p>Level {save.buildings[place.id]} · {loadsToday(save, place.id).length} loads today</p>}
+    <Link className="inline-flex min-h-11 items-center font-semibold text-accent-strong" to={farmHref(town, 'work')}>Plan crew work ›</Link>
+  </div>
+}
+
 function ForgeEntrance({ save }: { save: FarmSave }) {
   return <div className="space-y-2 p-3">
-    <Link to="/?sheet=forge" state={{ back: true }} className="grid min-h-11 place-items-center rounded-md border border-hairline bg-panel font-semibold">Forge workshop ›</Link>
+    <Link to={withTownScope('/?sheet=forge', save.farmScope)} state={{ back: true }} className="grid min-h-11 place-items-center rounded-md border border-hairline bg-panel font-semibold">Forge workshop ›</Link>
     {benchOpen(save) ? <Suspense fallback={null}><BenchPeek save={save} /></Suspense>
       : <p className="text-ink-soft">Ring Bench · Opens the morning after your first Romance 8.</p>}
   </div>

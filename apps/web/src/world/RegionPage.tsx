@@ -1,5 +1,5 @@
 import {
-  chop, configuredDuos, dateOf, dateSchedule, encodeRegionalSave, estateVisitOf, ESTATE_WINGS, finishRegionalPlayPhase, fish, forage, goodCount, greaterLoveOf, HARBOUR_INN, harvestTile, houseRegionalSpouse,
+  chop, configuredDuos, dateOf, dateSchedule, encodeRegionalSave, estateVisitBlock, estateVisitOf, ESTATE_WINGS, finishRegionalPlayPhase, fish, forage, goodCount, greaterLoveOf, HARBOUR_INN, harvestTile, houseRegionalSpouse, NO_BIRTHDAYS,
   launchCast, LAUNCH_CAST, newLove, newRosterUma, newSave, noPack, openRegionalSave, parseRegionalTurn, parseSave, payBuild,
   plantTile, playRegionalFarmAction, professionShift, professionWorker, REGION_TOWNS, regionalActionsLeft, regionalFarm, regionalPhaseKey, regionalStaff,
   SEASON_NAMES, seedId, spendEstateVisit, startRegionalPlay, tillTile, townInPlay, upgradeRoster, visitBeats, waterTile, withLaunchProfessions,
@@ -290,7 +290,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
       </MapPlate> : mode === 'farm' ? <MapPlate src={TOWNS[town].farmArt} label={farmName(town)} aspect={town === 'town-1' ? 16 / 9 : 1.5}>
         {REGIONS.map(id => hotspot(
           edition && id === 'living' ? path + '?view=estate'
-            : edition && town === phaseTown && id !== 'work' ? withTownScope(regionUrl(id), town)
+            : edition && id !== 'work' ? withTownScope(regionUrl(id), town)
             : townLink(town, 'farm') + '&area=' + id,
           id === 'living' ? 'Estate gate' : id === 'work' ? 'Workshops' : FARM_REGIONS[id].label,
           town === 'town-1' ? FARM_REGIONS[id].at : FARM_POINTS[id], id, section === id,
@@ -338,11 +338,9 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
               <p>{farm.farm.builds.length} projects ordered · {farm.forge?.rack?.length ?? 0} tool copies</p>
               <div className="region-controls">
                 <Link className="region-control" to={farmHref(town, 'stock')} state={{ back: true }}>Warehouse</Link>
-                {phaseTown === town && <>
-                  <Link className="region-control" to={farmHref(town, 'forge')} state={{ back: true }}>Forge</Link>
-                  <Link className="region-control" to={farmHref(town, 'bench')} state={{ back: true }}>Ring Bench</Link>
-                  <Link className="region-control" to={withTownScope(regionUrl('work'), town)} state={{ back: true }}>Stations &amp; construction</Link>
-                </>}
+                <Link className="region-control" to={farmHref(town, 'forge')} state={{ back: true }}>Forge</Link>
+                <Link className="region-control" to={farmHref(town, 'bench')} state={{ back: true }}>Ring Bench</Link>
+                <Link className="region-control" to={withTownScope(regionUrl('work'), town)} state={{ back: true }}>Stations &amp; construction</Link>
               </div>
             </>}
             {phaseTown !== town && <p>Manual work opens during this farm’s daytime pass.</p>}
@@ -350,7 +348,8 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
           </> : <FarmDetails key={town + section} farm={farm} section={section} path={path} disabled={phaseTown !== town || left === 0 || pending}
             act={rule => change(current => playRegionalFarmAction(current, phase, town, rule))} />}
         </>}
-        {tonight && <TonightList state={state} left={left} name={names} plans={plans} visit={startVisit} />}
+        {tonight && <TonightList state={state} left={left} name={names} plans={plans} visit={startVisit}
+          pairs={configuredDuos(state.save, sharedStory)} block={(id, partner) => estateVisitBlock(state, id, sharedStory, birthdays ?? NO_BIRTHDAYS, partner)} />}
         {wing && <Wing state={state} wing={wing} name={names} plans={plans} visit={startVisit}
           assign={(id, room) => change(current => houseRegionalSpouse(current, id, { wing, room }))} />}
       </aside>}
@@ -395,28 +394,32 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   </main>
 }
 
-function TonightList({ state, left, name, plans, visit }: {
+function TonightList({ state, left, name, plans, visit, pairs, block }: {
   state: RegionalPlay; left: number; name(id: string): string; plans(id: string): Visit[]; visit(visit: Visit): void
+  pairs: readonly [string, string][]; block(id: string, partner?: string): string | null
 }) {
   const [duo, setDuo] = useState(false)
-  const residents = Object.keys(state.estate.residents).filter(id => regionalActorActive(state, id)).sort(byRelationship(state.save))
+  const residents = Object.keys(state.save.love).filter(id => state.save.love[id]?.stage === 'spouse' && regionalActorActive(state, id)).sort(byRelationship(state.save))
   const rows = (left ? residents : []).map(id => ({ id, visits: plans(id) }))
   const label = (plan: Visit) => plan.kind === 'birthday' ? 'Birthday' : plan.kind === 'anniversary' ? 'Anniversary' : 'Visit'
   return <section aria-label="Tonight">
     <h2>Tonight</h2>
     <p>{left} visits left{state.stay ? ' · Staying until morning' : ''}</p>
-    {rows.some(row => row.visits.some(plan => plan.who.length === 2)) && <div className="region-controls">
+    {pairs.some(pair => residents.some(id => pair.includes(id))) && <div className="region-controls">
       <button className="region-control" type="button" aria-pressed={!duo} onClick={() => setDuo(false)}>Solo</button>
       <button className="region-control" type="button" aria-pressed={duo} onClick={() => setDuo(true)}>Duo</button>
     </div>}
     {left > 0 && !residents.length && <p>Spouses with an estate room can visit here.</p>}
     <ul className="region-offices">{rows.map(({ id, visits }) => {
       const available = visits.filter(plan => plan.who.length === (duo ? 2 : 1) && (!duo || plan.kind !== 'pajamas' || Number(id) < Number(plan.who[1])))
-      if (duo && !available.length) return null
+      const partners = duo ? pairs.flatMap(([a, b]) => a === id ? [b] : b === id && !residents.includes(a) ? [a] : []) : []
+      const blocked = partners.flatMap(partner => { const why = block(id, partner); return why ? [{ partner, why }] : [] })
+      if (duo && !available.length && !blocked.length) return null
       return <li key={id}><strong>{name(id)}</strong>
         {available.length ? <div className="region-controls">{available.sort((a, b) => Number(a.kind === 'pajamas') - Number(b.kind === 'pajamas')).map(plan =>
           <button className="region-control" type="button" key={plan.kind + plan.who.join(':')} onClick={() => visit(plan)}>{label(plan)}{duo ? ` · ${name(plan.who[1]!)}` : ''}</button>)}</div>
-          : <p>Unavailable tonight</p>}
+          : !duo && <p>{block(id) ?? 'No visit available tonight'}</p>}
+        {blocked.map(({ partner, why }) => <p key={partner}>{name(partner)} · {why}</p>)}
       </li>
     })}</ul>
   </section>

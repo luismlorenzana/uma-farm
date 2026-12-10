@@ -468,7 +468,12 @@ function parseTownRequests(value: unknown, path: string, today: number): Request
 }
 
 const FARM_KEYS = ['points', 'festivals', 'counts', 'builds', 'loans', 'owed', 'short', 'income', 'accounts', 'workHistory', 'pantry', 'market', 'chapter', 'goals', 'discoveries', 'requests', 'reserves', 'carrotRows', 'fieldPlans', 'cropProofs',
-  'collectionCaps', 'stationPlans', 'surplus', 'fishingModes', 'manualCatches', 'fishRemainders', 'financeLog', 'surplusSettings', 'projectPin', 'recipePin', 'toolPin'] as const
+  'collectionCaps', 'stationPlans', 'autoFields', 'surplus', 'fishingModes', 'manualCatches', 'fishRemainders', 'financeLog', 'surplusSettings', 'projectPin', 'recipePin', 'toolPin'] as const
+
+function parseAutoFields(value: unknown, path: string): NonNullable<SaveV6['farm']['autoFields']> {
+  const fields = record(value, path)
+  return { rows: int(fields.rows, `${path}.rows`, 0, 8), buySeeds: bool(fields.buySeeds, `${path}.buySeeds`) }
+}
 
 function parseStationPlans(value: unknown, path: string): NonNullable<SaveV6['farm']['stationPlans']> {
   const plans: NonNullable<SaveV6['farm']['stationPlans']> = {}
@@ -611,10 +616,11 @@ function parseAccounts(value: unknown, path: string, today: number): NightAccoun
 function parseWorkHistory(value: unknown, path: string, today: number): NonNullable<SaveV6['farm']['workHistory']> {
   const records = list(value, path, 0, DAYS_PER_YEAR).map((raw, i) => {
     const at = `${path}.${i}`
-    const row = object(raw, at, ['day', 'allocated', 'covered', 'missing'])
-    const totals = (key: 'covered' | 'missing') =>
+    const row = object(raw, at, ['day', 'allocated', 'covered', 'missing', 'blocked'])
+    const totals = (key: 'covered' | 'missing' | 'blocked') =>
       counts(row[key], `${at}.${key}`, kind => (TASK_KINDS as readonly string[]).includes(kind), 'unknown task')
-    return { day: int(row.day, `${at}.day`, 1, today), allocated: count(row.allocated, `${at}.allocated`), covered: totals('covered'), missing: totals('missing') }
+    return { day: int(row.day, `${at}.day`, 1, today), allocated: count(row.allocated, `${at}.allocated`), covered: totals('covered'), missing: totals('missing'),
+      ...(row.blocked === undefined ? {} : { blocked: totals('blocked') }) }
   })
   if (records.some((row, i) => i > 0 && row.day <= records[i - 1]!.day)) fail(path, 'expected work days in date order')
   return records
@@ -665,6 +671,7 @@ export function parseFarm(value: unknown, path: string, today: number): SaveV6['
       return [oneOf(id, at, ANIMAL_KINDS), int(cap, at, 0, 2) as CollectionCap]
     })) }),
     ...(o.stationPlans === undefined ? {} : { stationPlans: parseStationPlans(o.stationPlans, `${path}.stationPlans`) }),
+    ...(o.autoFields === undefined ? {} : { autoFields: parseAutoFields(o.autoFields, `${path}.autoFields`) }),
     ...(o.surplus === undefined ? {} : { surplus: parseSurplus(o.surplus, `${path}.surplus`) }),
     ...(o.surplusSettings === undefined ? {} : { surplusSettings: parseSurplusSettings(o.surplusSettings, `${path}.surplusSettings`) }),
     ...(o.projectPin === undefined ? {} : { projectPin: typeof o.projectPin === 'string' && isBuildPlace(farmPlace(o.projectPin)) ? o.projectPin as FarmPlaceId : fail(`${path}.projectPin`, 'expected a build') }),

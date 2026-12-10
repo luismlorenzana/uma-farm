@@ -1545,6 +1545,13 @@ function readNightVisits(value: unknown, owner: string, f: Findings): UmaBible['
   return { version: 1, variants }
 }
 
+/** A save retains the four authored beats of the solo visit it actually played. */
+export function readVisitBeats(value: unknown, owner: string, id: string, kind: VisitKind): NightVisitVariant['beats'] | undefined {
+  const f = findings()
+  const read = readNightVisits({ version: 1, variants: [{ id, kind, beats: value }] }, owner, f)
+  return !f.errors.length ? read?.variants[0]?.beats : undefined
+}
+
 export function checkBible(raw: unknown, id: string, ctx: StoryContext): Read<UmaBible | null> {
   const f = findings()
   if (!isObject(raw)) { f.errors.push('Not a bible (an object); none is read'); return { value: null, ...f } }

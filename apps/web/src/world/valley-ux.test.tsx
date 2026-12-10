@@ -26,6 +26,7 @@ const { default: BookPage } = await import('../book/BookPage')
 const { default: DiaryPage } = await import('../loop/DiaryPage')
 const { default: WhatNext } = await import('../loop/WhatNext')
 const { default: WarehousePage } = await import('../loop/WarehousePage')
+const { default: FieldScreen } = await import('../loop/FieldScreen')
 const { default: ValleyMorning } = await import('./ValleyMorning')
 const { default: TownPage } = await import('../town/TownPage')
 const { default: RegionalEntry } = await import('./RegionalEntry')
@@ -36,6 +37,7 @@ const { db, readSaveRow, safetyCopies } = await import('../save/db')
 const { saveApi } = await import('../api/client')
 const { selectStoryEdition, storyReady } = await import('../story/story')
 const { nameOfAnyone } = await import('../story/people')
+const { castLens } = await import('../story/load')
 const { albumFixture } = await import('../album/testing')
 
 function installEdition(edition: RegionalEdition) {
@@ -102,6 +104,14 @@ it('opens a local HD-2D farm section in a regional save', async () => {
   await vi.waitFor(() => expect($('[data-local-farm]')).toBeTruthy())
 })
 
+it('keeps the master character name when an active Uma has no outfit row', () => {
+  const pack = fixture.edition!.pack
+  const master = { ...fixture.view!, album: new Map(), names: new Map([[FIRST_ID, 'Juniper Vale']]) }
+  const view = castLens(pack)(master)
+  expect(view.album.get(FIRST_ID)?.name).toBe('Juniper Vale')
+  expect(nameOfAnyone(view, pack, FIRST_ID)).toBe('Juniper Vale')
+})
+
 it('browses warehouse stock for the selected farm without offering writes during another farm’s turn', async () => {
   await render(<WarehousePage />, '/warehouse?town=town-2&pick=bin&good=pine-plank')
   expect($('[data-warehouse-town]')?.dataset.warehouseTown).toBe('town-2')
@@ -111,6 +121,22 @@ it('browses warehouse stock for the selected farm without offering writes during
   await render(<WarehousePage />, '/warehouse?town=town-1&good=pine-plank')
   expect($('[data-item="pine-plank"]')).toBeTruthy()
   expect($('[data-action="ship-all"]')).toBeTruthy()
+})
+
+it('opens the selected farm’s complete planning pages while another farm has the turn', async () => {
+  const turn = useGame.getState().save?.region?.turn
+  await render(<FieldScreen />, '/field?town=town-2&row=1')
+  expect($('[data-row-panel]')).toBeTruthy()
+  expect($('[data-row-panel] legend')?.textContent).toBe('Seasonal row plan')
+  expect($('[data-bar-chip="actions"]')).toBeNull()
+  expect($('[data-action="work-board"]')?.getAttribute('href')).toBe('/book?view=work&town=town-2')
+
+  await render(<WhatNext onClose={() => undefined} />, '/valley?view=farm&town=town-2&sheet=next')
+  expect($('[data-next-farm]')?.dataset.nextFarm).toBe('town-2')
+  expect($('[data-next-action] a')?.getAttribute('href')).toBe('/book?view=work&town=town-2')
+  await act(async () => [...document.querySelectorAll('button')].find(button => button.textContent === 'Farm path')?.click())
+  expect($('[data-next-rank="10"]')).toBeTruthy()
+  expect(useGame.getState().save?.region?.turn).toEqual(turn)
 })
 
 it('opens People from the map, meets a visitor with a cross-town bond, and advances only after her scene closes', async () => {

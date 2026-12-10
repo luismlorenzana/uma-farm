@@ -10,7 +10,6 @@ const Root = lazy(() => import('./Root').then(module => ({ default: module.Root 
 const Shell = lazy(() => import('../shell/Shell').then(module => ({ default: module.Shell })))
 const FarmMap = lazy(() => import('../loop/FarmMap'))
 const FarmEntry = lazy(() => import('./RouteEntries').then(module => ({ default: module.FarmEntry })))
-const FarmTurnRoute = lazy(() => import('./RouteEntries').then(module => ({ default: module.FarmTurnRoute })))
 const FieldScreen = lazy(() => import('../loop/FieldScreen'))
 const HeartsPage = lazy(() => import('../loop/HeartsPage'))
 const LibraryPage = lazy(() => import('../library/LibraryPage'))
@@ -38,8 +37,8 @@ function RosterRoute() {
 export const ROUTES: RouteObject[] = [
   { index: true, element: loading(<FarmEntry />) },
   { path: 'valley', element: loading(<RegionalEntry />) },
-  { path: 'farm-work', element: loading(<FarmTurnRoute area="work"><FarmMap /></FarmTurnRoute>) },
-  { path: 'field', element: loading(<FarmTurnRoute area="farm"><FieldScreen /></FarmTurnRoute>) },
+  { path: 'farm-work', element: loading(<FarmMap />) },
+  { path: 'field', element: loading(<FieldScreen />) },
   { path: 'roster', element: <RosterRoute /> },
   { path: 'hearts', element: loading(<HeartsPage />) },
   { path: 'library', element: loading(<LibraryPage />) },

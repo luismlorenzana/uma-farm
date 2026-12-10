@@ -17,6 +17,7 @@ import { buyTheRecipe } from './kitchen-actions'
 import { changeHomestead } from './homestead-actions'
 import { buy, lineOpen, recordPurchase } from '@farm/domain'
 import { CreditPurchase } from './CreditPurchase'
+import { ValleyIcon } from '../world/ValleyIcon'
 import { binView, easedWords, goldWords, saleWords, shopRows } from './goods-view'
 
 /** The Warehouse to pick a crate from: one action ships it. */
@@ -53,8 +54,8 @@ export function BinSheet({ onClose }: { onClose: () => void }) {
     >
       <div className="space-y-3 pb-1" data-bin>
         <div className="flex items-center justify-between gap-2">
-          <p className="font-display text-[18px] font-semibold" data-estimate={view.total}>
-            {view.lines.length > 0 ? `About ${goldWords(view.total)} tonight` : 'Empty'}
+          <p className="valley-title font-display text-[18px] font-semibold" data-estimate={view.total}>
+            <ValleyIcon symbol="ship" />{view.lines.length > 0 ? `About ${goldWords(view.total)} tonight` : 'Empty'}
           </p>
           <GuideButton topic="economy" title="The shipping bin" label="How the bin works">
             <p>Pick what to ship from the Warehouse: one action ships the lot. It pays tonight, when you end the day.</p>
