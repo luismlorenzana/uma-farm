@@ -17,6 +17,7 @@ import { JewelMark } from '../items/JewelMark'
 import { useMaster } from '../master/master'
 import { useLoopSave } from '../save/game'
 import { namer } from '../story/people'
+import { UmaPicker } from '../dialogue/UmaIdentity'
 import { useStory } from '../story/story'
 import { useFarmScope, withTownScope } from '../world/town-scope'
 import { BuildCard } from './BuildCard'
@@ -126,22 +127,16 @@ function Workshop({ save, jewels, initialRecipient, initialPiece, initialTool, i
       {!readOnly && <Tempering key={current.ordered} order={current} />}
     </div>}
     {jewels && <div className="space-y-2">
-      <label className="flex flex-wrap items-center gap-2">For
-        <select aria-label="Heirloom recipient" className={SELECT} value={recipient} onChange={event => { chooseRecipient(event.target.value); setReserved(false) }}>
-          {!spouses.length && <option value="">Marry to commission</option>}
-          {spouses.map(id => <option key={id} value={id}>{nameOf(id)}</option>)}
-        </select>
-      </label>
+      <UmaPicker save={save} name={nameOf} ids={spouses} label="Heirloom recipient" empty="Marry to commission"
+        value={recipient} clearable={false} pick={id => { chooseRecipient(id); setReserved(false) }} />
       {save.forge?.heirlooms.filter(row => !row.ready).map(row => <p key={`${row.recipient}:${row.piece}`} className="text-ink-soft">
         {nameOf(row.recipient)} · {HEIRLOOMS[row.piece].name} · Ready {ready(row.due)}
       </p>)}
     </div>}
     {!readOnly && assistants.length > 0 && (!jewels || !order) && <div className="space-y-1">
-      <label className="flex flex-wrap items-center gap-2">Morning assistant
-        <select className={SELECT} aria-label="Morning assistant" value={assistant ?? ''} onChange={event => chooseHelper(event.target.value)}>
-          <option value="">Work solo</option>{assistants.map(id => <option key={id} value={id}>{nameOf(id)} · 1 crew action</option>)}
-        </select>
-      </label>
+      <p>Morning assistant</p>
+      <UmaPicker save={save} name={nameOf} ids={assistants} label="Morning assistant" empty="Work solo" value={assistant ?? ''}
+        detail={() => '1 crew action'} pick={chooseHelper} />
       {assistant && <AssistantImpact save={save} id={assistant} />}
     </div>}
     <div className="grid grid-cols-1 gap-3 min-[590px]:grid-cols-[minmax(130px,1fr)_minmax(0,2fr)]">

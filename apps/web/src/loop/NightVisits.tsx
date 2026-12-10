@@ -10,6 +10,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
 import { Avatar } from '../dialogue/Avatar'
+import { UmaIdentity, UmaPicker } from '../dialogue/UmaIdentity'
 import { useIllustrationsState } from '../dialogue/illustrations'
 import { seeIllustrationOnce, seeIllustrationsOnce } from './actions'
 import { SceneLookProvider } from '../dialogue/Bust'
@@ -207,7 +208,6 @@ function DuoEditor({ save, pack, nameOf, busy, run }: { save: FarmSave; pack: St
   const custom = save.longGame?.duos !== undefined
   const storyCount = configuredDuos(useStoryDuos(save), pack).length
   const linked = pairs.filter(pair => pair.includes(first))
-  const options = cast.map(id => <option key={id} value={id}>{nameOf(id)}</option>)
   return <div className="space-y-2">
     <div className="flex flex-wrap items-center justify-between gap-2">
       <p data-duo-source={custom ? 'custom' : 'story'}>{custom ? 'Custom duos' : 'Story duos'} · {pairs.length} pairs</p>
@@ -216,14 +216,15 @@ function DuoEditor({ save, pack, nameOf, busy, run }: { save: FarmSave; pack: St
       </Button>}
     </div>
     <div className="flex flex-wrap items-center gap-2">
-      <select className="min-h-11 rounded-md border border-hairline bg-panel px-2" aria-label="First Uma" value={first} onChange={event => setFirst(event.target.value)}>{options}</select>
-      <select className="min-h-11 rounded-md border border-hairline bg-panel px-2" aria-label="Second Uma" value={second} onChange={event => setSecond(event.target.value)}>{options}</select>
-      <Button disabled={busy || first === second} onClick={() => void run(s => editDuo(s, pack, [first, second], false))}>Add pair</Button>
+      <UmaPicker save={save} name={nameOf} ids={cast} label="First Uma" empty="First Uma" value={first} pick={setFirst} clearable={false} />
+      <UmaPicker save={save} name={nameOf} ids={cast} label="Second Uma" empty="Second Uma" value={second} pick={setSecond} clearable={false} />
+      <Button disabled={busy || !first || !second || first === second} onClick={() => void run(s => editDuo(s, pack, [first, second], false))}>Add pair</Button>
     </div>
     <p>{nameOf(first)} · {linked.length}/3 partners</p>
     <ul className="space-y-2">
       {linked.map(pair => <li className="flex items-center justify-between gap-2" key={duoKey(pair)}>
-        <span>{nameOf(pair.find(id => id !== first)!)} · {duoReady(save, pair) ? 'True Love' : 'Locked'}</span>
+        <UmaIdentity save={save} id={pair[0] === first ? pair[1] : pair[0]} name={nameOf(pair[0] === first ? pair[1] : pair[0])}
+          detail={duoReady(save, pair) ? 'Duo ready' : 'Duo locked'} />
         <Button variant="secondary" disabled={busy} onClick={() => void run(s => editDuo(s, pack, pair as Duo, true))}>Remove</Button>
       </li>)}
     </ul>

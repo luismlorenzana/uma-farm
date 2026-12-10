@@ -11,6 +11,7 @@ import {
 import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
 import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
 import { GuideButton } from '../guide/Guide'
+import { UmaPicker } from '../dialogue/UmaIdentity'
 import { FestivalImpact } from '../book/FestivalCrew'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
@@ -163,10 +164,8 @@ function Flower({ save, context, act, nameOf, lock, protectedStock }: FormProps)
             {choices.map((key) => <option key={key} value={key}>{lotName(key)}</option>)}
           </select>
         </label>
-        {preview?.hands.length ? <label className="block">Grower
-          <select className={SELECT} value={grower} onChange={(e) => setGrower(e.target.value)}>
-            <option value="">No grower named</option>{[...preview.hands].sort(byRelationship(save)).map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
-          </select></label> : null}
+        {preview?.hands.length ? <UmaPicker save={save} name={nameOf} ids={[...preview.hands].sort(byRelationship(save))}
+          label="Grower" empty="No grower named" value={grower} pick={setGrower} /> : null}
         {preview && <Parts id="flower-show" values={preview.parts} />}
       </div>
       <div className={CARD}>
@@ -201,13 +200,8 @@ function Flower({ save, context, act, nameOf, lock, protectedStock }: FormProps)
 function Available({ save, context, nameOf, selected, onPick, label, hands, describe }: EntryProps & {
   selected: string; onPick: (id: string) => void; label: string; hands: readonly string[]; describe?: (id: string) => string
 }) {
-  return <select className={SELECT} aria-label={label} value={selected} onChange={(e) => onPick(e.target.value)}>
-    <option value="">Farmer</option>
-    {hands.map((id) => {
-      const why = festivalHandLock(save, id, context.story)
-      return <option key={id} value={id} disabled={why !== null}>{nameOf(id)}{why ? ` · ${why}` : describe?.(id)}</option>
-    })}
-  </select>
+  return <UmaPicker save={save} name={nameOf} ids={hands} label={label} empty="Farmer" value={selected} pick={onPick}
+    locked={id => festivalHandLock(save, id, context.story)} detail={id => describe?.(id)?.replace(/^ · /, '')} />
 }
 
 function Derby(props: FormProps) {
@@ -267,9 +261,8 @@ function Animal({ save, context, act, nameOf, lock }: FormProps) {
           </select>
         </label>
         {preview && <><p>{preview.dates} of 7 days cared for</p>
-          <label className="block">Caretaker<select className={SELECT} value={caretaker} onChange={(e) => { setCaretaker(e.target.value); setHandler(false) }}>
-            <option value="">No caretaker named</option>{[...preview.caretakers].sort(byRelationship(save)).map((id) => <option key={id} value={id}>{nameOf(id)}</option>)}
-          </select></label>
+          <UmaPicker save={save} name={nameOf} ids={[...preview.caretakers].sort(byRelationship(save))} label="Caretaker"
+            empty="No caretaker named" value={caretaker} pick={id => { setCaretaker(id); setHandler(false) }} />
           {caretaker && <label className="flex min-h-11 items-center gap-2"><input type="checkbox" disabled={handLock !== null} checked={handler} onChange={(e) => setHandler(e.target.checked)} /> Bring her as handler</label>}
           <Link className={LINK} to={`/?peek=${ANIMALS[preview.animal.kind].home}`}>Animal’s home ›</Link>
         </>}

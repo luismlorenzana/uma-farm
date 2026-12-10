@@ -99,10 +99,19 @@ describe('private mode with an invented splash', () => {
     expect($('[data-illustration-picture]')?.getAttribute('src')).toBe('blob:invented-replacement')
     expect(seen).toHaveBeenCalledWith(ID, 'confession')
 
+    await act(async () => root.render(null))
+    await act(async () => root.render(scene(ID, CONFESSION, 2)))
+    await settle()
+    expect(fetchSplash).toHaveBeenCalledTimes(1)
+    expect($('[data-illustration-picture]')?.getAttribute('src')).toBe('blob:invented-replacement')
+
     await act(async () => setPrivateSplashMode(false))
     expect($('[data-illustration-picture]')?.getAttribute('src')).toBe(standard)
     expect(host.querySelector('img[src="blob:invented-replacement"]')).toBeNull()
     expect(revoke).toHaveBeenCalledWith('blob:invented-replacement')
+    await act(async () => setPrivateSplashMode(true))
+    await settle()
+    expect(fetchSplash).toHaveBeenCalledTimes(2)
   })
 
   it('uses the standard splash when the matching variant is missing', async () => {

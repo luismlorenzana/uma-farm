@@ -4,6 +4,7 @@ import {
 } from '@farm/domain'
 import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
 import { Link } from 'react-router'
+import { UmaIdentity } from '../dialogue/UmaIdentity'
 import { dismissSummary } from '../loop/actions'
 import { readyLines } from '../loop/hearts-view'
 import { gold } from '../loop/money-words'
@@ -45,16 +46,18 @@ export default function ValleyMorning({ save }: { save: FarmSave }) {
         {day.celebrations.map(celebration => <Link key={celebration} className={cell}
           to={agendaLink(save.calendar.day, '/valley')}>{householdTitle(celebration)} <span>Details ›</span></Link>)}
         {occasions.length > 0 && <Link className={cell} to={agendaLink(save.calendar.day, '/valley')}>
-          {occasions.map(face => nameOf(face.id)).slice(0, 3).join(', ')}{occasions.length > 3 && ` +${occasions.length - 3}`} <span>Occasions ›</span>
+          <span className="flex min-w-0 flex-wrap gap-2">{occasions.slice(0, 3).map(face =>
+            <UmaIdentity key={face.id} save={save} id={face.id} name={nameOf(face.id)} />)}{occasions.length > 3 && `+${occasions.length - 3}`}</span>
+          <span>Occasions ›</span>
         </Link>}
         {local.slice(0, 5).map(row => <Link key={row.id} className={cell} to={`/valley?event=${row.id}`} state={{ back: true }}>
-          {nameOf(row.id)} · {rungName(row.rung)} <span>Play ›</span>
+          <UmaIdentity save={save} id={row.id} name={nameOf(row.id)} detail={rungName(row.rung)} /> <span>Play ›</span>
         </Link>)}
         {local.length > 5 && <Link className={cell} to={withTownScope('/hearts?filter=ready', valley.current)}>More ready events ›</Link>}
         {later.length > 0 && <details className="text-[13px]">
           <summary className="min-h-11 cursor-pointer py-2">{later.length} ready in other towns</summary>
           <ul>{later.map(row => <li key={row.id}><Link className={cell} to={`/valley?event=${row.id}`} state={{ back: true }}>
-            {nameOf(row.id)} · {labels.get(valley.region.homeTown[row.id]!)} <span>Play ›</span>
+            <UmaIdentity save={save} id={row.id} name={nameOf(row.id)} detail={labels.get(valley.region.homeTown[row.id]!)} /> <span>Play ›</span>
           </Link></li>)}</ul>
         </details>}
         {!day.festival && !day.celebrations.length && !ready.length && !occasions.length && !save.longGame?.morning &&

@@ -19,7 +19,7 @@ import { BinSheet, ShopSheet } from './GoodsSheets'
 import { useAskBeforeEnd } from './ask'
 import { withNightFade } from './night-fade'
 import { nudgeWords } from './words'
-import { afterRegionalAfternoon, regionalHref, regionalStepLabel, useValley } from '../world/town-scope'
+import { afterRegionalAfternoon, regionalHref, regionalStepLabel, useFarmScope, useValley } from '../world/town-scope'
 
 const Tonight = lazy(() => import('./Tonight'))
 const CalendarScreen = lazy(() => import('./CalendarScreen'))
@@ -229,7 +229,9 @@ function EndSingleTownDay() {
 /** The Farm Rank: the rank and its points, the way to the next with what it opens, and where the
  * points come from on this farm. Points are counted each night. */
 function RankSheet() {
-  const save = useLoopSave()
+  const current = useLoopSave()
+  const scope = useFarmScope('town-1')
+  const save = scope.active ? current : scope.farm
   const close = useClose()
   if (!save) return null
   const rank = farmRankOf(save.farm.points)
@@ -244,7 +246,7 @@ function RankSheet() {
     ['Festivals', `${FESTIVAL_PLACE_POINTS[1]} · ${FESTIVAL_PLACE_POINTS[2]} · ${FESTIVAL_PLACE_POINTS[3]} a place`, parts.festivals],
   ]
   return (
-    <Sheet open onClose={close} title={`Farm Rank ${rank}`} label="Farm Rank">
+    <Sheet open onClose={close} title={`Farm Rank ${rank}${scope.name ? ` · ${scope.name.farm}` : ''}`} label="Farm Rank">
       <div className="space-y-4 pb-2" data-rank-sheet={rank}>
         <div>
           <div className="flex items-baseline justify-between gap-2">

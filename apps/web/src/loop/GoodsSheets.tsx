@@ -8,7 +8,7 @@ import { ExchangeRows } from '@luismlorenzana/uma-kit/places'
 import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
 import { GuideButton } from '../guide/Guide'
 import { useState } from 'react'
-import { useNavigate } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { ItemIcon } from '../items/ItemIcon'
 import { useLoopSave } from '../save/game'
 import { GoldMark } from '../shell/Gold'
@@ -18,6 +18,7 @@ import { changeHomestead } from './homestead-actions'
 import { buy, lineOpen, recordPurchase } from '@farm/domain'
 import { CreditPurchase } from './CreditPurchase'
 import { ValleyIcon } from '../world/ValleyIcon'
+import { farmHref, useFarmScope, withTownScope } from '../world/town-scope'
 import { binView, easedWords, goldWords, saleWords, shopRows } from './goods-view'
 
 /** The Warehouse to pick a crate from: one action ships it. */
@@ -95,24 +96,25 @@ export function BinSheet({ onClose }: { onClose: () => void }) {
 }
 
 /** The shop's lines: each with its price and gate, a quantity, and Buy · 180g, refused when gold is short. */
-export function ShopList({ save, lines }: { save: FarmSave; lines: readonly ShopLine[] }) {
+export function ShopList({ save, lines, readOnly = false }: { save: FarmSave; lines: readonly ShopLine[]; readOnly?: boolean }) {
   const rows = shopRows(save, lines)
   if (rows.length === 0) return <p className="py-2 text-[15px] text-ink-soft" data-shop-empty>Nothing for sale yet.</p>
   return (<>
     <ExchangeRows
       rows={rows.map((row) => ({
         key: row.line.id, icon: <ItemIcon id={row.line.id} size={32} />, name: row.name, price: { mark: <GoldMark />, amount: row.line.price },
-        disabled: row.gate !== null,
+        disabled: readOnly || row.gate !== null,
         detail: row.gate ? <><span className="block">{row.season}</span><span className="block">{row.gate}</span></> : row.season ?? undefined,
       }))}
       balance={save.gold}
       onBuy={async (picked, qty) => {
+        if (readOnly) return
         const line = rows.find((row) => row.line.id === picked.key)!.line
         await buyLine(line, qty)
       }}
       words={{ buy: 'Buy {n} ·', short: 'Need {n}g more', cantBuy: 'Couldn’t buy.' }}
     />
-    <SeedCredit save={save} lines={lines.filter(line => lineOpen(save, line))} />
+    {!readOnly && <SeedCredit save={save} lines={lines.filter(line => lineOpen(save, line))} />}
   </>)
 }
 
@@ -142,13 +144,28 @@ function SeedCredit({ save, lines }: { save: FarmSave; lines: readonly ShopLine[
 /** The shop, in town: it lists the season's seeds once you've gone into town today, and its Recipes shelf once the
  * Kitchen stands; before that, Go into town. */
 export function ShopSheet({ onClose }: { onClose: () => void }) {
-  const save = useLoopSave()
+  const current = useLoopSave()
+  const scope = useFarmScope('town-1')
+  const save = scope.active ? current : scope.farm
   if (!save) return null
   return (
-    <Sheet open onClose={onClose} title="Shop" label="The shop">
-      <div className="space-y-3 pb-1" data-shop>
+    <Sheet open onClose={onClose} title={scope.name ? `Shop · ${scope.name.name}` : 'Shop'} label="The shop">
+      <div className="space-y-3 pb-1" data-shop data-shop-town={scope.town}>
+        {scope.name && <p className="text-sm text-ink-soft">Purchases go to {scope.name.farm}. {!scope.active && 'Buy during this town’s daytime pass.'}</p>}
+        {scope.town && <nav aria-label="Other counters" className="flex flex-wrap gap-2 text-sm font-semibold">
+          <Link className="flex min-h-11 items-center gap-1" state={{ back: true }} to={scope.active
+            ? withTownScope('/town?at=rancher&sheet=rancher', scope.town) : farmHref(scope.town, 'animals')}>
+            <ValleyIcon symbol="animal" /> {scope.active ? 'Animals & feed' : 'View barns'}
+          </Link>
+          <Link className="flex min-h-11 items-center gap-1" state={{ back: true }} to={farmHref(scope.town, 'bench')}>
+            <ValleyIcon symbol="rings" /> Ring Bench
+          </Link>
+          {scope.active && <Link className="flex min-h-11 items-center gap-1" state={{ back: true }} to={withTownScope('/town?at=mayor&sheet=mayor', scope.town)}>
+            <ValleyIcon symbol="rank" /> Projects & loans
+          </Link>}
+        </nav>}
         <div className="flex justify-end"><GuideButton topic="shop" label="How the shop works" /></div>
-        {save.today.town ? (
+        {!scope.active ? <ShopList save={save} lines={shopLines(save)} readOnly /> : save.today.town ? (
           <>
             <ShopList save={save} lines={shopLines(save)} />
             <RecipeShelf save={save} />

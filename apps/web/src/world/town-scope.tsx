@@ -41,10 +41,11 @@ export function useFarmScope(fallback?: RegionTown) {
   return { town, farm, name, active: !valley || !!town && valley.current === town, explicit: isTownSector(asked) }
 }
 
-export function farmHref(town: RegionTown, feature: 'fields' | 'animals' | 'forge' | 'bench' | 'tools' | 'stock' | 'work' | 'next') {
+export function farmHref(town: RegionTown, feature: 'fields' | 'animals' | 'forge' | 'bench' | 'tools' | 'stock' | 'rings' | 'shop' | 'rank' | 'work' | 'next') {
   const route = {
     fields: '/field', animals: '/?region=barns', forge: '/?region=work&sheet=forge', bench: '/?region=work&sheet=bench',
-    tools: '/farm-work', stock: '/warehouse', work: '/book?view=work', next: '/valley?view=farm&sheet=next',
+    tools: '/farm-work', stock: '/warehouse', rings: '/warehouse?shelf=rings', shop: '/valley?view=town&sheet=shop',
+    rank: '/valley?view=farm&sheet=rank', work: '/book?view=work', next: '/valley?view=farm&sheet=next',
   }[feature]
   return withTownScope(route, town)
 }
@@ -62,8 +63,10 @@ export function townSwitchHref(path: string, params: URLSearchParams, town: Regi
   if (path === '/library') return listView(path, ['sort', 'bookStatus'])
   if (path === '/book') return listView(path, ['view', 'workCalendar'])
   if (path === '/diary') return listView(path, [])
-  if (path === '/warehouse') return farmHref(town, 'stock')
+  if (path === '/warehouse') return farmHref(town, params.get('shelf') === 'rings' ? 'rings' : 'stock')
   if (path === '/hearts') return listView(path, ['filter'])
+  if (params.get('sheet') === 'shop') return farmHref(town, 'shop')
+  if (params.get('sheet') === 'rank') return farmHref(town, 'rank')
   if (path === '/town' && params.get('view') === 'people') return `/town?view=people&town=${town}`
   if (path === '/field' || path === '/farm-work' || path === '/'
     || (path === '/valley' && params.get('view') === 'farm')) {

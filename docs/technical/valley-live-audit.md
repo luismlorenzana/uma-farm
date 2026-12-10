@@ -61,3 +61,19 @@ A disposable Spring 1 morning with one eligible auto-worker, one overgrown field
 A device playthrough still needs to check route continuity, whether the progress labels make sense during a complete day, private mode after a real restart, and performance in the installed Home Screen app. Review local and shared wallet and stock mutations with disposable saves, including contest rewards and expedition returns, before proposing wider changes to the economy. Keep the production save and the released art indexes outside this implementation’s write scope.
 
 The [implementation packet](../handoff/tasks/valley-playability-and-night-life.md) includes the fixtures, ownership decisions, story handoff and release checks.
+
+## December 10 follow-up
+
+The production readiness check identified regional build `19721d1c` at the start of this review. The five saved farm
+sectors already held their own building orders, ranch state, points and inventory. The map controls were drawn over the
+art and lacked direct access to ring stock, shop offers and a browsed farm's rank breakdown. The regional office view
+displayed job reports without providing the corresponding service links. These were navigation and presentation gaps.
+
+The follow-up places controls and resident portraits outside the map hotspots. Rank, shop and Warehouse routes use the
+town being browsed. Purchases require that town's daytime pass. The regression fixture bought a Coop on one farm using
+the shared wallet, advanced through all five crew shifts and shared night, and verified that the other farm stayed
+unbuilt. It also opened the separate Rings shelves for a farm that held a ring and one that held none.
+
+The original private-art row above describes the December 9 baseline. The current implementation persists the account
+preference and uses no-store requests for the images, with temporary in-memory reuse during the authenticated session.
+See the [current private art rules](architecture.md) and the [farm and town navigation](../game-mechanics.md).

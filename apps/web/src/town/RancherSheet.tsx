@@ -12,6 +12,7 @@ import { useState } from 'react'
 import { ItemIcon } from '../items/ItemIcon'
 import { buyAnimalOf, buyFodderOf } from '../loop/actions'
 import { useLoopSave } from '../save/game'
+import { useFarmScope } from '../world/town-scope'
 
 const errorWords = (err: unknown): string => (err instanceof Error ? err.message : 'That didn’t work. Try again.')
 const gold = (n: number): string => `${n.toLocaleString('en-US')}g`
@@ -22,6 +23,7 @@ type Run = (job: () => Promise<unknown>, done: string) => void
 
 export default function RancherSheet({ title, onClose }: { title: string; onClose: () => void }) {
   const save = useLoopSave()
+  const scope = useFarmScope()
   const [note, setNote] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   if (!save) return null
@@ -31,7 +33,7 @@ export default function RancherSheet({ title, onClose }: { title: string; onClos
     job().then(() => setNote(done), (err: unknown) => setNote(errorWords(err))).finally(() => setBusy(false))
   }
   return (
-    <Sheet open onClose={onClose} size="wide" title={title} label="The rancher’s"
+    <Sheet open onClose={onClose} size="wide" title={scope.name ? `${title} · ${scope.name.farm}` : title} label="The rancher’s"
       footer={<p className="min-h-5 text-center text-[13px] text-ink-soft" role={note ? 'status' : undefined} data-rancher-note>{note ?? `${gold(save.gold)} held`}</p>}>
       <div className="@container pb-1" data-rancher>
         <div className="grid gap-4 @xl:grid-cols-[3fr_2fr]">

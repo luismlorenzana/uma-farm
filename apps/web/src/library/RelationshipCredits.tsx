@@ -1,6 +1,7 @@
 import { allocateRelationshipCredits, cancelRelationshipReservation, levelWords, relationshipFundingGap, touched, type StoryPack } from '@farm/domain'
 import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
 import { useMemo, useRef, useState } from 'react'
+import { UmaPicker } from '../dialogue/UmaIdentity'
 import { commit, currentLoopSave, useLoopSave } from '../save/game'
 import { useValley, type TownScope } from '../world/town-scope'
 
@@ -73,14 +74,11 @@ export function RelationshipCredits({ pack, nameOf, initial, scope }: Props) {
           <input type="search" value={query} onChange={event => setQuery(event.target.value)}
             className="mt-1 h-11 w-full rounded-md border border-hairline bg-panel px-2" />
         </label>
-        <label className="block text-sm">{regionLabel ? `Recipient · ${regionLabel}` : 'Recipient'}
-          <select value={selected} onChange={event => pick(event.target.value)}
-            className="mt-1 h-11 w-full rounded-md border border-hairline bg-panel px-2">
-            <option value="">Choose an Uma</option>
-            {selected && !matching.includes(selected) && <option value={selected}>{name}</option>}
-            {matching.map(id => <option key={id} value={id}>{nameOf(id)}</option>)}
-          </select>
-        </label>
+        <div className="space-y-1 text-sm">
+          <p>{regionLabel ? `Recipient · ${regionLabel}` : 'Recipient'}</p>
+          <UmaPicker save={save} ids={matching} name={id => id === selected ? name : nameOf(id)} value={selected} pick={pick}
+            label="Recipient" empty="Choose an Uma" disabled={busy} />
+        </div>
         {matching.length === 0 && <p className="text-sm text-ink-soft">No matching Umas.</p>}
         {selected && <section className="space-y-2">
           <p>{route ? levelWords(route, true) : 'Credits apply after her first meeting.'}</p>

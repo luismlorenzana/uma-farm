@@ -77,11 +77,9 @@ it('reserves credits from People for a character with no relationship yet', asyn
   useGame.setState({ save: { ...base, version: 8, relationshipCredits: newRelationshipCredits(250), today: { ...base.today, actions: 10 } } })
   await render(<TownPage />, '/town?view=people')
   await click($$('button').find(button => words(button) === 'Relationship Credits'))
-  const recipient = document.querySelector('select')!
-  await act(async () => {
-    recipient.value = '90001'
-    recipient.dispatchEvent(new Event('change', { bubbles: true }))
-  })
+  await click($('summary[aria-label="Recipient"]'))
+  const recipient = await find('[aria-label="Relationship Credits"] button [data-uma-identity="90001"]')
+  await click(recipient.closest('button'))
   await click($$('button').find(button => words(button) === 'Reserve credits'))
   expect(save().relationshipCredits).toMatchObject({ available: 50, pending: { '90001': 200 } })
   expect(save().today.actions).toBe(10)
@@ -381,7 +379,7 @@ describe('the town', () => {
     expect($('[data-people]')?.dataset.people).toBe('7')
     const rows = $$('[data-person-row]')
     expect(rows[0]?.dataset.personRow).toBe('90001')
-    expect(words(rows[0])).toBe('AsterOn the farm todayMet')
+    expect(words(rows[0])).toBe('AsterOn the farm today♥ Acquaintance')
     // On her town day (Spring 4) she's in town, where her schedule puts her.
     const fourth = peopleRows({ ...met, calendar: { day: 4 } }, fixture.pack!, townDay({ ...met, calendar: { day: 4 } }, fixture.pack!), namer(fixture.view!, fixture.pack!))
     expect(fourth.find((r) => r.id === '90001')).toMatchObject({ farm: false, at: 'bakery', where: 'At Invented Bakery today' })

@@ -23,6 +23,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { awayWords } from '../loop/expedition-words'
 import { Avatar } from '../dialogue/Avatar'
+import { UmaPicker } from '../dialogue/UmaIdentity'
 import { copyHandTask, copyHandTasks, enableUnassignedCrew, enterDayPart, planAutomaticFields, planSurplus, setCrewAutomation, setHandTasks } from '../loop/actions'
 import { configureSurplus, defaultCrateLimit, SURPLUS_LIMIT_MAX } from '@farm/domain'
 import { changeHomestead } from '../loop/homestead-actions'
@@ -228,11 +229,8 @@ function AssignOrder({ row, save, hands, forecast, day, nameOf }: {
     <h3 className="font-semibold">{row.label}</h3>
     {day !== undefined && <p className="text-[13px] text-ink-soft">{shortDate(day, save.calendar)} · repeats on this Uma’s farm shifts</p>}
     {row.lock ? <p>{row.lock}</p> : candidates.length ? <>
-      <label className="flex flex-wrap items-center gap-2 text-[13px]">Worker
-        <select value={selected} onChange={event => choose(event.currentTarget.value)} className="min-h-11 bg-panel px-2">
-          {candidates.map(id => <option key={id} value={id}>{nameOf(id)}{free(id) ? ' · ' + plural(free(id), 'free action') : ' · next available shift'}</option>)}
-        </select>
-      </label>
+      <UmaPicker save={save} name={nameOf} ids={candidates} value={selected ?? ''} pick={choose}
+        label="Worker" empty="Choose worker" clearable={false} detail={id => free(id) ? plural(free(id), 'free action') : 'Next available shift'} />
       <Button disabled={busy || !selected} onClick={() => {
         if (!selected) return
         setBusy(true)
@@ -362,14 +360,11 @@ function HandCard({ save, id, name, pack, talentOf, onAdd, cover, tonight }: {
                   {seedWait && <span className="block text-[11px] text-ink-soft">{seedWait}</span>}
                 </span>
                 {cover.length > 0 && (
-                  <select aria-label={`Copy ${taskWords(task, plots)} to another Uma`} value="" className="min-h-11 max-w-24 bg-panel text-[12px] text-ink"
-                    onChange={(e) => {
+                  <UmaPicker save={save} name={id => cover.find(hand => hand.id === id)?.name ?? id} ids={cover.map(hand => hand.id)}
+                    label={`Copy ${taskWords(task, plots)} to another Uma`} value="" empty="Copy to…" pick={id => {
                       setError(null)
-                      copyHandTask(e.currentTarget.value, task).catch((err: unknown) => setError(errorWords(err)))
-                    }}>
-                    <option value="" disabled>Copy to…</option>
-                    {cover.map((hand) => <option key={hand.id} value={hand.id}>{hand.name}</option>)}
-                  </select>
+                      copyHandTask(id, task).catch((err: unknown) => setError(errorWords(err)))
+                    }} />
                 )}
                 {i > 0 && <IconButton aria-label={`Move ${taskWords(task, plots)} up`} onClick={() => move(i)} data-action="task-up"><span aria-hidden>↑</span></IconButton>}
                 <IconButton aria-label={`Remove ${taskWords(task, plots)}`} onClick={() => edit(tasks.filter((_, k) => k !== i))} data-action="task-remove"><span aria-hidden>✕</span></IconButton>

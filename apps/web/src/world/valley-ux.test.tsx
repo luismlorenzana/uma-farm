@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { activateRegionalTier, addGoods, CAST_REVISION, checkTierStory, encodeRegionalSave, finishRegionalPlayPhase, goToTown, isRegionalSave, newLove, newRelationshipCredits, newRosterUma, newSave, OPENING_SCENE_ID, openRegionalSave, pairKey, playRegionalFarmAction, projectTierStory, regionalPhaseKey, REGION_TOWNS, skipRegionalDaytime, spend, tierStories, upgradeRoster } from '@farm/domain'
+import { activateRegionalTier, addGoods, CAST_REVISION, checkTierStory, encodeRegionalSave, FARM_RANK_POINTS, finishRegionalPlayPhase, goToTown, isRegionalSave, newLove, newRelationshipCredits, newRosterUma, newSave, OPENING_SCENE_ID, openRegionalSave, pairKey, payBuild, placeBuilt, playRegionalFarmAction, projectTierStory, regionalFarm, regionalPhaseKey, REGION_TOWNS, skipRegionalDaytime, spend, tierStories, upgradeRoster } from '@farm/domain'
 import { KitStage } from '@luismlorenzana/uma-kit/ui'
 import { act, Suspense, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -121,6 +121,35 @@ it('browses warehouse stock for the selected farm without offering writes during
   await render(<WarehousePage />, '/warehouse?town=town-1&good=pine-plank')
   expect($('[data-item="pine-plank"]')).toBeTruthy()
   expect($('[data-action="ship-all"]')).toBeTruthy()
+})
+
+it('keeps the Coop purchase, Farm Rank, and wedding ring shelf scoped through the five-farm night', async () => {
+  const saved = useGame.getState().save!
+  if (!isRegionalSave(saved)) throw new Error('Expected the regional test edition.')
+  const storyFor = fixture.edition!.forTown
+  let state = openRegionalSave({ ...saved, gold: 10_000, diary: { ...saved.diary, read: [OPENING_SCENE_ID] } })
+  state = playRegionalFarmAction(state, regionalPhaseKey(state.turn), 'town-1', farm => payBuild({ ...farm,
+    items: addGoods(addGoods(addGoods(farm.items, 'pine-log', 1, 30), 'carrot', 1, 20), 'ring-g1', 1, 1),
+    farm: { ...farm.farm, points: FARM_RANK_POINTS[1]! },
+  }, 'coop'))
+  expect(regionalFarm(state, 'town-1').farm.builds).toContain('coop')
+  expect(regionalFarm(state, 'town-2').farm.builds).not.toContain('coop')
+  expect(regionalFarm(state, 'town-2').gold).toBe(8_000)
+  const night = skipRegionalDaytime(state, regionalPhaseKey(state.turn), 'night', storyFor)
+  const next = finishRegionalPlayPhase(night, regionalPhaseKey(night.turn), storyFor)
+  expect(placeBuilt(regionalFarm(next, 'town-1'), 'coop')).toBe(true)
+  expect(placeBuilt(regionalFarm(next, 'town-2'), 'coop')).toBe(false)
+  await act(async () => useGame.setState({ save: encodeRegionalSave(next) }))
+
+  await render(<RegionalEntry />, '/valley?view=farm&town=town-2')
+  expect($('[data-farm-sector="town-2"]')?.textContent).toContain('Rank 1')
+  expect($('[data-farm-sector="town-2"] a[href*="sheet=next"]')).toBeTruthy()
+  expect($('[data-farm-sector="town-2"] a[href*="shelf=rings"]')).toBeTruthy()
+  await render(<WarehousePage />, '/warehouse?town=town-2&shelf=rings')
+  expect($('[data-shelf-rows="rings"]')).toBeTruthy()
+  expect(host.textContent).toContain('No wedding rings in this Warehouse.')
+  await render(<WarehousePage />, '/warehouse?town=town-1&shelf=rings')
+  expect($('[data-item="ring-g1"]')).toBeTruthy()
 })
 
 it('opens the selected farm’s complete planning pages while another farm has the turn', async () => {
@@ -282,13 +311,16 @@ it('shows the selected town’s Inn residents and credit recipients, and keeps a
 
   await render(<TownPage />, '/town?view=people')
   const credits = () => [...document.querySelectorAll('button')].find(button => button.textContent === 'Relationship Credits')!
-  const recipients = () => [...document.querySelectorAll('[aria-label="Relationship Credits"] select option')].map(option => (option as HTMLOptionElement).value).filter(Boolean)
+  const recipients = () => [...document.querySelectorAll<HTMLElement>('[aria-label="Relationship Credits"] details button [data-uma-identity]')]
+    .map(option => option.dataset.umaIdentity)
   await act(async () => credits().click())
-  expect(recipients()).toContain(home)
+  await click('summary[aria-label="Recipient"]')
+  await vi.waitFor(() => expect(recipients()).toContain(home))
   expect(recipients()).not.toContain(resident)
   await select('People town', 'town-2')
   await act(async () => credits().click())
-  expect(recipients()).toContain(resident)
+  await click('summary[aria-label="Recipient"]')
+  await vi.waitFor(() => expect(recipients()).toContain(resident))
   expect(recipients()).not.toContain(home)
 
   await render(<LibraryPage />, `/library?uma=${resident}&page=profile`)

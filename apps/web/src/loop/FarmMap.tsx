@@ -287,7 +287,7 @@ function FarmScreen({ save, peek, readOnly }: { save: FarmSave; peek: FarmPlace 
       {peek && peekWords && (
         <PeekPanel
           key={peek.id}
-          title={peekWords.name}
+          title={save.farmScope && story?.world?.names?.farm ? `${peekWords.name} · ${story.world.names.farm}` : peekWords.name}
           about={<p>{peekWords.line}</p>}
           onClose={close}
           words={{ close: 'Close', about: `About ${theName(peekWords.name)}`, backTo: 'Back to the farm' }}

@@ -46,8 +46,10 @@ the normal owner guard and returns 404 in auth-disabled previews.
 Private mode is stored in the authenticated Farm account's `accountPreferences/{uid}` document, outside the save.
 Current scenes and full-size viewer requests resolve a variant against its exact standard SHA-256. Visible earned Library
 and Gallery tiles can resolve a private replacement through a two-request queue. The client uses authorized no-store
-requests and revokes temporary image URLs when leaving the view or turning the preference off. The standard release,
-thumbnail and offline caches contain standard art. Missing, corrupt, slow and obsolete variants fall back to that artwork.
+requests and revokes temporary image URLs when leaving the view or turning the preference off. A 16 MiB memory buffer can
+reuse a decoded request's bytes for up to three minutes. Turning Private mode off or changing authentication sessions
+clears the buffer. The standard release, thumbnail and offline caches contain standard art. Missing, corrupt, slow and
+obsolete variants fall back to that artwork.
 Full views retry a transient request within a seven-second fetch and decode budget. Test fixtures must
 contain invented images only. The owner reviews actual images in their own session.
 

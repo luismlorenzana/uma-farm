@@ -1,4 +1,5 @@
 import { byRelationship } from '../loop/relationship-order'
+import { UmaIdentity } from '../dialogue/UmaIdentity'
 import {
   buildCostWords, buildLock, buildLockWords, dishesHeld, expeditionBlock, expeditionMemberBlock, expeditionMemberPower,
   expeditionCoverage, expeditionPower, expeditionSlots, EXPEDITION_REGIONS, EXPEDITION_WORDS, FAMILY_NAMES, BUILD_PLACES, farmRankOf, handsInOrder,
@@ -111,8 +112,7 @@ export default function ExpeditionSheet({ save, nameOf, talentOf, onClose }: {
                   <label className="flex min-h-11 items-center gap-2 text-[14px]">
                     <input type="checkbox" data-expedition-hand={id} checked={chosen} disabled={why !== null || (!chosen && party.length >= MAX_EXPEDITION_PARTY)}
                       onChange={() => setParty((ids) => chosen ? ids.filter((x) => x !== id) : [...ids, id])} />
-                    <span className="min-w-0 flex-1">{nameOf(id)}</span>
-                    <span className="text-right text-[12px] text-ink-soft">{why ?? `${expeditionMemberPower(save, id, talentOf)} power`}</span>
+                    <UmaIdentity save={save} id={id} name={nameOf(id)} detail={why ?? `${expeditionMemberPower(save, id, talentOf)} power`} />
                   </label>
                 </li>
               })}

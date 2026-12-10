@@ -2,12 +2,42 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { fetchPrivateSplash } from '../api/client'
 
 let enabled = false
+let generation = 0
 const listeners = new Set<() => void>()
+const REUSE_MS = 3 * 60_000
+const REUSE_BYTES = 16 * 1024 * 1024
+const recent = new Map<string, { blob: Blob; expires: number }>()
+let bytes = 0
+
+function forget(key: string) {
+  const entry = recent.get(key)
+  if (entry) bytes -= entry.blob.size
+  recent.delete(key)
+}
+
+function reuse(key: string): Blob | undefined {
+  const entry = recent.get(key)
+  if (!entry) return
+  if (entry.expires <= Date.now()) { forget(key); return }
+  recent.delete(key)
+  recent.set(key, entry)
+  return entry.blob
+}
+
+function remember(key: string, blob: Blob) {
+  if (blob.size > REUSE_BYTES) return
+  forget(key)
+  recent.set(key, { blob, expires: Date.now() + REUSE_MS })
+  bytes += blob.size
+  while (bytes > REUSE_BYTES) forget(recent.keys().next().value!)
+}
 
 /** Only the authenticated account preference can enable this in a production session. */
 export function setPrivateSplashMode(next: boolean): void {
   if (next === enabled) return
   enabled = next
+  generation++
+  if (!next) { recent.clear(); bytes = 0 }
   listeners.forEach(listener => listener())
 }
 
@@ -43,39 +73,46 @@ export function usePrivateSplash(normalHash: string | null, preview = false) {
   useEffect(() => {
     if (!request.hash) return
     const abort = new AbortController()
+    const session = generation
+    const isCurrent = () => !abort.signal.aborted && enabled && session === generation
     let url: string | null = null
     const finish = (picture: string | null) => {
-      if (abort.signal.aborted) return
+      if (!isCurrent()) return
       clearTimeout(timeout)
       if (!picture && url) { URL.revokeObjectURL(url); url = null }
       setSettled({ request, url: picture })
     }
     let timeout: ReturnType<typeof setTimeout> | undefined
     const hash = request.hash
+    const key = `${preview ? 'preview' : 'full'}:${hash}`
     void (async () => {
-      const release = preview ? await previewSlot(abort.signal) : () => undefined
+      const cached = reuse(key)
+      const release = preview && !cached ? await previewSlot(abort.signal) : () => undefined
       if (!release) return
       let freed = false
       const free = () => { if (!freed) { freed = true; release() } }
       try {
-        if (abort.signal.aborted) return
+        if (!isCurrent()) return
         abort.signal.addEventListener('abort', free, { once: true })
         timeout = setTimeout(() => { finish(null); abort.abort() }, 7_000)
-        let blob: Blob | null
+        let blob: Blob | null = cached ?? null
         try {
-          const small = preview ? await fetchPrivateSplash(hash, abort.signal, true) : null
-          blob = small ?? await fetchPrivateSplash(hash, abort.signal)
+          if (!blob) {
+            const small = preview ? await fetchPrivateSplash(hash, abort.signal, true) : null
+            blob = small ?? await fetchPrivateSplash(hash, abort.signal)
+          }
         }
         catch (error) {
           if (abort.signal.aborted || preview) throw error
           blob = await fetchPrivateSplash(hash, abort.signal)
         }
-        if (abort.signal.aborted) return
+        if (!isCurrent()) return
         if (!blob) { finish(null); return }
         url = URL.createObjectURL(blob)
         const image = new Image()
         image.src = url
         await image.decode()
+        if (!cached && isCurrent()) remember(key, blob)
         finish(url)
       } catch { finish(null) }
       finally { abort.signal.removeEventListener('abort', free); free() }
