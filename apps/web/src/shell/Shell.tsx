@@ -116,7 +116,7 @@ export function Shell() {
           {free && valleyMorning && save?.summary && location.pathname === '/valley' && !sheet && !read && !playing
             && !household && !occasion && !life && !visitMorning && !visitReplay && !gallery && !level && !evening &&
             <Suspense fallback={null}><ValleyMorning save={save} /></Suspense>}
-          {isLoopSheet(sheet) && (!wrongFarm || !['bin', 'shop', 'rank'].includes(sheet)) && !naming && !scene && <Suspense fallback={null}><LoopSheets key={sheet} sheet={sheet} /></Suspense>}
+          {isLoopSheet(sheet) && (!wrongFarm || sheet !== 'bin') && !naming && !scene && <Suspense fallback={null}><LoopSheets key={sheet} sheet={sheet} /></Suspense>}
           {naming && <Suspense fallback={null}><NameSheet /></Suspense>}
           {scene && <Suspense fallback={null}><ScenePlayer key={scene} scene={scene} /></Suspense>}
           {read && free && <Suspense fallback={null}><PairPlayer key={read} read={read} /></Suspense>}

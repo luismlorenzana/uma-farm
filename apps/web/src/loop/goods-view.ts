@@ -101,7 +101,7 @@ export function goodRow(id: string, row: StarCounts, day: number, market: Market
 }
 
 /** The Warehouse by stars: each tab's held goods in the catalogue's order; the loot tab only when held. */
-export function warehouseTabs(save: Pick<FarmSave, 'items' | 'calendar'> & Partial<Pick<FarmSave, 'farm'>>): WarehouseTab[] {
+export function warehouseTabs(save: Pick<FarmSave, 'items' | 'calendar'> & Partial<Pick<FarmSave, 'farm'>>, requested?: Shelf): WarehouseTab[] {
   const rows = Object.entries(save.items)
     .filter(([, row]) => row.some((n) => n > 0))
     .sort(([a], [b]) => orderOf(a) - orderOf(b))
@@ -109,7 +109,7 @@ export function warehouseTabs(save: Pick<FarmSave, 'items' | 'calendar'> & Parti
   return SHELVES.map((shelf) => {
     const on = rows.filter((row) => row.shelf === shelf)
     return { shelf, label: SHELF_NAMES[shelf], count: on.reduce((n, row) => n + row.total, 0), rows: on }
-  }).filter((tab) => !WHEN_HELD.has(tab.shelf) || tab.rows.length > 0)
+  }).filter((tab) => !WHEN_HELD.has(tab.shelf) || tab.shelf === requested || tab.rows.length > 0)
 }
 
 /** The tab the Warehouse opens on: the first holding something that sells in pick mode, else the first holding anything. */

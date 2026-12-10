@@ -9,6 +9,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { talentsFor } from '../loop/talents'
 import { Avatar } from '../dialogue/Avatar'
+import { relationshipLabel } from '../dialogue/UmaIdentity'
 import { GuideButton, GuideContent } from '../guide/Guide'
 import { MasterGate } from '../master/MasterGate'
 import type { MasterView } from '../master/master'
@@ -344,7 +345,7 @@ function People({ save, pack, day, nameOf, onOpen }: { save: SaveV4; pack: Story
                 <span className="block truncate text-[15px] font-semibold">{r.name}</span>
                 <span className="block truncate text-[12px] text-ink-soft">{local ? r.where : homeLabel}{r.role ? ` · ${r.role}` : ''}{visiting ? ` · From ${homeLabel}` : ''}</span>
               </span>
-              {r.met && <span className="shrink-0 rounded-full bg-[#e0567a]/12 px-2 text-[11px] font-semibold text-[#c2385e]" data-met>Met</span>}
+              {r.met && <span className="shrink-0 rounded-full bg-[#e0567a]/12 px-2 text-[11px] font-semibold text-[#c2385e]" data-met>♥ {relationshipLabel(save, r.id)}</span>}
                 {r.today && <span className="shrink-0 text-[13px] font-bold text-success" aria-label="Talked today">✓</span>}
             </>
             return (

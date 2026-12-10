@@ -7,6 +7,7 @@ import {
 import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
 import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
 import { byRelationship } from './relationship-order'
+import { UmaPicker } from '../dialogue/UmaIdentity'
 import { GuideButton } from '../guide/Guide'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router'
@@ -14,6 +15,7 @@ import { ItemIcon } from '../items/ItemIcon'
 import { useMaster } from '../master/master'
 import { useLoopSave } from '../save/game'
 import { useStory } from '../story/story'
+import { namer } from '../story/people'
 import { goldWords } from './goods-view'
 import { closeRestaurantShift, openRestaurantShift, plateRestaurantTicket } from './restaurant-actions'
 import { plural } from './words'
@@ -145,12 +147,8 @@ function ShiftSetup({ save, locked, onStart, onRecipes }: {
             </label>
             <p className="text-[13px] text-ink-soft">{rule.target}/{rule.tickets} covers to clear · {rule.seconds}s</p>
             <p className="text-[13px] text-ink-soft">{plural(rule.types, 'dish type')} minimum{stage >= 3 ? ' · includes a learned dish from an earlier stage' : ''}</p>
-            <label className="grid gap-1 text-[13px] font-semibold">Server
-              <select value={server ?? ''} className={PICK} onChange={(e) => setServer(e.target.value || null)}>
-                <option value="">Just me</option>
-                {servers.map((id) => <option key={id} value={id}>{(master.status === 'ready' ? master.view.album.get(id)?.name : null) ?? `Uma ${id}`}</option>)}
-              </select>
-            </label>
+            <UmaPicker save={save} name={namer(master.status === 'ready' ? master.view : null, story)} ids={servers} label="Server"
+              value={server ?? ''} empty="Serve solo" pick={id => setServer(id || null)} />
           </div>
           <div className="min-w-0 space-y-1 rounded-md border border-hairline p-2.5">
             <div className="flex items-center justify-between gap-2">

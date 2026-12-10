@@ -107,11 +107,10 @@ describe('the work board in the Book', () => {
     const task = { kind: 'save-seed', crop: 'carrot', grade: 1, improve: true, target: 1 }
     const saved = () => useGame.getState().save as SaveV4
     expect(saved().roster[A]?.tasks).toEqual([task])
-    const select = document.querySelector<HTMLSelectElement>(`[data-hand="${A}"] select[aria-label^="Copy Save Carrot seed"]`)!
-    await act(async () => {
-      select.value = B
-      select.dispatchEvent(new Event('change', { bubbles: true }))
-    })
+    const picker = $(`[data-hand="${A}"] summary[aria-label^="Copy Save Carrot seed"]`)
+    await click(picker)
+    await vi.waitFor(() => expect(picker?.parentElement?.querySelector(`[data-uma-identity="${B}"]`)).toBeTruthy())
+    await click(picker?.parentElement?.querySelector(`[data-uma-identity="${B}"]`)?.closest('button') ?? null)
     expect(saved().roster[B]?.tasks).toEqual([task])
   })
 

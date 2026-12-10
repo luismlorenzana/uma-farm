@@ -60,6 +60,8 @@ function LoopMenu() {
         { key: 'farm-board', name: 'Work board', to: farmHref(farm.town, 'work') },
         { key: 'next', name: 'What Next?', to: farmHref(farm.town, 'next') },
         { key: 'farm-tools', name: 'Workshop', to: farmHref(farm.town, 'tools') },
+        { key: 'shop', name: 'Shop', to: farmHref(farm.town, 'shop') },
+        { key: 'rings', name: 'Wedding rings', to: farmHref(farm.town, 'rings') },
       ] : []),
       { key: 'calendar', name: 'Calendar', to: withTownScope('/valley?sheet=calendar', scope) },
       { key: 'work', name: 'Work calendar', to: withTownScope('/book?view=work&workCalendar=1', isTownSector(scope) ? scope : current?.id) },

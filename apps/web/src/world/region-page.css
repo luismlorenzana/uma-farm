@@ -27,7 +27,12 @@
 .region-foot { min-height: 1.5rem; font-size: .75rem; }
 .region-foot a { color: #f5eedb; font-weight: 600; }
 
-.region-content { position: relative; container-type: size; min-height: 0; }
+.region-content { min-height: 0; display: flex; flex-direction: column; }
+.region-map-body { position: relative; container-type: size; flex: 1; min-height: 0; }
+.region-map-body[data-destination] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(19rem, 47%));
+}
 .region-map-space { display: grid; place-items: center; position: relative; height: 100%; overflow: clip; }
 .region-page[data-regional-shell] .region-map-space::before {
   content: '';
@@ -36,28 +41,35 @@
   background: center / cover var(--region-art);
   filter: blur(14px) brightness(.55);
 }
-.region-map-tools, .region-estate-controls {
+.region-estate-controls {
   position: absolute;
   z-index: 1;
   display: flex;
   align-items: center;
   gap: .4rem;
 }
-.region-map-tools { inset: .4rem auto auto .5rem; }
-.region-farm-bar {
-  position: absolute;
-  z-index: 1;
-  inset: auto .5rem .4rem;
+.region-map-tools, .region-map-actions, .region-people {
   display: flex;
   align-items: center;
   gap: .35rem;
-  padding: .3rem .45rem;
-  border-radius: .55rem;
-  background: #172318ed;
 }
-.region-farm-bar > div { flex: 1; }
-.region-farm-bar strong { font-size: .9rem; }
-.region-farm-bar small { font-size: .72rem; color: #d0dec1; }
+.region-map-tools, .region-people { flex: none; padding: .2rem .45rem; background: #172318; }
+.region-map-tools > .region-control { flex: none; min-width: 44px; }
+.region-map-title {
+  display: flex;
+  align-items: center;
+  gap: .3rem;
+  flex: 1;
+  min-width: 6.5rem;
+  min-height: 44px;
+  font-size: .9rem;
+}
+.region-map-title strong, .region-map-title small { display: block; }
+.region-map-title small { font-size: .7rem; color: #d0dec1; }
+.region-map-actions, .region-people { overflow-x: auto; white-space: nowrap; }
+.region-map-actions > *, .region-people > * { flex: none; }
+.region-people > a { display: flex; align-items: center; min-height: 44px; padding: 0 .35rem; }
+.region-people > a:not(.region-control) { max-width: 11rem; }
 .region-estate-controls { inset: auto .5rem .4rem auto; }
 .region-map-plate {
   position: relative;
@@ -120,6 +132,13 @@
 }
 
 .region-detail h2 { margin: .2rem 0; color: #f3d690; font-size: 1.05rem; }
+.region-map-body[data-destination] > .region-detail, .region-map-body[data-destination] > .region-office-stage {
+  position: relative;
+  inset: auto;
+  width: auto;
+  min-height: 0;
+  min-width: 0;
+}
 .region-detail p { margin: .25rem 0 .5rem; font-size: .8125rem; }
 .region-offices { padding: 0; margin: .25rem 0 .5rem; list-style: none; }
 .region-offices li { min-height: 1.7rem; padding: .22rem .1rem; border-bottom: 1px solid #46523c; font-size: .8125rem; }

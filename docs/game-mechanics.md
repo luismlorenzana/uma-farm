@@ -74,9 +74,21 @@ The farms share the calendar, wallet, loan balances, relationship credits, relat
 houses spouses across the Valley and has one shared night. For the detailed scope, including shared triggers with local
 effects, see the [live audit](technical/valley-live-audit.md#where-progress-lives).
 
-The town picker can browse any farm's painted map. Check the named farm, its rank and the active turn in the farm bar.
-**Work**, **What Next?** and **Workshop** open from that farm bar. You can inspect plots, animals, warehouses, stations,
-Forge and Ring Bench on any farm. What Next includes the selected farm's entire ranked path. Orders, seasonal row plans,
+The town picker can browse any farm's painted map. The strip above the map names the farm and shows its rank, plots and
+animals. Tap the farm name for its rank breakdown and unlocks. Open **Work**, **Warehouse**, **Rings**, **What Next?** or
+**Shop** from the strip. The map hotspots open the HD-2D areas, with separate entrances for the Coop, Barn and stations.
+**Workshops** on the map opens Forge, Ring Bench and construction destinations. Working Umas appear in the map's portrait
+strip and in their assigned areas during the active farm pass. The estate gate opens the shared spouse residence.
+
+The Warehouse and its **Rings** shelf belong to the selected farm. A ring order and completed ring stay on the farm that
+made them. A proposal uses the active farm's rings. Move an eligible ring to that farm in **Ledger → Send goods** when
+the source farm has the turn. A Coop order follows the named farm, charges the shared wallet and uses that farm's materials.
+
+On town maps, **Shop** opens seasonal seed stock and recipes. The Rancher sells animals and feed, the town office takes
+orders and loans, and the local Ring Bench takes ring commissions. The Shop and office cards show their destinations.
+Town offices also provide job-specific reports, opportunities to meet Umas and, where available, direct activities. The
+Library teaches Trout Grill, the Kitchen cooks it and the Café has its Requests. Browse other farms' stock and shop offers
+without spending actions. What Next includes the selected farm's entire ranked path. Orders, seasonal row plans,
 automatic field settings, station targets and project pins can be edited outside the farm's turn. Manual actions, purchases
 and construction need their farm's active daytime pass. Use the
 **Work calendar** for completed shifts, forecasts and jobs blocked by supplies or facilities. Shared night uses the estate's visit controls.

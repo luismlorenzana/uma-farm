@@ -20,6 +20,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate, useSearchParams } from 'react-router'
 import { Avatar } from '../dialogue/Avatar'
+import { UmaPicker } from '../dialogue/UmaIdentity'
 import { MasterGate } from '../master/MasterGate'
 import type { MasterView } from '../master/master'
 import { SceneLookProvider } from '../dialogue/Bust'
@@ -151,12 +152,7 @@ function Her({ id, save, pack, master, onClose }: { id: string; save: SaveV4; pa
             {isAnniversary(love, save.calendar.day, save.calendar) && <p className="text-ink-soft" data-evening-anniversary>♥ Your anniversary: ×1.5 today</p>}
           </div>
         </div>
-        {duos.length > 0 && <label className="flex items-center gap-2 text-[13px]">Who’s joining
-          <select className="min-h-11 rounded-md border border-hairline bg-panel px-2" value={partner} onChange={event => setPartner(event.target.value)}>
-            <option value="">Solo</option>
-            {duos.map(who => <option key={who} value={who}>Duo · {namer(master, pack)(who)}</option>)}
-          </select>
-        </label>}
+        {duos.length > 0 && <UmaPicker save={save} name={namer(master, pack)} ids={duos} label="Who’s joining" empty="Solo" value={partner} pick={setPartner} />}
         {rows.every((r) => r.locked !== null) && <p className="text-ink-soft" data-kinds-empty>{save.today.dayParts ? 'No outings available this half-day.' : 'Tonight’s evening is spent.'}</p>}
         <ul className="space-y-1.5">
           {rows.map(row => <li key={row.kind} className="relative pr-12">

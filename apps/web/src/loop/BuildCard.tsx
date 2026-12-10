@@ -42,7 +42,7 @@ export function BuildCard({ save, place, say }: { save: FarmSave; place: BuildPl
   )
   return (
     <section className="space-y-2 rounded-md border border-dashed border-hairline-strong p-3" data-build={place.id} data-lock={lock?.by ?? undefined}>
-      <p className="text-micro text-ink-soft">To build · Farm Rank {place.opens.rank}</p>
+      <p className="text-micro text-ink-soft">{save.farmScope ? 'Build on this farm' : 'To build'} · Farm Rank {place.opens.rank}</p>
       <ul aria-label="What it takes">
         {row('gold', gold(cost.gold), `${gold(save.gold)} held`, save.gold >= cost.gold)}
         {needs.map((n) => row(`${n.goods.family}:${n.goods.refined}`, buildGoodsWords(n.goods), `${n.have.toLocaleString('en-US')} held`, n.have >= n.goods.count))}

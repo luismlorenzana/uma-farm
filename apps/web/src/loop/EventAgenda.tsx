@@ -12,6 +12,7 @@ import { useLoopSave } from '../save/game'
 import { namer } from '../story/people'
 import { useSpecialDays, useStory } from '../story/story'
 import { byRelationship } from './relationship-order'
+import { UmaIdentity } from '../dialogue/UmaIdentity'
 import { changeHomestead } from './homestead-actions'
 import { gold } from './money-words'
 import { shortDate } from './words'
@@ -165,7 +166,7 @@ function Personal({ day, save, days, pack, nameOf }: { day: number; save: FarmSa
     {household.map(id => <div key={id} className="text-sm">{today
       ? <Link className={button} to={withParam(location, 'household', id)} state={{ back: true }}>{householdTitle(id)} ›</Link> : householdTitle(id)}</div>)}
     {faces.map(face => <div key={face.id} className="grid gap-1 border-b border-hairline py-1.5" data-agenda-uma={face.id}>
-      <strong className="text-sm">{nameOf(face.id)}</strong>
+      <UmaIdentity save={save} id={face.id} name={nameOf(face.id)} />
       <div className="flex flex-wrap gap-1.5">
         {face.reasons.includes('birthday') && <span className="text-xs">Birthday{today && save.eventJournal?.birthdays?.[face.id] === date.date.year ? ' · Celebrated' : ''}
           {today && save.today.eventFunding ? ' · Personal ' + eventActionsLeft(save, days, `birthday:${face.id}`) + '/1' : ''}</span>}
@@ -206,11 +207,12 @@ function Results({ save, days, nameOf }: { save: FarmSave; days: SpecialDays; na
       <h3 className="font-bold">{festivalNameOf(days.festivals, row.id)} · {shortDate(row.day, save.calendar)}</h3>
       <p>{row.place ? labels[row.place - 1] : 'No placement'} · {row.score ?? '—'} vs {row.rivals.join(' / ')} · {gold(row.gold)} · {row.points} Farm Rank points</p>
       {row.stock.length > 0 && <p className="text-xs text-ink-soft">Entered {row.stock.map(lotText).join(' · ')} · shipping value {gold(row.cost)}</p>}
-      {row.staff.length > 0 && <p className="text-xs">Crew: {row.staff.map(nameOf).join(', ')}{row.credit.length > 0 ? ' · Legend credit: ' + row.credit.map(nameOf).join(', ') : ''}</p>}
       {!(save.eventJournal?.results ?? []).some(prior => prior.id === row.id && prior.day < row.day)
         && !save.farm.festivals.some(prior => prior.id === row.id && prior.day < row.day) && <p className="text-xs text-accent">First entry ribbon</p>}
       {save.diary.records['festival:' + row.id] === row.score && <p className="text-xs text-accent">Personal best</p>}
-      {row.staff.map(id => <Link key={id} className={button + ' mr-1'} to={'/library?uma=' + id} state={{ back: true }}>{nameOf(id)}’s Library ›</Link>)}
+      {row.staff.map(id => <Link key={id} className={button + ' mr-1'} to={'/library?uma=' + id} state={{ back: true }}>
+        <UmaIdentity save={save} id={id} name={nameOf(id)} detail={row.credit.includes(id) ? 'Legend credit' : 'Contest crew'} />
+      </Link>)}
     </article>)}
     {recorded.map(row => <p key={row.id + row.day} className="text-sm">{festivalNameOf(days.festivals, row.id)} · {shortDate(row.day, save.calendar)} · {labels[row.place - 1]} · Score {row.score}</p>)}
     {visits.map(row => <Link className={button + ' mr-1'} key={row.id + row.day} to={agendaLink(row.day, '/diary')} state={{ back: true }}>

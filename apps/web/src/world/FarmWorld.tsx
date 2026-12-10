@@ -6,6 +6,7 @@ import type { MasterView } from '../master/master'
 import { lazy, Suspense, useMemo, useState, type CSSProperties } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { namer } from '../story/people'
+import { UmaIdentity } from '../dialogue/UmaIdentity'
 import { HerMenu } from '../town/HerMenu'
 import { FARM_REGIONS, REGIONS, farmEntrances, regionUrl, withinRegion, type FarmEntrance, type FarmRegion } from './farm-regions'
 import { countsWords } from '../loop/farm-view'
@@ -61,10 +62,10 @@ function entranceLink(region: FarmRegion, entrance: FarmEntrance) {
   return entrance.plate && !entrance.locked ? regionUrl(region,entrance.id) : withinRegion(entrance.to,region)
 }
 
-function listPeople(cast: readonly FarmActor[], name: (id:string) => string, open:(id:string)=>void) {
+function listPeople(save: FarmSave, cast: readonly FarmActor[], name: (id:string) => string, open:(id:string)=>void) {
   return cast.length > 0 && <ul className="space-y-1" aria-label="Here now">
     {cast.map(actor => <li key={actor.id}><button type="button" className={CONTROL + ' w-full text-left'} onClick={() => open(actor.id)} data-here-actor={actor.id}>
-      <span className="min-w-0 flex-1 truncate">{name(actor.id)}</span><small>{actor.detail}{actor.planned ? ' · planned' : ''}</small>
+      <UmaIdentity save={save} id={actor.id} name={name(actor.id)} detail={actor.detail + (actor.planned ? ' · planned' : '')} />
     </button></li>)}
   </ul>
 }
@@ -147,7 +148,7 @@ export function FarmWorld({ save, pack, master, talentOf, region, covered, readO
         <Link to={selected ? withTownScope(regionUrl(region), save.farmScope) : save.farmScope ? regionalHref('farm', save.farmScope) : '/'} className={CONTROL}>{selected ? `‹ ${FARM_REGIONS[region].label}` : '‹ Farm map'}</Link>
         <h1 className="font-display min-w-0 flex-1 truncate text-lg font-bold">{selected?.name ?? FARM_REGIONS[region].label}{save.farmScope && pack?.world?.names?.farm && <small className="block truncate text-xs text-ink-soft">{pack.world.names.farm}</small>}</h1>
         {details && <small className="text-ink-soft">{details}</small>}
-        <Link to={withTownScope(withinRegion('/?sheet=next',region,selected?.id), save.farmScope)} className={CONTROL}>What Next?</Link>
+        {!save.farmScope && <Link to={withinRegion('/?sheet=next',region,selected?.id)} className={CONTROL}>What Next?</Link>}
         {region === 'work' && save.farmScope && !selected && <Link to={farmHref(save.farmScope, 'bench')} className={CONTROL}>Ring Bench</Link>}
       </header>
       <div className="farm-world-split">
@@ -176,7 +177,7 @@ export function FarmWorld({ save, pack, master, talentOf, region, covered, readO
           {region === 'work' && !selected && <Link className={CONTROL} to={withTownScope('/book?view=work', save.farmScope)} state={BACK}>Work board</Link>}
           {region === 'living' && !selected && <Link className={CONTROL} to="/?region=living&sheet=homestead" state={BACK}>Manage homes</Link>}
           {region === 'living' && !period && <Link className={CONTROL} to={selected ? regionUrl(region,selected.id)+'&visits=1' : '/?region=living&visits=1'} state={BACK}>Night visits</Link>}
-          {region !== 'living' && listPeople(cast,name,open)}
+          {region !== 'living' && listPeople(save,cast,name,open)}
           {houses.map(house => <div key={house.id} className="space-y-1" data-home-directory={house.id}>
             <h2 className="font-display text-sm font-bold">{house.name}</h2>
             {house.people.map(id => {

@@ -29,8 +29,9 @@ export default function WarehousePage() {
   const save = scope.active ? activeSave : scope.farm
   if (!save) return null
   const good = params.get('good')
-  return <Warehouse key={`${scope.town}:${good}`} save={save} picking={scope.active && params.get('pick') === 'bin'}
-    initialGood={good} readOnly={!scope.active} town={scope.town} farmName={scope.name?.farm} />
+  const rings = params.get('shelf') === 'rings'
+  return <Warehouse key={`${scope.town}:${good}:${rings}`} save={save} picking={scope.active && params.get('pick') === 'bin'}
+    initialGood={good} rings={rings} readOnly={!scope.active} town={scope.town} farmName={scope.name?.farm} />
 }
 
 const errorWords = (err: unknown): string => (err instanceof Error ? err.message : 'That didn’t work. Try again.')
@@ -52,15 +53,15 @@ function crateLines(crate: Readonly<Record<string, number>>): CrateLine[] {
   })
 }
 
-function Warehouse({ save, picking, initialGood, readOnly, town, farmName }: {
-  save: FarmSave; picking: boolean; initialGood: string | null; readOnly: boolean
+function Warehouse({ save, picking, initialGood, rings, readOnly, town, farmName }: {
+  save: FarmSave; picking: boolean; initialGood: string | null; rings: boolean; readOnly: boolean
   town?: RegionTown | null | undefined; farmName?: string | undefined
 }) {
   const leave = useLeave()
-  const tabs = useMemo(() => warehouseTabs(save), [save])
+  const tabs = useMemo(() => warehouseTabs(save, rings ? 'rings' : undefined), [save, rings])
   const [shelf, setShelf] = useState<Shelf>(() => {
     const good = initialGood ? goodOf(initialGood) : undefined
-    return good ? shelfOf(good) : tabs.find((tab) => tab.rows.some((row) => row.id === initialGood))?.shelf ?? firstTab(tabs, picking)
+    return good ? shelfOf(good) : rings ? 'rings' : tabs.find((tab) => tab.rows.some((row) => row.id === initialGood))?.shelf ?? firstTab(tabs, picking)
   })
   const [open, setOpen] = useState<string | null>(initialGood)
   const [error, setError] = useState<string | null>(null)
@@ -148,7 +149,7 @@ function Warehouse({ save, picking, initialGood, readOnly, town, farmName }: {
               ))}
             </div>
           )}
-          {visibleRows.length === 0 && <p className="rounded-md border border-hairline bg-panel p-4 text-center text-[14px] text-ink-soft">{gradeFilter ? 'Nothing at this grade.' : 'Nothing here yet.'}</p>}
+          {visibleRows.length === 0 && <p className="rounded-md border border-hairline bg-panel p-4 text-center text-[14px] text-ink-soft">{gradeFilter ? 'Nothing at this grade.' : tab.shelf === 'rings' ? 'No wedding rings in this Warehouse.' : 'Nothing here yet.'}</p>}
           <ul className="grid gap-1.5 @xl:grid-cols-2" data-shelf-rows={tab.shelf}>
             {[...gradeGroups].map(([id, group]) => (
               <li key={id} className="space-y-1.5">
