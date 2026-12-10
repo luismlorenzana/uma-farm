@@ -19,6 +19,8 @@ import { namer } from '../story/people'
 import { goldWords } from './goods-view'
 import { closeRestaurantShift, openRestaurantShift, plateRestaurantTicket } from './restaurant-actions'
 import { plural } from './words'
+import { FarmContext } from '../world/FarmContext'
+import { useFarmScope, withTownScope } from '../world/town-scope'
 
 const KITCHEN = '/?sheet=kitchen'
 const PICK = 'min-h-11 min-w-0 rounded-md border border-hairline bg-panel px-2 text-[14px]'
@@ -26,7 +28,9 @@ const LINK = 'flex min-h-11 items-center font-semibold text-accent'
 const dishAt = (key: string) => parseStockKey(key)!.id
 
 export default function RestaurantSheet() {
-  const save = useLoopSave()
+  const current = useLoopSave()
+  const scope = useFarmScope('town-1')
+  const save = scope.active ? current : scope.farm
   const location = useLocation()
   const leave = useLeave()
   const [tab, setTab] = useState<'shift' | 'recipes'>(() => new URLSearchParams(location.search).has('recipes') ? 'recipes' : 'shift')
@@ -50,6 +54,10 @@ export default function RestaurantSheet() {
   if (!save) return null
   const shift = save.workshops.restaurant?.shift
   const close = () => leave(withParam({ ...location, search: withParamSearch(location.search) }, 'sheet', null))
+  if (!scope.active) return <Sheet open onClose={close} size="wide" title="Restaurant" label="The Restaurant">
+    <FarmContext changeTown />
+    <RecipeBook key={scope.town} save={save} readOnly />
+  </Sheet>
   return (
     <Sheet open onClose={shift ? () => void act(() => closeRestaurantShift(shift.started)) : close}
       size="wide" title="Restaurant" label="The Restaurant">
@@ -58,6 +66,7 @@ export default function RestaurantSheet() {
           onEnd={() => void act(() => closeRestaurantShift(shift.started))} />
       ) : (
         <div className="space-y-2 pb-2">
+          <FarmContext changeTown />
           <div className="flex items-center gap-2">
             <div className="grid flex-1 grid-cols-2 gap-1 rounded-md bg-sunken p-1">
               {(['shift', 'recipes'] as const).map((name) => (
@@ -264,7 +273,7 @@ function sourceHint(save: FarmSave, id: string): string {
 import { pinRecipeStock } from '@farm/domain'
 import { changeHomestead } from './homestead-actions'
 
-export function RecipeBook({ save }: { save: FarmSave }) {
+export function RecipeBook({ save, readOnly = false }: { save: FarmSave; readOnly?: boolean }) {
   const next = nextRestaurantStage(save)
   const [stage, setStage] = useState(Math.max(1, save.workshops.restaurant?.cleared ?? next))
   const [filter, setFilter] = useState<'ready' | 'need' | 'stage'>('stage')
@@ -282,7 +291,7 @@ export function RecipeBook({ save }: { save: FarmSave }) {
     <section className="space-y-2" data-recipe-book>
       <div className="flex items-center justify-between gap-2">
         <p className="text-[14px] font-semibold">{learned}/{RESTAURANT_RECIPES.length} learned</p>
-        <Link className={LINK} to={KITCHEN}>Kitchen ›</Link>
+        <Link className={LINK} to={withTownScope(KITCHEN, save.farmScope)} state={{ back: true }}>Kitchen ›</Link>
       </div>
       <div className="grid grid-cols-3 gap-1">
         {([['ready', 'Ready'], ['need', 'Need ingredients'], ['stage', 'By stage']] as const).map(([value, name]) => (
@@ -306,7 +315,7 @@ export function RecipeBook({ save }: { save: FarmSave }) {
             <p className="mt-1 text-[12px] font-semibold">{recipe.grade > cleared ? `Clear Stage ${recipe.grade}` : known
               ? shortage.length ? `Short on ${shortage.map(({ id }) => gradeName(id)).join(', ')}` : 'Ready to cook'
               : 'Produce on the farm'}</p>
-            {recipe.grade <= cleared && <Button variant="secondary" size="sm" onClick={() => void changeHomestead(s => pinRecipeStock(s, recipe.id)).then(
+            {!readOnly && recipe.grade <= cleared && <Button variant="secondary" size="sm" onClick={() => void changeHomestead(s => pinRecipeStock(s, recipe.id)).then(
               () => setStockMessage(save.farm.recipePin === recipe.id ? 'Recipe stock released.' : 'Recipe ingredients protected.'),
               (error: unknown) => setStockMessage(error instanceof Error ? error.message : 'Could not update recipe stock.'),
             )}>{save.farm.recipePin === recipe.id ? 'Release recipe stock' : 'Keep ingredients'}</Button>}

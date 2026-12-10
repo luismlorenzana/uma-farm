@@ -211,6 +211,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   const phase = regionalPhaseKey(state.turn)
   const farm = mode === 'farm' ? regionalFarm(state, town) : null
   const tonight = !!edition && mode === 'estate' && state.turn.phase === 'night' && !wing && !params.has('rooms')
+  const spouse = params.get('spouse')
   const focused = district || section || wing || tonight
   const { of: talentOf } = useTalents()
   const crew = edition && farm && phaseTown === town ? [...farmPresence(farm, story, talentOf).actors.values()] : []
@@ -380,7 +381,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
           </> : <FarmDetails key={town + section} farm={farm} section={section} path={path} disabled={phaseTown !== town || left === 0 || pending}
             act={rule => change(current => playRegionalFarmAction(current, phase, town, rule))} />}
         </>}
-        {tonight && <TonightList state={state} left={left} name={names} plans={plans} visit={startVisit}
+        {tonight && <TonightList state={state} left={left} name={names} plans={plans} visit={startVisit} focus={spouse}
           pairs={configuredDuos(state.save, sharedStory)} block={(id, partner) => estateVisitBlock(state, id, sharedStory, birthdays ?? NO_BIRTHDAYS, partner)} />}
         {wing && <Wing state={state} wing={wing} name={names} plans={plans} visit={startVisit}
           assign={(id, room) => change(current => houseRegionalSpouse(current, id, { wing, room }))} />}
@@ -434,25 +435,28 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   </main>
 }
 
-function TonightList({ state, left, name, plans, visit, pairs, block }: {
+function TonightList({ state, left, name, plans, visit, pairs, block, focus }: {
   state: RegionalPlay; left: number; name(id: string): string; plans(id: string): Visit[]; visit(visit: Visit): void
-  pairs: readonly [string, string][]; block(id: string, partner?: string): string | null
+  pairs: readonly [string, string][]; block(id: string, partner?: string): string | null; focus: string | null
 }) {
   const [duo, setDuo] = useState(false)
   const residents = Object.keys(state.save.love).filter(id => state.save.love[id]?.stage === 'spouse' && regionalActorActive(state, id)).sort(byRelationship(state.save))
-  const rows = (left ? residents : []).map(id => ({ id, visits: plans(id) }))
+  const spouse = focus && residents.includes(focus) ? focus : null
+  const rows = (left ? spouse ? [spouse] : residents : []).map(id => ({ id, visits: plans(id) }))
   const label = (plan: Visit) => plan.kind === 'birthday' ? 'Birthday' : plan.kind === 'anniversary' ? 'Anniversary' : 'Visit'
   return <section aria-label="Tonight">
-    <h2>Tonight</h2>
+    <div className="flex flex-wrap items-center justify-between gap-1">
+      <h2>Tonight</h2>{spouse && <Link className="region-control" to="/valley?view=estate" replace>All spouses</Link>}
+    </div>
     <p>{left} visits left{state.stay ? ' · Staying until morning' : ''}</p>
-    {pairs.some(pair => residents.some(id => pair.includes(id))) && <div className="region-controls">
+    {pairs.some(pair => spouse ? pair.includes(spouse) : residents.some(id => pair.includes(id))) && <div className="region-controls">
       <button className="region-control" type="button" aria-pressed={!duo} onClick={() => setDuo(false)}>Solo</button>
       <button className="region-control" type="button" aria-pressed={duo} onClick={() => setDuo(true)}>Duo</button>
     </div>}
     {left > 0 && !residents.length && <p>Spouses with an estate room can visit here.</p>}
     <ul className="region-offices">{rows.map(({ id, visits }) => {
-      const available = visits.filter(plan => plan.who.length === (duo ? 2 : 1) && (!duo || plan.kind !== 'pajamas' || Number(id) < Number(plan.who[1])))
-      const partners = duo ? pairs.flatMap(([a, b]) => a === id ? [b] : b === id && !residents.includes(a) ? [a] : []) : []
+      const available = visits.filter(plan => plan.who.length === (duo ? 2 : 1) && (!duo || spouse || plan.kind !== 'pajamas' || Number(id) < Number(plan.who[1])))
+      const partners = duo ? pairs.flatMap(([a, b]) => a === id ? [b] : b === id && (spouse || !residents.includes(a)) ? [a] : []) : []
       const blocked = partners.flatMap(partner => { const why = block(id, partner); return why ? [{ partner, why }] : [] })
       if (duo && !available.length && !blocked.length) return null
       return <li key={id}><UmaIdentity save={state.save} id={id} name={name(id)} />

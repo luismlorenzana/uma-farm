@@ -20,7 +20,7 @@ import { completeVisit, longGameEnabled, partnerLock, planVisit, settleVisits } 
 import type { Visit, VisitKind } from '../save/long-game'
 import { isBirthday, NO_BIRTHDAYS, type Birthdays } from '../romance/days'
 import { wantsBirthdayAlone } from '../romance/homestead'
-import { noPack } from '../story/placeholders'
+import { festivalsOf, noPack } from '../story/placeholders'
 import {
   checkGoals, finishTheLoads, growCrops, payTheBin, raiseBuildings, runNight, tendAnimals, turnCalendar, witherCrops,
   farmhandsWork, ranchNightChores, nightExtras, nightChores, tickRanks, tickBonds, payLine, countWellFed,
@@ -35,6 +35,7 @@ import { farmForTown, startTownFarms, transferTownStock, withTownFarm, withValle
 import { finishRegionalPhase, REGION_BUDGETS, REGION_TOWNS, regionalPhaseKey, spendRegionalActions, startRegionalTurn, townInPlay, type RegionalTurn, type RegionTown } from './turn'
 import { regionalPairPresent, regionalPresence } from './tier-story'
 import { onFarmToday } from '../town/town'
+import { expireFestivalPlan, releaseFestivalPlan } from '../festivals/journal'
 
 export interface RegionalState {
   turn: RegionalTurn
@@ -140,11 +141,14 @@ export function regionalFarm(state: RegionalPlay, town: RegionTown): FarmSave {
     .filter(([id]) => (state.homeTown[id] ?? 'town-1') === town))
   const today = state.days[town] ?? newTodayV4()
   const local = withTownFarm(active, farm)
+  const journal = active.eventJournal
+  const foreignPlan = journal?.plan && (journal.plan.town ?? 'town-1') !== town
   const milestones = state.farmMilestones?.[town] ?? (town === 'town-1'
     ? active.diary.milestones.filter(id => !id.startsWith('town-'))
     : active.diary.milestones.includes(`${town}:${CAFE_TUTORIAL_DONE}`) ? [CAFE_TUTORIAL_DONE] : [])
   const view = {
     ...local, roster, today, ...(state.edition ? { farmScope: town } : {}),
+    ...(foreignPlan ? { eventJournal: { ...journal, plan: undefined } } : {}),
     farm: withValleyFinances(local.farm, active.farm),
     diary: { ...active.diary, shipped: state.shipments[town] ?? {}, milestones },
   }
@@ -191,7 +195,16 @@ export function regionalActionView(state: RegionalPlay, storyFor?: (town: Region
 
 function recordFarm(state: RegionalPlay, town: RegionTown, farm: FarmSave): RegionalPlay {
   const { regionalPass: _view, ...today } = farm.today
-  const shared = recordShared(state, { ...farm, roster: { ...state.save.roster, ...farm.roster } })
+  const prior = state.save.eventJournal?.plan
+  const owner = prior?.town ?? 'town-1'
+  const foreign = prior && owner !== town
+  const replaced = foreign && !!farm.eventJournal?.plan
+  const released = replaced ? releaseFestivalPlan(regionalFarm(state, owner)) : null
+  const shared = recordShared(state, { ...farm, roster: { ...state.save.roster, ...farm.roster },
+    ...(foreign && !replaced ? { eventJournal: { ...farm.eventJournal, plan: prior } } : {}),
+  })
+  const farms = { ...state.farms, [town]: farmForTown(farm) }
+  if (released) farms[owner] = farmForTown(released)
   const milestones = [...new Set([
     ...state.save.diary.milestones,
     ...farm.diary.milestones.map(id => id === CAFE_TUTORIAL_DONE && town !== 'town-1' ? `${town}:${id}` : id),
@@ -201,7 +214,7 @@ function recordFarm(state: RegionalPlay, town: RegionTown, farm: FarmSave): Regi
     save: { ...shared, ...farmForTown(state.save), gold: farm.gold,
       diary: { ...farm.diary, shipped: state.save.diary.shipped, milestones },
       farm: withValleyFinances(state.save.farm, farm.farm) },
-    farms: { ...state.farms, [town]: farmForTown(farm) },
+    farms,
     days: { ...state.days, [town]: today },
     shipments: { ...state.shipments, [town]: farm.diary.shipped },
     farmMilestones: { ...state.farmMilestones, [town]: farm.diary.milestones },
@@ -266,8 +279,7 @@ export function movableTownStock(farm: FarmSave, stock: string): number {
   const held = isDishId(lot.id) ? availableDishes(farm, stock) : (farm.items[lot.id]?.[lot.stars - 1] ?? 0)
   const promised = requestHolds(farm, lot.id)
   const promisedCount = [...promised.values()].reduce((sum, count) => sum + count, 0)
-  const exhibit = farm.eventJournal?.plan?.stock.find(row => row.key === stock)?.count ?? 0
-  return Math.max(0, Math.min(held - (promised.get(lot.stars) ?? 0) - exhibit,
+  return Math.max(0, Math.min(held - (promised.get(lot.stars) ?? 0),
     availableStock(farm, lot.id) - promisedCount))
 }
 
@@ -326,19 +338,24 @@ export function finishRegionalPlayPhase(
       const billed = settleAccounts({ ...visible, longGame: stayed.longGame }, income, food, restaurantRevenue, requestRevenue,
         upkeep + residents * UPKEEP_RESIDENT).save
       const primary = storyFor?.('town-1')
-      const nextDay = runNight(billed, { story: primary, talentOf }, [
+      const plan = billed.eventJournal?.plan
+      const daily = plan ? { ...billed, eventJournal: { ...billed.eventJournal, plan: undefined } } : billed
+      const nextDay = runNight(daily, { story: primary, talentOf }, [
         returnTheExpeditions, levelAtNight, turnCalendar, householdMilestones, festivalPreparations, buildSummary,
       ].map(run => ({ run })))
-      const shared = recordShared(current, { ...nextDay, roster: { ...current.save.roster, ...nextDay.roster } })
+      const shared = recordShared(current, { ...nextDay, roster: { ...current.save.roster, ...nextDay.roster },
+        ...(plan ? { eventJournal: { ...nextDay.eventJournal, plan } } : {}),
+      })
       if (shared.calendar.day !== nextDate) throw new Error('The regional date is out of sync.')
       let next = { ...current, save: shared }
       for (const town of current.turn.towns) {
         const local = regionalFarm(next, town)
         const gathered = [...new Set([...local.today.gathered, ...local.today.crew?.gathered ?? []])]
         const today = newTodayV4()
-        const farm = { ...local, today: { ...today, gathered } }
+        const story = storyFor?.(town)
+        const farm = expireFestivalPlan({ ...local, today: { ...today, gathered } }, { festivals: festivalsOf(story), birthdays: NO_BIRTHDAYS })
         const opened = runNight(setOrchardFruit(farm),
-          { story: storyFor?.(town), talentOf, rewardedMilestones: new Set(next.save.diary.milestones) },
+          { story, talentOf, rewardedMilestones: new Set(next.save.diary.milestones) },
           [raiseBuildings, checkGoals, openRingBench, unlockTownNotes].map(run => ({ run })))
         next = recordFarm(next, town, { ...opened, today })
       }

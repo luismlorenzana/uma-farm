@@ -34,6 +34,10 @@ function ActionsChip({ save }: { save: FarmSave | null }) {
   const location = useLocation()
   const days = useSpecialDays()
   const turn = useGame(state => state.save?.region?.edition ? state.save.region.turn : null)
+  const valley = useValley()
+  const scope = new URLSearchParams(location.search).get('town')
+  const active = valley?.names.find(row => row.id === valley.current)
+  const elsewhere = active && isTownSector(scope) && scope !== active.id
   const left = turn ? regionalActionsLeft(turn) : save ? actionsLeft(save) : null
   const total = save ? dayActions(save) : null
   const events = save && days ? eventActionsLeft(save, days) : 0
@@ -43,7 +47,7 @@ function ActionsChip({ save }: { save: FarmSave | null }) {
   const split = save && !regional && crewShiftEnabled(save)
   const phaseLeft = split && time === 'Morning' ? Math.max(0, MORNING_ACTIONS - save.today.actions) : left
   const phaseTotal = turn ? REGION_BUDGETS[turn.budget][turn.phase] : split ? time === 'Night' ? null : MORNING_ACTIONS : total
-  const label = left === null ? 'Actions left' : `Actions left: ${phaseLeft}${phaseTotal === null ? '' : ` of ${phaseTotal}`}${events > 0 ? `, and ${events} bonus event actions` : ''}. ${time}`
+  const label = left === null ? 'Actions left' : `${active ? `${active.name} · ` : ''}Actions left: ${phaseLeft}${phaseTotal === null ? '' : ` of ${phaseTotal}`}${events > 0 ? `, and ${events} bonus event actions` : ''}. ${time}`
   const fast = !!turn && turn.phase !== 'night'
   const chip = {
     className: 'flex min-h-11 shrink-0 items-center justify-center', 'data-bar-chip': 'actions',
@@ -51,7 +55,7 @@ function ActionsChip({ save }: { save: FarmSave | null }) {
   }
   const counter = (
     <span aria-hidden className={`flex h-8 items-center gap-1 rounded-full border border-hairline bg-panel/90 px-2 text-[13px] shadow-1 ${left === 0 && events === 0 ? 'text-ink-faint' : 'text-ink'}`}>
-      {regional ? <ValleyIcon symbol={time === 'Night' ? 'moon' : time === 'Morning' ? 'sunup' : 'sun'} size={16} /> : <StopwatchIcon size={16} />}
+      {elsewhere ? <ValleyIcon symbol={active.id} size={16} /> : regional ? <ValleyIcon symbol={time === 'Night' ? 'moon' : time === 'Morning' ? 'sunup' : 'sun'} size={16} /> : <StopwatchIcon size={16} />}
       {time && <span className="text-[11px] leading-none text-ink-soft">{time}</span>}
       <span className={`font-display font-semibold tabular-nums ${left === 0 ? 'text-ink-faint' : ''}`}>{phaseLeft === null ? blank : phaseLeft}</span>
       {phaseTotal !== null && <span className="text-[11px] text-ink-faint">/{phaseTotal}</span>}
@@ -59,8 +63,9 @@ function ActionsChip({ save }: { save: FarmSave | null }) {
       {fast && <span className="text-[11px] text-ink-soft">⌄</span>}
     </span>
   )
-  return fast ? <Link {...chip} to={withParam(location, 'sheet', 'fast-advance')} state={{ back: true }} aria-label={`Fast advance. ${label}`}>{counter}</Link>
-    : <span {...chip} role="img" aria-label={label}>{counter}</span>
+  if (fast) return <Link {...chip} to={withParam(location, 'sheet', 'fast-advance')} state={{ back: true }} aria-label={`Fast advance. ${label}`}>{counter}</Link>
+  if (turn?.phase === 'night') return <Link {...chip} to="/valley?view=estate" aria-label={`Shared night. ${label}`}>{counter}</Link>
+  return <span {...chip} role="img" aria-label={label}>{counter}</span>
 }
 
 /**
@@ -88,9 +93,9 @@ function EndDay({ set }: { set: DaySet | null }) {
 
 /** The day's actions left and End the day, as the bar's right end has them: for a full-screen page's own strip (the
  * field's screen). */
-export function DayActions() {
+export function DayActions({ browsing = false }: { browsing?: boolean }) {
   const save = useLoopSave()
-  return <><TownSwitchChip /><ActionsChip save={save} /><EndDay set={save ? daySetState(save) : null} /></>
+  return <><TownSwitchChip />{browsing ? <span className="shrink-0 px-1 text-xs text-ink-soft">Planning</span> : <><ActionsChip save={save} /><EndDay set={save ? daySetState(save) : null} /></>}</>
 }
 
 function TownSwitchChip() {
@@ -105,6 +110,7 @@ function TownSwitchChip() {
     data-town-chip className="flex min-h-11 min-w-11 shrink-0 items-center justify-center">
     <span className="flex h-8 items-center gap-1 rounded-full border border-hairline bg-panel/90 px-2 text-[13px] font-semibold text-ink shadow-1">
       <ValleyIcon symbol={town?.id ?? (query.get('view') === 'estate' ? 'estate' : 'valley')} size={16} />
+      {isTownSector(scope) && scope !== valley.current && query.get('view') !== 'estate' && <small className="text-ink-soft" data-browsing-town>Viewing</small>}
       <span className="max-w-[7rem] truncate">{name}</span>
       <span aria-hidden className="text-ink-soft">⌄</span>
     </span>

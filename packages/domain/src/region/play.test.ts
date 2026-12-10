@@ -2,16 +2,45 @@ import { expect, it } from 'vitest'
 import { plantTile, tillTile, waterTile } from '../fields/fields'
 import { seedId } from '../goods/ids'
 import { parseSave } from '../save/save'
+import { parseEventJournal } from '../save/parse-event-journal'
 import { bareTile, newLove, newRosterUma, newSave, type FarmSave } from '../save/v4'
 import { checkBible, NIGHT_BEATS } from '../story/authored'
-import { noPack } from '../story/placeholders'
+import { festivalsOf, noPack } from '../story/placeholders'
+import { setFestivalPlan } from '../festivals/journal'
+import { NO_BIRTHDAYS } from '../romance/days'
+import { addGoods, goodCount } from '../save/warehouse'
 import { visitBeats } from '../romance/long-game'
 import { automaticFieldRows, automaticSeedOrder } from '../farm/farmhands'
 import {
   editRegionalCrewPlan, estateVisitBlock, estateVisitOf, finishRegionalPlayPhase, houseRegionalSpouse, playRegionalFarmAction,
-  regionalFarm, skipRegionalDaytime, spendEstateVisit, startRegionalPlay, stayAtEstate,
+  movableTownStock, regionalFarm, skipRegionalDaytime, spendEstateVisit, startRegionalPlay, stayAtEstate,
 } from './play'
 import { regionalActionsLeft, regionalPhaseKey } from './turn'
+
+it('returns exact exhibit stock to its supplying farm on replacement and expiry', () => {
+  const original = { ...newSave('festival-valley', '2026-12-03T12:00:00Z'), calendar: { day: 19 } }
+  const base = startRegionalPlay(original)
+  const state = { ...base, edition: 'a'.repeat(64), farms: Object.fromEntries(Object.entries(base.farms).map(([town, farm]) =>
+    [town, { ...farm, items: addGoods(farm.items, 'carrot', 2, 2) }])) }
+  const days = { festivals: festivalsOf(noPack()), birthdays: NO_BIRTHDAYS }
+  const pin = (save: FarmSave) => setFestivalPlan(save, { id: 'flower-show', day: 19, stock: [{ key: 'carrot@2', count: 1 }] }, days)
+  const second = skipRegionalDaytime(state, regionalPhaseKey(state.turn), 'town-2')
+  const reserved = playRegionalFarmAction(second, regionalPhaseKey(second.turn), 'town-2', pin)
+  expect(reserved.save.eventJournal?.plan?.town).toBe('town-2')
+  expect(parseEventJournal(JSON.parse(JSON.stringify(reserved.save.eventJournal)), 'eventJournal', new Set(), 19).plan?.town).toBe('town-2')
+  expect(regionalFarm(reserved, 'town-1').eventJournal?.plan).toBeUndefined()
+  expect(movableTownStock(regionalFarm(reserved, 'town-2'), 'carrot@2')).toBe(1)
+
+  const third = skipRegionalDaytime(reserved, regionalPhaseKey(reserved.turn), 'town-5')
+  const replaced = playRegionalFarmAction(third, regionalPhaseKey(third.turn), 'town-5', pin)
+  expect(goodCount(regionalFarm(replaced, 'town-2').items, 'carrot')).toBe(2)
+  expect(goodCount(regionalFarm(replaced, 'town-5').items, 'carrot')).toBe(1)
+  const night = skipRegionalDaytime(replaced, regionalPhaseKey(replaced.turn), 'night')
+  const morning = finishRegionalPlayPhase(night, regionalPhaseKey(night.turn))
+  expect(morning.save.eventJournal?.plan).toBeUndefined()
+  expect(goodCount(regionalFarm(morning, 'town-5').items, 'carrot')).toBe(2)
+  expect(goodCount(regionalFarm(morning, 'town-1').items, 'carrot')).toBe(2)
+})
 
 it('plays the existing farm actions and ten earned night visits on the same regional date', () => {
   const id = '9900001'

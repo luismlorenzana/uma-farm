@@ -20,6 +20,7 @@ import { useAskBeforeEnd } from './ask'
 import { withNightFade } from './night-fade'
 import { nudgeWords } from './words'
 import { afterRegionalAfternoon, regionalHref, regionalStepLabel, useFarmScope, useValley } from '../world/town-scope'
+import { FarmContext } from '../world/FarmContext'
 
 const Tonight = lazy(() => import('./Tonight'))
 const CalendarScreen = lazy(() => import('./CalendarScreen'))
@@ -97,7 +98,8 @@ function FastAdvance({ onClose }: { onClose: () => void }) {
   }
   return <Sheet open title="Fast advance" label="Fast advance" onClose={onClose}>
     <div className="space-y-3">
-      <p className="text-[14px] text-ink-soft">Crews still work. Unused actions in skipped phases expire.</p>
+      <p className="font-semibold" data-advance-current>{valley.names.find(row => row.id === valley.current)?.name} · {turn.phase === 'morning' ? 'Morning' : 'Afternoon'}</p>
+      <p className="text-[14px] text-ink-soft">Each skipped farm runs its morning crew shift. Unused actions in skipped phases expire.</p>
       <div className="flex flex-wrap gap-2">
         {(turn.phase === 'morning' || laterTowns.length > 0) && <Button className="flex-1" variant="secondary"
           onClick={() => void go('next')} disabled={pending} data-advance-next>{regionalStepLabel(turn)}</Button>}
@@ -139,7 +141,7 @@ function EndRegionalPass({ valley }: { valley: NonNullable<ReturnType<typeof use
     try {
       if (!await advanceRegionalPhase(phase)) return navigate(returnTo, { replace: true })
       const next = current.phase === 'night' && currentLoopSave()?.longGame?.morning ? '/valley?visitMorning=1'
-        : current.phase === 'afternoon' ? afterRegionalAfternoon(current) : current.phase === 'morning' ? returnTo : '/valley'
+        : current.phase === 'afternoon' ? afterRegionalAfternoon(current) : current.phase === 'morning' ? returnTo : regionalHref('farm')
       navigate(next, { replace: true })
     } catch (err) {
       advancing.current = false
@@ -248,6 +250,7 @@ function RankSheet() {
   return (
     <Sheet open onClose={close} title={`Farm Rank ${rank}${scope.name ? ` · ${scope.name.farm}` : ''}`} label="Farm Rank">
       <div className="space-y-4 pb-2" data-rank-sheet={rank}>
+        <FarmContext changeTown />
         <div>
           <div className="flex items-baseline justify-between gap-2">
             <p className="font-display text-[20px] font-bold" data-points>{save.farm.points.toLocaleString('en-US')} points</p>

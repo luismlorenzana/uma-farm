@@ -19,6 +19,7 @@ import { buy, lineOpen, recordPurchase } from '@farm/domain'
 import { CreditPurchase } from './CreditPurchase'
 import { ValleyIcon } from '../world/ValleyIcon'
 import { farmHref, useFarmScope, withTownScope } from '../world/town-scope'
+import { FarmContext } from '../world/FarmContext'
 import { binView, easedWords, goldWords, saleWords, shopRows } from './goods-view'
 
 /** The Warehouse to pick a crate from: one action ships it. */
@@ -28,7 +29,9 @@ const errorWords = (err: unknown): string => (err instanceof Error ? err.message
 
 /** The shipping bin. */
 export function BinSheet({ onClose }: { onClose: () => void }) {
-  const save = useLoopSave()
+  const current = useLoopSave()
+  const scope = useFarmScope('town-1')
+  const save = scope.active ? current : scope.farm
   const navigate = useNavigate()
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -36,11 +39,13 @@ export function BinSheet({ onClose }: { onClose: () => void }) {
   const view = binView(save)
   const suggested = surplusCrate(save, true)
   const approve = () => {
+    if (!scope.active) return
     setBusy(true)
     setError(null)
     void changeHomestead(shipSuggestedSurplus).catch((err: unknown) => setError(errorWords(err))).finally(() => setBusy(false))
   }
   const back = (id: string, stars: number, count: number) => {
+    if (!scope.active) return
     setBusy(true)
     setError(null)
     takeBackLine(id, stars, count).catch((err: unknown) => setError(errorWords(err))).finally(() => setBusy(false))
@@ -51,9 +56,10 @@ export function BinSheet({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       title="Shipping bin"
       label="The shipping bin"
-      footer={<Button className="w-full" onClick={() => navigate(PICK_PATH, { state: { back: true } })} data-action="ship">Ship · 1 action</Button>}
+      footer={scope.active && <Button className="w-full" onClick={() => navigate(withTownScope(PICK_PATH, scope.town), { state: { back: true } })} data-action="ship">Ship · 1 action</Button>}
     >
       <div className="space-y-3 pb-1" data-bin>
+        <FarmContext changeTown />
         <div className="flex items-center justify-between gap-2">
           <p className="valley-title font-display text-[18px] font-semibold" data-estimate={view.total}>
             <ValleyIcon symbol="ship" />{view.lines.length > 0 ? `About ${goldWords(view.total)} tonight` : 'Empty'}
@@ -68,9 +74,9 @@ export function BinSheet({ onClose }: { onClose: () => void }) {
         {suggested.length > 0 && <details className="rounded-md border border-hairline p-2 text-[13px]">
           <summary className="min-h-11 cursor-pointer font-semibold">Suggested surplus · {goldWords(crateWorth(save, suggested))}</summary>
           <ul className="mb-2">{suggested.map(line => <li key={`${line.id}@${line.stars}`}>{line.count} × {goodName(line.id)} · ★{line.stars}</li>)}</ul>
-          <Button disabled={busy || actionsLeft(save) < 1} onClick={approve} data-action="ship-suggested">Ship suggested crate · 1 action</Button>
+          {scope.active && <Button disabled={busy || actionsLeft(save) < 1} onClick={approve} data-action="ship-suggested">Ship suggested crate · 1 action</Button>}
         </details>}
-        {view.lines.length === 0 && <p className="text-[14px] text-ink-soft">Tap Ship to pick goods. They pay tonight.</p>}
+        {view.lines.length === 0 && scope.active && <p className="text-[14px] text-ink-soft">Tap Ship to pick goods. They pay tonight.</p>}
         {view.lines.length > 0 && (
           <ul className="divide-y divide-hairline rounded-md border border-hairline" aria-label="In the bin">
             {view.lines.map((line) => (
@@ -84,7 +90,7 @@ export function BinSheet({ onClose }: { onClose: () => void }) {
                     {line.eased !== undefined && <span className="rounded-full bg-warning/15 px-1.5 font-semibold text-warning" data-eased={line.eased}>{easedWords(line.eased)}</span>}
                   </span>
                 </span>
-                <Button variant="secondary" size="sm" disabled={busy} onClick={() => back(line.id, line.stars, line.count)} data-action="take-back">Take back</Button>
+                {scope.active && <Button variant="secondary" size="sm" disabled={busy} onClick={() => back(line.id, line.stars, line.count)} data-action="take-back">Take back</Button>}
               </li>
             ))}
           </ul>
@@ -151,6 +157,7 @@ export function ShopSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet open onClose={onClose} title={scope.name ? `Shop · ${scope.name.name}` : 'Shop'} label="The shop">
       <div className="space-y-3 pb-1" data-shop data-shop-town={scope.town}>
+        <FarmContext changeTown />
         {scope.name && <p className="text-sm text-ink-soft">Purchases go to {scope.name.farm}. {!scope.active && 'Buy during this town’s daytime pass.'}</p>}
         {scope.town && <nav aria-label="Other counters" className="flex flex-wrap gap-2 text-sm font-semibold">
           <Link className="flex min-h-11 items-center gap-1" state={{ back: true }} to={scope.active

@@ -1,6 +1,6 @@
 import {
   actionCost, agendaLink, calendarDay, canSpendForEvent, communityEvent, dateOf, eventActionsLeft, eventPreparation, festivalNameOf,
-  festivalsOf, giftedToday, goodName, householdReady, householdTitle, nightVisitCount, NIGHT_VISITS, NO_BIRTHDAYS, noPack, occasionFund,
+  festivalsOf, giftedToday, goodName, householdReady, householdTitle, nightVisitCount, NIGHT_VISITS, NO_BIRTHDAYS, noPack, occasionFund, regionalActionsLeft,
   parseStockKey, setFestivalPlan, upcomingEvent, visitFestival, type EventStock, type FarmSave, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
@@ -8,11 +8,13 @@ import { Button, Sheet, TrophyIcon } from '@luismlorenzana/uma-kit/ui'
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { useMaster } from '../master/master'
-import { useLoopSave } from '../save/game'
+import { useGame, useLoopSave } from '../save/game'
 import { namer } from '../story/people'
 import { useSpecialDays, useStory } from '../story/story'
 import { byRelationship } from './relationship-order'
 import { UmaIdentity } from '../dialogue/UmaIdentity'
+import { FarmContext } from '../world/FarmContext'
+import { storyInTown, useFarmScope, useValley, withTownScope } from '../world/town-scope'
 import { changeHomestead } from './homestead-actions'
 import { gold } from './money-words'
 import { shortDate } from './words'
@@ -34,7 +36,9 @@ function eventRoute(location: { pathname: string; search: string }, params: Reco
 }
 
 export default function EventAgenda() {
-  const save = useLoopSave()
+  const social = useLoopSave()
+  const scope = useFarmScope('town-1')
+  const save = scope.active ? social : scope.farm
   const story = useStory()
   const special = useSpecialDays()
   const master = useMaster()
@@ -48,7 +52,7 @@ export default function EventAgenda() {
   const [tab, setTab] = useState<'today' | 'coming' | 'results'>(query.get('eventView') === 'results' ? 'results' : askedDay && askedDay > today ? 'coming' : 'today')
   if (!save) return null
   const days: SpecialDays = special ?? { festivals: festivalsOf(story), birthdays: NO_BIRTHDAYS }
-  const pack = story ?? noPack()
+  const pack = story ? storyInTown(story, scope.town) : noPack()
   const nameOf = namer(master.status === 'ready' ? master.view : null, pack)
   const current = communityEvent(save, days, today, pack)
   const selected = communityEvent(save, days, day, pack)
@@ -61,6 +65,7 @@ export default function EventAgenda() {
     .filter((event): event is Community => event !== null).slice(0, 6)
   return <Sheet open size="wide" title="Festivals & occasions" label="Festivals & occasions" onClose={close}>
     <div className="space-y-2 pb-2" data-event-agenda data-event-tab={tab}>
+      <FarmContext changeTown />
       <div className="flex flex-wrap gap-1" role="group" aria-label="Event views">
         {(['today', 'coming', 'results'] as const).map(key => <Button key={key} size="md" variant={tab === key ? 'primary' : 'secondary'}
           onClick={() => { setTab(key); if (key === 'today') setDay(today); if (key === 'coming' && day === today) setDay(coming[0]?.day ?? today) }}>
@@ -72,30 +77,35 @@ export default function EventAgenda() {
           {coming.map(event => <button key={event.key} type="button" aria-pressed={day === event.day}
             className={button + ' shrink-0'} onClick={() => chooseDay(event.day)}>{shortDate(event.day, save.calendar)} · {event.name}</button>)}
         </div>}
-        {selected ? <CommunityCard key={selected.key} event={selected} save={save} days={days} story={pack} nameOf={nameOf} /> : !current && tab === 'today'
+        {selected ? <CommunityCard key={`${scope.town}:${selected.key}`} event={selected} save={save} days={days} story={pack} readOnly={!scope.active} nameOf={nameOf} /> : !current && tab === 'today'
           ? <p className="px-1 text-sm text-ink-soft">No town festival today.</p> : null}
-        <Personal day={day} save={save} days={days} pack={pack} nameOf={nameOf} />
+        {social && <Personal day={day} save={social} days={days} pack={pack} nameOf={nameOf} />}
         <Link to={eventRoute(location, { calendarDay: String(day), sheet: 'calendar' })} state={{ back: true }} className={button}>Open Calendar ›</Link>
       </>}
     </div>
   </Sheet>
 }
 
-function CommunityCard({ event, save, days, story, nameOf }: {
+function CommunityCard({ event, save, days, story, readOnly, nameOf }: {
   event: Community; save: FarmSave; days: SpecialDays; story: StoryPack; nameOf: (id: string) => string
+  readOnly: boolean
 }) {
   const location = useLocation()
+  const valley = useValley()
+  const sharedPlan = useGame(state => state.save?.eventJournal?.plan)
   const [choice, setChoice] = useState(0)
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState('')
   const plan = save.eventJournal?.plan
+  const foreignPlan = sharedPlan && (sharedPlan.town ?? 'town-1') !== save.farmScope
+    ? valley?.names.find(farm => farm.id === (sharedPlan.town ?? 'town-1'))?.farm : undefined
   const pinned = plan !== undefined && plan.id === event.rule && plan.day === event.day
   const prep = event.rule ? eventPreparation(save, event.rule, event.day, days, story) : null
   const entry = event.rule === 'cooking-contest' ? withParam(location, 'sheet', 'contest')
     : eventRoute(location, { contest: event.rule, sheet: 'festival' })
   const payment = event.today && event.rule ? Math.min(3, event.actions) : 3
   const act = async (rule: (save: FarmSave) => FarmSave) => {
-    if (busy) return
+    if (busy || readOnly) return
     setBusy(true)
     try { await changeHomestead(rule); setNote('') }
     catch (err) { setNote(err instanceof Error ? err.message : 'Try again.') }
@@ -103,7 +113,7 @@ function CommunityCard({ event, save, days, story, nameOf }: {
   }
   const suggest = prep?.stock[choice] ?? prep?.stock[0] ?? []
   const receipt = event.receipt
-  const allowPlan = event.rule && event.status !== 'results' && event.status !== 'continue' && event.day >= save.calendar.day
+  const allowPlan = !readOnly && event.rule && event.status !== 'results' && event.status !== 'continue' && event.day >= save.calendar.day
   return <section className={section} data-community-event={event.id} data-event-phase={event.status}>
     <img src={festivalGreen} alt="" width={1200} height={400} className="h-20 w-full rounded-md object-cover" />
     <p className="text-micro">{shortDate(event.day, save.calendar)} · {event.venue}</p>
@@ -113,22 +123,22 @@ function CommunityCard({ event, save, days, story, nameOf }: {
       ? event.judged.place ? 'The judging is finished. The results are posted by the gate.' : 'The judges have closed the round. There’s still time to walk the exhibits.'
       : event.invite}</p>}
     <div className="flex flex-wrap gap-1.5">
-      {event.today && <Button disabled={busy || event.visited} variant="secondary" onClick={() => void act(s => visitFestival(s, event.id, event.day, days))}
+      {event.today && !readOnly && <Button disabled={busy || event.visited} variant="secondary" onClick={() => void act(s => visitFestival(s, event.id, event.day, days))}
         data-action="visit-festival">{event.visited ? 'Visited ✓' : 'Visit free'}</Button>}
-      {event.today && event.rule && <Link className={button} to={entry} state={{ back: true }} data-festival-enter={event.rule}>
+      {event.today && event.rule && !readOnly && <Link className={button} to={entry} state={{ back: true }} data-festival-enter={event.rule}>
         {event.status === 'continue' ? 'Continue ›' : event.status === 'results' ? 'Judging results ›'
           : prep?.missing || prep?.lock ? 'See what’s missing ›' : `Enter · ${payment} festival${payment < 3 ? ' + ' + (3 - payment) + ' regular' : ''} ›`}
       </Link>}
-      {event.today && <Link className={button} to={'/town?at=' + event.place} state={{ back: true }}>Go to venue ›</Link>}
+      {event.today && <Link className={button} to={withTownScope('/town?at=' + event.place, save.farmScope)} state={{ back: true }}>Go to venue ›</Link>}
       {event.status === 'past' && !event.visited && <span className="text-sm text-ink-soft">This date has passed. Look for it in Coming up.</span>}
     </div>
     {!!prep && event.status !== 'results' && <div className="space-y-1" data-event-preparation>
       <p className="text-sm">{event.entry}</p>
-      {event.today && <p className="text-xs text-ink-soft">{save.today.eventFunding ? 'Contest ' + event.actions + '/3' : 'Event pool ' + event.actions} · Regular {event.regular}{save.today.eventFunding ? ' · Social ' + eventActionsLeft(save, days, 'social') + '/1' : ''}</p>}
+      {event.today && !readOnly && <p className="text-xs text-ink-soft">{save.today.eventFunding ? 'Contest ' + event.actions + '/3' : 'Event pool ' + event.actions} · Regular {event.regular}{save.today.eventFunding ? ' · Social ' + eventActionsLeft(save, days, 'social') + '/1' : ''}</p>}
       <p className="text-xs text-ink-soft">First prize {gold(prep.first)} · 150 Farm Rank points{prep.target !== null ? ' · Target ' + prep.target : ''}</p>
       {(prep.missing || prep.lock) && <p className="text-xs text-warning">{prep.missing ?? prep.lock}</p>}
       {prep.steps.map(step => step.to
-        ? <Link key={step.text} className={button + ' mr-1'} to={step.to} state={{ back: true }}>{step.text} ›</Link>
+        ? <Link key={step.text} className={button + ' mr-1'} to={withTownScope(step.to, save.farmScope)} state={{ back: true }}>{step.text} ›</Link>
         : <p key={step.text} className="text-sm">{step.text}</p>)}
     </div>}
     {allowPlan && <div className="space-y-1">
@@ -148,6 +158,7 @@ function CommunityCard({ event, save, days, story, nameOf }: {
       </div>
       {(suggest.length > 0 || pinned) && <p className="text-xs text-ink-soft">Protected stock stays here until entered, released, or the date passes.</p>}
       {plan && !pinned && <p className="text-xs text-ink-soft">Pinning this event releases the previous plan’s stock.</p>}
+      {foreignPlan && <p className="text-xs text-ink-soft">Replacing the Valley plan returns its exhibits to {foreignPlan}.</p>}
     </div>}
     {receipt && <p className="text-sm">Score {receipt.score ?? '—'} · {receipt.place ? labels[receipt.place - 1] : 'No placement'} · {gold(receipt.gold)}</p>}
     {note && <p role="status" className="text-sm text-danger">{note}</p>}
@@ -156,6 +167,7 @@ function CommunityCard({ event, save, days, story, nameOf }: {
 
 function Personal({ day, save, days, pack, nameOf }: { day: number; save: FarmSave; days: SpecialDays; pack: StoryPack; nameOf: (id: string) => string }) {
   const location = useLocation()
+  const valley = useValley()
   const date = calendarDay(save, pack, days, day)
   const today = date.when === 'today'
   const faces = date.faces.filter(face => face.night || face.occasions.length || face.reasons.some(reason => reason !== 'ready')).sort((a,b) => byRelationship(save)(a.id,b.id))
@@ -183,7 +195,8 @@ function Personal({ day, save, days, pack, nameOf }: { day: number; save: FarmSa
             : <span key={scene.id} className="text-xs text-ink-soft">{scene.name}{today ? ' · No action left' : ''}</span>
         })}
         {face.night && <span className="text-xs">{[face.night.birthday && 'Birthday night', face.night.anniversary && (face.reasons.includes('anniversary') ? 'Anniversary night' : 'Anniversary visit due')].filter(Boolean).join(' · ')}</span>}
-        {today && face.night && nightVisitCount(save) < NIGHT_VISITS && <Link className={button} to={withParam(location, 'visits', face.id)}
+        {today && face.night && (valley ? valley.region.turn.phase === 'night' && regionalActionsLeft(valley.region.turn) > 0 : nightVisitCount(save) < NIGHT_VISITS) && <Link className={button}
+          to={valley ? `/valley?view=estate&spouse=${encodeURIComponent(face.id)}` : withParam(location, 'visits', face.id)}
           state={{ back: true }}>Night visit ›</Link>}
       </div>
     </div>)}

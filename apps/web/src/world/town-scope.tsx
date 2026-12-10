@@ -60,18 +60,22 @@ export function townSwitchHref(path: string, params: URLSearchParams, town: Regi
     }
     return `${base}?${next}`
   }
+  const sheet = params.get('sheet')
+  if (sheet === 'shop' || sheet === 'rank' || sheet === 'next' || sheet === 'forge' || sheet === 'bench') return farmHref(town, sheet)
+  if (sheet === 'requests') return withTownScope('/town?sheet=requests', town)
+  if (sheet === 'kitchen' || sheet === 'restaurant') return withTownScope(`/?region=work&sheet=${sheet}`, town)
+  if (sheet === 'bin') return withTownScope('/?region=work&sheet=bin', town)
+  if (sheet === 'calendar' || sheet === 'events') return listView(path, ['view', 'sheet', 'eventDay', 'eventView', 'calendarDay'])
   if (path === '/library') return listView(path, ['sort', 'bookStatus'])
   if (path === '/book') return listView(path, ['view', 'workCalendar'])
   if (path === '/diary') return listView(path, [])
   if (path === '/warehouse') return farmHref(town, params.get('shelf') === 'rings' ? 'rings' : 'stock')
   if (path === '/hearts') return listView(path, ['filter'])
-  if (params.get('sheet') === 'shop') return farmHref(town, 'shop')
-  if (params.get('sheet') === 'rank') return farmHref(town, 'rank')
   if (path === '/town' && params.get('view') === 'people') return `/town?view=people&town=${town}`
-  if (path === '/field' || path === '/farm-work' || path === '/'
-    || (path === '/valley' && params.get('view') === 'farm')) {
-    return params.get('sheet') === 'next' ? farmHref(town, 'next') : regionalHref('farm', town)
-  }
+  if (path === '/field') return farmHref(town, 'fields')
+  if (path === '/farm-work') return farmHref(town, 'tools')
+  if (path === '/' && params.has('region')) return listView(path, ['region'])
+  if (path === '/' || (path === '/valley' && params.get('view') === 'farm')) return regionalHref('farm', town)
   return regionalHref('town', town)
 }
 
@@ -88,10 +92,14 @@ export function afterRegionalAfternoon(turn: RegionalTurn): string {
 
 export function withTownScope(to: string, scope?: TownScope | null): string {
   if (!scope) return to
-  const [path, query] = to.split('?')
-  const next = new URLSearchParams(query)
+  const fragmentAt = to.indexOf('#')
+  const fragment = fragmentAt < 0 ? '' : to.slice(fragmentAt)
+  const route = fragmentAt < 0 ? to : to.slice(0, fragmentAt)
+  const queryAt = route.indexOf('?')
+  const path = queryAt < 0 ? route : route.slice(0, queryAt)
+  const next = new URLSearchParams(queryAt < 0 ? '' : route.slice(queryAt + 1))
   next.set('town', scope)
-  return `${path}?${next}`
+  return `${path}?${next}${fragment}`
 }
 
 export function storyInTown(pack: StoryPack, town: TownScope | null | undefined): StoryPack {

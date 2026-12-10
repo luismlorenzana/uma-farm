@@ -77,3 +77,22 @@ unbuilt. It also opened the separate Rings shelves for a farm that held a ring a
 The original private-art row above describes the December 9 baseline. The current implementation persists the account
 preference and uses no-store requests for the images, with temporary in-memory reuse during the authenticated session.
 See the [current private art rules](architecture.md) and the [farm and town navigation](../game-mechanics.md).
+
+## Player journey review
+
+The follow-up traced the selected town, active pass, local stock and shared save through each handoff. The review started
+from production build `b0e16368` and used invented saves with different stock, buildings, crew and relationships in each
+tested town.
+
+| Journey | Behavior checked |
+|---|---|
+| Start the day and advance | The morning summary opens the farm, town or work board for the first town. The action counter names the active town in Fast advance. Skipping runs each pending morning shift. Shared night advances one date. |
+| Browse and work | Fields, Work Calendar, Farm Rank and What Next read the selected farm. Planning stays available on browsed farms. The turn controls and manual actions follow the active pass. |
+| Buy, build and produce | Town rooms and service sheets show the selected farm. The Shop, Kitchen, Restaurant and Requests board are browsable between turns. Actions and spending require the matching turn. A Coop order and its materials stay local, while the shared wallet pays. |
+| Meet residents and fill the Library | Farm and town surfaces retain the selected resident and her portrait. Social availability follows the relationship rules. The local Requests unlock counts met residents of the receiving town. |
+| Move goods and inspect rings | The Warehouse and transfer sheet keep the source farm and exact grade. When viewing a farm out of turn, its stock can be inspected and the transfer action stays closed. |
+| Plan a festival | Entry previews and preparation links use stock from the selected farm. Contest entry and stock reservations require the active pass. Replacing or expiring a plan returns exact lots to its source farm. Festival dates and recorded results are shared. |
+| Visit a spouse and replay art | The night counter opens the shared estate. A spouse's Library shortcut opens her own visit choices directly, including available duo partners. Reopened private art checks the owner guard and current image validator before using device bytes. |
+
+The account cache test checks reuse across reopening, sign-out and preference changes with invented images. The device
+cache is separate from save data, so restoring a safety copy cannot restore cached private images or the account setting.

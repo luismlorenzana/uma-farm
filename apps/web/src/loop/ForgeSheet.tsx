@@ -20,6 +20,7 @@ import { namer } from '../story/people'
 import { UmaPicker } from '../dialogue/UmaIdentity'
 import { useStory } from '../story/story'
 import { useFarmScope, withTownScope } from '../world/town-scope'
+import { FarmContext } from '../world/FarmContext'
 import { BuildCard } from './BuildCard'
 import { Tempering } from './Tempering'
 import { changeHomestead } from './homestead-actions'
@@ -47,6 +48,7 @@ export default function ForgeSheet() {
   if (!save) return null
   return <Sheet open size="wide" title={name ? `Forge · ${name.farm}` : 'Forge workshop'} label="Forge workshop" onClose={() => leave(withParam(location, 'sheet', null))}>
     <div className="space-y-3 pb-3" data-forge-workshop>
+      <FarmContext changeTown />
       <nav className="flex flex-wrap items-center gap-2">
         <Button variant={!jewelTab ? 'primary' : 'secondary'} onClick={() => switchTab(false)} aria-pressed={!jewelTab}>Tool Rack</Button>
         <Button variant={jewelTab ? 'primary' : 'secondary'} onClick={() => switchTab(true)} aria-pressed={jewelTab}>Heirlooms</Button>

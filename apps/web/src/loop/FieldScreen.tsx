@@ -226,7 +226,7 @@ function FieldScreen({ save, at, readOnly }: { save: FarmSave; at: FieldAt; read
         {page.cleared && canDraw && <button type="button" className="min-h-11 shrink-0 rounded-md border border-hairline px-2 text-[13px] font-semibold"
           data-action="plot-view" onClick={() => setGridView(value => !value)}>{gridView ? 'HD-2D' : 'Grid'}</button>}
         <FieldHelp />
-        {readOnly ? <span className="shrink-0 px-1 text-xs text-ink-soft">Planning</span> : <DayActions />}
+        <DayActions browsing={readOnly} />
       </header>
       <div className="relative flex min-h-0 flex-1">
         <div ref={area} className="relative min-w-0 flex-1 select-none" style={{ touchAction: 'pan-y' }}

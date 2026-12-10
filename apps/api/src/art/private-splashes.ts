@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto'
 import { Storage } from '@google-cloud/storage'
 import { authMode } from '@luismlorenzana/uma-server/auth'
-import { Controller, Get, Header, Inject, Module, NotFoundException, Param, Query, ServiceUnavailableException, StreamableFile } from '@nestjs/common'
+import { Controller, Get, Header, Headers, Inject, Module, NotFoundException, Param, Query, Res, ServiceUnavailableException } from '@nestjs/common'
+import type { Response } from 'express'
 import { REGIONAL_CONTENT } from '../story/regional-content'
 
 const UNIVERSE = 'farm-life'
@@ -57,7 +58,7 @@ export class PrivateSplashStore {
 
   constructor(private readonly read: ObjectReader | null, private readonly now = Date.now) {}
 
-  async image(normalHash: string, preview = false): Promise<Buffer | null> {
+  async variant(normalHash: string, preview = false): Promise<ImageObject | null> {
     if (!this.read || !hash.test(normalHash)) return null
     const now = this.now()
     if (!this.cached || this.cached.until <= now) {
@@ -68,9 +69,11 @@ export class PrivateSplashStore {
       this.cached = { until: now + INDEX_TTL, entries }
     }
     const entry = (await this.cached.entries).get(normalHash)
-    const variant = preview ? entry?.preview : entry
-    if (!variant) return null
-    const image = await this.read(`${PREFIX}/${variant.path}`, variant.bytes)
+    return (preview ? entry?.preview : entry) ?? null
+  }
+
+  async image(variant: ImageObject): Promise<Buffer | null> {
+    const image = await this.read?.(`${PREFIX}/${variant.path}`, variant.bytes)
     return image?.length === variant.bytes && image.subarray(0, png.length).equals(png) && sha256(image) === variant.sha256
       ? image : null
   }
@@ -102,12 +105,29 @@ export class PrivateSplashController {
   @Header('Cache-Control', 'private, no-store')
   @Header('X-Content-Type-Options', 'nosniff')
   @Header('Cross-Origin-Resource-Policy', 'same-origin')
-  async get(@Param('normalHash') normalHash: string, @Query('view') view?: string): Promise<StreamableFile> {
+  async get(@Param('normalHash') normalHash: string, @Res() response: Response,
+    @Query('view') view?: string, @Headers('if-none-match') known?: string,
+  ): Promise<void> {
     if (view !== undefined && view !== 'preview') throw new NotFoundException()
     if (!await REGIONAL_CONTENT.standardSplashAllowed(normalHash)) throw new NotFoundException()
-    const image = await this.store.image(normalHash, view === 'preview').catch(() => { throw new ServiceUnavailableException() })
-    if (!image) throw new NotFoundException()
-    return new StreamableFile(image, { type: 'image/png', length: image.length })
+    try {
+      const variant = await this.store.variant(normalHash, view === 'preview')
+      if (variant) {
+        const tag = `"${variant.sha256}"`
+        if (known === tag) {
+          response.setHeader('ETag', tag)
+          response.status(304).end()
+          return
+        }
+        const image = await this.store.image(variant)
+        if (image) {
+          response.setHeader('ETag', tag)
+          response.type('image/png').send(image)
+          return
+        }
+      }
+    } catch { throw new ServiceUnavailableException() }
+    throw new NotFoundException()
   }
 }
 

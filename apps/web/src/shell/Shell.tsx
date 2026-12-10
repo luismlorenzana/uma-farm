@@ -17,6 +17,8 @@
 // as the shell finds it (`kitchen-actions.ts`).
 import { OPENING_SCENE_ID, regionalActionsLeft, regionalPhaseKey, sceneDue, townInPlay, type OpeningSceneId } from '@farm/domain'
 import { AppFrame, useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
+import { Sheet } from '@luismlorenzana/uma-kit/ui'
+import { FarmContext } from '../world/FarmContext'
 import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Outlet, useLocation, useSearchParams } from 'react-router'
 import { useGame, useLoopSave } from '../save/game'
@@ -74,6 +76,7 @@ export function Shell() {
   const town = region && townInPlay(region.turn)
   const requestedFarm = search.get('town')
   const wrongFarm = region && region.turn.towns.some(id => id === requestedFarm) && requestedFarm !== town
+  const contestBlocked = wrongFarm && (sheet === 'contest' || sheet === 'festival')
   const opening: OpeningSceneId = town && town !== 'town-1' ? `scene:region:${town}` : OPENING_SCENE_ID
   const scene = save ? sceneDue(save, castIds(), opening) : null
   const read = search.get('read')
@@ -101,7 +104,10 @@ export function Shell() {
     if (underWay === null || playHeld(underWay)) return
     void import('../loop/kitchen-actions').then((m) => m.settleLeftPlay()).catch(() => undefined)
   }, [underWay, stove])
-  if (region && visits && !visitReplay && !visitMorning) return <Navigate to="/valley?view=estate" replace />
+  if (region && visits && !visitReplay && !visitMorning) {
+    const spouse = search.get('visits')
+    return <Navigate to={`/valley?view=estate${spouse && spouse !== '1' ? `&spouse=${encodeURIComponent(spouse)}` : ''}`} replace />
+  }
   return (
     <AppFrame
       landscape="rail-and-bar"
@@ -116,7 +122,7 @@ export function Shell() {
           {free && valleyMorning && save?.summary && location.pathname === '/valley' && !sheet && !read && !playing
             && !household && !occasion && !life && !visitMorning && !visitReplay && !gallery && !level && !evening &&
             <Suspense fallback={null}><ValleyMorning save={save} /></Suspense>}
-          {isLoopSheet(sheet) && (!wrongFarm || sheet !== 'bin') && !naming && !scene && <Suspense fallback={null}><LoopSheets key={sheet} sheet={sheet} /></Suspense>}
+          {isLoopSheet(sheet) && !naming && !scene && <Suspense fallback={null}><LoopSheets key={`${sheet}:${requestedFarm}`} sheet={sheet} /></Suspense>}
           {naming && <Suspense fallback={null}><NameSheet /></Suspense>}
           {scene && <Suspense fallback={null}><ScenePlayer key={scene} scene={scene} /></Suspense>}
           {read && free && <Suspense fallback={null}><PairPlayer key={read} read={read} /></Suspense>}
@@ -134,12 +140,16 @@ export function Shell() {
             <NightVisits key={visitReplay ?? (visitMorning ? 'morning' : 'tonight')} replay={visitReplay} morning={visitMorning} />
           </Suspense>}
           {gallery && free && !read && !playing && <Suspense fallback={null}><Gallery key={gallery} id={gallery} /></Suspense>}
-          {sheet === 'kitchen' && free && !wrongFarm && <Suspense fallback={null}><KitchenSheet /></Suspense>}
-          {sheet === 'requests' && free && !wrongFarm && <Suspense fallback={null}><RequestsSheet /></Suspense>}
-          {sheet === 'restaurant' && free && !wrongFarm && <Suspense fallback={null}><RestaurantSheet /></Suspense>}
+          {sheet === 'kitchen' && free && <Suspense fallback={null}><KitchenSheet key={requestedFarm} /></Suspense>}
+          {sheet === 'requests' && free && <Suspense fallback={null}><RequestsSheet key={requestedFarm} /></Suspense>}
+          {sheet === 'restaurant' && free && <Suspense fallback={null}><RestaurantSheet key={requestedFarm} /></Suspense>}
           {sheet === 'events' && free && <Suspense fallback={null}><EventAgenda key={search.get('eventDay') ?? 'today'} /></Suspense>}
-          {sheet === 'contest' && free && <Suspense fallback={null}><ContestSheet /></Suspense>}
-          {sheet === 'festival' && free && <Suspense fallback={null}><FestivalSheet /></Suspense>}
+          {contestBlocked && free && <Sheet open title="Festival entry" onClose={() => leave(withParam(location, 'sheet', 'events'))}>
+            <FarmContext />
+            <p>Use this farm’s stock and crew during its daytime pass.</p>
+          </Sheet>}
+          {sheet === 'contest' && free && !contestBlocked && <Suspense fallback={null}><ContestSheet /></Suspense>}
+          {sheet === 'festival' && free && !contestBlocked && <Suspense fallback={null}><FestivalSheet /></Suspense>}
           {stove && free && <Suspense fallback={null}><StovePlayer key={stove} /></Suspense>}
         </>
       }

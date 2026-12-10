@@ -90,7 +90,9 @@ function PrivateMode() {
   return (
     <Panel label="Private mode">
       <label className="flex min-h-11 items-center justify-between gap-3">
-        <span><span className="valley-title"><ValleyIcon symbol="shield" /> Use private splash art</span><span className="block text-[12px] text-ink-soft">{busy ? 'Syncing…' : 'Saved to this account'}</span></span>
+        <span><span className="valley-title"><ValleyIcon symbol="shield" /> Use private splash art</span><span className="block text-[12px] text-ink-soft">
+          {busy ? 'Syncing…' : 'Viewed art is cached on this device. Sign-out or switching off clears the cache.'}
+        </span></span>
         <input type="checkbox" role="switch" aria-label="Private mode" checked={enabled} disabled={busy || !value}
           onChange={event => void changePrivatePreference(event.target.checked)} className="size-5 accent-current" />
       </label>

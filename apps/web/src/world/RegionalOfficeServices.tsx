@@ -96,13 +96,19 @@ export default function RegionalOfficeServices({ office, save, pack, town, activ
 
 function officeDestination(office: string, town: RegionTown, active: boolean): { to: string; label: string } | null {
   const service = serviceOf(office)
-  if (!service || ['cook', 'courier', 'baker', 'innkeeper'].includes(office)) return null
+  if (!service || office === 'innkeeper') return null
   if (office === 'grocer' || office === 'seed-merchant') return { to: farmHref(town, 'shop'), label: 'Shop for seeds' }
   if (office === 'smith') return { to: farmHref(town, 'forge'), label: service.link }
-  if (office === 'carpenter') return { to: farmHref(town, 'next'), label: service.link }
+  if (office === 'carpenter') return active
+    ? { to: withTownScope('/town?at=mayor&sheet=mayor', town), label: 'Projects and financing' }
+    : { to: farmHref(town, 'next'), label: service.link }
+  if (office === 'cook') return { to: withTownScope('/?region=work&sheet=kitchen', town), label: 'Open Kitchen' }
+  if (['cafe-host', 'courier', 'baker'].includes(office)) return { to: withTownScope('/town?sheet=requests', town), label: 'Open Requests board' }
   if (office === 'rancher') return active
     ? { to: withTownScope('/town?at=rancher&sheet=rancher', town), label: 'Buy animals and feed' }
     : { to: farmHref(town, 'animals'), label: 'Inspect this farm’s barns' }
-  if (!active && ['librarian', 'archivist', 'florist', 'expedition-outfitter'].includes(office)) return null
+  if (!active && ['florist', 'expedition-outfitter'].includes(office)) return office === 'florist'
+    ? { to: withTownScope('/town?sheet=events', town), label: 'Festival details' }
+    : { to: withTownScope('/?region=work&peek=expeditions', town), label: 'Inspect expedition post' }
   return { to: withTownScope(service.to, town), label: service.link }
 }

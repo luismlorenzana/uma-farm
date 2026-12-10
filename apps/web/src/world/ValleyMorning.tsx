@@ -3,7 +3,8 @@ import {
   type FarmSave,
 } from '@farm/domain'
 import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
-import { Link } from 'react-router'
+import { useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router'
 import { UmaIdentity } from '../dialogue/UmaIdentity'
 import { dismissSummary } from '../loop/actions'
 import { readyLines } from '../loop/hearts-view'
@@ -12,13 +13,17 @@ import { shortDate } from '../loop/words'
 import { useMaster } from '../master/master'
 import { namer } from '../story/people'
 import { useSpecialDays, useStory } from '../story/story'
-import { withTownScope, useValley } from './town-scope'
+import { farmHref, regionalHref, withTownScope, useValley } from './town-scope'
+import { ValleyIcon } from './ValleyIcon'
 
 export default function ValleyMorning({ save }: { save: FarmSave }) {
   const valley = useValley()
   const pack = useStory()
   const special = useSpecialDays()
   const master = useMaster()
+  const navigate = useNavigate()
+  const opening = useRef(false)
+  const [notice, setNotice] = useState('')
   if (!valley || !pack || !save.summary) return null
   const days = special ?? { festivals: festivalsOf(pack), birthdays: NO_BIRTHDAYS }
   const day = calendarDay(save, pack, days, save.calendar.day)
@@ -31,6 +36,16 @@ export default function ValleyMorning({ save }: { save: FarmSave }) {
     || face.reasons.includes('birthday') || face.reasons.includes('anniversary'))
   const bill = save.farm.accounts?.at(-1)
   const cell = 'flex min-h-11 items-center justify-between gap-2 border-b border-hairline px-1 text-[14px]'
+  const openAt = async (to: string) => {
+    if (opening.current) return
+    opening.current = true
+    try {
+      await dismissSummary()
+      navigate(to, { replace: true })
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Couldn’t start the day.')
+    } finally { opening.current = false }
+  }
   return <Sheet open onClose={() => void dismissSummary()} size="wide" title={`Morning · ${shortDate(save.calendar.day, save.calendar)}`}
     label="Valley morning" footer={<div className="grid grid-cols-2 gap-2">
       <Link to="/valley?sheet=fast-advance" state={{ back: true }} className="flex min-h-12 items-center justify-center rounded-sm border border-hairline-strong px-2 font-semibold">
@@ -39,6 +54,12 @@ export default function ValleyMorning({ save }: { save: FarmSave }) {
       <Button className="w-full" onClick={() => void dismissSummary()} data-action="start-day">Start the day</Button>
     </div>}>
     <div className="space-y-2 pb-1" data-valley-morning={save.calendar.day}>
+      {valley.current && <nav className="flex flex-wrap items-center gap-2" aria-label="Start in this town">
+        <button type="button" className={cell} onClick={() => void openAt(regionalHref('farm', valley.current))}><ValleyIcon symbol="field" /> Farm map ›</button>
+        <button type="button" className={cell} onClick={() => void openAt(regionalHref('town', valley.current))}><ValleyIcon symbol="town" /> Town map ›</button>
+        <button type="button" className={cell} onClick={() => valley.current && void openAt(farmHref(valley.current, 'work'))}><ValleyIcon symbol="work" /> Work board ›</button>
+      </nav>}
+      {notice && <p role="alert" className="text-sm text-danger">{notice}</p>}
       <section aria-label="Events today" data-section="events-today">
         <h3 className="text-micro">Events today</h3>
         {save.longGame?.morning && <Link className={cell} to="/valley?visitMorning=1">Wake up with {save.longGame.morning.who.map(nameOf).join(' and ')} ›</Link>}

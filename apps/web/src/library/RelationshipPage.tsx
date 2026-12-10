@@ -145,7 +145,7 @@ export function RelationshipPage({ save, pack, days, id, nameOf, homePack = pack
           <p>{availableTonight ? 'Shared across spouses' : room && turn?.phase !== 'night' ? 'Opens at shared night' : 'She’s unavailable tonight'}</p>
           {hadVisits > 0 && <p>{hadVisits} with her tonight</p>}
           {remaining > 0 && nightOccasions.length > 0 && <p>{nightOccasions.join(' · ')} available</p>}
-          {remaining > 0 && <Link className="lib-button" to={room ? `/valley?view=estate&wing=${room.wing}` : withParam(location, 'visits', id)} state={{ back: true }}>Night visits ›</Link>}
+          {remaining > 0 && <Link className="lib-button" to={valley ? `/valley?view=estate&spouse=${encodeURIComponent(id)}` : withParam(location, 'visits', id)} state={{ back: true }}>Night visits ›</Link>}
         </>}
       </section>
       <div className="lib-relationship-card lib-relationship-wide"><WeeklySchedule save={save} pack={homePack} id={id} /></div>

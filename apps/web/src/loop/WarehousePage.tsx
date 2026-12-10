@@ -12,12 +12,13 @@ import {
 import { PlaceHeader, useLeave } from '@luismlorenzana/uma-kit/shell'
 import { Button, Chip, Sheet } from '@luismlorenzana/uma-kit/ui'
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'react-router'
+import { Link, useSearchParams } from 'react-router'
 import { GuideContent } from '../guide/Guide'
 import { ItemIcon } from '../items/ItemIcon'
 import { useLoopSave } from '../save/game'
 import { regionalHref, useFarmScope, withTownScope } from '../world/town-scope'
 import { ValleyIcon } from '../world/ValleyIcon'
+import { FarmContext } from '../world/FarmContext'
 import { reserveGood, saveSeeds, shipPicked } from './actions'
 import { Notes, useAct } from './FarmPanels'
 import { easedWords, firstTab, goldWords, goodFacts, shelfOf, starWords, warehouseTabs, type GoodRow, type Shelf, type StarCell } from './goods-view'
@@ -119,6 +120,13 @@ function Warehouse({ save, picking, initialGood, rings, readOnly, town, farmName
       />
       <main className="@container min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div className="space-y-3 px-4 pt-3 pb-6">
+          {town && <div className="flex flex-wrap items-start gap-2">
+            <div className="min-w-0 flex-1"><FarmContext changeTown={!picking} /></div>
+            {!picking && <Link className="flex min-h-11 shrink-0 items-center gap-1 rounded-md border border-hairline px-2 text-sm font-semibold"
+              to={withTownScope(`/book?transfer=${tab.shelf === 'rings' ? 'rings' : '1'}`, town)} state={{ back: true }}>
+              <ValleyIcon symbol="transfer" /> {tab.shelf === 'rings' ? 'Send rings' : 'Send goods'}
+            </Link>}
+          </div>}
           {readOnly && <p className="text-sm text-ink-soft">Stock is available to inspect. Shipping and reserves open in this farm’s daytime pass.</p>}
           <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]" role="group" aria-label="Families">
             {tabs.map((t) => (

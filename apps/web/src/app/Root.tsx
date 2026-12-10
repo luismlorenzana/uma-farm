@@ -37,7 +37,8 @@ export function Root() {
   const [newer, setNewer] = useState(false)
   useEffect(() => startSyncTriggers(), [])
   const owner = import.meta.env.PROD && auth.authRequired ? auth.user?.uid ?? null : null
-  useLayoutEffect(() => openPrivatePreference(owner), [owner])
+  const ownerKnown = import.meta.env.PROD && auth.authRequired && auth.ready
+  useLayoutEffect(() => openPrivatePreference(owner, ownerKnown && !owner), [owner, ownerKnown])
   const bootFor = useCallback(async ({ uid }: { uid: string }): Promise<{ firstLaunch: boolean }> => {
     let result: { startOver: boolean }
     try {

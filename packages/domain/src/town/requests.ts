@@ -83,7 +83,8 @@ type Offer = Omit<RequestOrder, 'status' | 'payment'>
 export type RequestCard = Offer & { slot: RequestSlot; status: RequestStatus | 'expired'; payment: number; held: number }
 
 const weekOf = (day: number) => Math.floor((day - 1) / 7)
-export const boardOpen = (save: Pick<FarmSave, 'roster'>) => Object.keys(save.roster).length >= BOARD_MET
+export const boardOpen = (save: Pick<FarmSave, 'roster' | 'regionalView'>) => Object.keys(save.roster)
+  .filter(id => save.regionalView?.local(id) ?? true).length >= BOARD_MET
 function eligible(save: FarmSave, def: Definition): boolean {
   return (!def.built || placeBuilt(save, def.built))
     && (!def.stage || (save.workshops.restaurant?.cleared ?? 0) >= def.stage)
