@@ -16,7 +16,7 @@ import { chooseCompanion } from './loop'
 import { isBirthday, NO_BIRTHDAYS, type Birthdays } from './days'
 
 type WeddingSave = Pick<SaveV4, 'love' | 'roster'> & Partial<Pick<SaveV4, 'longGame'>>
-type LifePack = Pick<StoryPack, 'cast' | 'bibles'> & Partial<Pick<StoryPack, 'town' | 'household' | 'release'>>
+type LifePack = Pick<StoryPack, 'cast' | 'bibles'> & Partial<Pick<StoryPack, 'town' | 'household' | 'release' | 'edition'>>
 type CalendarSave = Pick<SaveV4, 'calendar' | 'love'> & Partial<Pick<SaveV4, 'longGame'>>
 const titles = ['Welcome to the Homestead', 'Supper for Ten', 'At the Hearth', 'The Great Harvest', 'Market Evening',
   'Lanterns at the Dock', 'A Garden Walk', 'A Homecoming', 'Setting the Tables', 'The Fiftieth Wedding'] as const
@@ -263,7 +263,9 @@ export function planVisit(save: SaveV4, pack: LifePack, who: Visit['who'], kind:
   const visit: Visit = { day: save.calendar.day, kind, who, looks, ...(anniversary === null ? {} : { anniversary }), ...(birthday === null ? {} : { birthday }) }
   const variant = chooseNightVariant(save, pack, visit)
   const authored = variant && pack.bibles.get(who[0])?.nightVisits?.variants.find(row => row.id === variant)
-  return authored ? { ...visit, variant: authored.id, script: { beats: authored.beats, ...(pack.release ? { release: pack.release.id } : {}) } } : visit
+  if (!authored) return visit
+  return pack.edition ? { ...visit, variant: authored.id, storyEdition: pack.edition }
+    : { ...visit, variant: authored.id, script: { beats: authored.beats, ...(pack.release ? { release: pack.release.id } : {}) } }
 }
 
 function award(heart: GreaterLove, day: number): GreaterLove {
@@ -284,7 +286,7 @@ export function completeVisit(save: SaveV4, pack: LifePack, visit: Visit, slot: 
   } : planned
   if (!next.longGame || !plan || slot !== visits.length || visit.day !== plan.day || visit.anniversary !== plan.anniversary
     || visit.birthday !== plan.birthday || visitMemoryKey(visit) !== visitMemoryKey(plan)
-    || JSON.stringify(visit.script) !== JSON.stringify(plan.script)) throw new SaveRuleError('not-ready', 'Open a new visit for tonight.')
+    || visit.storyEdition !== plan.storyEdition || JSON.stringify(visit.script) !== JSON.stringify(plan.script)) throw new SaveRuleError('not-ready', 'Open a new visit for tonight.')
   const love = { ...next.longGame.love }
   for (const [i, id] of plan.who.entries()) {
     const heart = award(greaterLoveOf(next, id), plan.day)

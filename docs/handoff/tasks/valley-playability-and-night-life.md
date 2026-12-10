@@ -27,7 +27,7 @@ The first app release added Warehouse inspection for all five farms, local crew 
 | Farm workspaces | Browse and plan a named farm between passes. Inspect plots, animals, stations, Warehouse, Forge and Ring Bench without spending the active farm's actions. Verify a selected sector with different stock and plans. |
 | What Next | Show the selected farm's starting goals, rank path, workshops, animals and exact shortages. Pin projects outside the active pass. |
 | Crew work | Test automatic rows on several cleared plots, policy off and stock only, six-by-two calendar coverage, saved blocked jobs, and the live save's aggregate forecast. |
-| Night and replays | Explain estate room, expedition and duo restrictions. Check final choice idempotency, morning continuation and replay of a retained script after the current pack drops it. |
+| Night and replays | Explain estate room, expedition and duo restrictions. Check final choice idempotency, morning continuation and playback from the recorded regional edition. Store the edition reference so 4,000 dialogs do not inflate the cloud save. |
 | Scene geometry | Fit art with the compact box or two-column choices on both landscape sizes. Run the installed iPhone check separately. |
 | Private mode | Verify exact approved preview and full-size lookups with invented assets. Owner-only preview approval and the cross-device setting check remain separate. |
 | App-wide visual language | Apply the semantic registry across the HUD, map doors, People, Library, calendars, Ledger, Diary, shop, stock, Forge and Account. Verify on the two landscape viewports. |

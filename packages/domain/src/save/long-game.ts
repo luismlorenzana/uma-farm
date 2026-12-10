@@ -40,6 +40,7 @@ export interface Visit {
   looks: number[]
   /** Stable authored variant. Published variants remain in the actor's bible when retired. */
   variant?: string
+  storyEdition?: string
   script?: { release?: string; beats: NightVisitVariant['beats'] }
   /** The two shared bedtime illustrations played in a pajama duo visit. */
   duoArt?: DuoNightVariant

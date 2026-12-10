@@ -37,7 +37,7 @@ export function parseLongGame(value: unknown, path: string, save: SaveV4, nightL
     game.celebrations[id as Celebration] = int(date, path, scheduled ?? 1, today)
   }
   const visitOf = (value: unknown, memory = false): Visit => {
-    const row = object(value, path, ['who', 'kind', 'looks', 'day', 'anniversary', 'birthday', 'duoArt', 'duoCouch', 'variant', 'script', ...(memory ? ['overnight'] : [])])
+    const row = object(value, path, ['who', 'kind', 'looks', 'day', 'anniversary', 'birthday', 'duoArt', 'duoCouch', 'variant', 'storyEdition', 'script', ...(memory ? ['overnight'] : [])])
     const who = unique(list(row.who, path, 1, 2).map(id => member(id, path, spouses)), path) as Visit['who']
     const day = int(row.day, path, Math.max(...who.map(id => save.love[id]!.wed!)), today)
     const kind = row.kind
@@ -45,6 +45,8 @@ export function parseLongGame(value: unknown, path: string, save: SaveV4, nightL
     const duoArt = row.duoArt
     const variant = row.variant
     if (variant !== undefined && (who.length !== 1 || typeof variant !== 'string' || variant.length > 48 || !NIGHT_VARIANT_ID.test(variant))) return fail(path, 'unknown night story variant')
+    const edition = row.storyEdition
+    if (edition !== undefined && (!variant || typeof edition !== 'string' || !/^[a-f0-9]{64}$/.test(edition))) return fail(path, 'invalid saved story edition')
     let script: Visit['script']
     if (row.script !== undefined) {
       const saved = object(row.script, path, ['release', 'beats'])
@@ -62,7 +64,7 @@ export function parseLongGame(value: unknown, path: string, save: SaveV4, nightL
     if (row.overnight !== undefined && (row.overnight !== true || day >= today)) fail(path, 'expected a past overnight visit')
     return { who, day, kind, looks, ...(anniversary === undefined ? {} : { anniversary }), ...(birthday === undefined ? {} : { birthday }),
       ...(duoArt === undefined ? {} : { duoArt }), ...(row.duoCouch === true ? { duoCouch: true } : {}), ...(variant === undefined ? {} : { variant }),
-      ...(script ? { script } : {}), ...(row.overnight === true ? { overnight: true } : {}) }
+      ...(edition ? { storyEdition: edition } : {}), ...(script ? { script } : {}), ...(row.overnight === true ? { overnight: true } : {}) }
   }
   for (const [id, value] of Object.entries(record(raw.love, path))) {
     member(id, path, spouses)

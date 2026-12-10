@@ -114,4 +114,11 @@ it('rotates validated solo night scripts and replays an earned variant after it 
   const memory = parseSave(JSON.parse(JSON.stringify(next.save))).longGame?.love[id]?.memories[0]
   expect(memory?.variant).toBe('a-quiet-start')
   expect(memory?.script?.beats.morning[0]).toMatchObject({ line: 'a-quiet-start · morning' })
+
+  const published = { ...pack, edition: 'a'.repeat(64) }
+  const regionalVisit = estateVisitOf(night, id, published)!
+  const regionalDone = spendEstateVisit(night, regionalPhaseKey(night.turn), regionalVisit, 0, published)
+  const regionalMemory = parseSave(JSON.parse(JSON.stringify(regionalDone.save))).longGame?.love[id]?.memories[0]
+  expect(regionalMemory).toMatchObject({ variant: 'b-another-night', storyEdition: published.edition })
+  expect(regionalMemory?.script).toBeUndefined()
 })

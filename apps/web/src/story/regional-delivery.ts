@@ -31,7 +31,7 @@ async function open(release: TierRelease) {
   if (storyPack.cast.umas.length !== coreCast.length || storyPack.cast.umas.some(actor => !coreCast.includes(actor.characterId))) {
     throw new Error('The regional story cast differs from its roster.')
   }
-  const pack = { ...storyPack, coreCast, castRevision: CAST_REVISION }
+  const pack = { ...storyPack, coreCast, castRevision: CAST_REVISION, edition: release.roster.sha256 }
   const { forTown } = tierStories(pack, roster)
   const objects = new Map(release.files.filter(file => file.path.startsWith('master/')).map(file => [file.sha256, file]))
   return { edition: { id: release.roster.sha256, roster, pack, forTown }, content: scopedMaster(master, objects) }
@@ -74,6 +74,15 @@ async function retainedEdition(active: TierRelease | null, id: string): Promise<
   const release = file ? parseTierRelease(await read(file)) : null
   if (!release || release.roster.sha256 !== id) throw new Error('Connect to load this farm’s regional edition.')
   return release
+}
+
+/** Replays read old story files without changing the current game edition or loading its art. */
+export async function loadRegionalReplayStory(id: string): Promise<StoryPack> {
+  const active = await activeRelease()
+  const release = active?.roster.sha256 === id ? active : await retainedEdition(active, id)
+  const [roster, index] = await Promise.all([release.roster, release.story].map(read))
+  const { story } = validateTierIndexes(release, roster, index)
+  return { ...await releasedStoryPack(story, (_, file) => read(file)), edition: id }
 }
 
 /** Open the save's edition or stage the latest one. Neither call changes what the player sees. */

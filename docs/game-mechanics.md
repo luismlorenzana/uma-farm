@@ -7614,7 +7614,8 @@ Lying down leads to a goodnight kiss. Kneeling leads to a crawling goodnight kis
 and replay remembers the couch and the selected sequence.
 Each shared illustration joins both books when it appears. Replays keep their recorded sequence. Both books and the Diary can replay a shared visit and
 its morning after a stay. Replays keep the original participants, host and recorded looks. New solo variants keep their
-authored ID and a validated copy of the four spoken beats in the receipt. Older receipts can still play their legacy
+authored ID and the exact regional story edition in the receipt. Replays can open the retained edition without switching
+the current game. Older receipts can still play their legacy
 slot dialogues or fallbacks. The December 9 story snapshot has no solo authored visits and uses the shared fallback lines
 until the new scripts ship. Retired pajama looks use the nearest earlier active slot for replay art. Replays cost no slots and grant
 no relationship points or visit rewards.
