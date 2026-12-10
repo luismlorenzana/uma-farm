@@ -340,3 +340,9 @@ Owner-private splash replacements have a separate publishing and verification wo
 illustrations in scenes, replays, the viewer and visible earned Library and Gallery cards to use their approved variant.
 Standard previews remain available. Keep owner-only files outside the standard packing flow.
 [Private splash delivery](../technical/architecture.md#private-splash-delivery)
+
+The owner may prepare and approve a small PNG for each replacement. The private runtime index can include a `preview`
+object with the same slot, with `path` in `previews/<slot>.<sha256>.private.png`, `sha256` and `bytes`. The Game API
+verifies the path, digest and 512 KiB limit and serves it through the same signed-in guard. Full-size scenes still use the
+original private variant. Preview generation and approval are owner-only, and agents validate this contract with invented
+bytes and count-only receipts.

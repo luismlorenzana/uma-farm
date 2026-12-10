@@ -33,10 +33,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
 }
 
 /** Deliberately bypass the persistent content and service-worker art caches. */
-export async function fetchPrivateSplash(normalHash: string, signal: AbortSignal): Promise<Blob | null> {
+export async function fetchPrivateSplash(normalHash: string, signal: AbortSignal, preview = false): Promise<Blob | null> {
   const token = await tokenProvider()
   if (!token || signal.aborted) return null
-  const res = await fetch(`/api/private-splashes/${normalHash}`, {
+  const res = await fetch(`/api/private-splashes/${normalHash}${preview ? '?view=preview' : ''}`, {
     signal, cache: 'no-store', redirect: 'error', headers: { Authorization: `Bearer ${token}` },
   })
   if (res.status === 429 || res.status >= 500) throw new Error('Private art temporarily unavailable.')

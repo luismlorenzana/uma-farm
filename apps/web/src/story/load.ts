@@ -129,7 +129,8 @@ export function castLens(pack: StoryPack): (view: MasterView) => MasterView {
       // A sister's name is the pack's (else her elder's, as her sister): her outfit's row names her elder.
       const name = isSister(characterId) ? sisterNameOf(pack, characterId, row?.name || null)
         : expansion.has(characterId) ? castName ?? null : null
-      album.set(characterId, row ? { ...row, id: characterId, ...(name ? { name } : {}) } : unknownRow(characterId, name))
+      album.set(characterId, row ? { ...row, id: characterId, ...(name ? { name } : {}) }
+        : unknownRow(characterId, name ?? view.names.get(characterId) ?? castName ?? null))
       const stat = view.stats.get(outfit)
       if (stat) stats.set(characterId, stat)
     }

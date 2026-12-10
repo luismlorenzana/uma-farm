@@ -72,9 +72,10 @@ houses spouses across the Valley and has one shared night. For the detailed scop
 effects, see the [live audit](technical/valley-live-audit.md#where-progress-lives).
 
 The town picker can browse any farm's painted map. Check the named farm, its rank and the active turn in the farm bar.
-**Work**, **What Next?** and **Workshop** open from that farm bar. Work orders can be edited for any farm and take effect
-at its next shift. Open **Workshop** to find the farm’s Forge, Ring Bench, Warehouse and stations. You can inspect the
-Warehouse for any farm at any time. Manual farm actions, purchases and construction need their farm's active daytime pass. Use the
+**Work**, **What Next?** and **Workshop** open from that farm bar. You can inspect plots, animals, warehouses, stations,
+Forge and Ring Bench on any farm. What Next includes the selected farm's entire ranked path. Orders, seasonal row plans,
+automatic field settings, station targets and project pins can be edited outside the farm's turn. Manual actions, purchases
+and construction need their farm's active daytime pass. Use the
 **Work calendar** for completed shifts, forecasts and jobs blocked by supplies or facilities. Shared night uses the estate's visit controls.
 
 **Contents**
@@ -791,9 +792,8 @@ What a tap does:
 
 **Tags.** A station with a load today says **Ready tomorrow**. A ripe tile shows its crop ripe, and the Menu counts the ripe tiles.
 
-**The help button** says how the farm works in five short lines: a day holds 10 actions, one a task; looking and
-building are free, and the shop once you're in town; a watered tile grows a stage at night and a season's end withers
-what still grows; when the actions run out, end the day; tap the date for the calendar.
+**The help button** links to Daily actions. In the Valley, each town has two morning and three afternoon actions.
+Tap the action counter to pass early or skip to the shared night. A watered tile grows at night. Tap the date for the calendar.
 
 **The morning card** covers the map after each night until you put it away.
 
@@ -3766,11 +3766,12 @@ A farmhand who is [away on an expedition](#expeditions) misses her farm shifts. 
 
 A friend you invite to work is a **farmhand** ([the invitation to work](#the-invitation-to-work)). Her profession sets three town shifts, three farm shifts and a separate day off. During her home farm's transition from Morning to Afternoon she runs the orders assigned to her. She eats two meals on her farm days. After marriage she can move to a room at the shared estate and still works her same shifts. Aptitudes improve with practice, affecting yield, grade, and actions. The rules are `farm/farmhands.ts` and `region/play.ts`.
 
-On an unplanned Valley farm with auto-workers, the crew can prepare, plant and tend one starter row on Plot 1. It uses
-an in-season base crop that has time to ripen, uses local seed stock first and can buy a base starter seed as part of the
-sowing action while leaving at least 250g in the shared wallet. Manual plot orders or a saved seasonal row plan take
-precedence. Important existing crop care and animal feeding come before opening more land. Planting can still wait on
-tilled soil, the right exact-grade seed, the season or capacity. The Work Calendar identifies jobs waiting for supplies.
+An unplanned Valley farm with auto-workers starts with one automatic row. Each eight auto-workers can add one more
+row on another cleared plot, within the **Automatic rows** limit for that farm. Plots with manual orders or saved
+seasonal plans keep those instructions. Set **Off** to stop automatic planting or turn off **Buy basic seeds** to use
+local stock only. The crew chooses an in-season base crop that has time to ripen. Seed purchases leave at least 250g
+in the shared wallet. Existing crop and animal care precedes opening more ground. The Work Calendar records open and
+blocked jobs, and **Why work was skipped** shows workers on shift, orders worked and supply gaps.
 
 ```
  her farm days: three per week by profession, with staggered days off.
@@ -7613,7 +7614,7 @@ Lying down leads to a goodnight kiss. Kneeling leads to a crawling goodnight kis
 and replay remembers the couch and the selected sequence.
 Each shared illustration joins both books when it appears. Replays keep their recorded sequence. Both books and the Diary can replay a shared visit and
 its morning after a stay. Replays keep the original participants, host and recorded looks. New solo variants keep their
-authored ID in the receipt. The story pack keeps retired variants for replay. Older receipts can still play their legacy
+authored ID and a validated copy of the four spoken beats in the receipt. Older receipts can still play their legacy
 slot dialogues or fallbacks. The December 9 story snapshot has no solo authored visits and uses the shared fallback lines
 until the new scripts ship. Retired pajama looks use the nearest earlier active slot for replay art. Replays cost no slots and grant
 no relationship points or visit rewards.
@@ -7861,8 +7862,8 @@ lost; nothing restores it automatically. The phone keeps its changes, and Accoun
 - Account also shows **Last synced**, the build, master data's release and the story's (**Story**: "Release 4, 14 Nov
   2026", or "No story yet"). Account scrolls, its panels two to a row where they fit. The chip opens Account.
 - **Private mode** in Account is saved to the signed-in account. Live scenes, replays, the full-size viewer, and visible
-  earned Library and Gallery splash cards can show an approved exact-match replacement. Private cards load at most two
-  variants at a time. Missing or unavailable replacements use the usual standard art. When the account setting is off,
+  earned Library and Gallery splash cards can show an approved exact-match replacement. Private cards request the small
+  preview when available, with up to two concurrent lookups and a full-size fallback. Missing or unavailable replacements use the usual standard art. When the account setting is off,
   unresolved, or signed out, the session displays standard art.
 - **"Not backed up since …"** shows on every page once a sync has failed (not merely offline) with changes waiting and
   the last good sync is ten minutes old or more: "Not backed up since 8 Nov, 14:05. Your progress is only on this

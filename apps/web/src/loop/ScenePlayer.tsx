@@ -243,7 +243,7 @@ export function StepView({ steps, at, nameOf, farmer, onNext }: {
 function Choice({ id, name, emote, options, onPick }: { id: string; name: string; emote: string | null; options: readonly ChoiceOption[]; onPick: (i: number) => void }) {
   const points = choicePoints(options)
   return (
-    <Stage bust={{ who: id, name, emote }} data={{ 'data-choice': true }}>
+    <Stage bust={{ who: id, name, emote }} data={{ 'data-choice': true, 'data-choice-grid': options.length >= 4 || undefined }}>
       <p className="w-full text-[13px] text-ink-soft">Your answer · +50 for meeting her, and</p>
       {options.map((option, i) => (
         <button key={i} type="button" onClick={() => onPick(i)} data-option={i} data-gain={points[i]}
@@ -261,7 +261,7 @@ export function WordingChoice({ options, farmer, bust, onPick }: {
   options: readonly ChoiceOption[]; farmer: string; bust: { who: string; name: string; emote: string | null } | null; onPick: (i: number) => void
 }) {
   return (
-    <Stage bust={bust} data={{ 'data-choice': true }}>
+    <Stage bust={bust} data={{ 'data-choice': true, 'data-choice-grid': options.length >= 4 || undefined }}>
       <p className="text-[13px] text-ink-soft">You</p>
       {options.map((option, i) => (
         <button key={i} type="button" onClick={() => onPick(i)} data-option={i}

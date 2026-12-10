@@ -50,7 +50,7 @@ export function Stage({ bust, next = null, backdrop = null, onTap, data = {}, pa
       <div className="relative z-10 flex min-h-0 flex-1 flex-col items-end justify-end gap-1 pb-3 pl-3 pr-4" data-scene-row data-art-stage={art} {...data}>
         {onTap && !viewArt && <div aria-hidden className="absolute inset-0" onClick={onTap} data-art-tap />}
         <button type="button" className="relative shrink-0 min-h-11 rounded-md bg-black/75 px-2 text-xs text-white" onClick={() => showArt(value => !value)}>{viewArt ? 'Show dialogue' : 'View art'}</button>
-        <div hidden={viewArt} className="relative max-h-full w-[clamp(230px,44%,320px)] min-h-0 overflow-y-auto overscroll-contain rounded-xl border border-white/15 bg-[#17121c]/92 px-3 py-2 text-white shadow-3"
+        <div hidden={viewArt} className={`relative max-h-full min-h-0 overflow-y-auto overscroll-contain rounded-xl border border-white/15 bg-[#17121c]/92 px-3 py-2 text-white shadow-3 ${data['data-choice-grid'] ? 'w-[clamp(320px,59%,500px)] max-w-full' : 'w-[clamp(230px,44%,320px)]'}`}
           data-art-box>
           {children}
           {footer}

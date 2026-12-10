@@ -62,7 +62,10 @@ export function usePrivateSplash(normalHash: string | null, preview = false) {
         abort.signal.addEventListener('abort', free, { once: true })
         timeout = setTimeout(() => { finish(null); abort.abort() }, 7_000)
         let blob: Blob | null
-        try { blob = await fetchPrivateSplash(hash, abort.signal) }
+        try {
+          const small = preview ? await fetchPrivateSplash(hash, abort.signal, true) : null
+          blob = small ?? await fetchPrivateSplash(hash, abort.signal)
+        }
         catch (error) {
           if (abort.signal.aborted || preview) throw error
           blob = await fetchPrivateSplash(hash, abort.signal)

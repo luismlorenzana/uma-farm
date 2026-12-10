@@ -16,7 +16,7 @@ import { chooseCompanion } from './loop'
 import { isBirthday, NO_BIRTHDAYS, type Birthdays } from './days'
 
 type WeddingSave = Pick<SaveV4, 'love' | 'roster'> & Partial<Pick<SaveV4, 'longGame'>>
-type LifePack = Pick<StoryPack, 'cast' | 'bibles'> & Partial<Pick<StoryPack, 'town' | 'household'>>
+type LifePack = Pick<StoryPack, 'cast' | 'bibles'> & Partial<Pick<StoryPack, 'town' | 'household' | 'release'>>
 type CalendarSave = Pick<SaveV4, 'calendar' | 'love'> & Partial<Pick<SaveV4, 'longGame'>>
 const titles = ['Welcome to the Homestead', 'Supper for Ten', 'At the Hearth', 'The Great Harvest', 'Market Evening',
   'Lanterns at the Dock', 'A Garden Walk', 'A Homecoming', 'Setting the Tables', 'The Fiftieth Wedding'] as const
@@ -206,7 +206,7 @@ function chooseNightVariant(save: SaveV4, pack: LifePack, visit: Visit): string 
 /** The game and the authoring preview play these beats in the same speaker order. */
 export function visitBeats(pack: LifePack, visit: Visit, morning = false) {
   const solo = visit.who.length === 1
-  const variant = solo && visit.variant ? pack.bibles.get(visit.who[0])?.nightVisits?.variants.find(row => row.id === visit.variant && row.kind === visit.kind) : undefined
+  const variant = visit.script ?? (solo && visit.variant ? pack.bibles.get(visit.who[0])?.nightVisits?.variants.find(row => row.id === visit.variant && row.kind === visit.kind) : undefined)
   const speakers = visit.who.map((id, i) => ({ id, script: visitScript(pack, visit, i),
     kind: i === 0 ? visit.kind : 'pajamas' as const, wardrobe: visitLookKind(visit, i),
     slot: visitLookKind(visit, i) === 'pajamas' ? activePajamaSlot(visit.looks[i]!) : visit.looks[i]! }))
@@ -262,7 +262,8 @@ export function planVisit(save: SaveV4, pack: LifePack, who: Visit['who'], kind:
   })
   const visit: Visit = { day: save.calendar.day, kind, who, looks, ...(anniversary === null ? {} : { anniversary }), ...(birthday === null ? {} : { birthday }) }
   const variant = chooseNightVariant(save, pack, visit)
-  return variant ? { ...visit, variant } : visit
+  const authored = variant && pack.bibles.get(who[0])?.nightVisits?.variants.find(row => row.id === variant)
+  return authored ? { ...visit, variant: authored.id, script: { beats: authored.beats, ...(pack.release ? { release: pack.release.id } : {}) } } : visit
 }
 
 function award(heart: GreaterLove, day: number): GreaterLove {
@@ -282,7 +283,8 @@ export function completeVisit(save: SaveV4, pack: LifePack, visit: Visit, slot: 
     ...(visit.duoCouch === true ? { duoCouch: true as const } : {}),
   } : planned
   if (!next.longGame || !plan || slot !== visits.length || visit.day !== plan.day || visit.anniversary !== plan.anniversary
-    || visit.birthday !== plan.birthday || visitMemoryKey(visit) !== visitMemoryKey(plan)) throw new SaveRuleError('not-ready', 'Open a new visit for tonight.')
+    || visit.birthday !== plan.birthday || visitMemoryKey(visit) !== visitMemoryKey(plan)
+    || JSON.stringify(visit.script) !== JSON.stringify(plan.script)) throw new SaveRuleError('not-ready', 'Open a new visit for tonight.')
   const love = { ...next.longGame.love }
   for (const [i, id] of plan.who.entries()) {
     const heart = award(greaterLoveOf(next, id), plan.day)

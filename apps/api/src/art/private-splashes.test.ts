@@ -38,6 +38,17 @@ it('rejects mismatched object bytes and refuses the cloud feed in auth-disabled 
   expect(await privateSplashStore({ AUTH_MODE: 'disabled', STORY_BUCKET: 'invented-bucket' }).image(NORMAL)).toBeNull()
 })
 
+it('serves only an approved preview of the same standard splash and keeps the original lookup intact', async () => {
+  const small = Buffer.concat([IMAGE, Buffer.from([3])])
+  const preview = { path: `previews/${SLOT}.${sha(small)}.private.png`, sha256: sha(small), bytes: small.length }
+  const read = vi.fn(async (path: string) => path.endsWith('index.json') ? index([{ ...ASSET, preview }]) : path.endsWith(preview.path) ? small : IMAGE)
+  const store = new PrivateSplashStore(read)
+  await expect(store.image(NORMAL, true)).resolves.toEqual(small)
+  await expect(store.image(NORMAL)).resolves.toEqual(IMAGE)
+  const legacy = new PrivateSplashStore(async path => path.endsWith('index.json') ? index([ASSET]) : IMAGE)
+  await expect(legacy.image(NORMAL, true)).resolves.toBeNull()
+})
+
 it('retries a transient index failure without treating an approved variant as permanently absent', async () => {
   const read = vi.fn(async (path: string) => path.endsWith('index.json') ? index([ASSET]) : IMAGE)
   read.mockRejectedValueOnce(new Error('invented temporary error'))

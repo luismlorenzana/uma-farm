@@ -6,6 +6,41 @@
 
 @source '../node_modules/@luismlorenzana/uma-kit/dist';
 
+/* Shared surfaces for the Valley's rail, tools, books and planners. Item and portrait art keep their own palettes. */
+:root {
+  --valley-brass: #b6935e;
+  --valley-trim: color-mix(in srgb, var(--valley-brass) 40%, var(--color-hairline));
+  --valley-surface: color-mix(in srgb, var(--color-panel) 94%, #947248);
+}
+[data-kit="frame"][data-arrangement="rail-and-bar"] > [data-kit="bottom-bar"] {
+  background: linear-gradient(160deg, var(--valley-surface), var(--color-sunken));
+  border-inline-end-color: var(--valley-trim);
+}
+[data-kit="account-bar"][data-variant="bar"] {
+  background: linear-gradient(180deg, var(--valley-surface), var(--color-panel));
+  border-bottom-color: var(--valley-trim);
+}
+[data-kit="bottom-bar"] [aria-current="page"] [data-valley-icon] { color: var(--color-accent); }
+.valley-title { display: inline-flex; align-items: center; gap: 0.4rem; }
+.valley-title > [data-valley-icon] { color: var(--valley-brass); }
+.valley-menu-link {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 44px;
+  min-inline-size: 0;
+  padding: 0.25rem 0.6rem;
+  border: 1px solid var(--valley-trim);
+  border-radius: 0.45rem;
+  background: var(--valley-surface);
+}
+.valley-menu-link:hover { border-color: var(--valley-brass); }
+.valley-menu-link > [data-valley-icon] { color: var(--valley-brass); }
+:is([data-calendar], [data-work-calendar]) :is([data-day-panel], [data-work-day-detail]) {
+  border-color: var(--valley-trim);
+  background: var(--valley-surface);
+}
+
 /* Keep the Valley controls tappable when the landscape bar also has a sync warning. */
 [data-kit="account-bar"][data-variant="bar"]:has([data-town-chip]) {
   container: valley-toolbar / inline-size;
@@ -90,3 +125,7 @@
 [data-art-box] [data-choice] > * { flex: 1 1 100%; margin: 0; }
 [data-art-box] [data-option], [data-art-box] [data-choice] > [data-option] { flex: 1 1 13rem; width: auto; }
 [data-art-box] :is(.text-ink, .text-ink-soft, .text-ink-faint):not([data-option], [data-option] *) { color: rgb(255 255 255 / 0.78); }
+[data-choice-grid] [data-art-box] { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.35rem; }
+[data-choice-grid] [data-art-box][hidden] { display: none; }
+[data-choice-grid] [data-art-box] > :not([data-option]) { grid-column: 1 / -1; }
+[data-choice-grid] [data-art-box] [data-option] { width: 100%; padding-inline: 0.5rem; font-size: 0.875rem; }

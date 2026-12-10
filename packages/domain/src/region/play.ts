@@ -1,18 +1,22 @@
 import { setAutoWork, setTasks, settleCrewShift } from '../farm/farmhands'
 import { talentsD, type TalentOf } from '../farm/talents'
 import { setOrchardFruit } from '../fields/fields'
+import { setFieldPlan } from '../fields/production'
+import type { Season } from '../farm/calendar'
 import { settleAccounts, upkeepOf, UPKEEP_BUILDING, UPKEEP_RESIDENT, type FoodBill } from '../farm/economy'
 import { eatTonight } from '../farm/food'
 import { packExpeditions } from '../expeditions/expeditions'
 import { settleUnfinished } from '../kitchen/kitchen'
 import { CAFE_TUTORIAL_DONE, payTownOrders } from '../town/requests'
 import { withFarmPoints } from '../farm/diary'
-import { availableStock } from '../farm/production'
+import { availableStock, pinSupplyProject } from '../farm/production'
+import { setStationPlan } from '../gathering/stations'
 import { requestHolds } from '../town/request-stock'
 import { parseStockKey } from '../save/warehouse'
 import { availableDishes } from '../expeditions/stock'
+import { awayForNight } from '../expeditions/presence'
 import type { StoryPack } from '../story/pack'
-import { completeVisit, planVisit, settleVisits } from '../romance/long-game'
+import { completeVisit, longGameEnabled, partnerLock, planVisit, settleVisits } from '../romance/long-game'
 import type { Visit, VisitKind } from '../save/long-game'
 import { isBirthday, NO_BIRTHDAYS, type Birthdays } from '../romance/days'
 import { wantsBirthdayAlone } from '../romance/homestead'
@@ -23,7 +27,9 @@ import {
   buildSummary, householdMilestones, openRingBench, returnTheExpeditions, levelAtNight, unlockTownNotes, festivalPreparations,
 } from '../night/end-day'
 import { SaveRuleError } from '../save/rules'
-import { isDishId, newTodayV4, type FarmSave, type FarmTask, type TodayV4 } from '../save/v4'
+import { isDishId, newTodayV4, type FarmSave, type FarmTask, type FieldPlan, type StationTarget, type TodayV4 } from '../save/v4'
+import type { StationId } from '../gathering/ids'
+import type { FarmPlaceId } from '../farm/places'
 import { ESTATE_WINGS, moveEstateResident, type Estate, type EstateRoom } from './estate'
 import { farmForTown, startTownFarms, transferTownStock, withTownFarm, withValleyFinances, type TownFarms } from './farms'
 import { finishRegionalPhase, REGION_BUDGETS, REGION_TOWNS, regionalPhaseKey, spendRegionalActions, startRegionalTurn, townInPlay, type RegionalTurn, type RegionTown } from './turn'
@@ -213,10 +219,23 @@ export function playRegionalFarmAction(
 }
 
 export type CrewPlanEdit = { worker: string; tasks: readonly FarmTask[]; append?: boolean } | { workers: readonly string[]; automatic: boolean }
+  | { fieldPlan: FieldPlan | null; plot: number; row: number; season: Season }
+  | { stationPlan: readonly StationTarget[]; station: StationId }
+  | { project: FarmPlaceId }
+  | { fieldsPolicy: NonNullable<FarmSave['farm']['autoFields']> }
 
-/** Planning has no action cost. Only the local worker records can change. */
+/** Planning changes the named farm and its own workers without spending or passing the turn. */
 export function editRegionalCrewPlan(state: RegionalPlay, town: RegionTown, edit: CrewPlanEdit): RegionalPlay {
   const farm = regionalFarm(state, town)
+  const local = (planned: FarmSave): RegionalPlay => ({ ...state, farms: { ...state.farms, [town]: farmForTown(planned) } })
+  if ('fieldPlan' in edit) return local(setFieldPlan(farm, edit.plot, edit.row, edit.season, edit.fieldPlan))
+  if ('stationPlan' in edit) return local(setStationPlan(farm, edit.station, edit.stationPlan))
+  if ('project' in edit) return local(pinSupplyProject(farm, edit.project))
+  if ('fieldsPolicy' in edit) {
+    const { rows, buySeeds } = edit.fieldsPolicy
+    if (!Number.isInteger(rows) || rows < 0 || rows > 8 || typeof buySeeds !== 'boolean') throw new SaveRuleError('bad-job', 'Choose up to eight automatic rows.')
+    return local({ ...farm, farm: { ...farm.farm, autoFields: { rows, buySeeds } } })
+  }
   const ids = 'worker' in edit ? [edit.worker] : edit.workers
   if (ids.some(id => farm.roster[id]?.farmhand === undefined)) throw new SaveRuleError('bad-job', 'Choose a farmhand assigned to this farm.')
   let planned: FarmSave
@@ -384,6 +403,19 @@ export function estateVisitOf(
   const save = forEstateVisit(state, who)
   const solo = (actor: string) => wantsBirthdayAlone(pack, actor) && isBirthday(birthdays, actor, state.turn.day, state.save.calendar)
   return save ? planVisit(save, pack, who, kind, solo, birthdays, undefined, REGION_BUDGETS[state.turn.budget].night) : null
+}
+
+export function estateVisitBlock(state: RegionalPlay, id: string, pack: StoryPack, birthdays: Birthdays, partner?: string): string | null {
+  if (state.turn.phase !== 'night') return 'Visits open at shared night'
+  if (state.turn.spent >= REGION_BUDGETS[state.turn.budget].night) return 'All visits are used tonight'
+  const who: Visit['who'] = partner ? [id, partner] : [id]
+  if (who.some(actor => state.save.love[actor]?.stage !== 'spouse')) return 'Visits open after marriage'
+  if (who.some(actor => !state.estate.residents[actor])) return partner ? 'Both spouses need an estate room' : 'Assign her an estate room'
+  if (who.some(actor => awayForNight(state.save, actor, state.turn.day))) return partner ? 'A spouse is on an expedition' : 'She is on an expedition'
+  const save = forEstateVisit(state, who)
+  if (!save || !save.roster[id] || !longGameEnabled(save, pack)) return 'Her visit is unavailable in this edition'
+  return who.length === 2 ? partnerLock(save, pack, who, actor => wantsBirthdayAlone(pack, actor)
+    && isBirthday(birthdays, actor, state.turn.day, save.calendar)) : null
 }
 
 /** The estate keeps one evening budget, using the existing rewards and replay receipt rules. */

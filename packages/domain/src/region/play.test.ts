@@ -6,8 +6,9 @@ import { bareTile, newLove, newRosterUma, newSave, type FarmSave } from '../save
 import { checkBible, NIGHT_BEATS } from '../story/authored'
 import { noPack } from '../story/placeholders'
 import { visitBeats } from '../romance/long-game'
+import { automaticFieldRows, automaticSeedOrder } from '../farm/farmhands'
 import {
-  editRegionalCrewPlan, estateVisitOf, finishRegionalPlayPhase, houseRegionalSpouse, playRegionalFarmAction,
+  editRegionalCrewPlan, estateVisitBlock, estateVisitOf, finishRegionalPlayPhase, houseRegionalSpouse, playRegionalFarmAction,
   regionalFarm, skipRegionalDaytime, spendEstateVisit, startRegionalPlay, stayAtEstate,
 } from './play'
 import { regionalActionsLeft, regionalPhaseKey } from './turn'
@@ -65,6 +66,31 @@ it('starts one local seasonal row without touching another farm, and plans the n
   expect(second.today.crew?.jobs).toEqual(expect.arrayContaining([expect.objectContaining({ key: 'forage:woods', id: other })]))
 })
 
+it('expands the automatic field rows only on open land and stores crop policy on the selected farm', () => {
+  const base = newSave('valley-field-policy', '2026-12-09T12:00:00Z')
+  const ids = Array.from({ length: 16 }, (_, i) => String(9_900_001 + i))
+  const seed = { ...base, gold: 600, roster: Object.fromEntries(ids.map(id => [id, { ...newRosterUma(1), farmhand: 1, autoWork: true as const }])),
+    fields: { plots: [base.fields.plots[0]!, base.fields.plots[0]!, base.fields.plots[0]!] } }
+  const world = { ...startRegionalPlay(seed, Object.fromEntries(ids.map(id => [id, 'town-1' as const]))), edition: 'invented' }
+  expect(automaticFieldRows(regionalFarm(world, 'town-1')).size).toBe(3)
+  const planned = editRegionalCrewPlan(world, 'town-1', { fieldPlan: { crop: 'carrot', grade: 1, harvestNext: false }, plot: 0, row: 0, season: 'spring' })
+  expect(automaticFieldRows(regionalFarm(planned, 'town-1')).size).toBe(2)
+  const capped = editRegionalCrewPlan(planned, 'town-1', { fieldsPolicy: { rows: 1, buySeeds: false } })
+  const farm = regionalFarm(capped, 'town-1')
+  expect(automaticFieldRows(farm).size).toBe(1)
+  expect(automaticSeedOrder(farm, [...automaticFieldRows(farm).keys()][0]! * 8)).toBeUndefined()
+  expect(regionalFarm(capped, 'town-2').farm.autoFields).toBeUndefined()
+  expect(capped.turn).toEqual(world.turn)
+  expect(capped.save.gold).toBe(world.save.gold)
+  const remote = editRegionalCrewPlan(capped, 'town-2', { fieldPlan: { crop: 'carrot', grade: 1, harvestNext: false }, plot: 0, row: 0, season: 'spring' })
+  expect(remote.turn).toEqual(capped.turn)
+  expect(regionalFarm(remote, 'town-2').farm.fieldPlans?.['0:0:spring']?.crop).toBe('carrot')
+  expect(regionalFarm(remote, 'town-1')).toEqual(farm)
+  const paused = editRegionalCrewPlan(capped, 'town-1', { fieldsPolicy: { rows: 0, buySeeds: false } })
+  expect(automaticFieldRows(regionalFarm(paused, 'town-1')).size).toBe(0)
+  expect(regionalFarm(paused, 'town-1').farm.fieldPlans).toEqual(farm.farm.fieldPlans)
+})
+
 it('rotates validated solo night scripts and replays an earned variant after it retires', () => {
   const id = '9900001'
   const variants = ['a-quiet-start', 'b-another-night'].map(variant => ({ id: variant, kind: 'pajamas',
@@ -81,8 +107,11 @@ it('rotates validated solo night scripts and replays an earned variant after it 
   expect(visit.variant).toBe('a-quiet-start')
   const next = spendEstateVisit(night, regionalPhaseKey(night.turn), visit, 0, pack)
   expect(estateVisitOf(next, id, pack)?.variant).toBe('b-another-night')
+  expect(estateVisitBlock(next, id, pack, new Map())).toBeNull()
   const bible = authored.value!
-  bible.nightVisits!.variants[0]!.retired = true
+  bible.nightVisits!.variants = bible.nightVisits!.variants.slice(1)
   expect(visitBeats(pack, next.visitors[0]!, true)[0]!.steps).toContainEqual(expect.objectContaining({ line: 'a-quiet-start · morning' }))
-  expect(parseSave(JSON.parse(JSON.stringify(next.save))).longGame?.love[id]?.memories[0]?.variant).toBe('a-quiet-start')
+  const memory = parseSave(JSON.parse(JSON.stringify(next.save))).longGame?.love[id]?.memories[0]
+  expect(memory?.variant).toBe('a-quiet-start')
+  expect(memory?.script?.beats.morning[0]).toMatchObject({ line: 'a-quiet-start · morning' })
 })

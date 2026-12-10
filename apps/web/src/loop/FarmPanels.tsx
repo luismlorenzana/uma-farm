@@ -225,7 +225,7 @@ export function ThinMark({ hauls, noun }: { hauls: number; noun?: string }) {
 import { levelLock, levelLockWords, upgradeStation } from '@farm/domain'
 import { CreditPurchase } from './CreditPurchase'
 
-export function StationPanel({ save, station }: { save: FarmSave; station: StationId }) {
+export function StationPanel({ save, station, readOnly = false }: { save: FarmSave; station: StationId; readOnly?: boolean }) {
   const view = stationView(save, station)
   const { note, error, busy, run } = useAct(station)
   const out = actionsLeft(save) === 0
@@ -264,11 +264,11 @@ export function StationPanel({ save, station }: { save: FarmSave; station: Stati
                   {o.units > 1 ? `${o.units} × ` : 'From '}{goodName(o.input)} · {o.available === o.held ? `${o.held} held` : `${o.available} available`}
                 </span>
               </span>
-              <div className="grid gap-1">
+              {!readOnly && <div className="grid gap-1">
                 {normal > 0 && <Button size="sm" disabled={busy || out} data-action="load" onClick={() => load(normal, false)}>Load {normal}</Button>}
                 {normal < o.most && <Button size="sm" variant="secondary" disabled={busy || out} data-action="load-reserve"
                   onClick={() => load(o.most, true)}>Use reserve · load {o.most}</Button>}
-              </div>
+              </div>}
             </li>
             )
           })}
@@ -281,15 +281,15 @@ export function StationPanel({ save, station }: { save: FarmSave; station: Stati
             <b>Level {view.next.level} · {plural(view.next.loads, 'load')} a day</b>
             <span className="block text-[12px] text-ink-soft">{view.next.lock ?? `${view.next.cost.toLocaleString('en-US')}g · ready tomorrow`}</span>
           </span>
-          {view.next.cost > 0 && (
+          {!readOnly && view.next.cost > 0 && (
             <Button size="sm" variant="secondary" disabled={busy || view.next.lock !== null} data-action="upgrade"
               onClick={() => run(upgradeAt(station).then(() => `Level ${view.next!.level} tomorrow`))}>Upgrade · {view.next.cost.toLocaleString('en-US')}g</Button>
           )}
         </div>
       )}
-      {view.next && <CreditPurchase save={save} cost={view.next.cost} title={`${station} level ${view.next.level}`}
+      {!readOnly && view.next && <CreditPurchase save={save} cost={view.next.cost} title={`${station} level ${view.next.level}`}
         lock={levelLockWords(levelLock({ ...save, gold: view.next.cost }, station))} order={s => upgradeStation(s, station)} />}
-      <ActionsLeft save={save} />
+      {readOnly ? <p className="text-sm text-ink-soft">Manual loads and upgrades open in this farm’s daytime pass.</p> : <ActionsLeft save={save} />}
     </div>
   )
 }
@@ -305,7 +305,7 @@ function StationTargets({ save, station, level }: { save: FarmSave; station: Sta
   const [count, setCount] = useState(planned ? proposed : 4)
   const { note, error, busy, run } = useAct(station)
   const valid = Number.isInteger(count) && count > 0 && count <= MAX_PRODUCTION_TARGET
-  const edit = (next: StationTarget[]) => run(planStation(station, next).then(() => { choose(''); return null }))
+  const edit = (next: StationTarget[]) => run(planStation(station, next, save.farmScope).then(() => { choose(''); return null }))
   return (
     <details open={wanted ? true : undefined} className="rounded-md border border-hairline px-2 text-[13px]">
       <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Roster load targets · {targets.length || 'Automatic'}</summary>

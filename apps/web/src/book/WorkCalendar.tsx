@@ -79,7 +79,7 @@ export default function WorkCalendar({ save, town, townPicker, pack, readOnly = 
   const lines = chosen.live?.lines ?? []
   return createPortal(<div className="pt-safe pb-safe pl-safe pr-safe fixed inset-0 z-50 flex flex-col bg-page" role="dialog" aria-modal="true" aria-label="Work calendar" data-work-calendar data-work-town={town}>
     <header className="flex shrink-0 flex-wrap items-center gap-1 px-2">
-      <h1 className="font-display mr-auto whitespace-nowrap text-[18px] font-bold">Work calendar</h1>
+      <h1 className="valley-title font-display mr-auto whitespace-nowrap text-[18px] font-bold"><ValleyIcon symbol="calendar" /> Work calendar</h1>
       {townPicker}
       {SEASONS.map(s => <button type="button" key={s} aria-pressed={s === season} onClick={() => choose(s)}
         className={"min-h-11 rounded-md px-2 text-[13px] font-semibold " + (s === season ? 'bg-accent text-accent-ink' : 'text-ink-soft')}>{SEASON_NAMES[s]}</button>)}
@@ -137,7 +137,7 @@ export default function WorkCalendar({ save, town, townPicker, pack, readOnly = 
         {chosen.live && <div className="flex flex-wrap gap-1 py-1" aria-label="Work status totals">
           <span className="rounded bg-emerald-100 px-1 text-emerald-900"><ValleyIcon symbol="check" size={12} /> {total(chosen.record?.covered)} {actual ? 'worked' : 'covered'}</span>
           <span className="rounded bg-amber-100 px-1 text-amber-950"><ValleyIcon symbol="pending" size={12} /> {total(chosen.record?.missing)} open</span>
-          <span className="rounded bg-panel px-1"><ValleyIcon symbol="blocked" size={12} /> {chosen.live.needs.filter(need => need.blocked).length} blocked</span>
+          <span className="rounded bg-panel px-1"><ValleyIcon symbol="blocked" size={12} /> {total(chosen.record?.blocked)} blocked</span>
         </div>}
         {!readOnly && [...save.forge?.installed ?? [], ...save.forge?.rack ?? [], ...save.forge?.tool ? [save.forge.tool] : []].filter(order => order.due === chosen.day).map(order =>
           <Link key={order.tool} className="flex min-h-11 items-center font-semibold" to={`/?sheet=forge&tool=${order.tool}`}>{toolTierName(order.tier)} {TOOL_NAMES[order.tool]} ready ›</Link>)}
@@ -169,5 +169,6 @@ function WorkDetails({ record }: { record: WorkDayRecord }) {
     <div className={'rounded px-1.5 py-1 ' + (total(record.missing) ? missingTone : 'bg-sunken text-ink-soft')}>
       <strong>{total(record.missing)} missing</strong>{total(record.missing) > 0 && <p>{words(record.missing)}</p>}
     </div>
+    {record.blocked && <div className="rounded bg-sunken px-1.5 py-1 text-ink-soft"><ValleyIcon symbol="blocked" size={14} /> <strong>{total(record.blocked)} blocked</strong><p>{words(record.blocked)}</p></div>}
   </div>
 }

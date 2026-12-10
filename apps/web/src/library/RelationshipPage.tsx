@@ -9,6 +9,7 @@ import { Link, useLocation } from 'react-router'
 import { withParam } from '@luismlorenzana/uma-kit/shell'
 import { HeartIcon } from '@luismlorenzana/uma-kit/ui'
 import { LADDER_HEARTS, nextCard } from '../loop/hearts-view'
+import { relationshipSymbol, ValleyIcon } from '../world/ValleyIcon'
 import { routeRequirementWords } from '../loop/event-view'
 import { dateWords } from '../loop/words'
 import { RelationshipCredits } from './RelationshipCredits'
@@ -104,13 +105,13 @@ export function RelationshipPage({ save, pack, days, id, nameOf, homePack = pack
   }
   return <>
     <div className="lib-head">
-      <h2>Relationship</h2>
+      <h2 className="valley-title"><ValleyIcon symbol="heart" /> Relationship</h2>
       <RelationshipCredits pack={pack} nameOf={nameOf} initial={id} />
       <Link className="lib-button" to={heartsHref} state={{ back: true }}>Her actions ›</Link>
     </div>
     <div className="lib-relationship">
       <section aria-label="Current relationship" className="lib-relationship-card">
-        <h3 data-relationship-standing>{standing}</h3>
+        <h3 data-relationship-standing className="valley-title"><ValleyIcon symbol={relationshipSymbol(ladder)} />{standing}</h3>
         <RankHearts earned={level} total={total} size={rankSize[ladder]} colour={LADDER_COLOURS[ladder]}
           label={`${standing}, ${level} of ${total} levels earned`} />
         <strong>{next.title}</strong>

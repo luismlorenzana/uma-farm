@@ -8,24 +8,25 @@ import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { RingArt } from '../items/RingArt'
 import { useLoopSave } from '../save/game'
-import { useFarmScope } from '../world/town-scope'
+import { useFarmScope, withTownScope } from '../world/town-scope'
 import { changeHomestead } from './homestead-actions'
 import { CreditDetails } from './CreditPurchase'
 import { gold } from './money-words'
 import { shortDate } from './words'
 
 export default function BenchSheet() {
-  const save = useLoopSave()
-  const { name } = useFarmScope()
+  const activeSave = useLoopSave()
+  const { active, farm, name } = useFarmScope('town-1')
+  const save = active ? activeSave : farm
   const location = useLocation()
   const leave = useLeave()
   const close = () => leave(withParam(location, 'sheet', null))
   return <Sheet open onClose={close} title={name ? `Ring Bench · ${name.farm}` : 'Ring Bench'} label="The ring bench">
-    {save && benchOpen(save) ? <Bench save={save} /> : <p>The Ring Bench opens the morning after Romance 8.</p>}
+    {save && benchOpen(save) ? <Bench key={save.farmScope} save={save} readOnly={!active} /> : <p>The Ring Bench opens the morning after Romance 8.</p>}
   </Sheet>
 }
 
-function Bench({ save }: { save: FarmSave }) {
+function Bench({ save, readOnly }: { save: FarmSave; readOnly: boolean }) {
   const [grade, selectGrade] = useState(1)
   const [financing, showFinancing] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -36,6 +37,7 @@ function Bench({ save }: { save: FarmSave }) {
   const quote = ringCreditQuote(save, grade)
   const ready = (day: number) => shortDate(day, save.calendar)
   const order = (financed: boolean) => {
+    if (readOnly) return
     setBusy(true)
     setMessage('')
     void changeHomestead(current => {
@@ -67,7 +69,7 @@ function Bench({ save }: { save: FarmSave }) {
         {recipe.materials.map(line => <li key={line.id}>{line.count} × {goodName(line.id)} · {grade === 1
           ? 'provided by the smith' : `${goodCount(save.items, line.id)} held`}</li>)}
       </ul>
-      {lock ? <p className="text-[13px] text-ink-soft">{lock}</p> : <>
+      {readOnly ? <p className="text-[13px] text-ink-soft">Orders open in this farm’s daytime pass.</p> : lock ? <p className="text-[13px] text-ink-soft">{lock}</p> : <>
         <div className="flex flex-wrap gap-2">
           <Button disabled={busy || save.gold < recipe.gold} onClick={() => order(false)}>Pay {gold(recipe.gold)}</Button>
           {(grade === 1 || save.gold < recipe.gold) && <Button variant="secondary" disabled={busy} onClick={() => showFinancing(!financing)} data-action="review-ring-credit">
@@ -82,7 +84,7 @@ function Bench({ save }: { save: FarmSave }) {
       </>}
     </section>
     {message && <p role="status" className="text-[13px]">{message}</p>}
-    <Link to="/?sheet=forge" state={{ back: true }} className="inline-flex min-h-11 items-center text-accent-strong">Forge workshop ›</Link>
+    <Link to={withTownScope('/?sheet=forge', save.farmScope)} state={{ back: true }} className="inline-flex min-h-11 items-center text-accent-strong">Forge workshop ›</Link>
   </div>
 }
 
@@ -91,6 +93,6 @@ export function BenchPeek({ save }: { save: FarmSave }) {
   return <div className="space-y-2 p-4" data-bench-peek>
     <p className="font-semibold">Ring Bench</p>
     <p className="text-[13px] text-ink-soft">{ring ? `${ringName(ring.grade)} · ready ${shortDate(ring.due, save.calendar)}` : 'Commission a wedding ring.'}</p>
-    <Link to="/?sheet=bench" data-action="open-bench" className="inline-flex min-h-11 items-center font-semibold text-accent-strong">Open Ring Bench ›</Link>
+    <Link to={withTownScope('/?sheet=bench', save.farmScope)} data-action="open-bench" className="inline-flex min-h-11 items-center font-semibold text-accent-strong">Open Ring Bench ›</Link>
   </div>
 }

@@ -11,7 +11,7 @@ import { byRelationship } from '../loop/relationship-order'
 import {
   digFloor, gradeAt, crewShiftEnabled, DAYS_PER_SEASON, MORNING_ACTIONS, aptitudeOf, APTITUDE_NAMES, atHome, awayOn, farmDaysIn, farmPlace, nextFarmDay, professionOf, professionShift, weekdayShort, worksOn, FIELD_COLUMNS, FIELD_PLOTS, FIELD_ROWS, FIELD_TILES, handDay, handsInOrder, handsTonight, isOvergrown, itemNameOf,
   canSaveCropSeed, CROP_IDS, cropBaseGrade, cropGoodId, cropGrades, established, plantingPlan, plotLock, plotLockWords, plotName, taskTiles,
-  MAX_TASKS, reachList, seedsInSeason, STATIONS, stationBuilt, taskAptitude, TASK_KINDS, TASK_NAMES, TILE_TASKS, dateOf, DIGS, placeBuilt, RANCH_HOMES, plotWork, workNeeds,
+  MAX_TASKS, reachList, seedsInSeason, STATIONS, stationBuilt, taskAptitude, TASK_KINDS, TASK_NAMES, TILE_TASKS, dateOf, DIGS, placeBuilt, RANCH_HOMES, plotWork, workNeeds, workKey, automaticFieldRows, type HandsTonight,
   MAX_SEED_TARGET, type CropId, type DigId, type FarmhandLine, type FarmPlaceId, type FarmSave, type FarmTask, type RanchHome, type StationId, type StoryPack, type TaskKind, type TileTaskKind,
   ANIMAL_HOME, availableStock, baseGoodId, CATALOGUE, fieldChores, fieldTiles, FISH_MODES, FISH_MODE_NAMES, FISH_PROMOTION, goodCount, goodName, goodOf,
   harvestGrade, HOME_NAMES, loadsLeft, loadsToday, MAX_SURPLUS, needsWater, parseStockKey, seedOutput, stationJobUnits, type FishMode, type FishingSpotId,
@@ -23,7 +23,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { awayWords } from '../loop/expedition-words'
 import { Avatar } from '../dialogue/Avatar'
-import { copyHandTask, copyHandTasks, enableUnassignedCrew, enterDayPart, planSurplus, setCrewAutomation, setHandTasks } from '../loop/actions'
+import { copyHandTask, copyHandTasks, enableUnassignedCrew, enterDayPart, planAutomaticFields, planSurplus, setCrewAutomation, setHandTasks } from '../loop/actions'
 import { configureSurplus, defaultCrateLimit, SURPLUS_LIMIT_MAX } from '@farm/domain'
 import { changeHomestead } from '../loop/homestead-actions'
 import { RestockList } from '../loop/RestockList'
@@ -99,7 +99,7 @@ export function WorkBoard({ save, story, planning = false }: { save: FarmSave; s
           <p>On her farm days she eats two meals on the farm: that’s her cost. On her town days she’s in town, and costs nothing.</p>
           <p>Short of upkeep two nights running, the farmhands work at half pace until it’s paid.</p>
           <p>Auto work fills the actions left after her orders. It feeds animals first, collects produce early, and starts ready workshop orders before expanding the planted area. It keeps time for foraging, wood, fish and mining on busy days. The crew can gather farther as Farm Rank opens new areas. Switch it off on her card to use only her own orders.</p>
-          <p>You buy seeds, fodder and animals, and order construction. An Uma on auto can take stairs already discovered at the mine or quarry when Farm Rank allows it.</p>
+          <p>Auto work can buy basic seeds for automatic rows and fodder when it can feed the animals that shift. You buy animals and order construction.</p>
         </GuideButton>
       </div>
       {canStart && <div className="flex flex-wrap items-center gap-2 rounded-md border border-hairline bg-panel p-2">
@@ -115,6 +115,7 @@ export function WorkBoard({ save, story, planning = false }: { save: FarmSave; s
         <h3 className="font-semibold">Auto assign jobs</h3>
         <p className="text-[13px] text-ink-soft">{plural(autoCount, 'worker')} on auto.
           New hires start on auto. They check farm coverage each shift after their own orders.</p>
+        {save.farmScope && <AutomaticRows save={save} />}
         {unassigned > 0 && <Button variant="secondary" onClick={() => {
           setAutomationError('')
           void enableUnassignedCrew(save.farmScope).catch(error => setAutomationError(errorWords(error)))
@@ -126,6 +127,7 @@ export function WorkBoard({ save, story, planning = false }: { save: FarmSave; s
         forecast={plannedShift ? new Map(plannedShift.lines.map(line => [line.id, line])) : tonight}
         day={orderDay} nameOf={nameOf} />}
       <Coverage suggestions={suggestions} nameOf={nameOf} />
+      <CrewDiagnostics save={save} forecast={forecast} pack={pack} nameOf={nameOf} />
       <details className="rounded-md border border-hairline bg-panel px-2">
         <summary className="min-h-11 cursor-pointer py-2 font-semibold">Browse jobs by place</summary>
         <JobList rows={rows} nameOf={nameOf} forecast={!save.today.crew} town={save.farmScope} />
@@ -149,6 +151,61 @@ export function WorkBoard({ save, story, planning = false }: { save: FarmSave; s
       {adding && save.roster[adding]?.farmhand !== undefined && <AddTask save={save} id={adding} name={nameOf(adding)} onClose={() => leave(withParam(location, 'task', null))} />}
     </section>
   )
+}
+
+function AutomaticRows({ save }: { save: FarmSave }) {
+  const policy = save.farm.autoFields ?? { rows: 8, buySeeds: true }
+  const rows = automaticFieldRows(save)
+  const { note, error, busy, run } = useAct('automatic-fields')
+  const change = (next: typeof policy) => run(planAutomaticFields(next, save.farmScope!).then(() => 'Saved for the next shift.'))
+  return <fieldset className="space-y-1 border-t border-hairline pt-1" data-auto-field-policy>
+    <div className="flex flex-wrap items-center gap-x-4 text-sm">
+      <label className="flex min-h-11 items-center gap-2">Automatic rows
+        <select value={policy.rows} disabled={busy} className="min-h-11 rounded border border-hairline bg-panel px-2"
+          onChange={event => change({ ...policy, rows: Number(event.target.value) })}>
+          <option value={8}>By crew size</option><option value={0}>Off</option>
+          {Array.from({ length: 7 }, (_, index) => index + 1).map(limit => <option key={limit} value={limit}>Up to {limit}</option>)}
+        </select>
+      </label>
+      <label className="flex min-h-11 items-center gap-2"><input type="checkbox" checked={policy.buySeeds} disabled={busy}
+        onChange={event => change({ ...policy, buySeeds: event.target.checked })} /> Buy basic seeds</label>
+    </div>
+    <p className="text-xs text-ink-soft">{rows.size ? [...rows].map(([key, plan]) =>
+      `Plot ${Math.floor(key / FIELD_ROWS) + 1}, row ${key % FIELD_ROWS + 1} · ${itemNameOf(plan.crop)}`).join(' / ')
+      : 'No automatic rows selected. Your crop plans and orders still apply.'}</p>
+    <Notes note={note} error={error} />
+  </fieldset>
+}
+
+function CrewDiagnostics({ save, forecast, pack, nameOf }: { save: FarmSave; forecast: HandsTonight; pack: StoryPack | null; nameOf: (id: string) => string }) {
+  const [open, setOpen] = useState(false)
+  const examined = useMemo(() => open ? workNeeds(save, pack, true) : [], [open, save, pack])
+  const remaining = useMemo(() => open ? new Map(workNeeds(forecast.save, pack, true).map(row => [workKey(row.task), row])) : new Map(), [open, forecast, pack])
+  const onShift = new Set(forecast.lines.map(line => line.id))
+  const reserve = forecast.lines.reduce((sum, line) => sum + (line.kitchen ?? 0) + (line.restaurant ?? 0) + (line.forge ?? 0), 0)
+  const exhausted = forecast.lines.every(line => line.spent >= line.actions)
+  return <details onToggle={event => setOpen(event.currentTarget.open)} className="rounded-md border border-hairline bg-panel px-2" data-crew-diagnostics>
+    <summary className="min-h-11 cursor-pointer py-2 font-semibold">Why work was skipped</summary>
+    {open && <div className="space-y-2 pb-2 text-sm">
+      <p>{onShift.size} on shift · {reserve} actions booked for services</p>
+      {save.today.crew && <p>Morning work is complete. This list shows remaining needs and the recorded work.</p>}
+      <ul className="divide-y divide-hairline" aria-label="Crew availability">{handsInOrder(save).map(id => <li key={id} className="py-1">
+        {nameOf(id)} · {awayOn(save, id, save.calendar.day) ? 'On expedition' : !onShift.has(id) ? 'Off this shift' : save.roster[id]?.autoWork ? 'On shift · Auto' : 'On shift · Orders only'}
+      </li>)}</ul>
+      <ul className="divide-y divide-hairline" aria-label="Work candidates">{examined.map(row => {
+        const key = workKey(row.task)
+        const applied = forecast.jobs?.filter(job => job.key === key) ?? []
+        const left = remaining.get(key)
+        return <li key={key} className="py-1" data-crew-check={key}>
+          <strong>{taskWords(row.task)}</strong> · {row.need}
+          {applied.length > 0 && <p className="text-success">{applied.map(job => `${nameOf(job.id)} · ${job.actions} actions`).join(' / ')}</p>}
+          {left && !left.blocked && <p className="text-ink-soft">{save.today.crew ? 'Still open after the shift' : !onShift.size ? 'No crew on shift'
+            : exhausted ? 'Crew actions are allocated' : row.optional ? 'Optional work' : 'Open · Check orders and available tools'}</p>}
+          {left?.blocked && <p className="text-ink-soft">{left.need}</p>}
+        </li>
+      })}</ul>
+    </div>}
+  </details>
 }
 
 function AssignOrder({ row, save, hands, forecast, day, nameOf }: {

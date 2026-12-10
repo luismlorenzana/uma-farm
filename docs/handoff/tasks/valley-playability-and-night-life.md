@@ -17,7 +17,21 @@ The Valley needs five farms the player can identify and manage. Night visits nee
 
 Passes 3 and 4 can ship independently of final stories. Settle the story format early so the pilot can run while the farms are being repaired. Use ordinary app PRs and separately approved story and art releases. Each behavioral PR updates the mechanics page, regenerates the docs and verifies the production build after deployment. No save reset or balance change is needed for passes 1, 3, 4, 5 and 7.
 
-The integrated version provides a read-only Warehouse for any farm. Workshop names the farm and shows its Forge and Ring Bench status. Ordering, installing and reserving stock stay in the active farm's turn. Visit receipts keep a stable variant ID, with a publishing check that preserves those variants' original words across later releases. The implementation keeps the established icon set on secondary screens and adds Valley, farm, work status and profession symbols to the primary surfaces.
+The first app release added Warehouse inspection for all five farms, local crew orders, shorter visits, and the initial set of farm and town icons. The completion checklist tracks the follow-up work and identifies the checks that need the owner's installed app or an approved authoring candidate.
+
+## Completion checklist
+
+| Topic | Implementation and verification |
+|---|---|
+| Character names | Use the published character name for an active Uma with no outfit row. Test through the story lens and the shared name resolver. |
+| Farm workspaces | Browse and plan a named farm between passes. Inspect plots, animals, stations, Warehouse, Forge and Ring Bench without spending the active farm's actions. Verify a selected sector with different stock and plans. |
+| What Next | Show the selected farm's starting goals, rank path, workshops, animals and exact shortages. Pin projects outside the active pass. |
+| Crew work | Test automatic rows on several cleared plots, policy off and stock only, six-by-two calendar coverage, saved blocked jobs, and the live save's aggregate forecast. |
+| Night and replays | Explain estate room, expedition and duo restrictions. Check final choice idempotency, morning continuation and replay of a retained script after the current pack drops it. |
+| Scene geometry | Fit art with the compact box or two-column choices on both landscape sizes. Run the installed iPhone check separately. |
+| Private mode | Verify exact approved preview and full-size lookups with invented assets. Owner-only preview approval and the cross-device setting check remain separate. |
+| App-wide visual language | Apply the semantic registry across the HUD, map doors, People, Library, calendars, Ledger, Diary, shop, stock, Forge and Account. Verify on the two landscape viewports. |
+| Night writing | Receive the approved W85 game handoff, integrate the five pilot Umas, and verify the remaining waves as they arrive. A preview tree without authored visits stays on the existing release. |
 
 ## Verification recorded during implementation
 

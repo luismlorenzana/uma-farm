@@ -123,8 +123,8 @@ export function Shell() {
           {album && free && <Suspense fallback={null}><Memories key={album} /></Suspense>}
           {playing && free && !read && <Suspense fallback={null}><EventPlayer key={playing} /></Suspense>}
           {evening && free && !read && !playing && <Suspense fallback={null}><EveningPlayer key={evening} /></Suspense>}
-          {sheet === 'forge' && free && !wrongFarm && <Suspense fallback={null}><ForgeSheet /></Suspense>}
-          {sheet === 'bench' && free && !wrongFarm && <Suspense fallback={null}><BenchSheet /></Suspense>}
+          {sheet === 'forge' && free && <Suspense fallback={null}><ForgeSheet /></Suspense>}
+          {sheet === 'bench' && free && <Suspense fallback={null}><BenchSheet /></Suspense>}
           {sheet === 'homestead' && free && <Suspense fallback={null}><HomesteadSheet /></Suspense>}
           {level && free && !read && !playing && <Suspense fallback={null}><NightLevel key={level} value={level} /></Suspense>}
           {household && free && !read && !playing && <Suspense fallback={null}><HouseholdPlayer key={household} value={household} replay={search.get('replay') === '1'} /></Suspense>}

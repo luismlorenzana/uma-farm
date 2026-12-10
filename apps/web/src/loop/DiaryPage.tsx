@@ -8,6 +8,7 @@
 import { agendaLink, buildCostWords, buildLockWords, CAFE_TUTORIAL_DONE, CONTESTS, diaryEntries, farmProjects, festivalNameOf, festivalResult, festivalsOf, isRegionalSave, openRegionalSave, regionalFarm, type BuildPlace, type FarmSave, type Project } from '@farm/domain'
 import { Panel } from '@luismlorenzana/uma-kit/ui'
 import { GuideButton } from '../guide/Guide'
+import { ValleyIcon } from '../world/ValleyIcon'
 import { lazy, Suspense } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { useGame, useLoopSave } from '../save/game'
@@ -41,7 +42,7 @@ export default function DiaryPage() {
   return (
     <main className="@container absolute inset-0 overflow-y-auto overscroll-contain p-4" data-page="diary" data-diary-town={town ?? undefined}>
       <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-        <h1 className="font-display text-[22px] font-bold text-ink">Diary</h1>
+        <h1 className="valley-title font-display text-[22px] font-bold text-ink"><ValleyIcon symbol="diary" size={22} /> Diary</h1>
         {valley && town && <TownPicker names={valley.names} value={town} all={false} farms label="Diary farm" pick={next => {
           setParams({ town: next }, { replace: true, state: location.state })
         }} />}

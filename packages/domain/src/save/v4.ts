@@ -720,6 +720,8 @@ export interface SaveV6 {
     fieldPlans?: Record<string, FieldPlan>
     collectionCaps?: Partial<Record<AnimalKind, import('../goods/production-catalogue').CollectionCap>>
     stationPlans?: Partial<Record<StationId, StationTarget[]>>
+    /** Optional cap for automatic field rows and whether the crew may buy their base seed. */
+    autoFields?: { rows: number; buySeeds: boolean }
     surplus?: SurplusPlan
     surplusSettings?: { paused?: true; limit?: number; floors?: Record<string, number>; minStars?: Record<string, number> }
     projectPin?: FarmPlaceId

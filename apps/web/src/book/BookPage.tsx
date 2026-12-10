@@ -22,12 +22,14 @@ import { gold, loanWords, projectName, projectNames, upkeepLines } from '../loop
 import { useTalents } from '../loop/talents'
 import { dateWords, plural } from '../loop/words'
 import { WorkBoard } from './WorkBoard'
+import { ValleyIcon, type ValleySymbol } from '../world/ValleyIcon'
 import MealDishes from '../loop/MealDishes'
 
 const WorkCalendar = lazy(() => import('./WorkCalendar'))
 const StockTransfer = lazy(() => import('./StockTransfer'))
 
 const n = (value: number): string => value.toLocaleString('en-US')
+const summaryIcons: Record<string, ValleySymbol> = { gold: 'coins', bin: 'ship', rank: 'rank', goods: 'crate', work: 'farmhand', projects: 'hoe' }
 
 export default function BookPage() {
   const save = useLoopSave()
@@ -58,11 +60,11 @@ export default function BookPage() {
 /** One card: a heading, its figure and a line, the whole card a tap to its place. */
 function Card({ to, title, figure, line, data }: { to?: string; title: string; figure: ReactNode; line: string; data: string }) {
   const style = 'flex min-h-[76px] items-center gap-2 rounded-md border border-hairline bg-panel px-3 py-2 shadow-1'
-  const content = <span className="min-w-0 flex-1">
+  const content = <><span className="valley-title"><ValleyIcon symbol={summaryIcons[data] ?? 'ledger'} size={24} /></span><span className="min-w-0 flex-1">
     <span className="text-micro block">{title}</span>
     <span className="font-display block text-[20px] font-bold text-ink tabular-nums" data-figure>{figure}</span>
     <span className="block truncate text-[12px] text-ink-soft" data-line>{line}</span>
-  </span>
+  </span></>
   return (
     <li>
       {to ? <Link to={to} state={{ back: true }} className={style} data-book={data}>{content}<span aria-hidden className="shrink-0 text-ink-faint">›</span></Link>
@@ -88,15 +90,15 @@ function Book({ save, pack, regional }: { save: FarmSave; pack: StoryPack | null
   return (
     <main className="@container absolute inset-0 space-y-3 overflow-y-auto overscroll-contain p-4" data-page="book" data-ledger-town={regional?.sector}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h1 className="font-display text-[22px] font-bold text-ink">{regional ? 'Ledger' : 'Farm Book'}</h1>
+        <h1 className="valley-title font-display text-[22px] font-bold text-ink"><ValleyIcon symbol="ledger" size={22} />{regional ? 'Ledger' : 'Farm Book'}</h1>
         {regional?.select}
         <Link to={withTownScope(workOnly ? '/book' : '/book?view=work', regional?.sector)} className="ml-auto inline-flex min-h-11 items-center rounded-md border border-hairline px-3 text-[13px] font-semibold">
-          {workOnly ? 'Accounts' : 'Work board'}
+          <ValleyIcon symbol={workOnly ? 'ledger' : 'work'} /> {workOnly ? 'Accounts' : 'Work board'}
         </Link>
         {(workOnly || regional) && <Link to={withParam(location, 'workCalendar', '1')} state={{ back: true }}
-          className="inline-flex min-h-11 items-center rounded-md border border-hairline px-3 text-[13px] font-semibold">Work calendar</Link>}
+          className="inline-flex min-h-11 items-center gap-1 rounded-md border border-hairline px-3 text-[13px] font-semibold"><ValleyIcon symbol="calendar" /> Work calendar</Link>}
         {!workOnly && regional && canEdit && <Link to={withParam(location, 'transfer', '1')} state={{ back: true }}
-          className="inline-flex min-h-11 items-center rounded-md border border-hairline px-3 text-[13px] font-semibold">Send goods</Link>}
+          className="inline-flex min-h-11 items-center gap-1 rounded-md border border-hairline px-3 text-[13px] font-semibold"><ValleyIcon symbol="transfer" /> Send goods</Link>}
         <GuideButton topic="staff" title="The farm’s book" label="About the book">
           <p>The farm’s accounts at a glance: its money, the work board, its gold, its Farm Rank, what it holds, who’s on it today and what you can build.</p>
           <p>Each night, after the bin pays, the farm pays its upkeep: a little for each place and house you’ve built, and each spouse living on the farm. A farmhand costs her meals on her farm days.</p>
@@ -120,7 +122,7 @@ function Book({ save, pack, regional }: { save: FarmSave; pack: StoryPack | null
         <Card to={canEdit ? withParam(location, 'sheet', 'bin') : undefined} title={regional ? 'Shipping bin' : 'Gold'}
           figure={`${n(regional ? binTotal(save.bin, dateDayOf(save.calendar.day, save.calendar), save.farm.market) : save.gold)}g`} line="The bin pays tonight" data="gold" />
         <Card to={canEdit ? withParam(location, 'sheet', 'rank') : undefined} title="Farm Rank" figure={rank} line={`${n(save.farm.points)} points`} data="rank" />
-        <Card to={canEdit ? '/warehouse' : undefined} title="Goods" figure={n(goods)} line="In the Warehouse" data="goods" />
+        <Card to={withTownScope('/warehouse', regional?.sector)} title="Goods" figure={n(goods)} line="In the Warehouse" data="goods" />
         <Card to={regional ? withTownScope('/book?view=work', regional.sector) : '/hearts?view=work'} title="On the farm today" figure={here} line={`${n(met)} met`} data="work" />
         <Card to={regional || canEdit ? withTownScope('/diary', regional?.sector) : undefined} title="To build" figure={now} line="At this Farm Rank" data="projects" />
       </ul>}
@@ -226,7 +228,7 @@ function Money({ save }: { save: FarmSave }) {
         </p>)}
       </details>}
       <div data-loans={save.farm.loans.length}>
-        <h2 className="text-micro">Loans{owed > 0 ? ` · ${gold(owed)} owed` : ''}</h2>
+        <h2 className="valley-title text-micro"><ValleyIcon symbol="loan" /> Loans{owed > 0 ? ` · ${gold(owed)} owed` : ''}</h2>
         {save.farm.loans.length === 0 ? (
           <p className="text-[13px] text-ink-soft" data-no-loans>None. The mayor’s office in town shows project and supply quotes.</p>
         ) : (
