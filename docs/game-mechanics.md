@@ -15,6 +15,9 @@ prose here; change a table by changing the rule.
 
 The Valley completes Morning and Afternoon in one town before moving to the next town's Morning. Each pass has
 two Morning actions and three Afternoon actions. After all five towns, the shared estate night offers ten visits.
+The town itinerary and lists go through Willowmere (UMA), Rookhaven (GEN), Heronsford (HSR),
+Emberwick (WUWA), and Larkcliff (ZZZ). A saved day keeps its itinerary through shared night and uses the new
+order the following morning.
 A verified release selects the active residents. The current edition has 50 per town.
 An office can have vacant shifts while its counter accepts service actions. Existing farm and actor receipts persist
 through cutover, and the active roster determines who appears and can earn new receipts. [Tier releases](tier-releases.md)
@@ -61,8 +64,8 @@ and shared wallet after settlement. At the estate, it shows the remaining night 
 
 ### Which farm am I on?
 
-The five farms are **Summerfield** in Willowmere, **Oakfield** in Rookhaven, **Highfield** in Larkcliff, **Amberfield** in
-Emberwick and **Reedfield** in Heronsford. Each has its own plots, row plans, Coop, Barn, livestock, feed, stations,
+The five farms are **Summerfield** in Willowmere, **Oakfield** in Rookhaven, **Reedfield** in Heronsford, **Amberfield** in
+Emberwick and **Highfield** in Larkcliff. Each has its own plots, row plans, Coop, Barn, livestock, feed, stations,
 buildings, Mine and Quarry, Warehouse, food, tools, Forge orders, workshops, work calendar and Farm Rank. Each farm's
 crew works there on its scheduled days, including spouses who have moved into the shared estate. Plan the next farm's
 seeds and stock separately. Move exact-grade lots with **Ledger → Send goods** during the source farm's turn.

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { growCrops, payTheBin, runNight, turnCalendar } from '../night/end-day'
 import { newSave, type FarmSave } from '../save/v4'
 import { addGoods } from '../save/warehouse'
+import { storyTown, townSector } from './tier'
 import {
   finishRegionalPhase, parseRegionalTurn, REGION_TOWNS, regionalActionsLeft, regionalPhaseKey,
   spendRegionalActions, startRegionalTurn, townInPlay, type RegionalDayRules,
@@ -12,6 +13,7 @@ const rules: RegionalDayRules<string[]> = {
   settleFarm: (state, town) => [...state, 'settle ' + town],
   advanceDate: (state, date) => [...state, 'date ' + date],
 }
+const franchiseOrder = ['town-1', 'town-2', 'town-5', 'town-4', 'town-3'] as const
 
 describe('the regional day', () => {
   it('runs each crew once, has one night, and settles every farm before the next date', () => {
@@ -21,7 +23,10 @@ describe('the regional day', () => {
       current = finishRegionalPhase(current.state, current.turn, phase, rules)
       expect(() => finishRegionalPhase(current.state, current.turn, phase, rules)).toThrow('already ended')
     }
-    for (const town of REGION_TOWNS) {
+    expect(current.turn.towns.map(storyTown)).toEqual(['willowmere', 'rookhaven', 'heronsford', 'emberwick', 'larkcliff'])
+    expect(townSector('heronsford')).toBe('town-5')
+    expect(townSector('larkcliff')).toBe('town-3')
+    for (const town of franchiseOrder) {
       expect(current.turn.day).toBe(30)
       expect(townInPlay(current.turn)).toBe(town)
       expect(regionalActionsLeft(current.turn)).toBe(2)
@@ -38,10 +43,33 @@ describe('the regional day', () => {
     finish()
     expect(current.turn.day).toBe(31)
     expect(current.state).toEqual([
-      ...REGION_TOWNS.map(town => 'morning ' + town),
-      ...REGION_TOWNS.map(town => 'settle ' + town),
+      ...franchiseOrder.map(town => 'morning ' + town),
+      ...franchiseOrder.map(town => 'settle ' + town),
       'date 31',
     ])
+  })
+
+  it('finishes a saved day in its original order and switches the next morning', () => {
+    const saved = parseRegionalTurn({
+      day: 16, towns: REGION_TOWNS, index: 2, phase: 'afternoon', spent: 2, budget: 'five',
+    })
+    expect(townInPlay(saved)).toBe('town-3')
+    expect(regionalActionsLeft(saved)).toBe(1)
+    let current = { state: [] as string[], turn: saved }
+    const finish = () => { current = finishRegionalPhase(current.state, current.turn, regionalPhaseKey(current.turn), rules) }
+    for (const town of ['town-4', 'town-5']) {
+      finish()
+      expect(current.turn).toMatchObject({ day: 16, phase: 'morning', spent: 0 })
+      expect(townInPlay(current.turn)).toBe(town)
+      finish()
+    }
+    finish()
+    expect(current.turn.phase).toBe('night')
+    finish()
+    expect(current.state).toEqual([
+      'morning town-4', 'morning town-5', ...REGION_TOWNS.map(town => 'settle ' + town), 'date 17',
+    ])
+    expect(current.turn).toMatchObject({ day: 17, phase: 'morning', index: 0, spent: 0, towns: franchiseOrder })
   })
 
   it('validates saves and accepts the alternate budget in the two-town pilot', () => {

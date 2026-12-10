@@ -1,7 +1,7 @@
 import {
   chop, configuredDuos, dateOf, dateSchedule, encodeRegionalSave, estateVisitBlock, estateVisitOf, ESTATE_WINGS, finishRegionalPlayPhase, fish, forage, goodCount, greaterLoveOf, HARBOUR_INN, harvestTile, houseRegionalSpouse, NO_BIRTHDAYS,
   launchCast, LAUNCH_CAST, newLove, newRosterUma, newSave, noPack, openRegionalSave, parseRegionalTurn, parseSave, payBuild,
-  plantTile, playRegionalFarmAction, professionShift, professionWorker, REGION_TOWNS, regionalActionsLeft, regionalFarm, regionalPhaseKey, regionalStaff,
+  plantTile, playRegionalFarmAction, professionShift, professionWorker, REGION_TOWNS, REGION_TOWN_ORDER, regionalActionsLeft, regionalFarm, regionalPhaseKey, regionalStaff,
   SEASON_NAMES, seedId, spendEstateVisit, startRegionalPlay, tillTile, townInPlay, upgradeRoster, visitBeats, waterTile, withLaunchProfessions,
   regionalActorActive, regionalPresence, stayAtEstate, farmRankOf, placeBuilt, benchOpen, type EstateWing, type FarmSave, type RegionalPlay, type RegionTown, type SaveV9, type Visit,
 } from '@farm/domain'
@@ -298,10 +298,13 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
       </MapPlate> : mode === 'estate' ? <MapPlate src={estateArt} label="Shared estate">
         {ESTATE_WINGS.map((id, i) => hotspot(path + '?view=estate&wing=' + id, 'Wing ' + (i + 1), WING_POINTS[i]!, id, wing === id))}
       </MapPlate> : <MapPlate src={overview} label="Five towns, farms, and the central estate">
-        {REGION_TOWNS.flatMap((id, i) => [
-          hotspot(townLink(id), nameTown(id), TOWNS[id].town, id, phaseTown === id),
-          ...(!edition ? [hotspot(townLink(id, 'farm'), 'Farm ' + (i + 1), TOWNS[id].farm, 'farm-' + (i + 1))] : []),
-        ])}
+        {REGION_TOWN_ORDER.flatMap(id => {
+          const number = REGION_TOWNS.indexOf(id) + 1
+          return [
+            hotspot(townLink(id), nameTown(id), TOWNS[id].town, id, phaseTown === id),
+            ...(!edition ? [hotspot(townLink(id, 'farm'), 'Farm ' + number, TOWNS[id].farm, 'farm-' + number)] : []),
+          ]
+        })}
         {hotspot(path + '?view=estate', 'Shared estate', [50, 48], 'estate', state.turn.phase === 'night')}
       </MapPlate>}
       {focused && <aside className="region-detail" aria-label="Selected destination">

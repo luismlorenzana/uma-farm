@@ -20,11 +20,11 @@ Set `cast.json.umas[].town` for each of the 200 newcomers. An omitted town for a
 | --- | --- | --- | --- |
 | `willowmere` | Willowmere | Summerfield | `town-1` |
 | `rookhaven` | Rookhaven | Oakfield | `town-2` |
-| `larkcliff` | Larkcliff | Highfield | `town-3` |
-| `emberwick` | Emberwick | Amberfield | `town-4` |
 | `heronsford` | Heronsford | Reedfield | `town-5` |
+| `emberwick` | Emberwick | Amberfield | `town-4` |
+| `larkcliff` | Larkcliff | Highfield | `town-3` |
 
-The order is the W67 ring. The adapter maps authored IDs to the existing save sectors. Preview labels and paintings can change without changing these keys. The farm and town share their sector key.
+Rows follow the daytime itinerary. The adapter maps authored IDs to the existing save sectors. Preview labels and paintings can change without changing these keys. The farm and town share their sector key.
 
 Example cast entry fields:
 
