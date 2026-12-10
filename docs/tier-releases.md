@@ -10,9 +10,11 @@ published night variant IDs and contents for replay when preparing a new story p
 |---|---|---|
 | UMA | Willowmere and Summerfield | town-1 |
 | GEN | Rookhaven and Oakfield | town-2 |
-| ZZZ | Larkcliff and Highfield | town-3 |
-| WUWA | Emberwick and Amberfield | town-4 |
 | HSR | Heronsford and Reedfield | town-5 |
+| WUWA | Emberwick and Amberfield | town-4 |
+| ZZZ | Larkcliff and Highfield | town-3 |
+
+Rows follow the daytime itinerary. Each town keeps its save sector and roster when the order changes.
 
 ## Roster and story
 

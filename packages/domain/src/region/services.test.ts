@@ -70,7 +70,7 @@ it('runs the Library, Kitchen and Café in every town with unattended service co
   let play = openRegionalSave(migrateRegionalSave(legacy, residents))
   const advance = () => { play = finishRegionalPlayPhase(play, regionalPhaseKey(play.turn), () => pack) }
   let payment = 0
-  for (const town of REGION_TOWNS) {
+  for (const town of play.turn.towns) {
     expect(townInPlay(play.turn)).toBe(town)
     const act = (action: Parameters<typeof playRegionalFarmAction>[3]) => {
       play = playRegionalFarmAction(play, regionalPhaseKey(play.turn), town, action)

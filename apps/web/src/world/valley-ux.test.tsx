@@ -190,7 +190,7 @@ it('opens People from the map, meets a visitor with a cross-town bond, and advan
     }
     await act(async () => useGame.setState({ save: encodeRegionalSave(world) }))
     await vi.waitFor(() => expect(useGame.getState().save?.region?.turn).toMatchObject({ day: 1, index: 2, phase: 'morning', spent: 0 }))
-    await vi.waitFor(() => expect($('[aria-label="Map controls"] a[href*="town=town-3"]')).toBeTruthy())
+    await vi.waitFor(() => expect($('[aria-label="Map controls"] a[href*="town=town-5"]')).toBeTruthy())
     await syncNow()
   } finally {
     put.mockRestore()
@@ -214,7 +214,8 @@ it('jumps to a later town and shared night through the action counter, then ends
     const actions = '[data-bar-chip="actions"]'
     await click(actions)
     await act(async () => vi.dynamicImportSettled())
-    await vi.waitFor(() => expect($('[data-advance-to="town-4"]')).toBeTruthy())
+    await vi.waitFor(() => expect([...document.querySelectorAll<HTMLElement>('[aria-label="Continue in a later town"] [data-advance-to]')]
+      .map(button => button.dataset.advanceTo)).toEqual(['town-2', 'town-5', 'town-4', 'town-3']))
     await click('[data-advance-next]')
     await vi.waitFor(() => expect(useGame.getState().save?.region?.turn).toMatchObject({ day: 1, index: 0, phase: 'afternoon', spent: 0 }))
     await vi.waitFor(() => expect($('[data-location]')?.dataset.location).toBe('/valley'))
@@ -373,7 +374,8 @@ it('switches towns from an open book, carries the scope to the Ledger and calend
   </MemoryRouter>))
   await click('[data-town-chip]')
   await act(async () => vi.dynamicImportSettled())
-  await vi.waitFor(() => expect(document.querySelectorAll('[data-town-option]')).toHaveLength(5))
+  await vi.waitFor(() => expect([...document.querySelectorAll<HTMLElement>('[data-town-option]')]
+    .map(option => option.dataset.townOption)).toEqual(['town-1', 'town-2', 'town-5', 'town-4', 'town-3']))
   const portraits = (town: number) => [...document.querySelectorAll<HTMLElement>(`[data-town-option="town-${town}"] [data-avatar]`)].map(node => node.dataset.avatar)
   expect(portraits(1)).toHaveLength(5)
   expect(portraits(1)[0]).toBe(promoted)

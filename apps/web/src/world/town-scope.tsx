@@ -1,4 +1,4 @@
-import { isRegionalSave, openRegionalSave, regionalFarm, REGION_TOWNS, townInPlay, type RegionalTurn, type RegionTown, type StoryPack } from '@farm/domain'
+import { isRegionalSave, openRegionalSave, regionalFarm, REGION_TOWNS, REGION_TOWN_ORDER, townInPlay, type RegionalTurn, type RegionTown, type StoryPack } from '@farm/domain'
 import { useMemo } from 'react'
 import { useLocation } from 'react-router'
 import { useGame } from '../save/game'
@@ -12,7 +12,7 @@ export function useValley() {
   const edition = currentEdition()
   return useMemo(() => {
     if (!region || !edition) return null
-    const names = REGION_TOWNS.map(id => {
+    const names = REGION_TOWN_ORDER.map(id => {
       const words = edition.forTown(id).world?.names
       return { id, name: words?.town ?? id, farm: words?.farm ?? words?.town ?? id }
     })

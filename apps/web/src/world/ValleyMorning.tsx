@@ -25,7 +25,7 @@ export default function ValleyMorning({ save }: { save: FarmSave }) {
   const labels = new Map(valley.names.map(town => [town.id, town.name]))
   const ready = readyLines(save, pack).filter(row => canSpendForEvent(save, relationshipEventCost(save, row.id), days))
   const local = ready.filter(row => valley.region.homeTown[row.id] === valley.current)
-  const later = ready.filter(row => valley.region.homeTown[row.id] !== valley.current)
+  const later = valley.names.flatMap(({ id }) => id === valley.current ? [] : ready.filter(row => valley.region.homeTown[row.id] === id))
   const occasions = day.faces.filter(face => face.occasions.length || face.night
     || face.reasons.includes('birthday') || face.reasons.includes('anniversary'))
   const bill = save.farm.accounts?.at(-1)
