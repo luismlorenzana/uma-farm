@@ -112,6 +112,42 @@
   transform: translateY(-50%);
 }
 .region-map-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
+.region-town-panorama {
+  --town-width: min(
+    max(100cqw, calc(100cqh * var(--region-aspect))),
+    calc(100cqw / var(--town-landmark-width)),
+    calc(100cqh * var(--region-aspect) / var(--town-landmark-height))
+  );
+  width: min(100cqw, var(--town-width));
+  height: min(100cqh, calc(var(--town-width) / var(--region-aspect)));
+}
+.region-town-panorama[data-town-directory] {
+  --town-width: min(100cqw, calc(100cqh * var(--region-aspect)));
+}
+.region-town-panorama > .region-map-painting {
+  inset: 50% auto auto 50%;
+  width: var(--town-width);
+  transform: translate(-50%, -50%);
+}
+.region-town-panorama .region-hotspot {
+  width: var(--town-hit-width);
+  height: var(--town-hit-height);
+  padding-inline: 0;
+}
+.region-town-panorama:not([data-town-directory]) .region-hotspot:focus-visible {
+  outline-offset: -2px;
+}
+.region-town-panorama[data-town-directory] .region-hotspot {
+  width: 44px;
+  height: 44px;
+  justify-content: center;
+  align-items: center;
+}
+.region-town-panorama[data-town-directory] .region-hotspot > span {
+  align-self: center;
+  padding: .14rem .25rem;
+  font-size: .625rem;
+}
 .region-map-plate[data-estate-split] {
   /* The outer wings are at 25% and 75%. Keep room for both of their labels. */
   --estate-painting: min(calc(100cqh * var(--region-aspect)), max(100cqw, calc((100cqw - 72px) / .5)));

@@ -9,15 +9,10 @@ import { lazy, Suspense, useMemo, useRef, useState, type CSSProperties, type Rea
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import overview from './region-art/overview.jpg'
 import estateArt from './region-art/estate.jpg'
-import river from './region-art/river.jpg'
-import orchard from './region-art/orchard.jpg'
-import woodland from './region-art/woodland.jpg'
-import ridge from './region-art/ridge.jpg'
 import riverFarm from './region-art/river-farm.jpg'
 import orchardFarm from './region-art/orchard-farm.jpg'
 import woodlandFarm from './region-art/woodland-farm.jpg'
 import ridgeFarm from './region-art/ridge-farm.jpg'
-import firstTown from '../town/art/town.jpg'
 import fieldsArt from './farm-overview.webp'
 import { FARM_REGIONS, REGIONS, regionUrl, type FarmRegion } from './farm-regions'
 import { farmPresence } from './farm-presence'
@@ -34,28 +29,23 @@ import { LazyAvatar } from '../dialogue/Avatar'
 import { RelationshipBadge, relationshipLabel, UmaIdentity, UmaPicker } from '../dialogue/UmaIdentity'
 import { serviceOf } from '../town/services'
 import { officeSymbol, townSymbol, ValleyIcon } from './ValleyIcon'
+import { DISTRICTS, TownPanorama } from './TownPanorama'
+import type { District } from './town-paintings'
 import './region-page.css'
 
 const PREVIEW_SLOT = 'farm.region-development.v1'
 const VisitScene = lazy(() => import('../loop/NightVisits').then(module => ({ default: module.NewVisitScene })))
 type Point = readonly [number, number]
-type District = 'inn' | 'square' | 'civic' | 'market' | 'workshops' | 'waterfront' | 'cafe'
-const TOWNS: Record<RegionTown, { name: string; picture: string; farmArt: string; town: Point; farm: Point }> = {
-  'town-1': { name: 'Original Town', picture: firstTown, farmArt: fieldsArt, town: [50, 12], farm: [50, 27] },
-  'town-2': { name: 'River Town', picture: river, farmArt: riverFarm, town: [84, 30], farm: [67, 40] },
-  'town-3': { name: 'Orchard Town', picture: orchard, farmArt: orchardFarm, town: [75, 77], farm: [64, 62] },
-  'town-4': { name: 'Woodland Town', picture: woodland, farmArt: woodlandFarm, town: [24, 77], farm: [36, 62] },
-  'town-5': { name: 'Ridge Town', picture: ridge, farmArt: ridgeFarm, town: [16, 28], farm: [33, 39] },
+const TOWNS: Record<RegionTown, { name: string; farmArt: string; town: Point; farm: Point }> = {
+  'town-1': { name: 'Original Town', farmArt: fieldsArt, town: [50, 12], farm: [50, 27] },
+  'town-2': { name: 'River Town', farmArt: riverFarm, town: [84, 30], farm: [67, 40] },
+  'town-3': { name: 'Orchard Town', farmArt: orchardFarm, town: [75, 77], farm: [64, 62] },
+  'town-4': { name: 'Woodland Town', farmArt: woodlandFarm, town: [24, 77], farm: [36, 62] },
+  'town-5': { name: 'Ridge Town', farmArt: ridgeFarm, town: [16, 28], farm: [33, 39] },
 }
 const FARM_POINTS: Record<FarmRegion, Point> = {
   farm: [46, 30], forest: [18, 26], pond: [20, 66], barns: [80, 25], living: [80, 55], work: [52, 73],
 }
-const DISTRICTS: readonly { id: District; name: string; at: Point }[] = [
-  { id: 'inn', name: 'Inn', at: [19, 26] }, { id: 'square', name: 'Square', at: [50, 27] },
-  { id: 'civic', name: 'Civic offices', at: [82, 24] }, { id: 'market', name: 'Market', at: [22, 50] },
-  { id: 'workshops', name: 'Workshops', at: [73, 50] }, { id: 'cafe', name: 'Café', at: [22, 75] },
-  { id: 'waterfront', name: 'Waterfront', at: [67, 77] },
-]
 const WING_POINTS: readonly Point[] = [[50, 19], [75, 35], [72, 67], [28, 67], [25, 35]]
 const VISIT_KINDS = ['birthday', 'anniversary', 'pajamas'] as const
 const FIXTURE_NAMES: Record<string, string> = { '9900001': 'Aster', '9900002': 'Brin' }
@@ -322,9 +312,8 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
             if (edition) navigate(withTownScope(`/town?view=people&uma=${id}&at=${officePlace}`, town), { state: { back: true } })
             else setSelectedActor(id)
           }} />
-      </div> : mode === 'town' ? <MapPlate src={TOWNS[town].picture} label={townName} crop={edition && !district ? 0.64 : 1}>
-        {DISTRICTS.map(item => hotspot(townLink(town) + '&district=' + item.id, item.name, item.at, item.id, district?.id === item.id))}
-      </MapPlate> : mode === 'farm' ? <MapPlate src={TOWNS[town].farmArt} label={farmName(town)} aspect={town === 'town-1' ? 16 / 9 : 1.5} crop={edition && !section ? 0.76 : 1}>
+      </div> : mode === 'town' ? <TownPanorama town={town} name={townName} href={townLink(town)} selected={district?.id} />
+        : mode === 'farm' ? <MapPlate src={TOWNS[town].farmArt} label={farmName(town)} aspect={town === 'town-1' ? 16 / 9 : 1.5} crop={edition && !section ? 0.76 : 1}>
         {REGIONS.map(id => hotspot(
           edition && id === 'living' ? path + '?view=estate'
             : edition && id !== 'work' ? withTownScope(regionUrl(id), town)
