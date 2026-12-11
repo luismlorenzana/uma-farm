@@ -198,6 +198,25 @@ describe('a five-town Tier 1', () => {
     expect(readPair({ ...before, diary: read.diary }, pack, FIRST_ID, BRIDGE_ID, [1]).diary.read).toEqual(read.diary.read)
   })
 
+  it('places on-duty residents at their mapped counters in each town', () => {
+    const roster = tierFixture(['T1', 'T2', 'T3', 'T4', 'T5'])
+    const source = tierStoryFixture()
+    const counters = [
+      ['baker', 'store', 'laurel-bakery'], ['tailor', 'market', 'mejiro-salon'], ['innkeeper', 'plaza', HARBOUR_INN],
+    ] as const
+    const townFixture = source.town as { professions: Record<string, unknown>[] }
+    counters.forEach(([id, at], index) => Object.assign(townFixture.professions[index + 3]!, { id, at, off: 'sunday' }))
+    const { pack } = checkTierStory(projectTierStory(source, roster), roster)
+    const { forTown } = tierStories(pack, roster)
+    const state = openRegionalSave(activateRegionalTier(upgradeRoster(newSave('counter-presence', stamp)), roster, FIXTURE_EDITION))
+    const present = regionalPresence(state, forTown)
+    for (const town of REGION_TOWNS) for (const [id, , place] of counters) {
+      const worker = forTown(town).town?.professions?.find(job => job.id === id)?.partners[0]
+      expect(worker).toBeTruthy()
+      expect(present.get(worker!)).toEqual({ town, place, by: 'job' })
+    }
+  })
+
   it('shares daily conversation and occasion receipts across town passes while dating follows her job', () => {
     const roster = tierFixture(['T1', 'T2'])
     const { pack } = checkTierStory(projectTierStory(tierStoryFixture(), roster), roster)

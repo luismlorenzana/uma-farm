@@ -26,6 +26,7 @@ import { isTownSector, regionalHref, storyInTown, TownPicker, townScope, useFarm
 import { relationshipSymbol, ValleyIcon } from '../world/ValleyIcon'
 import innLobby from './art/inn-lobby.jpg'
 import { TownMap } from './TownMap'
+import { isTownBuilding, TOWN_BUILDINGS } from '../world/town-buildings'
 import { roomTownService, ServiceSheet, TownServices } from './TownServices'
 
 const ExpeditionSheet = lazy(() => import('./ExpeditionSheet'))
@@ -131,6 +132,8 @@ function Town({ save, social, pack, master, view }: { save: SaveV4; social: Save
   const views = useMemo(() => locationViews(day, pack, save), [day, pack, save])
   const asked = params.get('at')
   const at = asked ? publicTownPlace(pack, asked) : null
+  const enteredFrom = params.get('fromDistrict')
+  const backDistrict = at && isTownBuilding(at) && TOWN_BUILDINGS[at].district === enteredFrom ? enteredFrom : null
   const chosenDistrict = params.get('district')
   const district = TOWN_DISTRICTS.find(entry => entry.id === chosenDistrict) ?? (at ? districtOf(at) : undefined)
   const here = views.find((v) => v.loc.id === at)
@@ -142,7 +145,8 @@ function Town({ save, social, pack, master, view }: { save: SaveV4; social: Save
   const go = (at: string) => navigate(paramsTo(location, { at, district: null }), { state: { back:true } })
   const goDistrict = (id: string | null) => {
     if (save.farmScope) {
-      navigate(regionalHref('town', save.farmScope), { state: { back: true } })
+      const overview = regionalHref('town', save.farmScope)
+      navigate(backDistrict ? `${overview}&district=${backDistrict}` : overview, { state: { back: true } })
       return
     }
     const next = TOWN_DISTRICTS.find(entry => entry.id === id)
@@ -162,7 +166,7 @@ function Town({ save, social, pack, master, view }: { save: SaveV4; social: Save
         <div className={'flex h-full min-h-0 flex-col '+(here?'gap-1 px-3 pt-1 pb-2':'')} data-town-today={day.where.size}>
           {here ? <>
             <div className="flex min-h-11 shrink-0 items-center gap-2">
-              <button type="button" onClick={() => goDistrict(district?.id ?? null)} className="min-h-11 rounded-md border border-hairline px-2 text-xs font-semibold" data-town-district-back>‹ {valley ? 'Town map' : district?.label ?? 'Town map'}</button>
+              <button type="button" onClick={() => goDistrict(district?.id ?? null)} className="min-h-11 rounded-md border border-hairline px-2 text-xs font-semibold" data-town-district-back>‹ {backDistrict ? 'District map' : valley ? 'Town map' : district?.label ?? 'Town map'}</button>
               <h2 className="font-display min-w-0 flex-1 truncate text-lg font-bold" data-place-name>{here.loc.name}</h2>
               {festival && <Link to={withTownScope(agendaLink(save.calendar.day, '/town'), save.farmScope)} state={{ back: true }} className="min-h-11 inline-flex items-center px-1 text-sm font-semibold text-accent" data-town-festival>🏆 {festival.name}</Link>}
               {valley ? <Link to={withTownScope('/town?view=people', save.farmScope)} className="flex min-h-11 items-center px-2 text-xs font-semibold" state={{ back: true }}>People</Link>

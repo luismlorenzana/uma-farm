@@ -9,6 +9,7 @@ import { activeTierMembers, PRIMARY_TOWN, storyTown, TOWN_LANES, townSector, typ
 import type { RegionTown } from './turn'
 import type { ExpansionPlacement } from './roster'
 import { onFarmToday, townPresence, type HereBy } from '../town/town'
+import { professionCounter } from '../town/districts'
 import { DATE_PERIODS, dateSchedule, type DatePeriod } from '../town/date-schedule'
 import { activeRegionalSave, type RegionalPlay } from './play'
 
@@ -234,8 +235,9 @@ export function regionalPresence(state: RegionalPlay, storyFor: (town: RegionTow
     const local = { ...pack, cast: { ...pack.cast, umas: pack.cast.umas.map(entry =>
       entry === actor ? { ...entry, routine: entry.routine?.filter(stop => !stop.host) } : entry) } }
     const schedule = dateSchedule(current, local, id, day)
-    const counter = shift === 'town' && state.turn.phase !== 'night' && schedule[state.turn.phase].activity === 'town'
-      ? local.town?.professions?.find(job => job.partners.includes(id))?.at : undefined
+    const job = shift === 'town' && state.turn.phase !== 'night' && schedule[state.turn.phase].activity === 'town'
+      ? local.town?.professions?.find(job => job.partners.includes(id)) : undefined
+    const counter = job ? professionCounter(job) : undefined
     const placed = counter ? { at: counter, by: 'job' as const }
       : movedOuting(actor, current, home, state.homeTown, storyFor) ? { at: actor.home ?? null, by: 'home' as const } : undefined
     const { at, by } = townPresence(current, local, id, day, placed)
