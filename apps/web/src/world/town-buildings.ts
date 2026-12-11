@@ -50,8 +50,8 @@ export const TOWN_BUILDING_RECTS: Readonly<Record<RegionTown, Readonly<Record<To
     'harbour-inn': [124, 61, 302, 158], plaza: [547, 131, 720, 175], 'little-studio': [566, 60, 711, 129],
     library: [773, 58, 863, 151], mayor: [865, 89, 921, 152], 'estate-office': [922, 96, 962, 153],
     market: [368, 147, 459, 170], store: [418, 98, 464, 127], 'laurel-bakery': [350, 102, 410, 143], 'mejiro-salon': [464, 117, 509, 157],
-    smith: [348, 187, 435, 264], 'espoir-garage': [428, 210, 483, 260], rancher: [494, 185, 554, 257],
-    track: [588, 231, 780, 285], expeditions: [649, 181, 737, 221],
+    smith: [348, 187, 435, 264], 'espoir-garage': [425, 227, 476, 276], rancher: [501, 184, 560, 250],
+    track: [588, 241, 780, 288], expeditions: [649, 177, 737, 213],
     cafe: [134, 170, 277, 261], harbour: [810, 182, 979, 288],
   },
   'town-2': {
@@ -66,8 +66,8 @@ export const TOWN_BUILDING_RECTS: Readonly<Record<RegionTown, Readonly<Record<To
     'harbour-inn': [177, 73, 348, 167], plaza: [548, 147, 695, 177], 'little-studio': [589, 62, 645, 148],
     library: [719, 96, 801, 167], mayor: [804, 92, 852, 167], 'estate-office': [853, 103, 891, 168],
     market: [378, 147, 449, 172], store: [447, 106, 531, 159], 'laurel-bakery': [353, 122, 393, 158], 'mejiro-salon': [393, 115, 440, 151],
-    smith: [430, 183, 512, 256], 'espoir-garage': [515, 199, 553, 258], rancher: [585, 206, 631, 258],
-    track: [548, 250, 579, 288], expeditions: [544, 182, 574, 226],
+    smith: [430, 183, 512, 256], 'espoir-garage': [515, 199, 553, 258], rancher: [585, 214, 631, 273],
+    track: [548, 250, 579, 288], expeditions: [551, 171, 581, 204],
     cafe: [237, 182, 377, 260], harbour: [749, 181, 896, 270],
   },
   'town-4': {

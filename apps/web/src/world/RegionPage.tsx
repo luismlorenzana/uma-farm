@@ -26,7 +26,7 @@ import { LazyAvatar } from '../dialogue/Avatar'
 import { RelationshipBadge, relationshipLabel, UmaIdentity, UmaPicker } from '../dialogue/UmaIdentity'
 import { serviceOf } from '../town/services'
 import { officeSymbol, townSymbol, ValleyIcon } from './ValleyIcon'
-import { DISTRICTS, TownDistrictMap, TownPanorama } from './TownPanorama'
+import { DISTRICTS, TownDistrictMap, TownPanorama, type BuildingEntrance } from './TownPanorama'
 import { formerJobDistrict, officeDistrict, TOWN_BUILDINGS, TOWN_BUILDING_IDS } from './town-buildings'
 import './region-page.css'
 
@@ -213,7 +213,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   const townLink = (id: RegionTown, kind: 'town' | 'farm' = 'town') => path + '?view=' + kind + '&town=' + id
   const districtLink = district ? townLink(town) + '&district=' + district.id : townLink(town)
   const officeLink = (id: string) => districtLink + '&office=' + encodeURIComponent(id)
-  const buildingEntrances = district ? TOWN_BUILDING_IDS.filter(id => TOWN_BUILDINGS[id].district === district.id).map(id => {
+  const buildingEntrances = district ? TOWN_BUILDING_IDS.filter(id => TOWN_BUILDINGS[id].district === district.id).map<BuildingEntrance>(id => {
     const counter = offices.find(job => professionCounter(job) === id)
     return {
       id, label: TOWN_BUILDINGS[id].label,
