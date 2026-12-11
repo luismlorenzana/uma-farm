@@ -271,8 +271,9 @@ it('opens People from the map, meets a visitor with a cross-town bond, and advan
         <Route path="town" element={<TownPage />} />
       </Route>
     </Routes></KitStage></MemoryRouter>))
-    expect(document.querySelectorAll('[data-region-target]')).toHaveLength(6)
-    expect($('.region-top, .region-foot, [data-region-target^="farm-"]')).toBeNull()
+    expect(document.querySelectorAll('[data-valley-panorama] [data-region-target]')).toHaveLength(11)
+    expect($('[data-region-target="farm-2"]')?.getAttribute('href')).toBe('/valley?view=farm&town=town-2')
+    expect($('.region-top, .region-foot')).toBeNull()
     expect($('[data-bar-end]')).toBeNull()
     expect(document.querySelectorAll('[data-bar-chip="actions"]')).toHaveLength(1)
     await click('[data-region-target="town-2"]')

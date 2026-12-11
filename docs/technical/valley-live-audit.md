@@ -131,7 +131,7 @@ the web client's `world/region-art` folder. Each painting places the seven distr
 margin around the buildings. The source-relative rectangles in `town-paintings.ts` tie each district's link to its
 painted location. The main map scales the painting uniformly and fills the viewport while its protected central area
 fits. On unusually tall or wide canvases the protected area takes precedence over filling the frame.
-The directory keeps a full painting preview alongside the selected district's services.
+The directory frames the selected district from its own town painting alongside that district's services.
 
 Verify both 844 × 390 and 667 × 375 with the landscape rail, toolbar, phone insets and portrait strip present. At each size
 every town should use the full map area, keep its building bounds in frame, and accept a tap in the center of each of its
@@ -140,8 +140,7 @@ of the same check.
 
 The stand-in Chrome playthrough measured a 691 × 234 map area at 844 × 390 with 44-point side insets and a 21-point
 bottom inset. The 667 × 375 layout had a 602 × 240 map area without insets. The paintings covered both map areas.
-All 70 district taps opened their matching directories, and switching districts from an open directory worked in all
-ten runs.
+All 70 district taps opened their matching directories. **Town map** returns from a directory to the overview.
 
 ### Farm panoramas
 
@@ -165,3 +164,14 @@ fountain and the front gate stay in frame.
 At 844 × 390 and 667 × 375, verify a populated Tonight panel, the empty Tonight panel and a spouse-focused
 view. Tap each wing in the painted map and verify the matching room list. Check the full-width map
 from Rooms and return to Tonight from a selected wing.
+
+### Valley panorama and navigation art
+
+The Valley painting has eleven direct links tied to landmark footprints in `valley-painting.ts`. Each town and each
+farm link carries its own sector and the estate goes to the shared grounds. These links are available during daytime
+and shared night, with ordinary action limits at the destination.
+
+The twelve overview paintings cover the Valley, five towns, five farms and the shared estate. The thirty-five town
+district views use close-ups of their own paintings and open the existing service routes. Farm area views use the
+local HD-2D scenes and destination lists. Office and farm interiors open their modeled rooms and outdoor stops use
+their location views. The pre-Valley farm and town routes retain their illustrated maps for older saves.

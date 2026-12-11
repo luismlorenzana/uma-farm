@@ -5,10 +5,10 @@ import {
   SEASON_NAMES, seedId, spendEstateVisit, startRegionalPlay, tillTile, townInPlay, upgradeRoster, visitBeats, waterTile, withLaunchProfessions,
   regionalActorActive, regionalPresence, stayAtEstate, farmRankOf, placeBuilt, benchOpen, townLocation, type EstateWing, type FarmSave, type RegionalPlay, type RegionTown, type SaveV9, type Visit,
 } from '@farm/domain'
-import { lazy, Suspense, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { lazy, Suspense, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
-import overview from './region-art/overview.jpg'
 import { ESTATE_PAINTING } from './estate-painting'
+import { VALLEY_PAINTING } from './valley-painting'
 import { FARM_REGIONS, REGIONS, regionUrl, type FarmRegion } from './farm-regions'
 import { FARM_PAINTINGS } from './farm-paintings'
 import { PaintedPanorama } from './PaintedPanorama'
@@ -26,19 +26,15 @@ import { LazyAvatar } from '../dialogue/Avatar'
 import { RelationshipBadge, relationshipLabel, UmaIdentity, UmaPicker } from '../dialogue/UmaIdentity'
 import { serviceOf } from '../town/services'
 import { officeSymbol, townSymbol, ValleyIcon } from './ValleyIcon'
-import { DISTRICTS, TownPanorama } from './TownPanorama'
+import { DISTRICTS, TownDistrictMap, TownPanorama } from './TownPanorama'
 import type { District } from './town-paintings'
 import './region-page.css'
 
 const PREVIEW_SLOT = 'farm.region-development.v1'
 const VisitScene = lazy(() => import('../loop/NightVisits').then(module => ({ default: module.NewVisitScene })))
-type Point = readonly [number, number]
-const TOWNS: Record<RegionTown, { name: string; town: Point; farm: Point }> = {
-  'town-1': { name: 'Original Town', town: [50, 12], farm: [50, 27] },
-  'town-2': { name: 'River Town', town: [84, 30], farm: [67, 40] },
-  'town-3': { name: 'Orchard Town', town: [75, 77], farm: [64, 62] },
-  'town-4': { name: 'Woodland Town', town: [24, 77], farm: [36, 62] },
-  'town-5': { name: 'Ridge Town', town: [16, 28], farm: [33, 39] },
+const PREVIEW_TOWN_NAMES: Record<RegionTown, string> = {
+  'town-1': 'Original Town', 'town-2': 'River Town', 'town-3': 'Orchard Town',
+  'town-4': 'Woodland Town', 'town-5': 'Ridge Town',
 }
 const VISIT_KINDS = ['birthday', 'anniversary', 'pajamas'] as const
 const FIXTURE_NAMES: Record<string, string> = { '9900001': 'Aster', '9900002': 'Brin' }
@@ -92,22 +88,6 @@ function readPreview(): RegionalPlay {
   const save = upgradeRoster(parseSave(data.save))
   if (turn.day !== save.calendar.day || REGION_TOWNS.some(town => !data.farms?.[town])) throw new Error('The preview day could not be restored.')
   return { ...data, turn, save, homeTown: STAFF.homeTown }
-}
-
-const pointStyle = ([x, y]: Point): CSSProperties => ({ left: x + '%', top: y + '%' })
-
-function MapPlate({ src, label, children }: {
-  src: string; label: string; children: ReactNode
-}) {
-  return <div className="region-map-space">
-    <div className="region-map-plate" aria-label={label}
-      style={{ '--region-aspect': 1.5 } as CSSProperties}>
-      <div className="region-map-painting">
-        <img src={src} alt="" draggable={false} />
-        {children}
-      </div>
-    </div>
-  </div>
 }
 
 type FarmAction = (farm: FarmSave) => FarmSave
@@ -180,7 +160,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   const district = DISTRICTS.find(entry => entry.id === params.get('district'))
   const story = storyFor(town)
   const names = edition ? namer(master.status === 'ready' ? master.view : null, sharedStory) : previewName
-  const nameTown = (id: RegionTown) => (edition ? storyFor(id).world?.names?.town : undefined) ?? TOWNS[id].name
+  const nameTown = (id: RegionTown) => (edition ? storyFor(id).world?.names?.town : undefined) ?? PREVIEW_TOWN_NAMES[id]
   const farmName = (id: RegionTown) => (edition ? storyFor(id).world?.names?.farm : undefined) ?? `${nameTown(id)} farm`
   const offices = district ? (story.town?.professions ?? []).filter(job => jobDistrict(job.id, job.at) === district.id) : []
   const office = offices.find(job => job.id === params.get('office'))
@@ -235,10 +215,6 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
       saving.current = false
       setPending(false)
     }
-  }
-  function hotspot(to: string, label: string, point: Point, key: string, active = false) {
-    return <Link key={key} to={to} className="region-hotspot" style={pointStyle(point)} data-region-target={key}
-      data-active={active || undefined} aria-current={active ? 'location' : undefined}><span>{label}</span></Link>
   }
   const townLink = (id: RegionTown, kind: 'town' | 'farm' = 'town') => path + '?view=' + kind + '&town=' + id
   const townName = nameTown(town)
@@ -310,7 +286,9 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
             if (edition) navigate(withTownScope(`/town?view=people&uma=${id}&at=${officePlace}`, town), { state: { back: true } })
             else setSelectedActor(id)
           }} />
-      </div> : mode === 'town' ? <TownPanorama town={town} name={townName} href={townLink(town)} selected={district?.id} />
+      </div> : mode === 'town' ? (edition && district
+        ? <TownDistrictMap town={town} district={district.id} name={`${townName} · ${district.name}`} />
+        : <TownPanorama town={town} name={townName} href={townLink(town)} />)
         : mode === 'farm' ? <PaintedPanorama kind="farm" town={town} name={farmName(town)} selected={section} painting={FARM_PAINTINGS[town]}
           entrances={REGIONS.map(id => ({
             id, footprint: FARM_PAINTINGS[town].entrances[id],
@@ -322,19 +300,21 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
         : mode === 'estate' ? <PaintedPanorama kind="estate" name="Shared estate" painting={ESTATE_PAINTING} selected={wing}
           entrances={ESTATE_WINGS.map((id, index) => ({ id, label: 'Wing ' + (index + 1), footprint: ESTATE_PAINTING.wings[id],
             to: path + '?view=estate&wing=' + id }))} />
-        : <MapPlate src={overview} label="Five towns, farms, and the central estate">
-        {REGION_TOWN_ORDER.flatMap(id => {
-          const number = REGION_TOWNS.indexOf(id) + 1
-          return [
-            hotspot(townLink(id), nameTown(id), TOWNS[id].town, id, phaseTown === id),
-            ...(!edition ? [hotspot(townLink(id, 'farm'), 'Farm ' + number, TOWNS[id].farm, 'farm-' + number)] : []),
-          ]
-        })}
-        {hotspot(path + '?view=estate', 'Shared estate', [50, 48], 'estate', state.turn.phase === 'night')}
-      </MapPlate>}
+        : <PaintedPanorama kind="valley" name="Valley map" painting={VALLEY_PAINTING} selected={phaseTown ?? 'estate'}
+          entrances={[
+            ...REGION_TOWN_ORDER.flatMap(id => {
+              const number = REGION_TOWNS.indexOf(id) + 1
+              const landmarks = VALLEY_PAINTING.sectors[id]
+              return [
+                { id, label: nameTown(id), to: townLink(id), footprint: landmarks.town },
+                { id: 'farm-' + number, label: edition ? farmName(id) : 'Farm ' + number, to: townLink(id, 'farm'), footprint: landmarks.farm },
+              ]
+            }),
+            { id: 'estate', label: 'Shared estate', to: path + '?view=estate', footprint: VALLEY_PAINTING.estate },
+          ]} />}
       {focused && <aside className="region-detail" data-tonight-panel={tonight || undefined} aria-label={tonight ? 'Night visits' : 'Selected destination'}>
         {!tonight && <Link className="region-control region-close" to={office && district ? townLink(town) + '&district=' + district.id
-          : district ? townLink(town) : section ? townLink(town, 'farm') : path + '?view=estate&rooms=1'}>Close</Link>}
+          : district ? townLink(town) : section ? townLink(town, 'farm') : path + '?view=estate&rooms=1'}>{district && !office ? 'Town map' : 'Close'}</Link>}
         {district && <>
           <h2>{office?.name ?? district.name}</h2>
           <p>{townName}</p>

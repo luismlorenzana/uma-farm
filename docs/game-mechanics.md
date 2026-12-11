@@ -45,8 +45,9 @@ each open book.
 The Calendar shares one date and opens to the town in view, with an All Towns option. The Ledger has one set of valley
 accounts and a farm selector for stock, rank, work and work calendars. Work edits apply to the active daytime farm.
 Other farms' calendars show their records and forecasts for planning. The day button names the next step in the current
-pass when you want to move on early. The Valley overview has one marker per town and one for the shared estate. Use the
-rail or town picker to open a farm. **People** is beside **Valley** on town maps. Only ending shared night advances the date.
+pass when you want to move on early. Tap any of the five towns, five farms or the shared estate on the wide Valley
+painting. In town, tap a district for a close-up and its service directory. The rail and town picker also open farms.
+Only ending shared night advances the date.
 
 Each farm earns Farm Rank from its own shipping, discoveries, crew milestones and contest results. The original farm
 keeps its earned rank on upgrade. The Diary stores each farm's milestones and keeps the valley's earned history.
@@ -3609,7 +3610,7 @@ watering and care over the year, and the same shift cycle continued into Spring 
 
 #### The map
 
-The painted town overview fills the main canvas, with navigation in a compact sidebar. Tap one of six districts, then tap a building or landmark. A building has a fully modeled room, service controls and HD-2D sprites for people on site. Plaza, Market, Harbour and Track use outdoor views with portraits for people on site. Tap a person in the scene or in the location list to open her full-screen conversation. Back returns to that destination. District and All town buttons take you back through the maps. Walking is free. A direct link opens the destination.
+The seven districts on each Valley town painting open close-ups of their part of town with a directory of local services. Tap a service to enter its location. A building has a fully modeled room, service controls and HD-2D sprites for people on site. Plaza, Market, Harbour and Track use outdoor views with portraits for people on site. Tap a person in the scene or in the location list to open her full-screen conversation. Back returns to that destination. **Town map** returns from a district to its overview. Walking is free. A direct link opens the destination.
 
 | District | Destinations |
 |---|---|
