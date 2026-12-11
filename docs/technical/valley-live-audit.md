@@ -142,3 +142,15 @@ The stand-in Chrome playthrough measured a 691 × 234 map area at 844 × 390 wit
 bottom inset. The 667 × 375 layout had a 602 × 240 map area without insets. The paintings covered both map areas.
 All 70 district taps opened their matching directories, and switching districts from an open directory worked in all
 ten runs.
+
+### Farm panoramas
+
+Summerfield, Oakfield, Reedfield, Amberfield and Highfield use original 2172 × 724 paintings. The farm and town maps
+share a renderer. The six source-relative footprints per farm in `farm-paintings.ts` follow the fields, forest trail,
+pond, barns, workshops and estate gate. Scenic margins protect the orchard, crop beds, roofs and barnyards when the
+map grows taller without the crew strip. The four local HD-2D areas, workshop directory and shared estate keep
+their existing routes and save rules.
+
+Validate each farm at 844 × 390 and 667 × 375 with and without assigned crew. Check the protected bounds against the
+frame and tap each entrance through to the expected destination. Inside the fields and barns, verify that the plot,
+Coop and Barn doors still read the selected farm.

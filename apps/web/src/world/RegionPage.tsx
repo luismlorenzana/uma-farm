@@ -9,12 +9,9 @@ import { lazy, Suspense, useMemo, useRef, useState, type CSSProperties, type Rea
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import overview from './region-art/overview.jpg'
 import estateArt from './region-art/estate.jpg'
-import riverFarm from './region-art/river-farm.jpg'
-import orchardFarm from './region-art/orchard-farm.jpg'
-import woodlandFarm from './region-art/woodland-farm.jpg'
-import ridgeFarm from './region-art/ridge-farm.jpg'
-import fieldsArt from './farm-overview.webp'
 import { FARM_REGIONS, REGIONS, regionUrl, type FarmRegion } from './farm-regions'
+import { FARM_PAINTINGS } from './farm-paintings'
+import { PaintedPanorama } from './PaintedPanorama'
 import { farmPresence } from './farm-presence'
 import { WorldPlate } from './WorldPlate'
 import RegionalOfficeServices from './RegionalOfficeServices'
@@ -36,15 +33,12 @@ import './region-page.css'
 const PREVIEW_SLOT = 'farm.region-development.v1'
 const VisitScene = lazy(() => import('../loop/NightVisits').then(module => ({ default: module.NewVisitScene })))
 type Point = readonly [number, number]
-const TOWNS: Record<RegionTown, { name: string; farmArt: string; town: Point; farm: Point }> = {
-  'town-1': { name: 'Original Town', farmArt: fieldsArt, town: [50, 12], farm: [50, 27] },
-  'town-2': { name: 'River Town', farmArt: riverFarm, town: [84, 30], farm: [67, 40] },
-  'town-3': { name: 'Orchard Town', farmArt: orchardFarm, town: [75, 77], farm: [64, 62] },
-  'town-4': { name: 'Woodland Town', farmArt: woodlandFarm, town: [24, 77], farm: [36, 62] },
-  'town-5': { name: 'Ridge Town', farmArt: ridgeFarm, town: [16, 28], farm: [33, 39] },
-}
-const FARM_POINTS: Record<FarmRegion, Point> = {
-  farm: [46, 30], forest: [18, 26], pond: [20, 66], barns: [80, 25], living: [80, 55], work: [52, 73],
+const TOWNS: Record<RegionTown, { name: string; town: Point; farm: Point }> = {
+  'town-1': { name: 'Original Town', town: [50, 12], farm: [50, 27] },
+  'town-2': { name: 'River Town', town: [84, 30], farm: [67, 40] },
+  'town-3': { name: 'Orchard Town', town: [75, 77], farm: [64, 62] },
+  'town-4': { name: 'Woodland Town', town: [24, 77], farm: [36, 62] },
+  'town-5': { name: 'Ridge Town', town: [16, 28], farm: [33, 39] },
 }
 const WING_POINTS: readonly Point[] = [[50, 19], [75, 35], [72, 67], [28, 67], [25, 35]]
 const VISIT_KINDS = ['birthday', 'anniversary', 'pajamas'] as const
@@ -103,13 +97,12 @@ function readPreview(): RegionalPlay {
 
 const pointStyle = ([x, y]: Point): CSSProperties => ({ left: x + '%', top: y + '%' })
 
-// The source landmarks stay in painting coordinates. Wider frames trim the scenery above and below them.
-function MapPlate({ src, label, children, aspect = 1.5, crop, estateSplit = false }: {
-  src: string; label: string; children: ReactNode; aspect?: number; crop: number; estateSplit?: boolean
+function MapPlate({ src, label, children, estateSplit = false }: {
+  src: string; label: string; children: ReactNode; estateSplit?: boolean
 }) {
   return <div className="region-map-space">
-    <div className="region-map-plate" aria-label={label} data-wide-frame={crop < 1 || undefined} data-estate-split={estateSplit || undefined}
-      style={{ '--region-aspect': aspect, '--region-crop': crop } as CSSProperties}>
+    <div className="region-map-plate" aria-label={label} data-estate-split={estateSplit || undefined}
+      style={{ '--region-aspect': 1.5 } as CSSProperties}>
       <div className="region-map-painting">
         <img src={src} alt="" draggable={false} />
         {children}
@@ -313,17 +306,17 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
             else setSelectedActor(id)
           }} />
       </div> : mode === 'town' ? <TownPanorama town={town} name={townName} href={townLink(town)} selected={district?.id} />
-        : mode === 'farm' ? <MapPlate src={TOWNS[town].farmArt} label={farmName(town)} aspect={town === 'town-1' ? 16 / 9 : 1.5} crop={edition && !section ? 0.76 : 1}>
-        {REGIONS.map(id => hotspot(
-          edition && id === 'living' ? path + '?view=estate'
-            : edition && id !== 'work' ? withTownScope(regionUrl(id), town)
-            : townLink(town, 'farm') + '&area=' + id,
-          id === 'living' ? 'Estate gate' : id === 'work' ? 'Workshops' : FARM_REGIONS[id].label,
-          town === 'town-1' ? FARM_REGIONS[id].at : FARM_POINTS[id], id, section === id,
-        ))}
-      </MapPlate> : mode === 'estate' ? <MapPlate src={estateArt} label="Shared estate" crop={1} estateSplit={!!edition && (tonight || !!wing)}>
+        : mode === 'farm' ? <PaintedPanorama kind="farm" town={town} name={farmName(town)} selected={section} painting={FARM_PAINTINGS[town]}
+          entrances={REGIONS.map(id => ({
+            id, footprint: FARM_PAINTINGS[town].entrances[id],
+            label: id === 'living' ? 'Estate gate' : id === 'work' ? 'Workshops' : FARM_REGIONS[id].label,
+            to: edition && id === 'living' ? path + '?view=estate'
+              : edition && id !== 'work' ? withTownScope(regionUrl(id), town)
+                : townLink(town, 'farm') + '&area=' + id,
+          }))} />
+        : mode === 'estate' ? <MapPlate src={estateArt} label="Shared estate" estateSplit={!!edition && (tonight || !!wing)}>
         {ESTATE_WINGS.map((id, i) => hotspot(path + '?view=estate&wing=' + id, 'Wing ' + (i + 1), WING_POINTS[i]!, id, wing === id))}
-      </MapPlate> : <MapPlate src={overview} label="Five towns, farms, and the central estate" crop={1}>
+      </MapPlate> : <MapPlate src={overview} label="Five towns, farms, and the central estate">
         {REGION_TOWN_ORDER.flatMap(id => {
           const number = REGION_TOWNS.indexOf(id) + 1
           return [

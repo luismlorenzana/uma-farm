@@ -74,9 +74,11 @@ The farms share the calendar, wallet, loan balances, relationship credits, relat
 houses spouses across the Valley and has one shared night. For the detailed scope, including shared triggers with local
 effects, see the [live audit](technical/valley-live-audit.md#where-progress-lives).
 
-The town picker can browse any farm's painted map. The strip above the map names the farm and shows its rank, plots and
-animals. Tap the farm name for its rank breakdown and unlocks. Open **Work**, **Stock** or **Goals** from the strip.
-The map hotspots open the HD-2D areas, with separate entrances for the Coop, Barn and stations.
+The town picker can browse any farm's wide painted map. Its landscape frame keeps the fields and buildings in view
+with or without the crew strip. The header names the farm and shows its rank, plots and animals. Tap the farm name for
+its rank breakdown and unlocks. Open **Work**, **Stock** or **Goals** from the header.
+Tap a painted area or its label to open its destination. The HD-2D areas have separate entrances for plots, the Coop,
+the Barn and stations.
 **Workshops** on the map opens Forge, Ring Bench and construction destinations. Working Umas appear in the map's portrait
 strip and in their assigned areas during the active farm pass. Swipe the portrait strip sideways to see more of the crew
 or townspeople. Tap a portrait to open her interaction screen. The short badges show Friendship (green outline, F),
