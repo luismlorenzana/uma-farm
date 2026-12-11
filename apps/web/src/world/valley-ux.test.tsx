@@ -198,12 +198,38 @@ it('keeps the Coop purchase, Farm Rank, and wedding ring shelf scoped through th
   await render(<RegionalEntry />, '/valley?view=farm&town=town-2')
   expect($('[data-farm-sector="town-2"]')?.textContent).toContain('Rank 1')
   expect($('[data-farm-sector="town-2"] a[href*="sheet=next"]')).toBeTruthy()
-  expect($('[data-farm-sector="town-2"] a[href*="shelf=rings"]')).toBeTruthy()
-  await render(<WarehousePage />, '/warehouse?town=town-2&shelf=rings')
+  expect($('[data-farm-sector="town-2"] a[href*="shelf=rings"]')).toBeNull()
+  expect($('[data-farm-sector="town-2"] a[href="/warehouse?town=town-2"]')).toBeTruthy()
+  await render(<WarehousePage />, '/warehouse?town=town-2')
+  await select('Warehouse shelf', 'rings')
   expect($('[data-shelf-rows="rings"]')).toBeTruthy()
   expect(host.textContent).toContain('No wedding rings in this Warehouse.')
   await render(<WarehousePage />, '/warehouse?town=town-1&shelf=rings')
   expect($('[data-item="ring-g1"]')).toBeTruthy()
+})
+
+it('buys from the in-turn valley shop using the correct held stock without a second arrival step', async () => {
+  const saved = useGame.getState().save!
+  if (!isRegionalSave(saved)) throw new Error('Expected the regional test edition.')
+  const state = openRegionalSave({ ...saved, arrivals: Object.keys(saved.roster), diary: { ...saved.diary, read: [OPENING_SCENE_ID] } })
+  const first = state.farms['town-1']!
+  const second = state.farms['town-2']!
+  await act(async () => useGame.setState({ save: encodeRegionalSave({ ...state, farms: { ...state.farms,
+    'town-1': { ...first, items: { ...first.items, 'seed-carrot': [3, 0, 0, 0, 0] } },
+    'town-2': { ...second, items: { ...second.items, 'seed-carrot': [17, 0, 0, 0, 0] } },
+  } }) }))
+  await render(<Routes><Route element={<Shell />}><Route path="valley" element={<RegionalEntry />} /></Route></Routes>, '/valley?view=town&town=town-1&sheet=shop')
+  await vi.waitFor(() => expect($('[data-row="seed-carrot"]')?.textContent).toContain('3 held'))
+  expect($('[data-into-town]')).toBeNull()
+  await click('[data-row="seed-carrot"]')
+  const panel = $('[data-kit="buy-sheet"]')?.closest('[role="dialog"]')
+  expect(panel?.textContent).toContain('3 held')
+  const button = [...panel!.querySelectorAll('button')].find(item => item.textContent?.startsWith('Buy 1'))!
+  await act(async () => button.click())
+  const next = openRegionalSave(useGame.getState().save! as typeof saved)
+  expect(regionalFarm(next, 'town-1').items['seed-carrot']?.[0]).toBe(4)
+  expect(regionalFarm(next, 'town-2').items['seed-carrot']?.[0]).toBe(17)
+  expect(next.turn).toEqual(state.turn)
 })
 
 it('opens the selected farm’s complete planning pages while another farm has the turn', async () => {
@@ -364,7 +390,7 @@ it('shows the selected town’s Inn residents and credit recipients, and keeps a
   expect($(`[data-inn-resident="${resident}"] a[href*="town=town-2"]`)).toBeTruthy()
 
   await render(<TownPage />, '/town?view=people')
-  const credits = () => [...document.querySelectorAll('button')].find(button => button.textContent === 'Relationship Credits')!
+  const credits = () => $('button[aria-label="Relationship Credits"]')!
   const recipients = () => [...document.querySelectorAll<HTMLElement>('[aria-label="Relationship Credits"] details button [data-uma-identity]')]
     .map(option => option.dataset.umaIdentity)
   await act(async () => credits().click())

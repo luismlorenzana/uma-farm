@@ -21,18 +21,30 @@ import { ValleyIcon } from '../world/ValleyIcon'
 import { FarmContext } from '../world/FarmContext'
 import { reserveGood, saveSeeds, shipPicked } from './actions'
 import { Notes, useAct } from './FarmPanels'
-import { easedWords, firstTab, goldWords, goodFacts, shelfOf, starWords, warehouseTabs, type GoodRow, type Shelf, type StarCell } from './goods-view'
+import { easedWords, firstTab, goldWords, goodFacts, SHELVES, shelfOf, starWords, warehouseTabs, type GoodRow, type Shelf, type StarCell } from './goods-view'
+
+const SHELF_GROUPS: readonly { label: string; shelves: readonly Shelf[] }[] = [
+  { label: 'Farm', shelves: ['crops', 'ranch', 'seeds'] },
+  { label: 'Gathered goods', shelves: ['woods', 'mushrooms', 'herbs-spices', 'fruits', 'nuts-seeds', 'sweets', 'fish', 'mining', 'loot'] },
+  { label: 'Crafted goods', shelves: ['rings', 'dishes'] },
+]
 
 export default function WarehousePage() {
   const activeSave = useLoopSave()
   const scope = useFarmScope('town-1')
-  const [params] = useSearchParams()
+  const [params, setParams] = useSearchParams()
   const save = scope.active ? activeSave : scope.farm
   if (!save) return null
   const good = params.get('good')
-  const rings = params.get('shelf') === 'rings'
-  return <Warehouse key={`${scope.town}:${good}:${rings}`} save={save} picking={scope.active && params.get('pick') === 'bin'}
-    initialGood={good} rings={rings} readOnly={!scope.active} town={scope.town} farmName={scope.name?.farm} />
+  const shelf = SHELVES.find(id => id === params.get('shelf'))
+  return <Warehouse key={`${scope.town}:${good}:${shelf}`} save={save} picking={scope.active && params.get('pick') === 'bin'}
+    initialGood={good} requestedShelf={shelf} readOnly={!scope.active} town={scope.town} farmName={scope.name?.farm}
+    onShelf={next => setParams(query => {
+      const updated = new URLSearchParams(query)
+      updated.set('shelf', next)
+      updated.delete('good')
+      return updated
+    }, { replace: true })} />
 }
 
 const errorWords = (err: unknown): string => (err instanceof Error ? err.message : 'That didn’t work. Try again.')
@@ -54,15 +66,16 @@ function crateLines(crate: Readonly<Record<string, number>>): CrateLine[] {
   })
 }
 
-function Warehouse({ save, picking, initialGood, rings, readOnly, town, farmName }: {
-  save: FarmSave; picking: boolean; initialGood: string | null; rings: boolean; readOnly: boolean
+function Warehouse({ save, picking, initialGood, requestedShelf, readOnly, town, farmName, onShelf }: {
+  save: FarmSave; picking: boolean; initialGood: string | null; requestedShelf: Shelf | undefined; readOnly: boolean; onShelf(shelf: Shelf): void
   town?: RegionTown | null | undefined; farmName?: string | undefined
 }) {
   const leave = useLeave()
-  const tabs = useMemo(() => warehouseTabs(save, rings ? 'rings' : undefined), [save, rings])
+  const tabs = useMemo(() => warehouseTabs(save, [...(town && !picking ? ['rings' as const] : []), ...(requestedShelf ? [requestedShelf] : [])]),
+    [save, requestedShelf, town, picking])
   const [shelf, setShelf] = useState<Shelf>(() => {
     const good = initialGood ? goodOf(initialGood) : undefined
-    return good ? shelfOf(good) : rings ? 'rings' : tabs.find((tab) => tab.rows.some((row) => row.id === initialGood))?.shelf ?? firstTab(tabs, picking)
+    return good ? shelfOf(good) : requestedShelf ?? tabs.find((tab) => tab.rows.some((row) => row.id === initialGood))?.shelf ?? firstTab(tabs, picking)
   })
   const [open, setOpen] = useState<string | null>(initialGood)
   const [error, setError] = useState<string | null>(null)
@@ -128,20 +141,31 @@ function Warehouse({ save, picking, initialGood, rings, readOnly, town, farmName
             </Link>}
           </div>}
           {readOnly && <p className="text-sm text-ink-soft">Stock is available to inspect. Shipping and reserves open in this farm’s daytime pass.</p>}
-          <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 [scrollbar-width:none]" role="group" aria-label="Families">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {town && !picking ? (
+            <label className="flex min-w-0 items-center gap-2 text-[13px]"><ValleyIcon symbol="crate" /> Shelf
+              <select className="min-h-11 rounded-sm border border-hairline-strong bg-panel px-2" aria-label="Warehouse shelf" value={tab.shelf}
+                onChange={event => onShelf(event.currentTarget.value as Shelf)}>
+                {SHELF_GROUPS.map(group => <optgroup label={group.label} key={group.label}>
+                  {tabs.filter(t => group.shelves.includes(t.shelf)).map(t => <option key={t.shelf} value={t.shelf}>{t.label} · {t.count}</option>)}
+                </optgroup>)}
+              </select>
+            </label>
+          ) : <div className="flex min-w-0 max-w-full gap-1.5 overflow-x-auto [scrollbar-width:none]" role="group" aria-label="Families">
             {tabs.map((t) => (
               <Chip key={t.shelf} selected={t.shelf === tab.shelf} className="min-h-11" onClick={() => setShelf(t.shelf)} data-shelf={t.shelf}>
                 {t.label}
                 {t.count > 0 && <span className="tabular-nums text-ink-faint">{t.count}</span>}
               </Chip>
             ))}
-          </div>
+          </div>}
           <label className="flex w-fit items-center gap-2 text-[13px]"><ValleyIcon symbol="gem" /> Grade
             <select className="min-h-11 rounded-sm border border-hairline-strong bg-panel px-2" value={gradeFilter} onChange={(e) => setGradeFilter(Number(e.currentTarget.value))}>
               <option value={0}>All grades</option>
               {Array.from({ length: 10 }, (_, i) => i + 1).map((grade) => <option key={grade} value={grade}>G{grade}</option>)}
             </select>
           </label>
+          </div>
           {!picking && selected && (
             <div className="flex flex-wrap items-center gap-2 text-[13px]" aria-label="Ingredient discoveries">
               <label className="flex items-center gap-2 font-semibold">{tab.shelf === 'crops' ? 'Crop discoveries' : 'Discoveries'}

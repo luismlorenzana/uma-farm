@@ -65,7 +65,8 @@ function Bench({ save, readOnly }: { save: FarmSave; readOnly: boolean }) {
         <RingArt id={ringId(grade)} size={88} />
         <div>
           <p className="font-semibold">{recipe.name} · {gold(recipe.gold)}</p>
-          <p className="text-[13px] text-ink-soft">Ready {ready(save.calendar.day + recipe.days)} · +{grade}% at her line</p>
+          <p className="text-[13px] text-ink-soft">{goodCount(save.items, ringId(grade))} held · Ready {ready(save.calendar.day + recipe.days)}</p>
+          <p className="text-[13px] text-ink-soft">+{grade}% at her line</p>
         </div>
       </div>
       <ul className="text-[13px]">

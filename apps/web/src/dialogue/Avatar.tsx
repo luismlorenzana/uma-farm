@@ -17,7 +17,7 @@
 // lists and the players, as her portraits are.
 import type { FaceTileBadges } from '@luismlorenzana/uma-kit/album'
 import { useArtUrl } from '@luismlorenzana/uma-kit/content'
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BlankPicture, facePath, useSeasonToday } from '../master/album-art'
 import { useMaster } from '../master/master'
 import { pictureSource, pictureStyle, type PictureSource } from './picture'
@@ -70,4 +70,24 @@ export function Avatar({ id, size, label, badges, className = '' }: { id: string
       {corner(badges?.bottomRight, 'right-1 bottom-1')}
     </span>
   )
+}
+
+/** Delay loading faces outside long lists and horizontally scrollable portrait strips. */
+export function LazyAvatar({ id, size, name }: { id: string; size: number; name: string }) {
+  const ref = useRef<HTMLSpanElement>(null)
+  const [seen, setSeen] = useState(() => typeof IntersectionObserver === 'undefined')
+  useEffect(() => {
+    const el = ref.current
+    if (seen || !el) return
+    const watch = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return
+      setSeen(true)
+      watch.disconnect()
+    }, { rootMargin: '160px' })
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [seen])
+  return <span ref={ref} className="rounded-avatar block shrink-0 bg-sunken" style={{ width: size, height: size }} data-face={seen ? 'shown' : 'waiting'}>
+    {seen && <Avatar id={id} size={size} label={name} />}
+  </span>
 }

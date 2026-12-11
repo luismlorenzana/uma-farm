@@ -96,3 +96,30 @@ tested town.
 
 The account cache test checks reuse across reopening, sign-out and preference changes with invented images. The device
 cache is separate from save data, so restoring a safety copy cannot restore cached private images or the account setting.
+
+## Landscape interaction review
+
+The Valley rail covers recurring destinations. A map header shows actions tied to the visible place. The inventory's
+grouped shelf list is the entry point for held goods, including rings. Commissioning and proposal actions still link to
+the relevant stock where the player needs it. These patterns follow the separation of map, store and inventory in
+farm games and the progressive disclosure principle of keeping common tasks available first.
+[Stardew Valley interface reference](https://interfaceingame.com/games/stardew-valley/) · [Progressive disclosure](https://www.nngroup.com/articles/progressive-disclosure/)
+
+Use 844 × 390 and 667 × 375 landscape viewports. Measure content after the rail, safe areas, toolbar and portrait strip.
+Most original paintings are 3:2. The wide town viewport starts from a 2.34:1 crop (1.5 ÷ 0.64) and limits the crop on short
+screens to preserve the farthest 44-point taps. The large farm paintings have individual original and crop ratios.
+Painting and hotspot coordinates scale together. The estate's visit and wing views can trim the painting's sides
+while leaving all five wings tappable. For future edge-to-edge town paintings, the available canvas measured about
+3:1 and 2.4:1 on the two test viewports. A wide painting should keep entrances and their labels within both frames.
+
+| Journey | What to verify |
+|---|---|
+| Travel and meet | The map fits its allotted area. The toolbar and map doors stay tappable when a full town's portraits are present. The strip scrolls sideways without widening the page. People keeps four cards per row. |
+| Buy | Seed stock counts match the selected farm before confirming. The selected farm receives the purchase and the shared wallet pays. Browsing a different town leaves its purchase actions off. |
+| Inspect rings | From Farm, open Stock and choose the Rings shelf. Empty and populated stock both have a route. A commission remains under the Ring Bench. |
+| Visit | The header and controls stay put while spouse rows scroll. A visit or an occasion is beside its eligible spouse or pair. Unavailable reasons stay available below ready visits. |
+
+The Chrome check covered all five town maps at both sizes with an invented 50-resident town, a 44-point right inset
+and a 10-point bottom inset. Town 2's painting used 547 of 735 points at 844 × 390 and 506 of 558 points at 667 × 375.
+Both frames kept all seven district controls within the painting. A six-spouse estate fit four or three complete solo
+rows before scrolling, respectively. The same estate exercised a ready duo and a separate locked pair.

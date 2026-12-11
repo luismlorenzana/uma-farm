@@ -5,11 +5,11 @@ import { agendaLink, CAST, festivalOn, festivalsOf, HARBOUR_INN, districtOf, pla
 import { PlaceHeader, useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
 import { Chip, Tabs } from '@luismlorenzana/uma-kit/ui'
 import { PEOPLE_FILTERS, peopleFilters, type PeopleFilter } from '../loop/people-filters'
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { talentsFor } from '../loop/talents'
-import { Avatar } from '../dialogue/Avatar'
-import { relationshipLabel } from '../dialogue/UmaIdentity'
+import { LazyAvatar as Face } from '../dialogue/Avatar'
+import { RelationshipBadge } from '../dialogue/UmaIdentity'
 import { GuideButton, GuideContent } from '../guide/Guide'
 import { MasterGate } from '../master/MasterGate'
 import type { MasterView } from '../master/master'
@@ -212,28 +212,6 @@ function Town({ save, social, pack, master, view }: { save: SaveV4; social: Save
 }
 
 /** A face that loads once it scrolls into view (or at once, where the browser can't tell). */
-export function Face({ id, size, name }: { id: string; size: number; name: string }) {
-  const ref = useRef<HTMLSpanElement>(null)
-  const [seen, setSeen] = useState(() => typeof IntersectionObserver === 'undefined')
-  useEffect(() => {
-    const el = ref.current
-    if (seen || !el) return
-    const watch = new IntersectionObserver((entries) => {
-      if (entries.some((e) => e.isIntersecting)) {
-        setSeen(true)
-        watch.disconnect()
-      }
-    }, { rootMargin: '160px' })
-    watch.observe(el)
-    return () => watch.disconnect()
-  }, [seen])
-  return (
-    <span ref={ref} className="rounded-avatar block shrink-0 bg-sunken" style={{ width: size, height: size }} data-face={seen ? 'shown' : 'waiting'}>
-      {seen && <Avatar id={id} size={size} label={name} />}
-    </span>
-  )
-}
-
 // --- Where you are ----------------------------------------------------------------------------------------------------
 
 /** The destination's services and people. */
@@ -322,9 +300,9 @@ function People({ save, pack, day, nameOf, onOpen }: { save: SaveV4; pack: Story
       <div className="flex flex-wrap items-center gap-2">
         {valley && scope && <TownPicker names={valley.names} value={scope} label="People town"
           pick={next => navigate(paramsTo(location, { town: next, uma: null, talk: null, at: null }), { replace: true, state: location.state })} />}
-        <RelationshipCredits key={scope} pack={pack} nameOf={nameOf} scope={scope} />
-        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find by name" aria-label="Find by name" enterKeyHint="search"
-          className="h-11 min-w-0 flex-1 rounded-md border border-hairline bg-panel px-3 text-[16px] text-ink placeholder:text-ink-faint" data-search />
+        <RelationshipCredits key={scope} pack={pack} nameOf={nameOf} scope={scope} compact />
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find Uma" aria-label="Find by name" enterKeyHint="search"
+          className="h-11 min-w-26 flex-1 rounded-md border border-hairline bg-panel px-2 text-[16px] text-ink placeholder:text-ink-faint" data-search />
         <Tabs label="Sort" value={sort} onChange={setSort} options={PEOPLE_SORTS} />
       </div>
       <div className="flex flex-wrap gap-1" role="group" aria-label="Relationship filters" data-town-people-filters>
@@ -339,24 +317,30 @@ function People({ save, pack, day, nameOf, onOpen }: { save: SaveV4; pack: Story
       </div>
       <p className="text-[12px] text-ink-soft tabular-nums" data-found={rows.length}>{query.trim() || filter ? `${rows.length} of ${all.length}` : count}</p>
       {rows.length === 0 ? <p className="text-[14px] text-ink-soft" data-none>{filter ? 'No one matches this filter.' : 'No one by that name.'}</p> : (
-        <ul className="grid gap-x-4 border-t border-hairline @xl:grid-cols-2">
+        <ul className="grid grid-cols-4 gap-1.5" data-people-grid>
           {rows.map((r) => {
             const home = valley?.region.homeTown[r.id]
             const visiting = !!home && home !== valley?.current && !!r.at
             const local = !valley || (!!valley.current && (home === valley.current || visiting))
             const homeLabel = valley?.names.find(town => town.id === home)?.name
-            const className = 'flex min-h-14 w-full items-center gap-3 px-3 py-1.5 text-left'
+            const whereabouts = `${(local ? r.where : homeLabel) ?? ''}${r.role ? ` · ${r.role}` : ''}${visiting && homeLabel ? ` · From ${homeLabel}` : ''}`
+            const className = 'flex min-h-14 w-full min-w-0 items-center gap-1.5 rounded-md border border-hairline bg-panel px-1.5 py-1 text-left'
             const content = <>
-              <Face id={r.id} size={40} name={r.name} />
+              <Face id={r.id} size={29} name={r.name} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-[15px] font-semibold">{r.name}</span>
-                <span className="block truncate text-[12px] text-ink-soft">{local ? r.where : homeLabel}{r.role ? ` · ${r.role}` : ''}{visiting ? ` · From ${homeLabel}` : ''}</span>
+                <span className="flex items-center gap-1">
+                  <strong className="min-w-0 truncate text-xs" title={r.name}>{r.name}</strong>
+                  {r.today && <ValleyIcon symbol="check" size={11} />}
+                  {r.today && <span className="sr-only">Talked today</span>}
+                </span>
+                <span className="flex min-w-0 items-center gap-1 text-[10px] leading-tight text-ink-soft">
+                  {r.met && <span data-met><RelationshipBadge save={save} id={r.id} compact /></span>}
+                  <span className="truncate" title={whereabouts}>{whereabouts}</span>
+                </span>
               </span>
-              {r.met && <span className="shrink-0 rounded-full bg-[#e0567a]/12 px-2 text-[11px] font-semibold text-[#c2385e]" data-met>♥ {relationshipLabel(save, r.id)}</span>}
-                {r.today && <span className="shrink-0 text-[13px] font-bold text-success" aria-label="Talked today">✓</span>}
             </>
             return (
-            <li key={r.id} className="border-b border-hairline">
+            <li key={r.id} className="min-w-0">
               {local || r.met ? <button type="button" onClick={() => onOpen(r.id, r.farm && !visiting ? null : r.at)} className={className}
                 data-person-row={r.id} data-where={r.farm && !visiting ? 'farm' : r.at ?? 'home'}>{content}</button>
                 : <div className={className} data-person-row={r.id}>{content}</div>}

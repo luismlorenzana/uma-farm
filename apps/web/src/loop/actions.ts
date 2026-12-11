@@ -122,10 +122,11 @@ async function act<T>(rule: (save: FarmSave) => { save: FarmSave; result: T }): 
 export const takeBackLine = (id: string, stars: number, count: number) => change((s) => takeBack(s, id, stars, count))
 /** Buys `count` of a shop line, as the shop sells it now: a sheet left open past a season's turn can't buy
  * last season's seeds. Free, once in town. */
-export const buyLine = (line: ShopLine, count: number) => change((s) => {
+export const buyLine = (line: ShopLine, count: number, town?: RegionTown) => change((s) => {
+  if (town && s.farmScope !== town) throw new SaveRuleError('locked', 'This town’s daytime pass has ended.')
   const now = shopLines(s).find((l) => l.id === line.id)
   if (!now) throw new SaveRuleError('locked', 'Not in the shop this season.')
-  return recordPurchase(buy(s, now, count), goodName(now.id), now.price * count)
+  return recordPurchase(buy(town ? goToTown(s) : s, now, count), goodName(now.id), now.price * count)
 })
 
 // --- The day's actions -------------------------------------------------------------------------------------------

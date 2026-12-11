@@ -3,7 +3,7 @@
 // Ship, which opens the Warehouse to pick a crate from: one action ships it. The shop (`?sheet=shop`), in town: its
 // lines on the kit's ExchangeRows, bought with gold once you've gone into town today, and its Recipes shelf once the Kitchen
 // stands (a recipe for the Kitchen, known for good); before that, Go into town.
-import { actionsLeft, crateWorth, dishName, goodName, surplusCrate, shipSuggestedSurplus, kitchenBuilt, recipeLock, recipeShelf, recipeWords, shopLines, type FarmSave, type ShopLine } from '@farm/domain'
+import { actionsLeft, crateWorth, dishName, goToTown, goodCount, goodName, surplusCrate, shipSuggestedSurplus, kitchenBuilt, recipeLock, recipeShelf, recipeWords, shopLines, type FarmSave, type ShopLine } from '@farm/domain'
 import { ExchangeRows } from '@luismlorenzana/uma-kit/places'
 import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
 import { GuideButton } from '../guide/Guide'
@@ -110,13 +110,17 @@ export function ShopList({ save, lines, readOnly = false }: { save: FarmSave; li
       rows={rows.map((row) => ({
         key: row.line.id, icon: <ItemIcon id={row.line.id} size={32} />, name: row.name, price: { mark: <GoldMark />, amount: row.line.price },
         disabled: readOnly || row.gate !== null,
-        detail: row.gate ? <><span className="block">{row.season}</span><span className="block">{row.gate}</span></> : row.season ?? undefined,
+        detail: <>
+          <span className="font-semibold tabular-nums" data-shop-held={row.line.id}>{goodCount(save.items, row.line.id).toLocaleString('en-US')} held</span>
+          {row.season && <> · {row.season}</>}
+          {row.gate && <span className="block">{row.gate}</span>}
+        </>,
       }))}
       balance={save.gold}
       onBuy={async (picked, qty) => {
         if (readOnly) return
         const line = rows.find((row) => row.line.id === picked.key)!.line
-        await buyLine(line, qty)
+        await buyLine(line, qty, save.farmScope)
       }}
       words={{ buy: 'Buy {n} ·', short: 'Need {n}g more', cantBuy: 'Couldn’t buy.' }}
     />
@@ -135,14 +139,16 @@ function SeedCredit({ save, lines }: { save: FarmSave; lines: readonly ShopLine[
     <select aria-label="Seed to finance" className="min-h-11 w-full bg-panel" value={line.id} onChange={event => select(event.currentTarget.value)}>
       {lines.map(row => <option key={row.id} value={row.id}>{goodName(row.id)}</option>)}
     </select>
+    <p className="tabular-nums text-ink-soft">{goodCount(save.items, line.id).toLocaleString('en-US')} held</p>
     <label>Quantity <input className="min-h-11 w-20 border border-hairline bg-panel px-2" type="number" min="1" max="99"
       value={count} onChange={event => setCount(Number(event.currentTarget.value))} /></label>
     <CreditPurchase save={save} title={title} cost={line.price * count}
-      lock={Number.isSafeInteger(count) && count > 0 && count <= 99 && save.today.town ? null : 'Choose a quantity from 1 to 99.'}
+      lock={Number.isSafeInteger(count) && count > 0 && count <= 99 && (save.today.town || !!save.farmScope) ? null : 'Choose a quantity from 1 to 99.'}
       order={s => {
+        if (save.farmScope && s.farmScope !== save.farmScope) throw new Error('This town’s daytime pass has ended.')
         const current = shopLines(s).find(row => row.id === line.id)
         if (!current || current.price !== line.price) throw new Error('The shop changed. Review the new quote.')
-        return recordPurchase(buy(s, current, count), title, current.price * count)
+        return recordPurchase(buy(s.farmScope ? goToTown(s) : s, current, count), title, current.price * count)
       }} />
   </details>
 }
@@ -164,15 +170,9 @@ export function ShopSheet({ onClose }: { onClose: () => void }) {
             ? withTownScope('/town?at=rancher&sheet=rancher', scope.town) : farmHref(scope.town, 'animals')}>
             <ValleyIcon symbol="animal" /> {scope.active ? 'Animals & feed' : 'View barns'}
           </Link>
-          <Link className="flex min-h-11 items-center gap-1" state={{ back: true }} to={farmHref(scope.town, 'bench')}>
-            <ValleyIcon symbol="rings" /> Ring Bench
-          </Link>
-          {scope.active && <Link className="flex min-h-11 items-center gap-1" state={{ back: true }} to={withTownScope('/town?at=mayor&sheet=mayor', scope.town)}>
-            <ValleyIcon symbol="rank" /> Projects & loans
-          </Link>}
         </nav>}
         <div className="flex justify-end"><GuideButton topic="shop" label="How the shop works" /></div>
-        {!scope.active ? <ShopList save={save} lines={shopLines(save)} readOnly /> : save.today.town ? (
+        {!scope.active ? <ShopList save={save} lines={shopLines(save)} readOnly /> : scope.town || save.today.town ? (
           <>
             <ShopList save={save} lines={shopLines(save)} />
             <RecipeShelf save={save} />
@@ -193,7 +193,7 @@ export function RecipeShelf({ save }: { save: FarmSave }) {
   const buy = (dish: string) => {
     setBusy(true)
     setError(null)
-    buyTheRecipe(dish).catch((err: unknown) => setError(errorWords(err))).finally(() => setBusy(false))
+    buyTheRecipe(dish, save.farmScope).catch((err: unknown) => setError(errorWords(err))).finally(() => setBusy(false))
   }
   return (
     <section className="space-y-1" aria-label="Recipes" data-recipe-shelf={shelf.length}>
@@ -202,7 +202,7 @@ export function RecipeShelf({ save }: { save: FarmSave }) {
       {shelf.length === 0 ? <p className="text-[14px] text-ink-soft">You know every recipe.</p> : (
         <ul className="divide-y divide-hairline rounded-md border border-hairline">
           {shelf.map((r) => {
-            const lock = recipeLock(save, r.dish)
+            const lock = recipeLock(save.farmScope ? goToTown(save) : save, r.dish)
             return (
               <li key={r.dish} className="flex min-h-12 items-center gap-2 px-2 py-1" data-shelf-recipe={r.dish}>
                 <ItemIcon id={r.dish} size={32} />

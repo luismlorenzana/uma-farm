@@ -1,6 +1,6 @@
 // Build financing, gold and goods advances, and manual payments from the mayor's office.
 import {
-  borrowGold, borrowMaterials, buildCostWords, buildOrders, creditLeft, creditQuote, goodName, HOUSE_NAME_MAX, houseNameIssue,
+  borrowGold, borrowMaterials, buildCostWords, buildOrders, creditLeft, creditQuote, goodCount, goodName, HOUSE_NAME_MAX, houseNameIssue,
   loanLockWords, loanSlots, materialOptions, materialQuote, type BuildOrder, type FarmSave, type Loan,
 } from '@farm/domain'
 import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
@@ -185,6 +185,7 @@ function Advance({ save, busy, run }: { save: FarmSave; busy: boolean; run: Run 
         <option value="">Gold advance</option>
         {supplies.map(line => <option key={line.id} value={line.id}>{goodName(line.id)} · {gold(line.unit)} each</option>)}
       </select>
+      <p className="text-[13px] text-ink-soft tabular-nums">{id ? goodCount(save.items, id).toLocaleString('en-US') : gold(save.gold)} held</p>
       <label className="flex items-center gap-2 text-[13px]">{id ? 'Quantity' : 'Gold'}
         <input type="number" className="min-h-11 w-28 border border-hairline bg-panel px-2" value={amount} min="1" onChange={event => {
           setAmount(event.currentTarget.value); setReview(false)

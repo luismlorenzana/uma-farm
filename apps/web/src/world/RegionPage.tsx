@@ -30,7 +30,8 @@ import { currentEdition, specialDays, useStory } from '../story/story'
 import { namer } from '../story/people'
 import { farmHref, regionalStepLabel, withTownScope } from './town-scope'
 import { byRelationship } from '../loop/relationship-order'
-import { UmaIdentity, UmaPicker } from '../dialogue/UmaIdentity'
+import { LazyAvatar } from '../dialogue/Avatar'
+import { RelationshipBadge, relationshipLabel, UmaIdentity, UmaPicker } from '../dialogue/UmaIdentity'
 import { serviceOf } from '../town/services'
 import { officeSymbol, townSymbol, ValleyIcon } from './ValleyIcon'
 import './region-page.css'
@@ -56,6 +57,7 @@ const DISTRICTS: readonly { id: District; name: string; at: Point }[] = [
   { id: 'waterfront', name: 'Waterfront', at: [67, 77] },
 ]
 const WING_POINTS: readonly Point[] = [[50, 19], [75, 35], [72, 67], [28, 67], [25, 35]]
+const VISIT_KINDS = ['birthday', 'anniversary', 'pajamas'] as const
 const FIXTURE_NAMES: Record<string, string> = { '9900001': 'Aster', '9900002': 'Brin' }
 const PREVIEW_PACK = withLaunchProfessions(launchCast(noPack(), LAUNCH_CAST))
 const PROFESSIONS = PREVIEW_PACK.town?.professions ?? []
@@ -111,11 +113,17 @@ function readPreview(): RegionalPlay {
 
 const pointStyle = ([x, y]: Point): CSSProperties => ({ left: x + '%', top: y + '%' })
 
-function MapPlate({ src, label, children, aspect = 1.5 }: { src: string; label: string; children: ReactNode; aspect?: number }) {
-  return <div className="region-map-space" style={{ '--region-art': `url("${src}")` } as CSSProperties}>
-    <div className="region-map-plate" aria-label={label} style={{ '--region-aspect': aspect } as CSSProperties}>
-      <img src={src} alt="" draggable={false} />
-      {children}
+// The source landmarks stay in painting coordinates. Wider frames trim the scenery above and below them.
+function MapPlate({ src, label, children, aspect = 1.5, crop, estateSplit = false }: {
+  src: string; label: string; children: ReactNode; aspect?: number; crop: number; estateSplit?: boolean
+}) {
+  return <div className="region-map-space">
+    <div className="region-map-plate" aria-label={label} data-wide-frame={crop < 1 || undefined} data-estate-split={estateSplit || undefined}
+      style={{ '--region-aspect': aspect, '--region-crop': crop } as CSSProperties}>
+      <div className="region-map-painting">
+        <img src={src} alt="" draggable={false} />
+        {children}
+      </div>
     </div>
   </div>
 }
@@ -219,7 +227,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   const listedCrew = crewHere.length ? crewHere : Object.entries(farm?.roster ?? {}).flatMap(([id, uma]) =>
     uma.farmhand !== undefined ? [{ id, detail: 'Assigned here' }] : [])
   const compare = byRelationship(state.save)
-  const people = (mode === 'farm' ? listedCrew : town === phaseTown
+  const people = (mode === 'farm' ? listedCrew : town === phaseTown && townPresence.length
     ? townPresence.map(([id, at]) => ({ id, detail: townLocation(story, at.place)?.name }))
     : Object.entries(state.homeTown).flatMap(([id, home]) => home === town && regionalActorActive(state, id) ? [{ id, detail: 'Resident' }] : []))
     .sort((a, b) => compare(a.id, b.id))
@@ -260,13 +268,14 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   })
   const sceneLines = scene ? visitBeats(sharedStory, scene.visit).flatMap(beat => beat.steps.flatMap(step =>
     'say' in step ? [step.line] : 'narrate' in step ? [step.narrate] : [])) : []
+  const duos = configuredDuos(state.save, sharedStory)
+  const plan = (id: string, kind: Visit['kind'], partner?: string) => estateVisitOf(state, id, sharedStory, kind, birthdays, partner)
   const plans = (id: string) => {
-    const kinds = ['pajamas', 'birthday', 'anniversary'] as const
-    const solo = kinds.flatMap(kind => estateVisitOf(state, id, sharedStory, kind, birthdays) ?? [])
-    const pairs = configuredDuos(state.save, sharedStory).filter(pair => pair[0] === id || pair[1] === id)
+    const solo = VISIT_KINDS.flatMap(kind => plan(id, kind) ?? [])
+    const pairs = duos.filter(pair => pair[0] === id || pair[1] === id)
     return [...solo, ...pairs.flatMap(pair => {
       const partner = pair[0] === id ? pair[1] : pair[0]
-      return kinds.flatMap(kind => estateVisitOf(state, id, sharedStory, kind, birthdays, partner) ?? [])
+      return VISIT_KINDS.flatMap(kind => plan(id, kind, partner) ?? [])
     })]
   }
   const startVisit = (visit: Visit) => {
@@ -295,16 +304,14 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
           {farm && <>
             <Link className="region-control gap-1" to={farmHref(town, 'work')} state={{ back: true }}><ValleyIcon symbol="work" /> Work</Link>
             <Link className="region-control gap-1" to={farmHref(town, 'stock')} state={{ back: true }} aria-label="Warehouse"><ValleyIcon symbol="crate" /> Stock</Link>
-            <Link className="region-control gap-1" to={farmHref(town, 'rings')} state={{ back: true }}><ValleyIcon symbol="rings" /> Rings</Link>
           </>}
-          {(mode === 'town' || farm) && <Link className="region-control gap-1" to={farmHref(town, 'shop')} state={{ back: true }}><ValleyIcon symbol={officeSymbol('grocer')} /> Shop</Link>}
+          {mode === 'town' && <Link className="region-control gap-1" to={farmHref(town, 'shop')} state={{ back: true }}><ValleyIcon symbol={officeSymbol('grocer')} /> Shop</Link>}
           {farm && <Link className="region-control gap-1" to={farmHref(town, 'next')} state={{ back: true }} aria-label="What Next?">
-            <ValleyIcon symbol="next" /> <span className="hidden min-[720px]:inline">What Next?</span><span className="min-[720px]:hidden">Goals</span>
+            <ValleyIcon symbol="next" /> Goals
           </Link>}
-          {mode === 'town' && <>
-            <Link className="region-control" to={withTownScope('/town?view=people', town)} state={{ back: true }}>People</Link>
-            <Link className="region-control" to={townLink(town, 'farm')}>Farm</Link>
-          </>}
+          {mode === 'town' && <Link className="region-control gap-1" to={withTownScope('/town?view=people', town)} state={{ back: true }}>
+            <ValleyIcon symbol="friends" /> People
+          </Link>}
           {mode === 'estate' && state.turn.phase === 'night' && <Link className="region-control" to={path + '?view=estate' + (tonight ? '&rooms=1' : '')}>{tonight ? 'Rooms' : 'Tonight'}</Link>}
         </div>
       </nav>}
@@ -315,9 +322,9 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
             if (edition) navigate(withTownScope(`/town?view=people&uma=${id}&at=${officePlace}`, town), { state: { back: true } })
             else setSelectedActor(id)
           }} />
-      </div> : mode === 'town' ? <MapPlate src={TOWNS[town].picture} label={townName}>
+      </div> : mode === 'town' ? <MapPlate src={TOWNS[town].picture} label={townName} crop={edition && !district ? 0.64 : 1}>
         {DISTRICTS.map(item => hotspot(townLink(town) + '&district=' + item.id, item.name, item.at, item.id, district?.id === item.id))}
-      </MapPlate> : mode === 'farm' ? <MapPlate src={TOWNS[town].farmArt} label={farmName(town)} aspect={town === 'town-1' ? 16 / 9 : 1.5}>
+      </MapPlate> : mode === 'farm' ? <MapPlate src={TOWNS[town].farmArt} label={farmName(town)} aspect={town === 'town-1' ? 16 / 9 : 1.5} crop={edition && !section ? 0.76 : 1}>
         {REGIONS.map(id => hotspot(
           edition && id === 'living' ? path + '?view=estate'
             : edition && id !== 'work' ? withTownScope(regionUrl(id), town)
@@ -325,9 +332,9 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
           id === 'living' ? 'Estate gate' : id === 'work' ? 'Workshops' : FARM_REGIONS[id].label,
           town === 'town-1' ? FARM_REGIONS[id].at : FARM_POINTS[id], id, section === id,
         ))}
-      </MapPlate> : mode === 'estate' ? <MapPlate src={estateArt} label="Shared estate">
+      </MapPlate> : mode === 'estate' ? <MapPlate src={estateArt} label="Shared estate" crop={1} estateSplit={!!edition && (tonight || !!wing)}>
         {ESTATE_WINGS.map((id, i) => hotspot(path + '?view=estate&wing=' + id, 'Wing ' + (i + 1), WING_POINTS[i]!, id, wing === id))}
-      </MapPlate> : <MapPlate src={overview} label="Five towns, farms, and the central estate">
+      </MapPlate> : <MapPlate src={overview} label="Five towns, farms, and the central estate" crop={1}>
         {REGION_TOWN_ORDER.flatMap(id => {
           const number = REGION_TOWNS.indexOf(id) + 1
           return [
@@ -337,7 +344,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
         })}
         {hotspot(path + '?view=estate', 'Shared estate', [50, 48], 'estate', state.turn.phase === 'night')}
       </MapPlate>}
-      {focused && <aside className="region-detail" aria-label="Selected destination">
+      {focused && <aside className="region-detail" data-tonight-panel={tonight || undefined} aria-label={tonight ? 'Night visits' : 'Selected destination'}>
         {!tonight && <Link className="region-control region-close" to={office && district ? townLink(town) + '&district=' + district.id
           : district ? townLink(town) : section ? townLink(town, 'farm') : path + '?view=estate&rooms=1'}>Close</Link>}
         {district && <>
@@ -381,8 +388,8 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
           </> : <FarmDetails key={town + section} farm={farm} section={section} path={path} disabled={phaseTown !== town || left === 0 || pending}
             act={rule => change(current => playRegionalFarmAction(current, phase, town, rule))} />}
         </>}
-        {tonight && <TonightList state={state} left={left} name={names} plans={plans} visit={startVisit} focus={spouse}
-          pairs={configuredDuos(state.save, sharedStory)} block={(id, partner) => estateVisitBlock(state, id, sharedStory, birthdays ?? NO_BIRTHDAYS, partner)} />}
+        {tonight && <TonightList key={spouse ?? 'all'} state={state} left={left} name={names} plan={plan} visit={startVisit} focus={spouse}
+          pairs={duos} block={(id, partner) => estateVisitBlock(state, id, sharedStory, birthdays ?? NO_BIRTHDAYS, partner)} />}
         {wing && <Wing state={state} wing={wing} name={names} plans={plans} visit={startVisit}
           assign={(id, room) => change(current => houseRegionalSpouse(current, id, { wing, room }))} />}
       </aside>}
@@ -415,13 +422,15 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
         </div>}
       {message && <p className="region-message" role="status">{message}</p>}
       </div>
-      {edition && !focused && people.length > 0 && (mode === 'town' || farm) && <div className="region-people"
-        aria-label={farm ? crewHere.length ? 'Farmhands here' : 'Assigned farmhands' : phaseTown === town ? 'People here' : 'Town residents'}>
-        {people.slice(0, 4).map(({ id, detail }) => <Link key={id} to={withTownScope(`/town?view=people&uma=${id}`, town)} state={{ back: true }}>
-          <UmaIdentity save={state.save} id={id} name={names(id)} detail={detail} />
+      {edition && !focused && people.length > 0 && (mode === 'town' || farm) && <nav className="region-people"
+        aria-label={farm ? crewHere.length ? 'Farmhands here' : 'Assigned farmhands' : town === phaseTown && townPresence.length ? 'People here' : 'Town residents'}>
+        {people.map(({ id, detail }) => <Link key={id} to={withTownScope(`/town?view=people&uma=${id}`, town)} state={{ back: true }}
+          aria-label={`${names(id)} · ${relationshipLabel(state.save, id)}${detail ? ` · ${detail}` : ''}`}
+          title={names(id)} data-map-person={id}>
+          <LazyAvatar id={id} size={30} name={names(id)} />
+          <RelationshipBadge save={state.save} id={id} compact />
         </Link>)}
-        {people.length > 4 && <Link className="region-control" to={farm ? farmHref(town, 'work') : withTownScope('/town?view=people', town)}>+{people.length - 4} {farm ? 'crew' : 'people'}</Link>}
-      </div>}
+      </nav>}
     </div>
     {!edition && <footer className="region-foot">
       <span>{account ? 'Development account' : 'Local playtest'}</span>
@@ -435,39 +444,82 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   </main>
 }
 
-function TonightList({ state, left, name, plans, visit, pairs, block, focus }: {
-  state: RegionalPlay; left: number; name(id: string): string; plans(id: string): Visit[]; visit(visit: Visit): void
+function TonightList({ state, left, name, plan, visit, pairs, block, focus }: {
+  state: RegionalPlay; left: number; name(id: string): string; plan(id: string, kind: Visit['kind'], partner?: string): Visit | null; visit(visit: Visit): void
   pairs: readonly [string, string][]; block(id: string, partner?: string): string | null; focus: string | null
 }) {
   const [duo, setDuo] = useState(false)
+  const [query, setQuery] = useState('')
   const residents = Object.keys(state.save.love).filter(id => state.save.love[id]?.stage === 'spouse' && regionalActorActive(state, id)).sort(byRelationship(state.save))
   const spouse = focus && residents.includes(focus) ? focus : null
-  const rows = (left ? spouse ? [spouse] : residents : []).map(id => ({ id, visits: plans(id) }))
   const label = (plan: Visit) => plan.kind === 'birthday' ? 'Birthday' : plan.kind === 'anniversary' ? 'Anniversary' : 'Visit'
-  return <section aria-label="Tonight">
-    <div className="flex flex-wrap items-center justify-between gap-1">
-      <h2>Tonight</h2>{spouse && <Link className="region-control" to="/valley?view=estate" replace>All spouses</Link>}
+  const needle = query.trim().toLocaleLowerCase()
+  const matches = (id: string) => name(id).toLocaleLowerCase().includes(needle)
+  const roster = new Set(residents)
+  const scopedPairs = pairs.filter(pair => spouse ? pair.includes(spouse) : pair.some(id => roster.has(id)))
+  const isDuo = duo && scopedPairs.length > 0
+  const candidates: { id: string; partner?: string }[] = isDuo
+    ? scopedPairs.map(([a, b]) => a === spouse || (!spouse && roster.has(a)) ? { id: a, partner: b } : { id: b, partner: a })
+      .sort((a, b) => byRelationship(state.save)(a.id, b.id))
+    : (spouse ? [spouse] : residents).map(id => ({ id }))
+  const rows = left ? candidates.filter(({ id, partner }) => matches(id) || (!!partner && matches(partner))).map(({ id, partner }) => {
+    // Only occasion visits change with the order of a duo's two spouses.
+    const available = VISIT_KINDS.flatMap(kind => [
+      plan(id, kind, partner), ...(partner && kind !== 'pajamas' ? [plan(partner, kind, id)] : []),
+    ].filter((offer): offer is Visit => offer !== null))
+    return { id, partner, available }
+  }).sort((a, b) => Number(b.available.some(visit => visit.kind !== 'pajamas')) - Number(a.available.some(visit => visit.kind !== 'pajamas'))) : []
+  const available = rows.filter(row => row.available.length)
+  const unavailable = rows.filter(row => !row.available.length)
+  return <section className="region-tonight" aria-label="Tonight">
+    <header className="region-tonight-head">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="valley-title"><ValleyIcon symbol="moon" /> Tonight</h2>
+        <span className="text-xs text-ink-soft tabular-nums">{left} visits left</span>
+      </div>
+      {left > 0 && <div className="flex items-center justify-between gap-2">
+        {scopedPairs.length > 0 && <div className="region-visit-tabs" role="group" aria-label="Visit type">
+          <button type="button" aria-pressed={!isDuo} onClick={() => { setDuo(false); setQuery('') }}>Solo</button>
+          <button type="button" aria-pressed={isDuo} onClick={() => { setDuo(true); setQuery('') }}>Duo</button>
+        </div>}
+        {spouse && <Link className="region-control ml-auto" to="/valley?view=estate" replace>All spouses</Link>}
+      </div>}
+      {left > 0 && !spouse && candidates.length > 8 && <input type="search" value={query} onChange={event => setQuery(event.currentTarget.value)}
+        className="region-night-search" placeholder="Find a spouse" aria-label="Find a spouse" />}
+    </header>
+    <div className="region-visit-list">
+      {state.stay && <p>Staying until morning.</p>}
+      {left === 0 && !state.stay && <p>Your visits are complete for tonight.</p>}
+      {left > 0 && !residents.length && <p>Spouses with an estate room can visit here.</p>}
+      {left > 0 && residents.length > 0 && !available.length && <p>{needle && !rows.length ? 'No matching spouses.' : isDuo ? 'No duos available tonight.' : 'No visits available tonight.'}</p>}
+      <ul>{available.map(({ id, partner, available: offers }) => {
+        const [first, ...more] = offers
+        if (!first) return null
+        return <li key={id + ':' + (partner ?? '')}>
+          <div className="region-night-row">
+            <span className="min-w-0">
+              <UmaIdentity save={state.save} id={id} name={name(id)} />
+              {partner && <UmaIdentity save={state.save} id={partner} name={name(partner)} />}
+            </span>
+            <button className="region-control" type="button" onClick={() => visit(first)} aria-label={`${label(first)} · ${first.who.map(name).join(' & ')}`}>
+              {label(first)}
+            </button>
+          </div>
+          {more.length > 0 && <div className="region-night-extras">{more.map(plan => <button className="region-control" type="button"
+            key={plan.kind + plan.who.join(':')} onClick={() => visit(plan)} aria-label={`${label(plan)} · ${plan.who.map(name).join(' & ')}`}>
+            {label(plan)}
+          </button>)}</div>}
+        </li>
+      })}</ul>
+      {unavailable.length > 0 && <details className="region-night-locked" open={spouse ? true : undefined}>
+        <summary>{unavailable.length} unavailable</summary>
+        <ul>{unavailable.map(({ id, partner }) => <li key={id + ':' + (partner ?? '')}>
+          <UmaIdentity save={state.save} id={id} name={name(id)} />
+          {partner && <UmaIdentity save={state.save} id={partner} name={name(partner)} />}
+          <p>{block(id, partner) ?? 'No visit available tonight.'}</p>
+        </li>)}</ul>
+      </details>}
     </div>
-    <p>{left} visits left{state.stay ? ' · Staying until morning' : ''}</p>
-    {pairs.some(pair => spouse ? pair.includes(spouse) : residents.some(id => pair.includes(id))) && <div className="region-controls">
-      <button className="region-control" type="button" aria-pressed={!duo} onClick={() => setDuo(false)}>Solo</button>
-      <button className="region-control" type="button" aria-pressed={duo} onClick={() => setDuo(true)}>Duo</button>
-    </div>}
-    {left > 0 && !residents.length && <p>Spouses with an estate room can visit here.</p>}
-    <ul className="region-offices">{rows.map(({ id, visits }) => {
-      const available = visits.filter(plan => plan.who.length === (duo ? 2 : 1) && (!duo || spouse || plan.kind !== 'pajamas' || Number(id) < Number(plan.who[1])))
-      const partners = duo ? pairs.flatMap(([a, b]) => a === id ? [b] : b === id && (spouse || !residents.includes(a)) ? [a] : []) : []
-      const blocked = partners.flatMap(partner => { const why = block(id, partner); return why ? [{ partner, why }] : [] })
-      if (duo && !available.length && !blocked.length) return null
-      return <li key={id}><UmaIdentity save={state.save} id={id} name={name(id)} />
-        {available.length ? <div className="region-controls">{available.sort((a, b) => Number(a.kind === 'pajamas') - Number(b.kind === 'pajamas')).map(plan =>
-          <button className="region-control gap-2" type="button" key={plan.kind + plan.who.join(':')} onClick={() => visit(plan)}>
-            {label(plan)}{duo && <UmaIdentity save={state.save} id={plan.who[1]!} name={name(plan.who[1]!)} />}
-          </button>)}</div>
-          : !duo && <p>{block(id) ?? 'No visit available tonight'}</p>}
-        {blocked.map(({ partner, why }) => <div key={partner}><UmaIdentity save={state.save} id={partner} name={name(partner)} /><p>{why}</p></div>)}
-      </li>
-    })}</ul>
   </section>
 }
 
