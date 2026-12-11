@@ -114,7 +114,8 @@ or expires. An older plan without a recorded source uses Summerfield for its ret
 
 Starting or ending a day opens the active farm. The morning summary also links to its town and work board. The night
 counter opens the shared estate, and a character's Library shortcut opens her visit choices directly. The estate still
-offers the full spouse list from that view.
+offers the full spouse list from that view. The estate's wide painting keeps all five wing entrances visible beside
+the Tonight panel. Tap a wing to see its rooms and residents, or use **Rooms** for the full-width map.
 
 **Contents**
 

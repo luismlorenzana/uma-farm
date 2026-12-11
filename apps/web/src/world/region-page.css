@@ -34,6 +34,9 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, min(19rem, 47%));
 }
+.region-map-body[data-estate-split] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(14rem, 37%));
+}
 .region-map-space {
   display: grid;
   place-items: center;
@@ -42,13 +45,6 @@
   overflow: clip;
   container-type: size;
   background: radial-gradient(ellipse at 50% 45%, #30402a, #141d17 82%);
-}
-.region-estate-controls {
-  position: absolute;
-  z-index: 1;
-  display: flex;
-  align-items: center;
-  gap: .4rem;
 }
 .region-map-tools, .region-map-actions, .region-people {
   display: flex;
@@ -92,7 +88,7 @@
   font-size: .7rem;
 }
 .region-people > a:is(:hover, :focus-visible) { background: #31432d; }
-.region-estate-controls { inset: auto .5rem .4rem auto; }
+.region-visit-count { color: #d0dec1; font-size: .75rem; white-space: nowrap; }
 .region-map-plate {
   --region-frame: min(100cqw, calc(100cqh * var(--region-aspect)));
   width: var(--region-frame);
@@ -142,17 +138,6 @@
   align-self: center;
   padding: .14rem .25rem;
   font-size: .625rem;
-}
-.region-map-plate[data-estate-split] {
-  /* The outer wings are at 25% and 75%. Keep room for both of their labels. */
-  --estate-painting: min(calc(100cqh * var(--region-aspect)), max(100cqw, calc((100cqw - 72px) / .5)));
-  width: min(100cqw, var(--estate-painting));
-  height: calc(var(--estate-painting) / var(--region-aspect));
-}
-.region-map-plate[data-estate-split] > .region-map-painting {
-  inset: 50% auto auto 50%;
-  width: var(--estate-painting);
-  transform: translate(-50%, -50%);
 }
 .region-hotspot, .region-control {
   display: inline-flex;
