@@ -69,7 +69,7 @@ export function townSwitchHref(path: string, params: URLSearchParams, town: Regi
   if (path === '/library') return listView(path, ['sort', 'bookStatus'])
   if (path === '/book') return listView(path, ['view', 'workCalendar'])
   if (path === '/diary') return listView(path, [])
-  if (path === '/warehouse') return farmHref(town, params.get('shelf') === 'rings' ? 'rings' : 'stock')
+  if (path === '/warehouse') return listView(path, ['shelf'])
   if (path === '/hearts') return listView(path, ['filter'])
   if (path === '/town' && params.get('view') === 'people') return `/town?view=people&town=${town}`
   if (path === '/field') return farmHref(town, 'fields')

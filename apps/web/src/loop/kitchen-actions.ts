@@ -6,8 +6,8 @@
 // mid-play) settles as Rough the next time the app opens, unstamped: it's the night's rule run early, so a device that
 // fell behind never outranks a newer save with it. Loaded on demand with the kitchens and the stove.
 import {
-  buyRecipe, enterContest, finishPlay, GAME_DAYS, serveStaffMeal, settleUnfinished, startKitchenPlay, startStoveBatch, touched, upgradeKitchen, type ContestEntry, type MenuLine,
-  type PlayResult, type SaveV4, type StoveTap,
+  buyRecipe, enterContest, finishPlay, GAME_DAYS, goToTown, serveStaffMeal, settleUnfinished, startKitchenPlay, startStoveBatch, touched, upgradeKitchen, type ContestEntry, type MenuLine,
+  type PlayResult, type RegionTown, type SaveV4, type StoveTap,
 } from '@farm/domain'
 import { masterReady } from '../master/master'
 import { commit, currentLoopSave } from '../save/game'
@@ -79,4 +79,7 @@ export const serveTheStaffMeal = (picks: readonly string[] | null): Promise<Save
 /** The Kitchen's next level: its gold now, the level the next morning. */
 export const upgradeTheKitchen = (): Promise<SaveV4> => change(upgradeKitchen)
 /** A recipe from the shop's Recipes shelf, in town. */
-export const buyTheRecipe = (dish: string): Promise<SaveV4> => change((s) => buyRecipe(s, dish))
+export const buyTheRecipe = (dish: string, town?: RegionTown): Promise<SaveV4> => change(s => {
+  if (town && s.farmScope !== town) throw new Error('This town’s daytime pass has ended.')
+  return buyRecipe(town ? goToTown(s) : s, dish)
+})

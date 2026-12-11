@@ -75,7 +75,9 @@ function AnimalRow({ save, kind, busy, run }: { save: FarmSave; kind: AnimalKind
     <li className="flex min-h-14 items-center gap-2.5 px-2.5 py-1.5" data-buy-animal={kind} data-lock={lock ?? undefined}>
       <ItemIcon id={rule.good} size={32} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-[14px] font-semibold">{rule.name}{kept > 0 ? <span className="font-normal text-ink-soft"> · {kept} on the farm</span> : null}</span>
+        <span className="flex flex-wrap items-baseline gap-x-1.5 text-[14px] font-semibold">{rule.name}
+          <span className="text-xs font-normal text-ink-soft tabular-nums" data-animal-held={kept}>{kept} here</span>
+        </span>
         <span className="block truncate text-[12px] text-ink-soft">The {HOME_NAMES[rule.home]} · {animalGoodName(kind)} {gold(goodOf(rule.good) ? starPrice(rule.good, 1) : 0)}, a fed night</span>
       </span>
       {short && <CreditPurchase save={save} cost={rule.price} title={rule.name} lock={lock}

@@ -75,17 +75,24 @@ houses spouses across the Valley and has one shared night. For the detailed scop
 effects, see the [live audit](technical/valley-live-audit.md#where-progress-lives).
 
 The town picker can browse any farm's painted map. The strip above the map names the farm and shows its rank, plots and
-animals. Tap the farm name for its rank breakdown and unlocks. Open **Work**, **Stock**, **Rings**, **What Next?** (**Goals** on small screens) or
-**Shop** from the strip. The map hotspots open the HD-2D areas, with separate entrances for the Coop, Barn and stations.
+animals. Tap the farm name for its rank breakdown and unlocks. Open **Work**, **Stock** or **Goals** from the strip.
+The map hotspots open the HD-2D areas, with separate entrances for the Coop, Barn and stations.
 **Workshops** on the map opens Forge, Ring Bench and construction destinations. Working Umas appear in the map's portrait
-strip and in their assigned areas during the active farm pass. The estate gate opens the shared spouse residence.
+strip and in their assigned areas during the active farm pass. Swipe the portrait strip sideways to see more of the crew
+or townspeople. Tap a portrait to open her interaction screen. The short badges show Friendship (green outline, F),
+In Love (pink heart, R), engagement (gold rings), Greater Love (red heart, GL) and True Love (violet heart with a star).
+**People** opens a four-column directory with the same badges, name search and relationship filters.
+The estate gate opens the shared spouse residence.
 
-The Warehouse and its **Rings** shelf belong to the selected farm. A ring order and completed ring stay on the farm that
+The Warehouse and its **Rings** shelf belong to the selected farm. Open **Stock → Shelf → Rings** under Crafted goods.
+A ring order and completed ring stay on the farm that
 made them. A proposal uses the active farm's rings. Move an eligible ring to that farm in **Ledger → Send goods** when
 the source farm has the turn. A Coop order follows the named farm, charges the shared wallet and uses that farm's materials.
 
-On town maps, **Shop** opens seasonal seed stock and recipes. The Rancher sells animals and feed, the town office takes
-orders and loans, and the local Ring Bench takes ring commissions. The Shop and office cards show their destinations.
+On town maps, **Shop** opens seasonal seed stock and recipes. Seed rows and their quantity sheet show how many of each
+exact seed the selected farm holds. Buying in the active town records your free arrival in the same transaction.
+The Rancher shows the local animal counts and feed in the silo. The town office takes orders and loans and shows the
+stock for a material advance. The local Ring Bench shows held rings by grade and takes commissions.
 Town offices also provide job-specific reports, opportunities to meet Umas and, where available, direct activities. The
 Library teaches Trout Grill, the Kitchen cooks it and the Café has its Requests. Browse other farms' stock and shop offers
 without spending actions. What Next includes the selected farm's entire ranked path. Orders, seasonal row plans,
@@ -7613,7 +7620,8 @@ decorations draw them:
 #### Greater Love and True Love
 
 In the Valley, open the **Shared estate** during Night to see **Tonight**. Find eligible spouses in the visit list, and use
-**Rooms** to manage the wings. All five towns share ten visits. Each visit plays a sitting conversation, a bedside scene and
+**Rooms** to manage the wings. Solo and Duo show their own offers, with occasion visits first and unavailable visits below
+the ready ones. Larger lists have a name search. All five towns share ten visits. Each visit plays a sitting conversation, a bedside scene and
 a farewell. **Goodnight** on the final line records one visit and one Greater Love point per participant. The tenth visit
 also offers **Stay until morning**. It keeps the eligible participants overnight and earns each one more point in the
 morning. **Start next day** ends Night. An original single-town save

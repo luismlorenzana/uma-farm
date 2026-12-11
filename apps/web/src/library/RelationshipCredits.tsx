@@ -10,9 +10,10 @@ type Props = {
   nameOf: (id: string) => string
   initial?: string
   scope?: TownScope
+  compact?: boolean
 }
 
-export function RelationshipCredits({ pack, nameOf, initial, scope }: Props) {
+export function RelationshipCredits({ pack, nameOf, initial, scope, compact = false }: Props) {
   const save = useLoopSave()
   const valley = useValley()
   const homes = valley?.region.homeTown
@@ -65,7 +66,9 @@ export function RelationshipCredits({ pack, nameOf, initial, scope }: Props) {
     }
   }
   return <>
-    <Button variant="secondary" onClick={() => { pick(initial ?? ''); setQuery(''); setOpen(true) }}>Relationship Credits</Button>
+    <Button variant="secondary" aria-label="Relationship Credits" onClick={() => { pick(initial ?? ''); setQuery(''); setOpen(true) }}>
+      {compact ? 'Credits' : 'Relationship Credits'}
+    </Button>
     {open && <Sheet open onClose={() => setOpen(false)} title="Relationship Credits" label="Relationship Credits">
       <div className="space-y-3 pb-4">
         <p className="font-semibold">{ledger.available.toLocaleString()} credits available</p>

@@ -1,5 +1,7 @@
 import { greaterLoveOf, levelWords, TRUE_LOVE, type FarmSave } from '@farm/domain'
+import { HeartIcon } from '@luismlorenzana/uma-kit/ui'
 import { useRef, useState } from 'react'
+import { ValleyIcon } from '../world/ValleyIcon'
 import { Avatar } from './Avatar'
 
 type Relationships = Pick<FarmSave, 'love' | 'longGame' | 'roster'>
@@ -12,13 +14,47 @@ export function relationshipLabel(save: Relationships, id: string): string {
   return points >= TRUE_LOVE ? 'True Love' : `Greater Love ${points}`
 }
 
+function relationshipMark(save: Relationships, id: string) {
+  const love = save.love[id]
+  if (!love) return { kind: 'unranked', colour: '#9aa9b6', short: save.roster[id] ? 'Met' : '—' } as const
+  switch (love.stage) {
+    case 'friendship': case 'confession':
+      return { kind: 'friendship', colour: '#7fd8aa', short: `F${love.level}` } as const
+    case 'romance': case 'proposal':
+      return { kind: 'romance', colour: '#f198bb', short: `R${love.level}` } as const
+    case 'wedding':
+      return { kind: 'engaged', colour: '#eac584', short: 'Eng.' } as const
+    case 'spouse': {
+      const { points } = greaterLoveOf(save, id)
+      return points >= TRUE_LOVE
+        ? { kind: 'true-love', colour: '#dfbdff', short: 'True' } as const
+        : { kind: 'greater-love', colour: '#ff7883', short: `GL${points}` } as const
+    }
+  }
+}
+
+export function RelationshipBadge({ save, id, compact = false }: { save: Relationships; id: string; compact?: boolean }) {
+  const { kind, colour, short } = relationshipMark(save, id)
+  const label = relationshipLabel(save, id)
+  return <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap font-semibold tabular-nums" data-relationship={kind}
+    title={label} style={{ color: colour }}>
+    <span aria-hidden="true" className="inline-flex items-center">
+      {kind === 'unranked' ? <ValleyIcon symbol="person" size={13} />
+        : kind === 'engaged' ? <ValleyIcon symbol="rings" size={14} />
+        : kind === 'true-love' ? <ValleyIcon symbol="trueLove" size={16} />
+        : <HeartIcon variant={kind === 'friendship' ? 'line' : 'solid'} size={kind === 'greater-love' ? 16 : 14} />}
+    </span>
+    {compact ? <><span aria-hidden="true">{short}</span><span className="sr-only">{label}</span></> : label}
+  </span>
+}
+
 export function UmaIdentity({ save, id, name, detail }: { save: Relationships; id: string; name: string; detail?: string | undefined }) {
   return <span className="flex min-w-0 items-center gap-2" data-uma-identity={id}>
-    <Avatar id={id} size={32} label={name} className="shrink-0" />
+    <span className="w-8 shrink-0"><Avatar id={id} size={32} label={name} /></span>
     <span className="min-w-0">
       <strong className="block truncate text-sm">{name}</strong>
       <small className="flex min-w-0 items-center gap-1 text-[11px]">
-        <span className="shrink-0 text-[#d94170]" aria-hidden>♥</span>{relationshipLabel(save, id)}
+        <RelationshipBadge save={save} id={id} />
         {detail && <span className="truncate opacity-80">· {detail}</span>}
       </small>
     </span>

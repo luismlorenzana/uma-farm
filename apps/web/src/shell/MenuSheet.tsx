@@ -59,20 +59,15 @@ function LoopMenu() {
       ...(farm.town ? [
         { key: 'farm-board', name: 'Work board', to: farmHref(farm.town, 'work') },
         { key: 'next', name: 'What Next?', to: farmHref(farm.town, 'next') },
-        { key: 'farm-tools', name: 'Workshop', to: farmHref(farm.town, 'tools') },
-        { key: 'shop', name: 'Shop', to: farmHref(farm.town, 'shop') },
-        { key: 'rings', name: 'Wedding rings', to: farmHref(farm.town, 'rings') },
+        { key: 'warehouse', name: 'Stock', to: farmHref(farm.town, 'stock') },
       ] : []),
-      { key: 'calendar', name: 'Calendar', to: withTownScope('/valley?sheet=calendar', scope) },
-      { key: 'work', name: 'Work calendar', to: withTownScope('/book?view=work&workCalendar=1', isTownSector(scope) ? scope : current?.id) },
     ] },
-    { key: 'valley', label: 'Maps and places', places: [
+    { key: 'valley', label: 'Travel', places: [
       { key: 'region', name: 'Valley map', to: '/valley' },
       { key: 'estate', name: 'Shared estate', to: '/valley?view=estate' },
-      { key: 'library', name: 'Uma Library', to: withTownScope('/library', scope) },
       { key: 'farm-map', name: 'Farm map', to: regionalHref('farm', viewed?.id ?? current?.id) },
+      ...valley.names.map(({ id, name }) => ({ key: id, name, to: regionalHref('town', id) })),
     ] },
-    { key: 'towns', label: 'Towns', places: valley.names.map(({ id, name }) => ({ key: id, name, to: regionalHref('town', id) })) },
     ...(farm.town ? places.filter(group => group.key !== 'town').map(group => ({ ...group, places: group.places.map(place => ({
       ...place, to: withTownScope(place.to, farm.town),
     })) })) : []),
@@ -95,7 +90,7 @@ function LoopMenu() {
   )
 }
 
-const menuSymbols: Record<string, ValleySymbol> = { region: 'valley', people: 'friends', 'farm-map': 'field', 'farm-board': 'work', 'farm-tools': 'forge', guide: 'guide' }
+const menuSymbols: Record<string, ValleySymbol> = { region: 'valley', people: 'friends', 'farm-map': 'field', 'farm-board': 'work', guide: 'guide' }
 
 function ValleyMenu({ groups }: { groups: readonly MenuGroup[] }) {
   const links = (places: MenuGroup['places']) => <ul className="grid grid-cols-2 gap-1">

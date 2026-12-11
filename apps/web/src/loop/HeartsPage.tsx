@@ -15,12 +15,14 @@ import { Chip, Tabs, UiMark } from '@luismlorenzana/uma-kit/ui'
 import { GuideButton } from '../guide/Guide'
 import { useMemo } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
-import { Avatar } from '../dialogue/Avatar'
+import { Avatar, LazyAvatar } from '../dialogue/Avatar'
+import { RelationshipBadge } from '../dialogue/UmaIdentity'
 import { MasterGate } from '../master/MasterGate'
 import { useMaster, type MasterView } from '../master/master'
 import { useLoopSave } from '../save/game'
 import { useStory } from '../story/story'
 import { TownPicker, townScope, useValley, withTownScope } from '../world/town-scope'
+import { ValleyIcon } from '../world/ValleyIcon'
 import { EVENING_HELP, headerMarks } from './evening-view'
 import { AwayChip, FillingHeart, HeartSegments, InviteChip, ReadyChip } from './HeartMarks'
 import { HeartProfile, type ProfileSide } from './HeartProfile'
@@ -79,7 +81,7 @@ export default function HeartsPage() {
         </span>
       </div>
       <Tabs label="Views" value={view} onChange={setView} className="mb-3" options={[{ value: 'hearts', label: 'Hearts' }, { value: 'work', label: 'Work' }]} />
-      <MasterGate>{(master) => (pack ? <Hearts save={save} pack={pack} master={master} view={view} onView={setView}
+      <MasterGate>{(master) => (pack ? <Hearts save={save} pack={pack} master={master} view={view} onView={setView} compact={!!valley}
         scope={valley && scope && scope !== 'all' ? { town: scope, homes: valley.region.homeTown } : undefined} /> : null)}</MasterGate>
     </main>
   )
@@ -122,8 +124,9 @@ function levelBadge(save: SaveV4, id: string): FaceTileBadges {
   return { topRight: <span className="rounded-full bg-white/90 px-1 text-[11px] font-bold shadow-1 ring-1 ring-black/10" style={{ color: LEVEL_INK[ladderOf(love.stage)] }} data-card-level={short}>{short}</span> }
 }
 
-function Hearts({ save, pack, master, view, onView, scope }: { save: SaveV4; pack: HeartsPack; master: MasterView; view: ProfileSide; onView: (view: ProfileSide) => void;
+function Hearts({ save, pack, master, view, onView, scope, compact }: { save: SaveV4; pack: HeartsPack; master: MasterView; view: ProfileSide; onView: (view: ProfileSide) => void;
   scope?: { town: string; homes: Readonly<Record<string, string>> }
+  compact: boolean
 }) {
   const location = useLocation()
   const navigate = useNavigate()
@@ -138,7 +141,8 @@ function Hearts({ save, pack, master, view, onView, scope }: { save: SaveV4; pac
     <>
       {view === 'work'
         ? <RosterAlbum save={save} rows={album.filter(row => includes(row.id))} corner={(row) => levelBadge(save, row.id)} />
-        : <HeartsList rows={rows.filter(row => includes(row.id))} onOpen={(id) => navigate(withParam(location, 'uma', id), { state: { back: true } })} />}
+        : <HeartsList rows={rows.filter(row => includes(row.id))} compactSave={compact ? save : null}
+            onOpen={(id) => navigate(withParam(location, 'uma', id), { state: { back: true } })} />}
       {openId && (
         <HeartProfile save={save} pack={pack} master={master} id={openId} row={album.find((r) => r.id === openId) ?? null} temperament={talents.get(openId)?.temperament ?? null}
           side={view} onSide={onView} onClose={() => leave(withParam(location, 'uma', null))} />
@@ -148,7 +152,7 @@ function Hearts({ save, pack, master, view, onView, scope }: { save: SaveV4; pac
 }
 
 /** The Hearts view: the filter chips with their counts, then the rows. */
-function HeartsList({ rows, onOpen }: { rows: readonly HeartRow[]; onOpen: (id: string) => void }) {
+function HeartsList({ rows, onOpen, compactSave }: { rows: readonly HeartRow[]; onOpen: (id: string) => void; compactSave: SaveV4 | null }) {
   const location = useLocation()
   const navigate = useNavigate()
   const [params] = useSearchParams()
@@ -177,8 +181,23 @@ function HeartsList({ rows, onOpen }: { rows: readonly HeartRow[]; onOpen: (id: 
           {rows.length === 0 ? <>No one yet. Go into <Link to="/town" className="font-semibold text-accent-strong underline">town</Link> and introduce yourself.</> : 'No one here yet.'}
         </p>
       )}
-      <ul className="grid @xl:grid-cols-2 @xl:gap-x-6" data-heart-rows>
-        {shown.map((row) => <li key={row.id} className="border-b border-hairline"><HeartRowView row={row} onOpen={() => onOpen(row.id)} /></li>)}
+      <ul className={compactSave ? 'grid grid-cols-4 gap-1.5' : 'grid @xl:grid-cols-2 @xl:gap-x-6'} data-heart-rows>
+        {shown.map(row => compactSave ? (
+          <li key={row.id} className="flex min-w-0 flex-wrap rounded-md border border-hairline bg-panel" data-heart-row={row.id} data-row-ready={row.state.ready || undefined}>
+            <button type="button" className="flex min-h-14 min-w-0 flex-1 items-center gap-1.5 px-1.5 text-left" onClick={() => onOpen(row.id)} data-open-row>
+              <LazyAvatar id={row.id} size={29} name={row.name} />
+              <span className="min-w-0 text-xs">
+                <strong className="block truncate" title={row.name}>{row.name}</strong>
+                <RelationshipBadge save={compactSave} id={row.id} compact />
+                {row.invited && <InviteChip />}
+              </span>
+            </button>
+            {row.state.ready && <Link to={withParam(location, 'event', row.id)} state={{ back: true }} aria-label={`Play ${row.name}’s event`}
+              className="flex min-h-11 w-full items-center justify-center gap-1 border-t border-hairline text-xs font-semibold text-accent" data-action="play-event">
+              <ValleyIcon symbol="play" size={14} /> Event
+            </Link>}
+          </li>
+        ) : <li key={row.id} className="border-b border-hairline"><HeartRowView row={row} onOpen={() => onOpen(row.id)} /></li>)}
       </ul>
     </>
   )
