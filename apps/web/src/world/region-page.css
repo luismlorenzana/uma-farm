@@ -94,16 +94,11 @@
 .region-people > a:is(:hover, :focus-visible) { background: #31432d; }
 .region-estate-controls { inset: auto .5rem .4rem auto; }
 .region-map-plate {
-  /* Keep the whole 44px target at the outermost landmarks, even on short landscape screens. */
-  --region-frame: min(100cqw, calc(100cqh * var(--region-aspect) / var(--region-crop)));
+  --region-frame: min(100cqw, calc(100cqh * var(--region-aspect)));
   width: var(--region-frame);
   height: min(100cqh, calc(var(--region-frame) / var(--region-aspect)));
   position: relative;
   overflow: clip;
-}
-.region-map-plate[data-wide-frame] {
-  --region-frame: min(100cqw, calc(100cqh * var(--region-aspect) / var(--region-crop)),
-    calc(max(44px, 100cqh - 48px) * var(--region-aspect) / (var(--region-crop) - .10)));
 }
 .region-map-painting {
   position: absolute;
@@ -112,38 +107,38 @@
   transform: translateY(-50%);
 }
 .region-map-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
-.region-town-panorama {
-  --town-width: min(
+.region-panorama {
+  --panorama-width: min(
     max(100cqw, calc(100cqh * var(--region-aspect))),
-    calc(100cqw / var(--town-landmark-width)),
-    calc(100cqh * var(--region-aspect) / var(--town-landmark-height))
+    calc(100cqw / var(--panorama-landmark-width)),
+    calc(100cqh * var(--region-aspect) / var(--panorama-landmark-height))
   );
-  width: min(100cqw, var(--town-width));
-  height: min(100cqh, calc(var(--town-width) / var(--region-aspect)));
+  width: min(100cqw, var(--panorama-width));
+  height: min(100cqh, calc(var(--panorama-width) / var(--region-aspect)));
 }
-.region-town-panorama[data-town-directory] {
-  --town-width: min(100cqw, calc(100cqh * var(--region-aspect)));
+.region-panorama[data-panorama-directory] {
+  --panorama-width: min(100cqw, calc(100cqh * var(--region-aspect)));
 }
-.region-town-panorama > .region-map-painting {
+.region-panorama > .region-map-painting {
   inset: 50% auto auto 50%;
-  width: var(--town-width);
+  width: var(--panorama-width);
   transform: translate(-50%, -50%);
 }
-.region-town-panorama .region-hotspot {
-  width: var(--town-hit-width);
-  height: var(--town-hit-height);
+.region-panorama .region-hotspot {
+  width: var(--panorama-hit-width);
+  height: var(--panorama-hit-height);
   padding-inline: 0;
 }
-.region-town-panorama:not([data-town-directory]) .region-hotspot:focus-visible {
+.region-panorama:not([data-panorama-directory]) .region-hotspot:focus-visible {
   outline-offset: -2px;
 }
-.region-town-panorama[data-town-directory] .region-hotspot {
+.region-panorama[data-panorama-directory] .region-hotspot {
   width: 44px;
   height: 44px;
   justify-content: center;
   align-items: center;
 }
-.region-town-panorama[data-town-directory] .region-hotspot > span {
+.region-panorama[data-panorama-directory] .region-hotspot > span {
   align-self: center;
   padding: .14rem .25rem;
   font-size: .625rem;

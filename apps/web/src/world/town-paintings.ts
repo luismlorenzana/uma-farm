@@ -1,4 +1,5 @@
 import type { RegionTown } from '@farm/domain'
+import type { PaintingFootprint, PanoramaPainting } from './PaintedPanorama'
 import emberwick from './region-art/emberwick-panorama.jpg'
 import heronsford from './region-art/heronsford-panorama.jpg'
 import larkcliff from './region-art/larkcliff-panorama.jpg'
@@ -6,16 +7,8 @@ import rookhaven from './region-art/rookhaven-panorama.jpg'
 import willowmere from './region-art/willowmere-panorama.jpg'
 
 export type District = 'inn' | 'square' | 'civic' | 'market' | 'workshops' | 'waterfront' | 'cafe'
-/** Left, top, right and bottom as percentages of the original painting. */
-export type DistrictFootprint = readonly [number, number, number, number]
-
-interface TownPainting {
-  art: string
-  aspect: number
-  /** Minimum share of the centered painting required to keep the buildings in view. */
-  safeWidth: number
-  safeHeight: number
-  districts: Record<District, DistrictFootprint>
+interface TownPainting extends PanoramaPainting {
+  districts: Record<District, PaintingFootprint>
 }
 
 const LANDSCAPE = 2172 / 724
