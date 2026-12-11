@@ -20,7 +20,7 @@ interface PaintedEntrance {
   footprint: PaintingFootprint
 }
 
-type PanoramaLocation = { kind: 'farm' | 'town'; town: RegionTown } | { kind: 'estate'; town?: never }
+type PanoramaLocation = { kind: 'farm' | 'town'; town: RegionTown } | { kind: 'estate' | 'valley'; town?: never }
 
 function footprintStyle([left, top, right, bottom]: PaintingFootprint): CSSProperties {
   return {
@@ -44,7 +44,8 @@ export function PaintedPanorama({ kind, town, name, painting, entrances, selecte
   return <div className="region-map-space">
     <div className="region-map-plate region-panorama" aria-label={name} style={frame}
       data-town-panorama={kind === 'town' ? town : undefined} data-farm-panorama={kind === 'farm' ? town : undefined}
-      data-estate-panorama={kind === 'estate' || undefined} data-panorama-directory={kind !== 'estate' && !!selected || undefined}>
+      data-estate-panorama={kind === 'estate' || undefined} data-valley-panorama={kind === 'valley' || undefined}
+      data-panorama-directory={(kind === 'farm' || kind === 'town') && !!selected || undefined}>
       <div className="region-map-painting">
         <img src={painting.art} alt="" draggable={false} />
         {entrances.map(({ id, label, to, footprint }) => <Link key={id} to={to} className="region-hotspot"
