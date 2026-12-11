@@ -89,7 +89,9 @@ A ring order and completed ring stay on the farm that
 made them. A proposal uses the active farm's rings. Move an eligible ring to that farm in **Ledger → Send goods** when
 the source farm has the turn. A Coop order follows the named farm, charges the shared wallet and uses that farm's materials.
 
-On town maps, **Shop** opens seasonal seed stock and recipes. Seed rows and their quantity sheet show how many of each
+Each town has a wide painting with seven district entrances. Tap a district's buildings or label to open its directory.
+The town views are framed to keep the buildings visible in landscape. **Shop** opens seasonal seed stock and recipes.
+Seed rows and their quantity sheet show how many of each
 exact seed the selected farm holds. Buying in the active town records your free arrival in the same transaction.
 The Rancher shows the local animal counts and feed in the silo. The town office takes orders and loans and shows the
 stock for a material advance. The local Ring Bench shows held rings by grade and takes commissions.

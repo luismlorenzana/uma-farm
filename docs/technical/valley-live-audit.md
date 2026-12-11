@@ -123,3 +123,22 @@ The Chrome check covered all five town maps at both sizes with an invented 50-re
 and a 10-point bottom inset. Town 2's painting used 547 of 735 points at 844 × 390 and 506 of 558 points at 667 × 375.
 Both frames kept all seven district controls within the painting. A six-spouse estate fit four or three complete solo
 rows before scrolling, respectively. The same estate exercised a ready duo and a separate locked pair.
+
+### Town panoramas
+
+Willowmere, Rookhaven, Heronsford, Emberwick and Larkcliff have original 2172 × 724 paintings. The town files are in
+the web client's `world/region-art` folder. Each painting places the seven districts on two terraces and keeps a scenery
+margin around the buildings. The source-relative rectangles in `town-paintings.ts` tie each district's link to its
+painted location. The main map scales the painting uniformly and fills the viewport while its protected central area
+fits. On unusually tall or wide canvases the protected area takes precedence over filling the frame.
+The directory keeps a full painting preview alongside the selected district's services.
+
+Verify both 844 × 390 and 667 × 375 with the landscape rail, toolbar, phone insets and portrait strip present. At each size
+every town should use the full map area, keep its building bounds in frame, and accept a tap in the center of each of its
+seven painted districts. Open each directory and return to the town. The portrait strip and the map toolbar remain part
+of the same check.
+
+The stand-in Chrome playthrough measured a 691 × 234 map area at 844 × 390 with 44-point side insets and a 21-point
+bottom inset. The 667 × 375 layout had a 602 × 240 map area without insets. The paintings covered both map areas.
+All 70 district taps opened their matching directories, and switching districts from an open directory worked in all
+ten runs.
