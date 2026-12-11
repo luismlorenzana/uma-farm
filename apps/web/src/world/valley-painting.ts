@@ -16,5 +16,5 @@ export const VALLEY_PAINTING: ValleyPainting = {
     'town-4': { town: [19.5, 66.6, 37.9, 88.8], farm: [34.3, 55, 43.1, 69.6] },
     'town-5': { town: [14.9, 15, 32.9, 43.2], farm: [33.2, 34.6, 42.6, 50.1] },
   },
-  estate: [43, 40.3, 56.7, 65.5],
+  estate: [43, 40.3, 56.7, 61.5],
 }
