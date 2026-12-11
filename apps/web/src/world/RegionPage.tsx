@@ -1,7 +1,7 @@
 import {
   chop, configuredDuos, dateOf, dateSchedule, encodeRegionalSave, estateVisitBlock, estateVisitOf, ESTATE_WINGS, finishRegionalPlayPhase, fish, forage, goodCount, HARBOUR_INN, harvestTile, houseRegionalSpouse, NO_BIRTHDAYS,
   launchCast, LAUNCH_CAST, newLove, newRosterUma, newSave, noPack, openRegionalSave, parseRegionalTurn, parseSave, payBuild,
-  plantTile, playRegionalFarmAction, professionShift, professionWorker, REGION_TOWNS, REGION_TOWN_ORDER, regionalActionsLeft, regionalFarm, regionalPhaseKey, regionalStaff,
+  plantTile, playRegionalFarmAction, professionCounter, professionShift, professionWorker, REGION_TOWNS, REGION_TOWN_ORDER, regionalActionsLeft, regionalFarm, regionalPhaseKey, regionalStaff,
   SEASON_NAMES, seedId, spendEstateVisit, startRegionalPlay, tillTile, townInPlay, upgradeRoster, visitBeats, waterTile, withLaunchProfessions,
   regionalActorActive, regionalPresence, stayAtEstate, farmRankOf, placeBuilt, benchOpen, townLocation, type EstateWing, type FarmSave, type RegionalPlay, type RegionTown, type SaveV9, type Visit,
 } from '@farm/domain'
@@ -27,7 +27,7 @@ import { RelationshipBadge, relationshipLabel, UmaIdentity, UmaPicker } from '..
 import { serviceOf } from '../town/services'
 import { officeSymbol, townSymbol, ValleyIcon } from './ValleyIcon'
 import { DISTRICTS, TownDistrictMap, TownPanorama } from './TownPanorama'
-import type { District } from './town-paintings'
+import { formerJobDistrict, officeDistrict, TOWN_BUILDINGS, TOWN_BUILDING_IDS } from './town-buildings'
 import './region-page.css'
 
 const PREVIEW_SLOT = 'farm.region-development.v1'
@@ -53,16 +53,6 @@ const PREVIEW_STORY = Object.fromEntries(REGION_TOWNS.map(town => [town, {
 }]))
 const previewStory = (town: RegionTown) => PREVIEW_STORY[town]!
 const previewName = (id: string) => FIXTURE_NAMES[id] ?? 'Resident ' + (Number(id) - 9930000)
-
-function jobDistrict(id: string, at: string): District {
-  if (id === 'innkeeper') return 'inn'
-  if (at === 'library') return 'civic'
-  if (at === 'harbour') return 'waterfront'
-  if (at === 'smith' || at === 'track') return 'workshops'
-  if (at === 'cafe') return 'cafe'
-  if (at === 'market' || at === 'store' || at === 'rancher') return 'market'
-  return 'square'
-}
 
 function freshPreview(): RegionalPlay {
   const seed = newSave('region-playtest', '2026-12-02T12:00:00Z')
@@ -162,17 +152,22 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   const names = edition ? namer(master.status === 'ready' ? master.view : null, sharedStory) : previewName
   const nameTown = (id: RegionTown) => (edition ? storyFor(id).world?.names?.town : undefined) ?? PREVIEW_TOWN_NAMES[id]
   const farmName = (id: RegionTown) => (edition ? storyFor(id).world?.names?.farm : undefined) ?? `${nameTown(id)} farm`
-  const offices = district ? (story.town?.professions ?? []).filter(job => jobDistrict(job.id, job.at) === district.id) : []
-  const office = offices.find(job => job.id === params.get('office'))
-  const officePlace = office?.id === 'innkeeper' ? HARBOUR_INN : office?.at
+  const jobs = story.town?.professions ?? []
+  const offices = district ? jobs.filter(job => officeDistrict(job) === district.id) : []
+  const office = district && jobs.find(job => job.id === params.get('office') &&
+    (officeDistrict(job) === district.id || formerJobDistrict(job) === district.id))
+  const officePlace = office ? professionCounter(office) : undefined
   const provider = office ? professionWorker(story, state.save, state.turn.day, office.id) : null
   const officeFarm = office ? regionalFarm(state, town) : null
   const onShift = officeFarm && provider && town === phaseTown && state.turn.phase !== 'night'
     && regionalActorActive(state, provider) && dateSchedule(officeFarm, story, provider)[state.turn.phase].activity === 'town' ? provider : null
-  const townPresence = useMemo(() => edition && mode === 'town' && town === phaseTown ? [...regionalPresence(state, storyFor)]
-    .filter(([, at]) => at.town === town) : [], [edition, mode, phaseTown, state, storyFor, town])
+  const townPresence = useMemo(() => edition && mode === 'town' && state.turn.phase !== 'night' ? [...regionalPresence(state, storyFor)]
+    .filter(([id, at]) => at.town === town && regionalActorActive(state, id)) : [], [edition, mode, state, storyFor, town])
+  const compare = byRelationship(state.save)
+  const peopleAt = (place: string) => townPresence.filter(([, at]) => at.place === place)
+    .sort(([a, at], [b, other]) => Number(other.by === 'job') - Number(at.by === 'job') || compare(a, b)).map(([id]) => id)
   const present = edition && office
-    ? townPresence.filter(([, at]) => at.place === officePlace).map(([id]) => id)
+    ? peopleAt(officePlace!)
     : onShift ? [onShift] : []
   const section = REGIONS.find(id => id === params.get('area'))
   const wing = ESTATE_WINGS.find(id => id === params.get('wing'))
@@ -188,7 +183,6 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
   const crewHere = crew.filter(person => person.region !== 'living')
   const listedCrew = crewHere.length ? crewHere : Object.entries(farm?.roster ?? {}).flatMap(([id, uma]) =>
     uma.farmhand !== undefined ? [{ id, detail: 'Assigned here' }] : [])
-  const compare = byRelationship(state.save)
   const people = (mode === 'farm' ? listedCrew : town === phaseTown && townPresence.length
     ? townPresence.map(([id, at]) => ({ id, detail: townLocation(story, at.place)?.name }))
     : Object.entries(state.homeTown).flatMap(([id, home]) => home === town && regionalActorActive(state, id) ? [{ id, detail: 'Resident' }] : []))
@@ -217,6 +211,16 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
     }
   }
   const townLink = (id: RegionTown, kind: 'town' | 'farm' = 'town') => path + '?view=' + kind + '&town=' + id
+  const districtLink = district ? townLink(town) + '&district=' + district.id : townLink(town)
+  const officeLink = (id: string) => districtLink + '&office=' + encodeURIComponent(id)
+  const buildingEntrances = district ? TOWN_BUILDING_IDS.filter(id => TOWN_BUILDINGS[id].district === district.id).map(id => {
+    const counter = offices.find(job => professionCounter(job) === id)
+    return {
+      id, label: TOWN_BUILDINGS[id].label,
+      to: counter ? officeLink(counter.id) : withTownScope('/town?at=' + id + '&fromDistrict=' + district.id, town),
+      residents: peopleAt(id),
+    }
+  }) : []
   const townName = nameTown(town)
   const phaseLabel = state.turn.phase === 'night' ? 'Shared night' : nameTown(phaseTown!) + ' · ' + (state.turn.phase === 'morning' ? 'Morning' : 'Afternoon')
   const nextLabel = regionalStepLabel(state.turn)
@@ -279,15 +283,16 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
         </div>
       </nav>}
       <div className="region-map-body" data-destination={edition && focused ? true : undefined}
+        data-painted-district={edition && district && !office ? true : undefined}
         data-estate-split={edition && (tonight || !!wing) || undefined}>
-      {office && officePlace ? <div className="region-office-stage" data-office-room={office.id}>
+      {office && officePlace ? <div className="region-office-stage" data-office-room={office.id} data-office-place={officePlace}>
         <WorldPlate save={officeFarm!} place={officePlace} room={isRoom(officePlace) ? officePlace : 'estate-office'}
           cast={present.map(id => ({ id, name: names(id), outfit: 'spring' }))} open={id => {
             if (edition) navigate(withTownScope(`/town?view=people&uma=${id}&at=${officePlace}`, town), { state: { back: true } })
             else setSelectedActor(id)
           }} />
       </div> : mode === 'town' ? (edition && district
-        ? <TownDistrictMap town={town} district={district.id} name={`${townName} · ${district.name}`} />
+        ? <TownDistrictMap town={town} district={district.id} name={`${townName} · ${district.name}`} buildings={buildingEntrances} nameOf={names} />
         : <TownPanorama town={town} name={townName} href={townLink(town)} />)
         : mode === 'farm' ? <PaintedPanorama kind="farm" town={town} name={farmName(town)} selected={section} painting={FARM_PAINTINGS[town]}
           entrances={REGIONS.map(id => ({
@@ -313,7 +318,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
             { id: 'estate', label: 'Shared estate', to: path + '?view=estate', footprint: VALLEY_PAINTING.estate },
           ]} />}
       {focused && <aside className="region-detail" data-tonight-panel={tonight || undefined} aria-label={tonight ? 'Night visits' : 'Selected destination'}>
-        {!tonight && <Link className="region-control region-close" to={office && district ? townLink(town) + '&district=' + district.id
+        {!tonight && <Link className="region-control region-close" to={office && district ? districtLink
           : district ? townLink(town) : section ? townLink(town, 'farm') : path + '?view=estate&rooms=1'}>{district && !office ? 'Town map' : 'Close'}</Link>}
         {district && <>
           <h2>{office?.name ?? district.name}</h2>
@@ -332,8 +337,23 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
             town={edition ? town : undefined} active={phaseTown === town} busy={pending} left={left}
             inn={edition && office.id === 'innkeeper' ? { town, homeTown: state.homeTown, estate: state.estate } : undefined}
             change={rule => change(current => playRegionalFarmAction(current, phase, town, rule))} />}
+          {office && edition && <ul className="region-offices" aria-label="Other counters in this building">
+            {offices.filter(job => job.id !== office.id && professionCounter(job) === officePlace).map(job => <li key={job.id}>
+              <Link className="region-office-link gap-2" data-region-office={job.id} to={officeLink(job.id)}><ValleyIcon symbol={officeSymbol(job.id)} />{job.name}</Link>
+            </li>)}
+          </ul>}
+          {office && edition && !!present.length && <details className="region-night-locked">
+            <summary>Here now · {present.length}</summary>
+            <ul className="region-offices">{present.map(id => <li key={id}>
+              <Link className="region-office-link" to={withTownScope(`/town?view=people&uma=${id}&at=${officePlace}`, town)} state={{ back: true }}>
+                <UmaIdentity save={state.save} id={id} name={names(id)} />
+              </Link>
+            </li>)}</ul>
+          </details>}
           {!office && <ul className="region-offices">{offices.map(job => <li key={job.id}>
-            <Link className="region-office-link gap-2" data-region-office={job.id} to={townLink(town) + '&district=' + district.id + '&office=' + job.id}><ValleyIcon symbol={officeSymbol(job.id)} /> <span>{job.name}<small className="block text-ink-soft">{serviceOf(job.id)?.title ?? 'Meeting place'}</small></span></Link>
+            <Link className="region-office-link gap-2" data-region-office={job.id} to={officeLink(job.id)}><ValleyIcon symbol={officeSymbol(job.id)} /> <span>{job.name}<small className="block text-ink-soft">{serviceOf(job.id)?.title ?? 'Meeting place'}</small></span></Link>
+          </li>)}{edition && buildingEntrances.filter(building => !offices.some(job => professionCounter(job) === building.id)).map(building => <li key={building.id}>
+            <Link className="region-office-link" to={building.to} state={{ back: true }}>{building.label}</Link>
           </li>)}</ul>}
         </>}
         {section && farm && <>

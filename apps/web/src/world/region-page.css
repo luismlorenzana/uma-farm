@@ -37,6 +37,9 @@
 .region-map-body[data-estate-split] {
   grid-template-columns: minmax(0, 1fr) minmax(0, min(14rem, 37%));
 }
+.region-map-body[data-painted-district] {
+  grid-template-columns: minmax(0, 1fr) minmax(0, min(15rem, 35%));
+}
 .region-map-space {
   display: grid;
   place-items: center;
@@ -58,14 +61,56 @@
   ));
   --district-art-height: calc(var(--district-art-width) / var(--district-aspect));
 }
-.region-district-map > img {
+.region-district-painting {
   position: absolute;
-  max-width: none;
   width: var(--district-art-width);
   height: var(--district-art-height);
   left: clamp(calc(100cqw - var(--district-art-width)), calc(50cqw - var(--district-art-width) * var(--district-x)), 0px);
   top: clamp(calc(100cqh - var(--district-art-height)), calc(50cqh - var(--district-art-height) * var(--district-y)), 0px);
-  user-select: none;
+}
+.region-district-painting > img { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
+.region-building-target {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  transform: translate(-50%, -50%);
+  border-radius: .35rem;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+.region-building-target:hover, .region-building-target:focus-visible {
+  background: #f5db9250;
+  outline: 2px solid #fff0be;
+  outline-offset: -2px;
+}
+.region-building-badge {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  font-size: .75rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+.region-building-portraits {
+  position: absolute;
+  bottom: calc(100% - 2px);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px 3px;
+  border-radius: .35rem .35rem 0 0;
+  background: #172519f2;
+}
+.region-building-portraits small { font-size: .625rem; }
+.region-building-name {
+  padding: .13rem .3rem;
+  border: 1px solid #c1c8a8a0;
+  border-radius: .25rem;
+  background: #172519f2;
+  box-shadow: 0 1px 4px #191910a0;
 }
 .region-map-tools, .region-map-actions, .region-people {
   display: flex;

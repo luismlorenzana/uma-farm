@@ -175,3 +175,11 @@ The twelve overview paintings cover the Valley, five towns, five farms and the s
 district views use close-ups of their own paintings and open the existing service routes. Farm area views use the
 local HD-2D scenes and destination lists. Office and farm interiors open their modeled rooms and outdoor stops use
 their location views. The pre-Valley farm and town routes retain their illustrated maps for older saves.
+
+### Painted building entrances
+
+`town-buildings.ts` records the seventeen entrance footprints per town on the same image as the district. The close-up
+frames those entrances and keeps the service directory beside the art. A painted entrance opens its local building.
+A shared building lists its other counters inside. Older direct profession links keep their original URL and sector.
+The two visible portraits come from the current location list, ordered with workers on duty first. A count includes
+any additional people. Jobs at the Inn, Bakery and Salon use the same counter location for presence and entry.
