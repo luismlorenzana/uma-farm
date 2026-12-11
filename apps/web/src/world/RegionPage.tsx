@@ -8,7 +8,7 @@ import {
 import { lazy, Suspense, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import overview from './region-art/overview.jpg'
-import estateArt from './region-art/estate.jpg'
+import { ESTATE_PAINTING } from './estate-painting'
 import { FARM_REGIONS, REGIONS, regionUrl, type FarmRegion } from './farm-regions'
 import { FARM_PAINTINGS } from './farm-paintings'
 import { PaintedPanorama } from './PaintedPanorama'
@@ -40,7 +40,6 @@ const TOWNS: Record<RegionTown, { name: string; town: Point; farm: Point }> = {
   'town-4': { name: 'Woodland Town', town: [24, 77], farm: [36, 62] },
   'town-5': { name: 'Ridge Town', town: [16, 28], farm: [33, 39] },
 }
-const WING_POINTS: readonly Point[] = [[50, 19], [75, 35], [72, 67], [28, 67], [25, 35]]
 const VISIT_KINDS = ['birthday', 'anniversary', 'pajamas'] as const
 const FIXTURE_NAMES: Record<string, string> = { '9900001': 'Aster', '9900002': 'Brin' }
 const PREVIEW_PACK = withLaunchProfessions(launchCast(noPack(), LAUNCH_CAST))
@@ -97,11 +96,11 @@ function readPreview(): RegionalPlay {
 
 const pointStyle = ([x, y]: Point): CSSProperties => ({ left: x + '%', top: y + '%' })
 
-function MapPlate({ src, label, children, estateSplit = false }: {
-  src: string; label: string; children: ReactNode; estateSplit?: boolean
+function MapPlate({ src, label, children }: {
+  src: string; label: string; children: ReactNode
 }) {
   return <div className="region-map-space">
-    <div className="region-map-plate" aria-label={label} data-estate-split={estateSplit || undefined}
+    <div className="region-map-plate" aria-label={label}
       style={{ '--region-aspect': 1.5 } as CSSProperties}>
       <div className="region-map-painting">
         <img src={src} alt="" draggable={false} />
@@ -295,10 +294,16 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
           {mode === 'town' && <Link className="region-control gap-1" to={withTownScope('/town?view=people', town)} state={{ back: true }}>
             <ValleyIcon symbol="friends" /> People
           </Link>}
+          {mode === 'estate' && state.turn.phase === 'night' && !tonight && <>
+            <span className="region-visit-count">{state.visitors.length} visits tonight</span>
+            {left === 0 && <button type="button" className="region-control" disabled={state.stay || pending}
+              onClick={() => void change(stayAtEstate)}>{state.stay ? 'Staying tonight' : 'Stay after the last visit'}</button>}
+          </>}
           {mode === 'estate' && state.turn.phase === 'night' && <Link className="region-control" to={path + '?view=estate' + (tonight ? '&rooms=1' : '')}>{tonight ? 'Rooms' : 'Tonight'}</Link>}
         </div>
       </nav>}
-      <div className="region-map-body" data-destination={edition && focused ? true : undefined}>
+      <div className="region-map-body" data-destination={edition && focused ? true : undefined}
+        data-estate-split={edition && (tonight || !!wing) || undefined}>
       {office && officePlace ? <div className="region-office-stage" data-office-room={office.id}>
         <WorldPlate save={officeFarm!} place={officePlace} room={isRoom(officePlace) ? officePlace : 'estate-office'}
           cast={present.map(id => ({ id, name: names(id), outfit: 'spring' }))} open={id => {
@@ -314,9 +319,10 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
               : edition && id !== 'work' ? withTownScope(regionUrl(id), town)
                 : townLink(town, 'farm') + '&area=' + id,
           }))} />
-        : mode === 'estate' ? <MapPlate src={estateArt} label="Shared estate" estateSplit={!!edition && (tonight || !!wing)}>
-        {ESTATE_WINGS.map((id, i) => hotspot(path + '?view=estate&wing=' + id, 'Wing ' + (i + 1), WING_POINTS[i]!, id, wing === id))}
-      </MapPlate> : <MapPlate src={overview} label="Five towns, farms, and the central estate">
+        : mode === 'estate' ? <PaintedPanorama kind="estate" name="Shared estate" painting={ESTATE_PAINTING} selected={wing}
+          entrances={ESTATE_WINGS.map((id, index) => ({ id, label: 'Wing ' + (index + 1), footprint: ESTATE_PAINTING.wings[id],
+            to: path + '?view=estate&wing=' + id }))} />
+        : <MapPlate src={overview} label="Five towns, farms, and the central estate">
         {REGION_TOWN_ORDER.flatMap(id => {
           const number = REGION_TOWNS.indexOf(id) + 1
           return [
@@ -396,12 +402,6 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
           </div>
         </div>
       </div>}
-      {edition && mode === 'estate' && state.turn.phase === 'night' && !tonight &&
-        <div className="region-estate-controls">
-          <span>{state.visitors.length} visits tonight</span>
-          {left === 0 && <button type="button" className="region-control" disabled={state.stay || pending}
-            onClick={() => void change(stayAtEstate)}>{state.stay ? 'Staying tonight' : 'Stay after the last visit'}</button>}
-        </div>}
       {message && <p className="region-message" role="status">{message}</p>}
       </div>
       {edition && !focused && people.length > 0 && (mode === 'town' || farm) && <nav className="region-people"
@@ -459,7 +459,7 @@ function TonightList({ state, left, name, plan, visit, pairs, block, focus }: {
         <h2 className="valley-title"><ValleyIcon symbol="moon" /> Tonight</h2>
         <span className="text-xs text-ink-soft tabular-nums">{left} visits left</span>
       </div>
-      {left > 0 && <div className="flex items-center justify-between gap-2">
+      {left > 0 && <div className="flex flex-wrap items-center justify-between gap-2">
         {scopedPairs.length > 0 && <div className="region-visit-tabs" role="group" aria-label="Visit type">
           <button type="button" aria-pressed={!isDuo} onClick={() => { setDuo(false); setQuery('') }}>Solo</button>
           <button type="button" aria-pressed={isDuo} onClick={() => { setDuo(true); setQuery('') }}>Duo</button>

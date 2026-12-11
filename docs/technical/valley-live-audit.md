@@ -154,3 +154,14 @@ their existing routes and save rules.
 Validate each farm at 844 × 390 and 667 × 375 with and without assigned crew. Check the protected bounds against the
 frame and tap each entrance through to the expected destination. Inside the fields and barns, verify that the plot,
 Coop and Barn doors still read the selected farm.
+
+### Shared estate panorama
+
+The estate uses the same painting renderer as the farms and towns. The five source-relative rectangles in
+`estate-painting.ts` align the links to their wings clockwise from the rear. A compact side panel keeps the wing
+positions stable when switching from Tonight to a wing. Scenic margins can crop while all five buildings, the
+fountain and the front gate stay in frame.
+
+At 844 × 390 and 667 × 375, verify a populated Tonight panel, the empty Tonight panel and a spouse-focused
+view. Tap each wing in the painted map and verify the matching room list. Check the full-width map
+from Rooms and return to Tonight from a selected wing.
