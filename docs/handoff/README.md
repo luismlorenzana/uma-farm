@@ -4,7 +4,7 @@ This is the active queue. [Game mechanics](../game-mechanics.md) describes shipp
 
 ## Now
 
-Tiers 1–5 are live with the W84 story, 50 residents in each of five towns, and the shared estate. Fresh farms start on Spring 1 of Year 1 in the active edition. Existing Valley farms can open a new edition at their next unspent morning. Earned wedding milestones keep their dates during a regular edition upgrade, and new milestones count active spouses. [Tier releases](../tier-releases.md) · [Save recovery](../technical/architecture.md#dexie)
+Tiers 1–5 have 50 residents in each of five towns and a shared estate. The W112 married-life story edition gives each resident ten casual visits, three birthday visits and three anniversary visits. Fresh farms start on Spring 1 of Year 1 in the active edition. Existing Valley farms can open a new edition at their next unspent morning. Earned wedding milestones keep their dates during a regular edition upgrade, and new milestones count active spouses. [Tier releases](../tier-releases.md) · [Save recovery](../technical/architecture.md#dexie)
 
 The Uma Library and gallery grids use lightweight standard previews. Live scenes, full-screen art and replays open the matching full-size file. Standard art uses a single verified disk copy with a byte budget. The Farm account stores the owner's Private mode toggle. Private image URLs are temporary and earned cards load replacements only while visible. Follow the [art release guide](../design/her-look.md#delivery) and [cache design](../technical/architecture.md#the-pwa-and-the-precache) for follow-up work.
 

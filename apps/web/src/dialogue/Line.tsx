@@ -2,7 +2,7 @@
 // one tap to go on. A heart event's line is typed out, three lines at most: a tap finishes it, the next goes on, a hold
 // skips, and Auto goes on after a reading pause; the other scenes show it whole with their count ("Tap to go on · 3/12").
 // A `wait` goes on by itself (5 s at most). With reduced motion nothing types. Loaded with the players.
-import { withFarmer, type Step } from '@farm/domain'
+import { withFarmer, YOU, type Step } from '@farm/domain'
 import { useReducedMotionSetting } from '@luismlorenzana/uma-kit/ui'
 import { useEffect, useRef, useState } from 'react'
 import { useSceneSpeaker } from './Bust'
@@ -92,7 +92,7 @@ export function Line({ step, nameOf, farmer, onNext, onHold, typed = false, auto
     <button type="button" onClick={tap} onPointerDown={down} onPointerUp={up} onPointerCancel={up} onPointerLeave={up} disabled={still || pending}
       className={`min-h-11 w-full shrink-0 text-left disabled:opacity-100 ${art ? 'px-0.5' : 'rounded-md border border-hairline bg-panel p-4 shadow-2'}`} aria-label={still ? undefined : full ? advanceLabel ?? 'Next' : 'Next'}
       data-beat={beat} data-step={kind} aria-live="polite">
-      {speaker && <p className={`font-display text-[15px] font-bold ${art ? 'text-[#ffb8cb]' : 'text-accent'}`} data-speaker>{nameOf(speaker)}</p>}
+      {speaker && <p className={`font-display text-[15px] font-bold ${art ? 'text-[#ffb8cb]' : 'text-accent'}`} data-speaker>{speaker === YOU ? farmer || 'You' : nameOf(speaker)}</p>}
       <p className={`pt-0.5 leading-snug ${typed ? `text-[16px] ${art ? '' : 'line-clamp-3 min-h-[3lh]'}` : 'text-[17px]'} ${kind === 'say' ? (art ? 'text-white' : 'text-ink') : `${art ? 'text-white/80' : 'text-ink-soft'} italic`}`} data-line={text}>
         {text.slice(0, chars)}
       </p>

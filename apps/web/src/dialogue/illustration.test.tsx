@@ -76,6 +76,17 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
+it('labels an authored player line with the farmer’s name', async () => {
+  const nameOf = vi.fn(() => 'An Uma')
+  const step = { say: 'you', line: 'I left the light on.' } as const
+  await act(async () => root.render(<Line step={step} nameOf={nameOf} farmer="Robin" onNext={() => undefined} />))
+  expect($('[data-speaker]')?.textContent).toBe('Robin')
+  expect(nameOf).not.toHaveBeenCalled()
+
+  await act(async () => root.render(<Line step={step} nameOf={nameOf} farmer="" onNext={() => undefined} />))
+  expect($('[data-speaker]')?.textContent).toBe('You')
+})
+
 describe('private mode with an invented splash', () => {
   it('uses an authenticated validator after reopening and downloads the bytes only once', async () => {
     const scope = { uid: 'invented-replay-owner', revision: 1 }
