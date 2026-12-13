@@ -1,6 +1,7 @@
 import { passDayPart } from '../farm/actions'
 import { settleCrewShift } from '../farm/farmhands'
 import { talentsD } from '../farm/talents'
+import { recordLibrary } from '../library/receipts'
 import { describe, expect, it } from 'vitest'
 import { dateOf, DAYS_PER_YEAR, DAYS_PER_SEASON, FESTIVALS, festivalDayOfYear } from '../farm/calendar'
 import { runNight } from '../night/end-day'
@@ -250,6 +251,21 @@ describe('married life', () => {
     expect(greaterLoveOf(save, a)).toMatchObject({ birthday: 2, anniversary: 1, points: 2, memories: [birthday, anniversary] })
     expect(parseSaveV6(JSON.parse(JSON.stringify(save))).longGame).toEqual(save.longGame)
     expect(planVisit(moveDay(save, birthdayDay + DAYS_PER_YEAR), pack, [a], 'birthday', noBirthday, birthdays)?.birthday).toBe(3)
+  })
+
+  it.each(['moving-in', 's2', 's4'])('opens a night visit after her %s scene is recorded in the Library', async (memory) => {
+    const save = await wed(newFarm(), a)
+    const step = [{ narrate: 'The house is quiet.' }]
+    const { value, errors } = checkBible({ nightVisits: { version: 1, variants: [{ id: 'shared-memory', kind: 'pajamas', when: { memory },
+      beats: { sitting: step, bedside: step, farewell: step, morning: step } }] } }, a, { umas: new Set(ids) })
+    expect(errors).toEqual([])
+    const authored = { ...pack, bibles: new Map([[a, value!]]) }
+    const pick = (current: SaveV4) => planVisit(current, authored, [a], 'pajamas', noBirthday)?.variant
+
+    expect(pick(save)).toBeUndefined()
+    expect(pick(recordLibrary(save, b, `life:${memory}`))).toBeUndefined()
+    const earned = parseSaveV6(JSON.parse(JSON.stringify(recordLibrary(save, a, `life:${memory}`))))
+    expect(pick(earned)).toBe('shared-memory')
   })
 
   it('uses one slot for an eligible pair, keeps both memories after removal, and respects expedition and birthday availability', async () => {

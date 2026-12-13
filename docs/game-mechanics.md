@@ -7659,7 +7659,8 @@ its morning after a stay. Replays keep the original participants, host and recor
 
 The W112 story edition gives each resident ten authored casual visits, three birthdays and three anniversaries. Six casual
 visits and two visits per occasion have no additional conditions. Other visits can require a season, a Greater Love threshold,
-an earned married-life memory or a minimum anniversary year. The game chooses an eligible unseen visit first, then the least
+an earned married-life memory or a minimum anniversary year. A completed scene from the morning or Married Life page can
+earn a memory as well as a relationship chapter. The game chooses an eligible unseen visit first, then the least
 recently seen one. Staying after the last visit continues that same story the next morning.
 
 The receipt stores the solo variant ID and the exact regional story edition. Replays can open that retained edition while
