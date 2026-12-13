@@ -34,6 +34,13 @@ export default function ValleyMorning({ save }: { save: FarmSave }) {
   const later = valley.names.flatMap(({ id }) => id === valley.current ? [] : ready.filter(row => valley.region.homeTown[row.id] === id))
   const occasions = day.faces.filter(face => face.occasions.length || face.night
     || face.reasons.includes('birthday') || face.reasons.includes('anniversary'))
+  const homeScenes = save.summary.hearts.flatMap(line => {
+    if (line.kind !== 'level' && line.kind !== 'moved') return []
+    const scene = line.kind === 'level' ? line.rung : 'moving-in'
+    if (!save.roster[line.id] || save.library?.[line.id]?.first[`life:${scene}`] !== undefined) return []
+    return [{ id: line.id, scene, label: line.kind === 'level' ? rungName(line.rung) : 'Moving in',
+      link: line.kind === 'level' ? `/valley?level=${line.id}:${line.rung}` : `/valley?life=moving-in:${line.id}` }]
+  })
   const bill = save.farm.accounts?.at(-1)
   const cell = 'flex min-h-11 items-center justify-between gap-2 border-b border-hairline px-1 text-[14px]'
   const openAt = async (to: string) => {
@@ -63,6 +70,9 @@ export default function ValleyMorning({ save }: { save: FarmSave }) {
       <section aria-label="Events today" data-section="events-today">
         <h3 className="text-micro">Events today</h3>
         {save.longGame?.morning && <Link className={cell} to="/valley?visitMorning=1">Wake up with {save.longGame.morning.who.map(nameOf).join(' and ')} ›</Link>}
+        {homeScenes.map(({ id, scene, label, link }) => <Link key={`${id}:${scene}`} className={cell} to={link} state={{ back: true }}>
+          <UmaIdentity save={save} id={id} name={nameOf(id)} detail={label} /> <span>Play ›</span>
+        </Link>)}
         {day.festival && <Link className={cell} to={agendaLink(save.calendar.day, '/valley')}>{day.festival.name} <span>Details ›</span></Link>}
         {day.celebrations.map(celebration => <Link key={celebration} className={cell}
           to={agendaLink(save.calendar.day, '/valley')}>{householdTitle(celebration)} <span>Details ›</span></Link>)}
@@ -81,7 +91,7 @@ export default function ValleyMorning({ save }: { save: FarmSave }) {
             <UmaIdentity save={save} id={row.id} name={nameOf(row.id)} detail={labels.get(valley.region.homeTown[row.id]!)} /> <span>Play ›</span>
           </Link></li>)}</ul>
         </details>}
-        {!day.festival && !day.celebrations.length && !ready.length && !occasions.length && !save.longGame?.morning &&
+        {!day.festival && !day.celebrations.length && !ready.length && !occasions.length && !homeScenes.length && !save.longGame?.morning &&
           <p className="py-1 text-[13px] text-ink-soft">No events ready. <Link to="/valley?sheet=calendar" className="font-semibold text-accent">Calendar ›</Link></p>}
       </section>
       {bill && <details className="rounded-md border border-hairline px-2.5">

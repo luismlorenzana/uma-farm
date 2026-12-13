@@ -7655,12 +7655,18 @@ A pajama duo visit has a shared couch conversation, followed by one of two bedti
 Lying down leads to a goodnight kiss. Kneeling leads to a crawling goodnight kiss. Each illustration is earned in both books,
 and replay remembers the couch and the selected sequence.
 Each shared illustration joins both books when it appears. Replays keep their recorded sequence. Both books and the Diary can replay a shared visit and
-its morning after a stay. Replays keep the original participants, host and recorded looks. New solo variants keep their
-authored ID and the exact regional story edition in the receipt. Replays can open the retained edition without switching
-the current game. Older receipts can still play their legacy
-slot dialogues or fallbacks. The December 9 story snapshot has no solo authored visits and uses the shared fallback lines
-until the new scripts ship. Retired pajama looks use the nearest earlier active slot for replay art. Replays cost no slots and grant
-no relationship points or visit rewards.
+its morning after a stay. Replays keep the original participants, host and recorded looks.
+
+The W112 story edition gives each resident ten authored casual visits, three birthdays and three anniversaries. Six casual
+visits and two visits per occasion have no additional conditions. Other visits can require a season, a Greater Love threshold,
+an earned married-life memory or a minimum anniversary year. A completed scene from the morning or Married Life page can
+earn a memory as well as a relationship chapter. The game chooses an eligible unseen visit first, then the least
+recently seen one. Staying after the last visit continues that same story the next morning.
+
+The receipt stores the solo variant ID and the exact regional story edition. Replays can open that retained edition while
+the current game stays on its active edition. Retired visits stay readable by their recorded IDs, and older receipts can still
+play their legacy slot dialogue. Retired pajama looks use the nearest earlier active slot for replay art. Replays cost no slots
+and award no relationship points or visit rewards.
 
 **True Love** is 120 points. Both spouses need True Love, their own rooms and to be home before a duo can visit.
 Their Relationship pages show their partners and what still holds a pairing back. The Duo editor starts with the story

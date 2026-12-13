@@ -199,7 +199,7 @@ function chooseNightVariant(save: SaveV4, pack: LifePack, visit: Visit): string 
   return pack.bibles.get(id)?.nightVisits?.variants.filter(({ kind, retired, when }) => kind === visit.kind && !retired
     && (!when?.seasons || when.seasons.includes(season)) && heart.points >= (when?.greaterLoveMin ?? 0)
     && (visit.anniversary ?? 0) >= (when?.anniversaryMin ?? 0)
-    && (!when?.memory || save.memories[id]?.includes(when.memory)))
+    && (!when?.memory || save.memories[id]?.includes(when.memory) || save.library?.[id]?.first[`life:${when.memory}`] !== undefined))
     .sort((a, b) => (seen.get(a.id) ?? 0) - (seen.get(b.id) ?? 0) || a.id.localeCompare(b.id))[0]?.id
 }
 

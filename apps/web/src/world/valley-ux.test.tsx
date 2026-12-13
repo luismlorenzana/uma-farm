@@ -567,3 +567,24 @@ it('shows local What Next work and a shared forecast, then a dismissible event-f
   await click('[data-action="start-day"]')
   await vi.waitFor(() => expect($('[data-valley-morning]')).toBeNull())
 })
+
+it('links an overnight spouse scene from the Valley morning and her book', async () => {
+  const saved = useGame.getState().save!
+  if (!isRegionalSave(saved)) throw new Error('Expected the regional test edition.')
+  let state = openRegionalSave(saved)
+  while (state.turn.day === 1) state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), fixture.edition?.forTown)
+  const spouse = { ...state.save.love[FIRST_ID]!, stage: 'spouse' as const, level: 2, wed: 1 }
+  const day = encodeRegionalSave({ ...state, save: { ...state.save, love: { ...state.save.love, [FIRST_ID]: spouse },
+    summary: { ...state.save.summary!, hearts: [{ kind: 'level', id: FIRST_ID, rung: 's2' }] } } })
+  await act(async () => useGame.setState({ save: day }))
+
+  function Morning() {
+    const save = useLoopSave()
+    return save && <ValleyMorning save={save} />
+  }
+  await render(<Morning />, '/valley')
+  expect($(`[data-valley-morning] a[href="/valley?level=${FIRST_ID}:s2"]`)).toBeTruthy()
+  await render(<LibraryPage />, `/library?uma=${FIRST_ID}&page=married`)
+  const bookLink = `a[href="/library?uma=${FIRST_ID}&page=married&level=${FIRST_ID}:s2"]`
+  await vi.waitFor(() => expect($(bookLink)).toBeTruthy())
+})

@@ -1,6 +1,6 @@
 # Farm tier releases
 
-The live edition includes Tiers 1–5 across five towns and farms, with 50 residents per town and one shared estate. It uses the W84 story and Ranker revision 489, selected by franchise group and stable identity. The release keeps Tier 1's established routes and adds the approved cast, routes, art and shared scenes for Tiers 2–5.
+The Valley edition includes Tiers 1–5 across five towns and farms, with 50 residents per town and one shared estate. Ranker revision 489 assigns its cast by franchise group and stable identity. The W112 story edition builds on those routes and adds 4,000 solo married-life visits with their morning continuations. It retains 259 retired visit IDs for replay and keeps the published duo scripts and standard art.
 
 Newly compiled editions bind the packaged roster envelope to the story and standard art versions. A content-only update
 with the same Ranker placement therefore gets a new edition ID and uses the normal verified morning cutover. Preserve

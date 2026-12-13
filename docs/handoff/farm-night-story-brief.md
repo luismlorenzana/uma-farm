@@ -1,6 +1,6 @@
 # Farm story handoff · Married-life visits
 
-The live Valley pack has 250 character bibles and 75 scripted casual duos. Its solo night visits are using shared defaults because the runtime pack has no solo married-life scripts. Author this pass in the Farm Story Sandbox and private Farm story workspace. The game session owns the reader, sequencing, Library replays and scene presentation.
+The original Valley pack had 250 character bibles, 75 scripted casual duos, and shared defaults for solo night visits. W112 completes the authored solo pass. Use the Farm Story Sandbox and private Farm story workspace for revisions. The game session owns the reader, sequencing, Library replays and scene presentation.
 
 ## First delivery
 
