@@ -90,12 +90,22 @@ const NIGHT_SPLASH_BY_LEGACY_ID: ReadonlyMap<string, string> = new Map([
   ['pajamas-cropped-recline-wide-loving', FIRST_PAJAMA_BEDSIDE],
 ])
 
+const OUTFIT_DATE_BY_EVENT: ReadonlyMap<string, string> = new Map([
+  ['beach', 'date-look-swimsuit'],
+  ['confession', 'date-look-kimono'],
+  ['confession-yes', 'date-look-kimono'],
+  ['confession-flustered', 'date-look-kimono'],
+  ['confession-loving', 'date-look-kimono'],
+  ['wedding', 'date-look-wedding'],
+])
+
 /** Resolve both authored IDs and default moments. Older releases can still play their original scene. */
 export function sceneFor<T extends { id: string; moment: string }>(scenes: readonly T[], ask: IllustrationAsk): T | null {
   if (!ask) return null
   const original = scenes.find(s => ask.by === 'id' ? s.id === ask.id : s.moment === ask.moment)
-  const replacement = ask.by === 'moment' ? NIGHT_SPLASH_BY_MOMENT.get(ask.moment)
-    : NIGHT_SPLASH_BY_LEGACY_ID.get(ask.id) ?? NIGHT_SPLASH_BY_MOMENT.get(original?.moment ?? ask.id)
+  const replacement = ask.by === 'moment' ? NIGHT_SPLASH_BY_MOMENT.get(ask.moment) ?? OUTFIT_DATE_BY_EVENT.get(ask.moment)
+    : NIGHT_SPLASH_BY_LEGACY_ID.get(ask.id) ?? OUTFIT_DATE_BY_EVENT.get(ask.id)
+      ?? NIGHT_SPLASH_BY_MOMENT.get(original?.moment ?? ask.id)
   return (replacement && scenes.find(scene => scene.id === replacement)) || original || null
 }
 
@@ -114,16 +124,16 @@ export type IllustratedScene = typeof ILLUSTRATED_SCENES[number]
 
 /** The default mapping, as the docs' table shows it: each scene, its moments and where each is up. */
 export const ILLUSTRATION_RULES: Readonly<Record<IllustratedScene, { scene: string; moments: readonly IllustratedMoment[]; where: string }>> = {
-  meeting: { scene: 'Her meeting scene (`arrival`)', moments: ['meeting'], where: 'From its start to its end' },
+  meeting: { scene: 'Her meeting scene (`arrival`)', moments: ['meeting'], where: 'Previous editions can use their meeting art. The ten-outfit edition plays on her portrait.' },
   shore: {
     scene: 'A summer date at the shore: her heart event at the sea pier in summer, from Romance 1 on (her Romance and Spouse rungs and the proposal)',
-    moments: ['beach'], where: 'From its start to its end',
+    moments: ['beach'], where: 'The swimsuit date splash in the ten-outfit edition, where available, from start to end.',
   },
   confession: {
     scene: 'Her confession (`confession`, and Ask her)', moments: ['confession', 'confession-yes'],
-    where: '`confession` at the question: her lines that lead into her answer’s choice, and the choice. `confession-yes` from her Yes to the end; a Not yet takes it down',
+    where: 'The same Kimono painting at the question and on Yes in the ten-outfit edition, when available. Not yet takes it down.',
   },
-  wedding: { scene: 'The wedding (`wedding`)', moments: ['wedding'], where: 'From its start to its end' },
+  wedding: { scene: 'The wedding (`wedding`)', moments: ['wedding'], where: 'The wedding outfit painting in the ten-outfit edition, where available, from start to end.' },
   'wedding-night': {
     scene: 'The wedding night (`wedding-night`)', moments: ['wedding-night', 'wedding-night-end'],
     where: 'The AN01 bedside splash stays up from start to end. Both cues resolve to the same image.',

@@ -308,23 +308,26 @@ for the corresponding look.
 
 ### The illustrations
 
-A splash illustration for each of her big moments: a landscape picture that fills the phone's screen, with the scene's
-text over its lower edge. Each one she's shown joins her gallery for good
+The current art intake accepts one landscape painting for each fresh standard outfit. Use the `date-look-<outfit>`
+slots for Spring, Summer, Fall, Winter, Farm Work, Garden Party, Kimono, Dinner, Swimsuit and Wedding. Record the approved
+source base's exact PNG hash and pin it in the generation record. The older event paintings remain in their release history.
+The scene's text appears over its lower edge and seen paintings join her gallery
 ([her illustrations](../game-mechanics.md#her-illustrations)).
 
 | Moment | What it is | She wears |
 |---|---|---|
-| `meeting` | Meeting her: you introduce yourself in town, and she greets you for the first time | The day's season |
+| `meeting` | Meeting on her dialogue portrait in the outfit-date edition | The day's season |
 | `beach` | A summer date at the shore, once you're sweethearts | The swimsuit |
-| `confession` | Her confession, as she asks | The day's season |
-| `confession-yes` | Her yes | The day's season |
+| `confession` | Her confession, as she asks | Kimono splash |
+| `confession-yes` | Her yes | The same Kimono splash |
 | `wedding` | The wedding | The wedding dress |
 | `wedding-night` | The wedding night, as it begins | The wedding night outfit |
 | `wedding-night-end` | The wedding night, as it fades to morning | The wedding night outfit |
 | `night-in` | A night in: an evening at home together | Pajamas |
 | `companion` | The morning after she was the night's companion, before she greets you | Pajamas |
 
-The story may name other scenes of hers for its own moments; these nine are the ones the game shows by itself.
+The story may name one of her admitted outfit-date slots for a matching activity or venue. Numbered night and duo
+art have their own collections.
 
 ### The order
 
