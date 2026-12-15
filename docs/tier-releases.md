@@ -46,3 +46,15 @@ For a first rollout, deploy the compatible baseline with `REGIONAL_RELEASE_ENABL
 For every edition, test fresh and migrated saves, independent farms and the shared night, refusal for unreleased story and art, and compatible update and rollback. Test reopening a mid-day save after promotion, reading its previous art, completing the day and reopening the next morning. Play both landscape sizes and check the installed iPhone in Balanced and Saver, online and warm offline. Use a disposable save for recovery and crossover tests. After a revision 2 promotion, production rollback uses a web/API pair that understands retained editions and keeps the current pointer and saves.
 
 The full edition has 250 authored routes and 602 shared conversations. All 75 current duo pairings have authored dialogue. Shared illustrations are available for 58 pairings, and the other pairings use the standard portrait fallback. Fresh farms open on Spring 1 of Year 1. The installed-iPhone review remains in the [active queue](handoff/README.md#open-packets).
+
+## Standard wardrobe cutover
+
+Pass `--wardrobe=<staged wardrobe.json>` to compile an edition from the ordered character and outfit catalogs.
+The active roster uses the catalog's stable actor and story IDs. All ten regular outfits require approved dialogue
+crops pinned to the source base. Every selected painting needs its full-size file and Library thumbnail in the
+master data. Add `wardrobeSourceSha256` to the approved master receipt entries using the source base for a
+dialogue crop and the exact approved painting for its two sizes. Only include values supported by the authoring
+or packing receipts.
+
+Use the existing morning cutover and retained editions for deployed saves. Compare the current and retained game
+indexes with the consolidated art before purging superseded files.

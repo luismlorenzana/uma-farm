@@ -5,6 +5,7 @@ import { dirname, extname, isAbsolute, join, relative, resolve, sep } from 'node
 import { fileURLToPath } from 'node:url'
 import { buildRelease, readPack } from './release.mjs'
 import { projectFarmProfiles } from './tier-profiles.mjs'
+import { verifyWardrobeMaster } from './tier-wardrobe.mjs'
 
 const tier = await import('../../packages/domain/src/region/tier.ts')
 const content = await import('../../packages/domain/src/region/tier-release.ts')
@@ -38,7 +39,7 @@ export function rosterFromAnnex(annex, tiers) {
       members: [...annex.active, ...annex.rosterMapping].filter(row => tier.FARM_TIERS.includes(row.tier)) })
 }
 
-async function stageMaster(directory, receipt, stage, roster, development) {
+async function stageMaster(directory, receipt, stage, roster, development, wardrobe) {
   const root = await realpath(directory)
   const manifest = JSON.parse(await standardFile(root, 'manifest.json'))
   const active = new Set(tier.activeTierMembers(roster).map(row => row.storyId))
@@ -62,6 +63,14 @@ async function stageMaster(directory, receipt, stage, roster, development) {
     const bytes = await standardFile(root, entry.path)
     if (entry.bytes !== bytes.length || entry.sha256 !== SHA(bytes)) throw new Error('Master object changed after approval.')
     return bytes
+  }
+  if (wardrobe) {
+    const byPath = new Map(manifest.files.map(entry => [entry.path, entry]))
+    const read = async path => JSON.parse(await readVerified(byPath.get(path)))
+    await verifyWardrobeMaster({
+      catalog: wardrobe, members: tier.activeTierMembers(roster),
+      art: await read(manifest.art), files: approved, read,
+    })
   }
   const { replacements, unused } = await projectFarmProfiles(manifest, readVerified)
   const retained = manifest.files.filter(entry => !unused.has(entry.path))
@@ -117,7 +126,7 @@ async function stageMaster(directory, receipt, stage, roster, development) {
   }
 }
 
-export async function compileTierRelease({ from, out, roster, master, receipt, build = 'development', previous }) {
+export async function compileTierRelease({ from, out, roster, master, receipt, build = 'development', previous, wardrobe }) {
   const root = resolve(out)
   if (!root.split(/[\\/]/).some(part => part === 'content' || part === '.cache') || RESERVED.test(root)) {
     throw new Error('Stage the Farm release under ignored content or cache.')
@@ -142,7 +151,7 @@ export async function compileTierRelease({ from, out, roster, master, receipt, b
   const story = await buildRelease({ edition, out: stage, validate: ({ errors }) => {
     if (errors.length) throw new Error(errors.join('\n'))
   } })
-  const art = await stageMaster(master, receipt, stage, roster, build === 'development')
+  const art = await stageMaster(master, receipt, stage, roster, build === 'development', wardrobe)
   const packaged = { ...roster, contentRevision: SHA(JSON_BYTES([story.index.release, art.index.version])) }
   const writeIndex = async (stem, value) => {
     const bytes = JSON_BYTES(value), sha256 = SHA(bytes), path = stem + '.' + sha256 + '.json'
@@ -168,7 +177,7 @@ export async function compileTierRelease({ from, out, roster, master, receipt, b
 async function main() {
   const options = Object.fromEntries(process.argv.slice(2).map(arg => {
     const at = arg.indexOf('=')
-    if (!arg.startsWith('--') || at < 3) throw new Error('Use --from= --out= --roster= --tiers= --master= --receipt= [--build=] [--previous=].')
+    if (!arg.startsWith('--') || at < 3) throw new Error('Use --from= --out= --roster= --tiers= --master= --receipt= [--build=] [--previous=] [--wardrobe=].')
     return [arg.slice(2, at), arg.slice(at + 1)]
   }))
   const read = async file => {
@@ -177,7 +186,8 @@ async function main() {
   }
   const roster = rosterFromAnnex(await read(options.roster), options.tiers?.split(',') ?? ['T1'])
   const previous = options.previous ? tier.parseTierRoster(await read(options.previous)) : undefined
-  const result = await compileTierRelease({ ...options, roster, receipt: await read(options.receipt), previous })
+  const wardrobe = options.wardrobe ? await read(options.wardrobe) : undefined
+  const result = await compileTierRelease({ ...options, roster, receipt: await read(options.receipt), previous, wardrobe })
   console.log(`Staged ${roster.tiers.join(', ')} with ${result.summary.cast} residents in ${result.stage}`)
 }
 
