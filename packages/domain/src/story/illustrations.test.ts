@@ -89,7 +89,7 @@ describe('the moments', () => {
     for (const [cue, outfit] of [
       ['@confession', 'kimono'], ['@confession-yes', 'kimono'], ['confession-loving', 'kimono'],
       ['confession-flustered', 'kimono'], ['beach', 'swimsuit'], ['@beach', 'swimsuit'], ['@wedding', 'wedding'],
-    ]) expect(sceneFor(scenes, readCue(cue))?.id).toBe('date-look-' + outfit)
+    ] as const) expect(sceneFor(scenes, readCue(cue))?.id).toBe('date-look-' + outfit)
     expect(sceneFor(scenes, readCue('@meeting'))).toBeNull()
     expect(sceneFor(scenes, readCue('greeting'))).toBeNull()
     const earned = galleryTiles(scenes, ['greeting', 'confession-flustered', 'confession-loving', 'beach'])
