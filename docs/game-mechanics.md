@@ -5428,7 +5428,9 @@ first she has of:
 
 #### Her illustrations
 
-At her big moments the scene opens onto a **full-screen illustration**. Master data's private `illustrations` family holds it by character or sister identity. All 250 residents have five standard story pictures, five pajama bed splashes and five formal bed splashes. The wedding night reuses AN01. A Quiet Evening In and the companion’s morning narration reuse PJM01. Existing Library receipts for the replaced images unlock the corresponding bedside picture. Both partners share any published duo pictures. A beat without a painting uses the scene's dialogue portrait.
+At her big moments the scene can open onto a **full-screen illustration**. Master data's private `illustrations` family holds it by character or sister identity. The older Valley edition carries five standard event pictures. The outfit-date release format admits one splash for each of the ten fresh standard outfits. A meeting uses the dialogue portrait. Both confession beats use the Kimono splash when available. The shore and ceremony use the swimsuit and wedding outfit splashes. Story steps can name any admitted `date-look-<outfit>` for a matching activity. A beat without a painting uses the dialogue portrait.
+
+Numbered pajama and anniversary looks keep their separate bedside collection. The wedding night reuses AN01. A Quiet Evening In and the companion’s morning narration reuse PJM01. Earned receipts for remapped pictures unlock the matching outfit or bedside image. A retired meeting receipt remains part of the save. Both partners share any published duo pictures.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
@@ -5467,10 +5469,10 @@ At her big moments the scene opens onto a **full-screen illustration**. Master d
 <!-- live:illustration-rules -->
 | The scene | Her illustration’s moment | Up |
 |---|---|---|
-| Her meeting scene (`arrival`) | `meeting` | From its start to its end |
-| A summer date at the shore: her heart event at the sea pier in summer, from Romance 1 on (her Romance and Spouse rungs and the proposal) | `beach` | From its start to its end |
-| Her confession (`confession`, and Ask her) | `confession`, then `confession-yes` | `confession` at the question: her lines that lead into her answer’s choice, and the choice. `confession-yes` from her Yes to the end; a Not yet takes it down |
-| The wedding (`wedding`) | `wedding` | From its start to its end |
+| Her meeting scene (`arrival`) | `meeting` | Previous editions can use their meeting art. The ten-outfit edition plays on her portrait. |
+| A summer date at the shore: her heart event at the sea pier in summer, from Romance 1 on (her Romance and Spouse rungs and the proposal) | `beach` | The swimsuit date splash in the ten-outfit edition, where available, from start to end. |
+| Her confession (`confession`, and Ask her) | `confession`, then `confession-yes` | The same Kimono painting at the question and on Yes in the ten-outfit edition, when available. Not yet takes it down. |
+| The wedding (`wedding`) | `wedding` | The wedding outfit painting in the ten-outfit edition, where available, from start to end. |
 | The wedding night (`wedding-night`) | `wedding-night`, then `wedding-night-end` | The AN01 bedside splash stays up from start to end. Both cues resolve to the same image. |
 | A night in’s evening scene (`a-night-in`) | `night-in` | The PJM01 bedside splash from start to end |
 | The night’s companion’s morning greeting | `companion` | The PJM01 bedside splash during the morning’s narration, until her first line |
@@ -5478,8 +5480,8 @@ At her big moments the scene opens onto a **full-screen illustration**. Master d
 The moments, in story order: `meeting`, `beach`, `confession`, `confession-yes`, `wedding`, `wedding-night`, `wedding-night-end`, `night-in`, `companion`. A scene that names an illustration of its own (`{ "illustration": "<id>" }`) plays only its own; a moment she has no scene for shows her bust, as before.
 <!-- /live -->
 
-- **The next Umas** join the same way, with no farm release: when the art pipeline publishes their splash art, the farm
-  sends uma-platform each scene's moment, and master data carries them.
+- **New paintings** arrive through Master Data at edition cutover. Platform checks each standard slot against the approved
+  fresh outfit it depicts. The story can use the slot's ID when a scene matches its staging.
 
 #### Her gallery
 
@@ -6004,7 +6006,7 @@ and with more the first pays.
 
 - **Each option shows its gain on the button** before the tap.
 - **Skip** jumps to the choice, never past it; after the choice, to the end. So every meeting pays.
-- **With her illustrations** it opens on her meeting's picture, full screen, its lines and her choice over it
+- **With earlier editions' meeting art** it opens on her meeting's picture, full screen, its lines and her choice over it
   ([her illustrations](#her-illustrations)).
 - It ends on her bust, smiling, "♥ +80" (or +60), where she lives ("She lives in town: find her there.", or "She lives
   on the farm." for one already there) and **Welcome, ‹her name›**, and the town stays where it was.

@@ -83,6 +83,19 @@ describe('the moments', () => {
     expect(galleryTiles(current, earned)).toEqual(expected)
   })
 
+  it('resolves old ceremony, confession and shore cues into the matching outfit dates', () => {
+    const scenes = ['spring', 'summer', 'fall', 'winter', 'farm-work', 'garden-party', 'kimono', 'dinner', 'swimsuit', 'wedding']
+      .map(outfit => ({ id: 'date-look-' + outfit, moment: 'date-look-' + outfit }))
+    for (const [cue, outfit] of [
+      ['@confession', 'kimono'], ['@confession-yes', 'kimono'], ['confession-loving', 'kimono'],
+      ['confession-flustered', 'kimono'], ['beach', 'swimsuit'], ['@beach', 'swimsuit'], ['@wedding', 'wedding'],
+    ]) expect(sceneFor(scenes, readCue(cue))?.id).toBe('date-look-' + outfit)
+    expect(sceneFor(scenes, readCue('@meeting'))).toBeNull()
+    expect(sceneFor(scenes, readCue('greeting'))).toBeNull()
+    const earned = galleryTiles(scenes, ['greeting', 'confession-flustered', 'confession-loving', 'beach'])
+    expect(earned.filter(tile => tile.unlocked).map(tile => tile.scene.id)).toEqual(['date-look-kimono', 'date-look-swimsuit'])
+  })
+
   it('every synthetic scene id is one the save keeps', () => {
     for (const s of SCENES) expect(ILLUSTRATION_ID.test(s.id)).toBe(true)
     expect(ILLUSTRATION_ID.test('Not-An-Id')).toBe(false)
