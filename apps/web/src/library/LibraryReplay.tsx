@@ -1,4 +1,4 @@
-import { eveningIllustration, eventOf, replaySteps, type BookReplay, type FarmSave, type Step, type StoryOutfit, type StoryPack } from '@farm/domain'
+import { eveningIllustration, eventOf, illustrateOutfitDate, outfitDate, replaySteps, type BookReplay, type FarmSave, type Step, type StoryOutfit, type StoryPack } from '@farm/domain'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { environment } from '../dialogue/scene-context'
@@ -27,11 +27,14 @@ export default function LibraryReplay({ save, pack, master, id, entry, onClose }
   const illustrated = entry.script === 'wedding-night' ? 'wedding-night'
     : entry.script === 'morning' ? 'companion' : eveningIllustration(entry.script)
   const title = `Replay · ${entry.title}`
-  return createPortal(<Frame title={title} label={title} scene={`library:${entry.key}`} onSkip={onClose} skipping={false}>
+  const date = outfitDate(entry.script)
+  return createPortal(<Frame title={title} label={title} scene={`library:${entry.key}`} onSkip={onClose} skipping={false}
+    {...(date ? { onIllustrationSeen: async () => undefined } : {})}>
     {scene === 'missing' ? <p role="status" className="p-4">Replay unavailable.</p>
       : !scene ? <p className="p-4">Loading scene…</p>
         : <SceneLookProvider value={{ own: scene.outfit, moments: entry.moments ?? [], day, leads: [id] }}>
-          <LifeScene id={id} illustrated={illustrated} steps={replaySteps(scene.steps).filter(step => illustrated || !('illustration' in step))} nameOf={nameOf}
+          <LifeScene id={id} illustrated={illustrated} steps={date ? illustrateOutfitDate(entry.script, replaySteps(scene.steps))
+            : replaySteps(scene.steps).filter(step => illustrated || !('illustration' in step))} nameOf={nameOf}
             farmer={save.farmer.name} atmosphere={entry.source === 'life' || entry.script === 'wedding-night' ? lifeEnvironment(save, entry.script as LifeKind | 'wedding-night', day) : environment(save, 'fields', 'afternoon', day)} onDone={onClose} data={{ 'data-library-replay': entry.key }} />
         </SceneLookProvider>}
   </Frame>, document.body)

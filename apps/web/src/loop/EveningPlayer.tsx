@@ -11,8 +11,8 @@
 // while anyone's is; any other closes quietly. Loaded on demand.
 import {
   birthdaysOf, currentDatePeriod, duoKey, eveningCost, eveningDuos, eveningIllustration, eveningMoments, eveningRole, EVENINGS, eveningScene, eveningSeed, GRADE_NAMES, isAnniversary, isBirthday, kindsNow, LADDER_COLOURS,
-  ladderOf, levelWords, mayOpenEvening, wantsBirthdayAlone,
-  type EveningCard, type EveningKind, type EveningRole, type PlayedEvent, type SaveV4, type StoryPack,
+  illustrateOutfitDate, ladderOf, levelWords, mayOpenEvening, outfitDate, outfitDatesNow, wantsBirthdayAlone,
+  type EveningCard, type EveningKind, type EveningRole, type OutfitDate, type PlayedEvent, type SaveV4, type StoryPack,
 } from '@farm/domain'
 import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
 import { Button, Sheet, UiMark } from '@luismlorenzana/uma-kit/ui'
@@ -35,7 +35,7 @@ import { cardSum, inviteBonus, kindRows, paysWords, pickRows, roleWords, type Ki
 import { InviteChip } from './HeartMarks'
 import { PlayHelp, PlaySheet, playSpec } from './PlaySheet'
 
-const ID = /^\d{1,12}$/
+const ID = /^s?\d{1,12}$/
 /** What the URL asks for: the picker, or her kinds sheet. */
 export function parseEvening(params: URLSearchParams): { mode: 'pick' } | { mode: 'her'; id: string } | null {
   const value = params.get('evening')
@@ -105,13 +105,21 @@ function Picker({ save, pack, master, onPick, onClose }: { save: SaveV4; pack: S
   )
 }
 
-type Phase = { at: 'kinds' } | { at: 'play'; kind: EveningKind; day: number } | { at: 'scene'; card: EveningCard } | { at: 'card'; card: EveningCard }
+type Phase = { at: 'kinds' } | { at: 'play'; kind: EveningKind; day: number; date?: OutfitDate } | { at: 'scene'; card: EveningCard } | { at: 'card'; card: EveningCard }
 
 /** Her evening: the kinds sheet, the play, the card. */
 function Her({ id, save, pack, master, onClose }: { id: string; save: SaveV4; pack: StoryPack; master: MasterView; onClose: () => void }) {
   const [phase, setPhase] = useState<Phase>({ at: 'kinds' })
   const [error, setError] = useState<string | null>(null)
   const [partner, setPartner] = useState('')
+  const [route, setRoute] = useState<Awaited<ReturnType<StoryPack['route']>>>(null)
+  useEffect(() => {
+    let live = true
+    if ([...(pack.scripted.get(id) ?? [])].some(scene => outfitDate(scene))) {
+      void pack.route(id).then(value => { if (live) setRoute(value) }, () => { if (live) setRoute(null) })
+    }
+    return () => { live = false }
+  }, [id, pack])
   const name = nameIn(master)(id)
   const birthdays = useMemo(() => birthdaysOf(pack, master.birthdays), [pack, master])
   const birthday = isBirthday(birthdays, id, save.calendar.day, save.calendar)
@@ -123,19 +131,20 @@ function Her({ id, save, pack, master, onClose }: { id: string; save: SaveV4; pa
   const colour = LADDER_COLOURS[ladderOf(love.stage)]
   if (phase.at === 'play') {
     return (
-      <PlayLayer key={phase.kind} save={save} pack={pack} id={id} kind={phase.kind} name={name} birthday={birthday} error={error}
+      <PlayLayer key={phase.date?.id ?? phase.kind} save={save} pack={pack} id={id} kind={phase.kind} label={phase.date?.label} name={name} birthday={birthday} error={error}
         onLeave={onClose}
         onDone={(score) => {
           setError(null)
-          spendHerEvening(id, phase.kind, score, partner || undefined, phase.day).then((card) => setPhase({ at: 'scene', card }), (err: unknown) => setError(err instanceof Error ? err.message : 'That didn’t work.'))
+          spendHerEvening(id, phase.kind, score, partner || undefined, phase.day, phase.date?.id).then((card) => setPhase({ at: 'scene', card }), (err: unknown) => setError(err instanceof Error ? err.message : 'That didn’t work.'))
         }} />
     )
   }
   if (phase.at === 'scene') {
-    return <EveningScene save={save} pack={pack} master={master} id={id} name={name} role={role ?? 'hangout'} kind={phase.card.kind} partner={phase.card.partner} onDone={() => setPhase({ at: 'card', card: phase.card })} />
+    return <EveningScene save={save} pack={pack} master={master} id={id} name={name} role={role ?? 'hangout'} kind={phase.card.kind} date={phase.card.outfitDate} partner={phase.card.partner} onDone={() => setPhase({ at: 'card', card: phase.card })} />
   }
   if (phase.at === 'card') return <CardLayer card={phase.card} name={name} colour={colour} onContinue={onClose} />
   const rows = kindRows(save, pack, id, birthday)
+  const dates = partner ? [] : outfitDatesNow(save, pack, id, route)
   const shared = partner ? kindsNow(save, pack, partner) : null
   const period = currentDatePeriod(save)
   const title = save.today.dayParts ? `${period === 'morning' ? 'Morning' : 'Afternoon'} with ${name}` : `An evening with ${name}`
@@ -155,6 +164,13 @@ function Her({ id, save, pack, master, onClose }: { id: string; save: SaveV4; pa
         {duos.length > 0 && <UmaPicker save={save} name={namer(master, pack)} ids={duos} label="Who’s joining" empty="Solo" value={partner} pick={setPartner} />}
         {rows.every((r) => r.locked !== null) && <p className="text-ink-soft" data-kinds-empty>{save.today.dayParts ? 'No outings available this half-day.' : 'Tonight’s evening is spent.'}</p>}
         <ul className="space-y-1.5">
+          {dates.map(date => {
+            const row = rows.find(option => option.kind === date.activity && option.locked === null)
+            return row ? <li key={date.id} className="relative pr-12" data-outfit-date={date.id}>
+              <KindButton row={{ ...row, name: date.label }} onPick={() => setPhase({ at: 'play', kind: date.activity, day: save.calendar.day, date })} />
+              <PlayHelp kind={row.play} className="[&>summary]:absolute [&>summary]:top-1 [&>summary]:right-0 [&>div]:mt-1" />
+            </li> : null
+          })}
           {rows.map(row => <li key={row.kind} className="relative pr-12">
             <KindButton row={shared && !shared.includes(row.kind) ? { ...row, locked: 'Unavailable for this duo' } : row}
               onPick={() => setPhase({ at: 'play', kind: row.kind, day: save.calendar.day })} />
@@ -181,8 +197,8 @@ function KindButton({ row, onPick }: { row: KindRow; onPick: () => void }) {
 }
 
 /** The play over everything (z-60, above the sheets), at its evening length; a ✕ leaves it spending nothing. */
-function PlayLayer({ save, pack, id, kind, name, birthday, error, onDone, onLeave }: {
-  save: SaveV4; pack: StoryPack; id: string; kind: EveningKind; name: string; birthday: boolean; error: string | null
+function PlayLayer({ save, pack, id, kind, label, name, birthday, error, onDone, onLeave }: {
+  save: SaveV4; pack: StoryPack; id: string; kind: EveningKind; label?: string; name: string; birthday: boolean; error: string | null
   onDone: (score: number) => void; onLeave: () => void
 }) {
   const def = EVENINGS[kind]
@@ -190,7 +206,7 @@ function PlayLayer({ save, pack, id, kind, name, birthday, error, onDone, onLeav
   const pays = useMemo(() => kindRows(save, pack, id, birthday).find((r) => r.kind === kind)?.pays, [kind]) // eslint-disable-line react-hooks/exhaustive-deps
   return createPortal(
     <div className="pt-safe pb-safe pl-safe pr-safe fixed inset-0 z-[60] bg-[#2b3557]/70" data-evening-play={kind}>
-      <PlaySheet spec={spec} title={def.name} name={name} pays={pays} onDone={(r) => onDone(r.score)} />
+      <PlaySheet spec={spec} title={label ?? def.name} name={name} pays={pays} onDone={(r) => onDone(r.score)} />
       <button type="button" onClick={onLeave} aria-label="Leave the evening" className="absolute top-2 right-2 z-20 grid size-11 place-items-center rounded-full bg-panel/90 text-[18px] text-ink-soft shadow-1" data-action="leave-evening">✕</button>
       {error && <p role="alert" className="absolute inset-x-4 bottom-6 z-20 rounded-md bg-panel p-3 text-center text-[14px] text-danger shadow-2" data-evening-error>{error}</p>}
     </div>,
@@ -200,26 +216,28 @@ function PlayLayer({ save, pack, id, kind, name, birthday, error, onDone, onLeav
 
 /** Her scene for the evening, after its play, over everything: the story's, else the default's, in the moment's outfit.
  * Skip or its end goes on to the card. */
-export function EveningScene({ save, pack, master, id, name, role, kind, partner, day = save.calendar.day, onDone }: {
-  save: SaveV4; pack: StoryPack; master: MasterView; id: string; name: string; role: EveningRole; kind: EveningKind; partner?: string; day?: number; onDone: () => void
+export function EveningScene({ save, pack, master, id, name, role, kind, date, partner, day = save.calendar.day, onDone }: {
+  save: SaveV4; pack: StoryPack; master: MasterView; id: string; name: string; role: EveningRole; kind: EveningKind; date?: OutfitDate; partner?: string; day?: number; onDone: () => void
 }) {
   const [event, setEvent] = useState<PlayedEvent | null>(null)
+  const sceneId = date?.id ?? eveningScene(role, kind)
   useEffect(() => {
     let live = true
-    void herEventOf(pack, id, eveningScene(role, kind)).then((found) => live && setEvent(found), () => live && onDone())
+    void herEventOf(pack, id, sceneId).then((found) => live && setEvent(found), () => live && onDone())
     return () => { live = false }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const names = namer(master, pack)
-  const title = `${EVENINGS[kind].name} · ${name}${partner ? ' & ' + names(partner) : ''}`
+  const title = `${date?.label ?? EVENINGS[kind].name} · ${name}${partner ? ' & ' + names(partner) : ''}`
   const sharedLine = partner ? pack.household?.duoLines?.[duoKey([id, partner])]?.[partner]?.farewell : undefined
   return createPortal(
     <Frame title={title} label={title} scene={`evening:${kind}:${id}`} onSkip={onDone} skipping={false}>
       {event
         ? (
           <SceneLookProvider value={{ own: event.outfit, moments: eveningMoments(kind), day, leads: partner ? [id, partner] : [id] }}>
-            <LifeScene id={id} steps={partner ? [...event.steps, { say: partner, line: sharedLine ?? 'I’m glad we shared this evening.' }] : event.steps}
-              nameOf={names} farmer={save.farmer.name} atmosphere={outingEnvironment(save, kind, day)} onDone={onDone} illustrated={eveningIllustration(eveningScene(role, kind))}
-              data={{ 'data-evening-scene': eveningScene(role, kind) }} />
+            <LifeScene id={id} steps={date ? illustrateOutfitDate(sceneId, event.steps)
+              : partner ? [...event.steps, { say: partner, line: sharedLine ?? 'I’m glad we shared this evening.' }] : event.steps}
+              nameOf={names} farmer={save.farmer.name} atmosphere={outingEnvironment(save, kind, day)} onDone={onDone} illustrated={eveningIllustration(sceneId)}
+              data={{ 'data-evening-scene': sceneId }} />
           </SceneLookProvider>
         )
         : <div className="flex-1" />}
@@ -235,10 +253,10 @@ function CardLayer({ card, name, colour, onContinue }: { card: EveningCard; name
   const share = card.bar.cost > 0 ? Math.min(1, card.bar.points / card.bar.cost) : 1
   return createPortal(
     <div className="pt-safe pb-safe pl-safe pr-safe fixed inset-0 z-[60] flex items-center justify-center bg-[#2b3557]/70 px-3" data-evening-card={card.kind} data-grade={card.grade}>
-      <section role="dialog" aria-label={`${def.name} with ${name}`} className="max-h-full w-full max-w-md space-y-3 overflow-y-auto rounded-lg border border-hairline bg-panel p-4 text-center shadow-3">
+      <section role="dialog" aria-label={`${card.outfitDate?.label ?? def.name} with ${name}`} className="max-h-full w-full max-w-md space-y-3 overflow-y-auto rounded-lg border border-hairline bg-panel p-4 text-center shadow-3">
         <header className="flex items-center justify-center gap-2">
           <UiMark mark="hearts/evening" scale={2} fallback={<span aria-hidden>☾</span>} />
-          <h2 className="font-display text-[18px] font-bold">{def.name}</h2>
+          <h2 className="font-display text-[18px] font-bold">{card.outfitDate?.label ?? def.name}</h2>
         </header>
         <p className="text-[14px] text-ink-soft">with {name}</p>
         <p className="font-display text-[28px] font-bold text-[#c2385e]" data-card-grade>{GRADE_NAMES[card.grade]}</p>

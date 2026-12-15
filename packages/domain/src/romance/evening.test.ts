@@ -10,6 +10,8 @@ import { runNight, type NightContext } from '../night/end-day'
 import { parseSaveV6 } from '../save/parse-v4'
 import { eveningsOn, FARMHOUSE, invitesFor, marriedCount, newLove, newRosterUma, newSave, type Love, type SaveV4 } from '../save/v4'
 import type { UmaBible } from '../story/authored'
+import { checkRoute } from '../story/authored'
+import { illustrateOutfitDate } from '../story/illustrations'
 import { atHomeInTown } from '../story/authored.fixture'
 import { festivalsOf } from '../story/placeholders'
 import { readScene } from '../story/scenes'
@@ -21,6 +23,7 @@ import { joinCast } from './meeting.fixture'
 import {
   answerInvite, drawInvites, EVENING_GAMES, eveningAffordable, eveningCost, eveningHere, eveningMarks, eveningMoments, eveningPoints, eveningScene, eveningPreview, eveningRole, EVENINGS, eveningSeed, eveningSlots, eveningUmas,
   favouriteKind, homeTonight, inviteCandidates, invitedNow, inviteDue, invitePoints, inviteWeight, kindBuilt, kindOpens, kindsNow, slotsLeft, spendEvening, tonightOpens,
+  outfitDatesNow,
 } from './evening'
 import { bar } from './love'
 
@@ -57,6 +60,24 @@ const withLove = (save: SaveV4, love: Partial<Love>, id = ONE): SaveV4 => ({ ...
 const at = (stage: Love['stage'], level: number): Pick<Love, 'stage' | 'level'> => ({ stage, level })
 /** All three stand-ins at Friendship 3 (friends). */
 const friends = (save: SaveV4): SaveV4 => [ONE, TWO, THREE].reduce((s, id) => withLove(s, { level: 3 }, id), save)
+
+it('plays an authored outfit date with its existing slot, and stores the selected painting scene for replays', () => {
+  const scene = 'date-look-spring'
+  const event = { id: scene, outing: { activity: 'walk', label: 'A walk among blossoms' }, steps: [{ narrate: 'We took the path together.' }] }
+  const { value: route, errors } = checkRoute({ events: [event] }, ONE, null, { umas: new Set([ONE]) })
+  expect(errors).toEqual([])
+  expect(route?.events[0]?.outfit).toBe('spring')
+  const save = withLove(farm(), { stage: 'romance', level: 1 })
+  expect(outfitDatesNow(save, PACK, ONE, route)).toMatchObject([{ id: scene, label: 'A walk among blossoms' }])
+  expect(outfitDatesNow(withLove(farm(35), { stage: 'romance', level: 1 }), PACK, ONE, route)).toEqual([])
+  expect(outfitDatesNow(friends(farm()), PACK, ONE, route)).toEqual([])
+  expect(() => spendEvening(save, PACK, ONE, 'market', 100, false, { id: scene, route })).toThrow(/no longer available/)
+  const played = spendEvening(save, PACK, ONE, 'walk', 100, false, { id: scene, route })
+  expect(played.save.today.actions - save.today.actions).toBe(eveningCost())
+  expect(played.save.library?.[ONE]?.first[`evening:walk:date:${scene}`]).toBe(save.calendar.day)
+  expect(played.card.outfitDate?.id).toBe(scene)
+  expect(illustrateOutfitDate(scene, event.steps)[0]).toEqual({ illustration: scene })
+})
 /** `n` invented spouses, 9000004 onward, home in their rooms: what the household milestones count. */
 function married(save: SaveV4, n: number): SaveV4 {
   const ids = Array.from({ length: n }, (_, i) => String(9000004 + i))

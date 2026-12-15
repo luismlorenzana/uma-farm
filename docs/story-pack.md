@@ -690,6 +690,29 @@ The game plays any event. Outside these sizes is a note:
 | The confession | Its last choice point holds one `yes` and one `not-yet` |
 | Her arrival | One choice point and no play. With none, the game's hello ends it; with more, the first pays |
 
+### Outfit dates
+
+An Uma's route may add a `date-look-<outfit>` event for any of the ten regular looks. Its outfit follows the
+splash slot. Give it the activity and short label in `outing` when her story calls for a different activity.
+Start the scene with its actual place. The date uses her relationship, town and date schedule and the ordinary
+actions and outing slot for that activity. The four seasonal outfits and the swimsuit have seasonal availability.
+The Wedding slot is a spouse's date.
+
+```json
+{
+  "id": "date-look-kimono",
+  "outfit": "kimono",
+  "outing": { "activity": "festival", "label": "Lantern stroll" },
+  "steps": [
+    { "place": "harbour-wall" },
+    { "narrate": "We stop by the lanterns." }
+  ]
+}
+```
+
+The scene uses the matching splash by default. Explicit illustration steps control its timing. A missing
+painting uses the dialogue portrait. The Library receipt keeps the selected variant and the date it was played.
+
 ## A pair's conversations: `pairs/<a>-<b>.json`
 
 Named by the two ids in numeric order, `<a>-<b>`: the game finds it by that name, so another name is skipped.
