@@ -24,8 +24,9 @@ import { ACTIVITIES, type Activity } from '../farm/ranks'
 import { isGoodId } from '../goods/ids'
 import { CAST_IDS, isCastId } from './cast'
 import { EXPRESSION_IDS, isStoryOutfit, STORY_OUTFITS, type Expression, type StoryOutfit } from './look'
-import { EXPEDITION_OUTCOMES, type ExpeditionOutcome } from '../save/v4'
+import { EVENING_KINDS, EXPEDITION_OUTCOMES, type ExpeditionOutcome } from '../save/v4'
 import { ILLUSTRATION_ID } from '../save/gallery'
+import { outfitDate, type OutfitDateChoice } from './outfit-dates'
 import { ANNIVERSARY_LOOK_POINTS, DUO_LIMIT, NIGHT_VARIANT_ID, PAJAMA_POINTS, TRUE_LOVE, VISIT_KINDS, duoKey, isCelebration, type Celebration, type Duo, type VisitKind } from '../save/long-game'
 import { NO_ILLUSTRATION } from './illustrations'
 import { WEEKDAYS, type TownProfession } from '../town/professions'
@@ -434,7 +435,7 @@ export type Step =
   | { when: string; then: Step[]; else?: Step[] }
 /** An event's, a pair level's, a household scene's and the finale's `outfit` is the scene's own: one of the story's
  * outfit ids (`look.ts`), `season` the day's. Without one the scene wears the moment's. */
-export interface Route { characterId?: string; events: { id: string; outfit?: StoryOutfit; steps: Step[] }[] }
+export interface Route { characterId?: string; events: { id: string; outfit?: StoryOutfit; outing?: OutfitDateChoice; steps: Step[] }[] }
 export interface PairConversations { a: string; b: string; levels: { hearts: number; place?: StoryPlace; outfit?: StoryOutfit; steps: Step[] }[] }
 
 /** The usual sizes of an event, which a note compares against: a heart event's 1–2 choice points on every path and one
@@ -1676,9 +1677,24 @@ export function checkRoute(raw: unknown, id: string, bible: UmaBible | null, ctx
       f.errors.push(...own.errors.map((x, k) => (k === own.errors.length - 1 ? `${x} (the event is skipped)` : x)))
       return []
     }
-    if (!STORY_EVENTS.includes(e.id) && !ctx.days?.has(e.id)) f.notes.push(`${where}: not one of the game’s events (its rungs, her life’s, her occasions, the evenings’ scenes); kept for the story`)
+    const slot = outfitDate(e.id)
+    if (!slot && !STORY_EVENTS.includes(e.id) && !ctx.days?.has(e.id)) f.notes.push(`${where}: not one of the game’s events (its rungs, her life’s, her occasions, the evenings’ scenes); kept for the story`)
     f.notes.push(...eventNotes(e.id, e.steps, bible))
-    return [kept<Route['events'][number]>(e, { outfit: readOutfit(e.outfit, where, f) })]
+    const outfit = readOutfit(e.outfit, where, f)
+    if (!slot) return [kept<Route['events'][number]>(e, { outfit })]
+    if (outfit && outfit !== slot.outfit) {
+      f.errors.push(`${where}: the splash requires outfit ${slot.outfit}; skipped`)
+      return []
+    }
+    const outing = e.outing
+    if (outing !== undefined && (!isObject(outing) ||
+        (outing.activity !== undefined && (!oneOf(EVENING_KINDS, outing.activity) || outing.activity === 'night-in')) ||
+        (outing.label !== undefined && (!isText(outing.label) || outing.label.length > 48)))) {
+      f.errors.push(`${where}: an outing can have a daytime or festival activity and a short label; skipped`)
+      return []
+    }
+    const choice = outing as OutfitDateChoice | undefined
+    return [kept<Route['events'][number]>(e, { outfit: slot.outfit, outing: choice })]
   })
   if (events.length > 0 && !events.some((e) => e.id === ARRIVAL)) f.notes.push('No arrival scene: the default story’s meeting plays')
   return { value: kept<Route>(raw, { events }), ...f }

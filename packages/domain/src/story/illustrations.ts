@@ -12,6 +12,7 @@
 import type { ChoiceOption, Step } from './authored'
 import { dateOf } from '../farm/calendar'
 import { SHORE_PLACES } from './look'
+import { outfitDate } from './outfit-dates'
 
 /** The moments a scene opens onto an illustration, in story order: master data's `ILLUSTRATION_MOMENTS`. */
 export const ILLUSTRATED_MOMENTS = [
@@ -55,6 +56,10 @@ function everyStep(steps: readonly Step[]): Step[] {
 
 /** Whether a scene's steps name an illustration anywhere: then its own play, and the default mapping steps aside. */
 export const namesIllustration = (steps: readonly Step[]): boolean => everyStep(steps).some((s) => 'illustration' in s)
+
+/** A selected outfit date defaults to its approved painting. Authored cue timing can take over. */
+export const illustrateOutfitDate = (id: string, steps: readonly Step[]): Step[] =>
+  outfitDate(id) && steps.length && !namesIllustration(steps) ? [{ illustration: id }, ...steps] : [...steps]
 
 /** Every illustration a scene can put up, each once, in order: what its start preloads. */
 export function illustrationCues(steps: readonly Step[]): Exclude<IllustrationAsk, null>[] {

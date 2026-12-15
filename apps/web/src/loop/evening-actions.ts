@@ -16,14 +16,15 @@ const current = () => {
 
 /** Her evening played: paid with her factors (her birthday is master data's, through the cast), the +20 for a
  * yes, the slot spent, in one stamped change; the card's facts. Refused (its words thrown) when the slot went meanwhile. */
-export async function spendHerEvening(id: string, kind: EveningKind, score: number, partner?: string, day?: number): Promise<EveningCard> {
+export async function spendHerEvening(id: string, kind: EveningKind, score: number, partner?: string, day?: number, outfitDateId?: string): Promise<EveningCard> {
   const [view, pack] = await Promise.all([masterReady(), storyReady()])
+  const variant = outfitDateId ? { id: outfitDateId, route: await pack.route(id) } : undefined
   const save = current()
   const birthdays = birthdaysOf(pack, view.birthdays)
   if (day !== undefined && day !== save.calendar.day) throw new Error('That evening has passed.')
   const birthday = (id: string) => isBirthday(birthdays, id, save.calendar.day, save.calendar)
   const done = partner ? spendDuoEvening(save, pack, [id, partner], kind, score, birthday(id), id => birthday(id) && wantsBirthdayAlone(pack, id))
-    : spendEvening(save, pack, id, kind, score, birthday(id))
+    : spendEvening(save, pack, id, kind, score, birthday(id), variant)
   await commit(touched(libraryChange(save, done.save, pack, { birthdays, festivals: festivalsOf(pack) }), new Date().toISOString()))
   return done.card
 }

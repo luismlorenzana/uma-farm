@@ -5432,6 +5432,10 @@ At her big moments the scene can open onto a **full-screen illustration**. Maste
 
 Numbered pajama and anniversary looks keep their separate bedside collection. The wedding night reuses AN01. A Quiet Evening In and the companion’s morning narration reuse PJM01. Earned receipts for remapped pictures unlock the matching outfit or bedside image. A retired meeting receipt remains part of the save. Both partners share any published duo pictures.
 
+An authored outfit date appears by name in her outing picker when its activity fits her relationship, schedule, and
+available actions. Seasonal outfits use the matching season and Vow renewal is a spouse's outing. The selected
+date's own scene and painting play after the usual activity. The library replays that scene on its recorded day.
+
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
 │ Meeting ‹her name› · Gate                                       Skip │  the title line, light on a soft shade

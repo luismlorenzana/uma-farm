@@ -19,13 +19,14 @@ import { currentDatePeriod, dateSchedule, outingActionsLeft } from '../town/date
 // is free and someone can spend it. Pure; the app stamps.
 import { recordLibrary } from '../library/receipts'
 import { actionCost, actionsLeft, spend } from '../farm/actions'
-import { festivalOn, FESTIVALS, type Festival } from '../farm/calendar'
+import { dateOf, festivalOn, FESTIVALS, type Festival } from '../farm/calendar'
 import { draw } from '../farm/draw'
 import { SaveRuleError } from '../save/rules'
 import {
   EVENING_KINDS, eveningsOn, FESTIVAL_NIGHT, invitesFor, marriedCount, type Evening, type EveningKind, type Invite, type InviteKind, type Love, type SaveV4,
 } from '../save/v4'
-import type { DateGame } from '../story/authored'
+import type { DateGame, Route } from '../story/authored'
+import { outfitDate, type OutfitDate } from '../story/outfit-dates'
 import { castOrder, type StoryPack } from '../story/pack'
 import type { Moment } from '../story/look'
 import { eveningSceneId, festivalsOf, routeBeats } from '../story/placeholders'
@@ -261,6 +262,19 @@ export function kindsNow(save: SaveV4, pack: EveningPack, id: string): EveningKi
   })
 }
 
+/** Authored variants spend the same slots and actions as their underlying activity. */
+export function outfitDatesNow(save: SaveV4, pack: EveningPack, id: string, route: Route | null): OutfitDate[] {
+  const love = save.love[id]
+  if (!route || !love || eveningRole(love) === 'hangout' || !eveningAffordable(save)) return []
+  const open = new Set(kindsNow(save, pack, id))
+  const season = dateOf(save.calendar.day, save.calendar).season
+  return route.events.flatMap(event => {
+    const slot = outfitDate(event.id, event.outing)
+    return slot && event.steps.length && open.has(slot.activity) && (!slot.season || slot.season === season)
+      && (!slot.spousesOnly || love.stage === 'spouse') ? [slot] : []
+  })
+}
+
 export function outingBlock(save: SaveV4, pack: EveningPack, id: string): string | null {
   if (!save.today.dayParts) return null
   const period = currentDatePeriod(save)
@@ -346,6 +360,7 @@ export const invitePoints = (save: Pick<SaveV4, 'calendar' | 'love'>, id: string
 
 /** The evening's card: the grade, the sum, the invitation's +20 and her bar after. */
 export interface EveningCard {
+  outfitDate?: OutfitDate
   partner?: string
   with: string
   kind: EveningKind
@@ -372,7 +387,7 @@ export const eveningSeed = (uid: string, day: number, id: string, k: EveningKind
  * its slot spent) and when the day hasn't the 2 actions (`no-actions`). `birthday` is hers today (master data's, read by
  * the app). Never stamps.
  */
-export function spendEvening(save: SaveV4, pack: EveningPack & Pick<StoryPack, 'bibles'> & Partial<Pick<StoryPack, 'scripted'>>, id: string, k: EveningKind, score: number, birthday = false): { save: SaveV4; card: EveningCard } {
+export function spendEvening(save: SaveV4, pack: EveningPack & Pick<StoryPack, 'bibles'> & Partial<Pick<StoryPack, 'scripted'>>, id: string, k: EveningKind, score: number, birthday = false, variant?: { id: string; route: Route | null }): { save: SaveV4; card: EveningCard } {
   const love = save.love[id]
   if (!love || !save.roster[id]) throw new SaveRuleError('not-owned', 'You haven’t met her yet.')
   if ((!save.today.dayParts || isFestivalNight(k)) && !eveningHere(save, pack, id)) throw new SaveRuleError('locked', 'She isn’t here today.')
@@ -389,6 +404,8 @@ export function spendEvening(save: SaveV4, pack: EveningPack & Pick<StoryPack, '
     throw new SaveRuleError('locked', 'Not open to her yet.')
   }
   if (!Number.isInteger(score) || score < 0 || score > 100) throw new SaveRuleError('bad-count', 'A play scores 0–100.')
+  const date = variant ? outfitDatesNow(save, pack, id, variant.route).find(slot => slot.id === variant.id && slot.activity === k) : undefined
+  if (variant && !date) throw new SaveRuleError('not-ready', 'This date is no longer available.')
   const grade = gradeOf(score)
   const factors = eveningFactors(save, pack, id, k, birthday)
   const due = !isMorningOuting(k) && inviteDue(save, id)
@@ -399,11 +416,11 @@ export function spendEvening(save: SaveV4, pack: EveningPack & Pick<StoryPack, '
   const her = { ...after.love[id]!, evening: save.calendar.day }
   const role = eveningRole(love)!
   const next: SaveV4 = { ...after, love: { ...after.love, [id]: her }, today: { ...after.today, evenings: [...after.today.evenings, { with: id, kind: k }] } }
-  const authored = pack.scripted?.get(id)?.has(eveningScene(role, k)) ? ':authored' : ''
-  const noted = recordLibrary(next, id, `evening:${k}:${role}${authored}`, { activity: `evening:${k}`, score })
+  const sceneTag = date ? ':' + date.id : pack.scripted?.get(id)?.has(eveningScene(role, k)) ? ':authored' : ''
+  const noted = recordLibrary(next, id, `evening:${k}:${role}${sceneTag}`, { activity: `evening:${k}`, score })
   return {
     save: role === 'hangout' ? noted : recordLibrary(noted, id, 'milestone:first-date'),
-    card: { with: id, kind: k, score, grade, base: EVENING_GRADE_POINTS[grade], factors, points: played.paid, invite: asked.paid, bar: bar(her) },
+    card: { with: id, kind: k, score, grade, base: EVENING_GRADE_POINTS[grade], factors, points: played.paid, invite: asked.paid, bar: bar(her), ...(date ? { outfitDate: date } : {}) },
   }
 }
 

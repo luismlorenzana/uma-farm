@@ -12,6 +12,7 @@ import { DEFAULT_OCCASION_SCENES, occasionMoments, occasionPlayed, occasionsOn, 
 import { EVENING_KINDS, type EveningKind, type FarmSave } from '../save/v4'
 import { FESTIVAL_NIGHTS, RUNGS } from '../story/authored'
 import type { Moment } from '../story/look'
+import { outfitDate } from '../story/outfit-dates'
 import type { StoryPack } from '../story/pack'
 import { festivalsOf, giftsOf, pairLevels, storyDaysOf } from '../story/placeholders'
 import { libraryReceipts, RECENT_OUTINGS, recordLibrary, type LibraryOuting, type OutingTotals } from './receipts'
@@ -106,12 +107,13 @@ export function bookScenes(save: FarmSave, pack: StoryPack, id: string, days: Sp
     const variants: BookReplay[] = known.flatMap(([row, day]) => {
       const [, , role, version] = row.split(':')
       if (!row.startsWith(key + ':') || !role || !Object.hasOwn(ROLE_TITLE, role)) return []
-      const script = eveningScene(role as EveningRole, kind)
-      if (version === 'authored' && !pack.scripted.get(id)?.has(script)) {
+      const date = version ? outfitDate(version) : undefined
+      const script = date?.id ?? eveningScene(role as EveningRole, kind)
+      if ((version === 'authored' || date) && !pack.scripted.get(id)?.has(script)) {
         archive(row, day)
         return []
       }
-      return [{ key: row, title: ROLE_TITLE[role as EveningRole], source: 'script', script, day, moments: eveningMoments(kind) }]
+      return [{ key: row, title: date?.label ?? ROLE_TITLE[role as EveningRole], source: 'script', script, day, moments: eveningMoments(kind) }]
     })
     const proved = known.some(([row]) => row.startsWith(key + ':'))
     if (kindBuilt(kind) || proved) scenes.push({ key, title: EVENINGS[kind].name, group: 'outings', core: kindBuilt(kind) && !isMorningOuting(kind),
