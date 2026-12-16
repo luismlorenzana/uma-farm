@@ -23,12 +23,12 @@ Uma Farm is the owner's private, landscape Home Screen game. Start by tending th
 
 ## The finish line
 
-Integrate Quest into Uma Farm as **Adventure**, a chapter-driven party RPG alongside the Valley. The Valley keeps its
+Integrate Quest into Uma Farm as **Adventure**, an RPG of independently playable solo traveler stories alongside the Valley. The Valley keeps its
 calendar, farm work and relationships. Adventure uses its own campaign progression and can run from opening to ending
 without advancing the Valley. Relationships provide optional battle benefits, Farm stock can supply weapons, and campaign
 outcomes bring rewards and new conversations back to the Valley.
 
-The first milestone is a complete lead chapter on a disposable Valley save. Story reconciliation and synthetic game
+The first milestone is a complete solo traveler chapter with local travel, a personal encounter and a return home, on a disposable Valley save. Story reconciliation and synthetic game
 fixtures can proceed together. Five-farm playability, married-life polish, device performance and recovery checks remain
 open. [Story reconciliation](handoff/tasks/farm-adventure-story-reconciliation.md) · [Engine specification](design/farm-adventure-spec.md) · [Open checks](handoff/README.md#open-packets)
 
