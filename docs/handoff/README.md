@@ -14,6 +14,7 @@ The five towns share profession definitions and each farm has its own stock, bui
 
 | Work | What remains |
 |---|---|
+| Farm Adventure integration | Reconcile Valley and Quest continuity, then prove a complete calendar-independent Adventure chapter with one relationship effect, one supply craft and one Valley reward. [Story packet](tasks/farm-adventure-story-reconciliation.md) · [Engine specification](../design/farm-adventure-spec.md) |
 | Valley playability and married life | Verify farm navigation, field work, the Work Calendar, shorter night visits, full-image dialogue, private preferences and menu iconography. [Live audit](../technical/valley-live-audit.md) · [Implementation packet](tasks/valley-playability-and-night-life.md) · [Night story handoff](farm-night-story-brief.md) |
 | Installed iPhone review | Check the full roster, five-town navigation and shared night on the installed app. Run one device pass for the [Field and Pond](tasks/F103-hd2d-farm.md), [painted maps and doors](tasks/F115-hd2d-map-navigation.md), and [indoor camera and lighting](tasks/F120-hd2d-interior-renderer.md). Measure startup, room frame times, memory and cached storage. Check a field, the Library room, a crowded room, a gallery page and a full-size replay in Balanced and Saver, including a warm offline launch. |
 | Farm-work feedback | Review which farm jobs still need in-world animation or item feedback. [Roadmap Phase 3](../roadmap.md#phase-3-feel-and-polish) |

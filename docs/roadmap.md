@@ -23,9 +23,14 @@ Uma Farm is the owner's private, landscape Home Screen game. Start by tending th
 
 ## The finish line
 
-The current priority is restoring clarity and reliability to five-farm play and improving married life. That work includes
-farm navigation, crew priorities, story variation, private-art presentation and a consistent menu vocabulary. Device
-performance, farm-work feedback and recovery checks also remain open. [Open checks](handoff/README.md#open-packets)
+Integrate Quest into Uma Farm as **Adventure**, a chapter-driven party RPG alongside the Valley. The Valley keeps its
+calendar, farm work and relationships. Adventure uses its own campaign progression and can run from opening to ending
+without advancing the Valley. Relationships provide optional battle benefits, Farm stock can supply weapons, and campaign
+outcomes bring rewards and new conversations back to the Valley.
+
+The first milestone is a complete lead chapter on a disposable Valley save. Story reconciliation and synthetic game
+fixtures can proceed together. Five-farm playability, married-life polish, device performance and recovery checks remain
+open. [Story reconciliation](handoff/tasks/farm-adventure-story-reconciliation.md) · [Engine specification](design/farm-adventure-spec.md) · [Open checks](handoff/README.md#open-packets)
 
 ## The phases
 
