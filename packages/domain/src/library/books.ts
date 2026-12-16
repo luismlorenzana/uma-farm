@@ -10,7 +10,7 @@ import { rungName } from '../romance/love'
 import { alternateRouteDay, originalRouteAvailable, originalRouteDay } from '../romance/route-variants'
 import { DEFAULT_OCCASION_SCENES, occasionMoments, occasionPlayed, occasionsOn, type Occasion, type OccasionKind } from '../romance/occasions'
 import { EVENING_KINDS, type EveningKind, type FarmSave } from '../save/v4'
-import { FESTIVAL_NIGHTS, RUNGS } from '../story/authored'
+import { FESTIVAL_NIGHTS, RUNGS, type Route } from '../story/authored'
 import type { Moment } from '../story/look'
 import { outfitDate } from '../story/outfit-dates'
 import type { StoryPack } from '../story/pack'
@@ -74,7 +74,7 @@ function occasionCatalogue(save: FarmSave, pack: StoryPack, id: string, days: Sp
 
 const ROLE_TITLE: Record<EveningRole, string> = { hangout: 'Hangout', date: 'Date', spouse: 'Evening at home' }
 
-export function bookScenes(save: FarmSave, pack: StoryPack, id: string, days: SpecialDays): BookScene[] {
+export function bookScenes(save: FarmSave, pack: StoryPack, id: string, days: SpecialDays, route?: Route | null): BookScene[] {
   const uma = save.roster[id]
   const love = save.love[id]
   if (!uma || !love) return []
@@ -107,7 +107,7 @@ export function bookScenes(save: FarmSave, pack: StoryPack, id: string, days: Sp
     const variants: BookReplay[] = known.flatMap(([row, day]) => {
       const [, , role, version] = row.split(':')
       if (!row.startsWith(key + ':') || !role || !Object.hasOwn(ROLE_TITLE, role)) return []
-      const date = version ? outfitDate(version) : undefined
+      const date = version ? outfitDate(version, route?.events.find(event => event.id === version)?.outing) : undefined
       const script = date?.id ?? eveningScene(role as EveningRole, kind)
       if ((version === 'authored' || date) && !pack.scripted.get(id)?.has(script)) {
         archive(row, day)

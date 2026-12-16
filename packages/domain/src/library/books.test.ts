@@ -20,6 +20,19 @@ const farm = (ids: readonly string[], day: number): FarmSave => ({
 const copy = (save: FarmSave): FarmSave => JSON.parse(JSON.stringify(save))
 
 describe('Uma Library evidence', () => {
+  it('uses the authored outfit date label on the earned replay without changing the saved receipt', () => {
+    const script = 'date-look-kimono'
+    const key = 'evening:walk:date:' + script
+    const base = { ...castPack([HER]), scripted: new Map([[HER, new Set([script])]]) }
+    const save = recordLibrary(farm([HER], 66), HER, key, { day: 43, score: 100 })
+    const route = { events: [{ id: script, outing: { label: 'Lanterns by the bridge' }, steps: [{ narrate: 'We stop on the bridge.' }] }] }
+    expect(bookScenes(save, base, HER, GAME_DAYS, route).find(scene => scene.key === 'evening:walk')?.variants)
+      .toMatchObject([{ key, script, title: 'Lanterns by the bridge', day: 43 }])
+    expect(bookScenes(save, base, HER, GAME_DAYS).find(scene => scene.key === 'evening:walk')?.variants)
+      .toMatchObject([{ key, script, title: 'Lantern stroll', day: 43 }])
+    expect(save.library?.[HER]?.first).toEqual({ [key]: 43 })
+  })
+
   it('reads old route, diary and art intact and archives withdrawn receipts after a release', () => {
     const base = castPack([HER])
     const original = { ...base, scripted: new Map([[HER, new Set(['flower-show-night'])]]),

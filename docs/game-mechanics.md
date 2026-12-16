@@ -5434,7 +5434,8 @@ Numbered pajama and anniversary looks keep their separate bedside collection. Th
 
 An authored outfit date appears by name in her outing picker when its activity fits her relationship, schedule, and
 available actions. Seasonal outfits use the matching season and Vow renewal is a spouse's outing. The selected
-date's own scene and painting play after the usual activity. The library replays that scene on its recorded day.
+date's own scene and painting play after the usual activity. The Library shows the date's name and uses its earned
+painting as the outing preview when that date is the first replay. The replay opens the scene on its recorded day.
 
 ```
 ┌──────────────────────────────────────────────────────────────────────┐
