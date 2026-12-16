@@ -67,7 +67,7 @@ Keep checkpoint, current node, scene cursor, choice IDs, chapters completed, and
 
 A paused encounter holds its combat state. Return to the Valley and reenter the encounter on the same turn. A result becomes permanent when the terminal command saves the final state and applies the reward together. After settlement, show the result from the receipt and advance once to the next node on confirmation. Journal playback never issues campaign commands.
 
-## Party and combat engine
+## Traveler and combat engine
 
 ### Character identity and solo play
 
