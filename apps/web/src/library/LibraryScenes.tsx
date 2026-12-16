@@ -1,6 +1,6 @@
 import {
-  bookScenes, eventOf, festivalsOf, galleryOf, galleryTiles, illustrationCues, ILLUSTRATION_RULES, kindsNow, occasionWith, readiness, routeRequirements, sceneFor,
-  type BookReplay, type BookScene, type FarmSave, type IllustratedScene, type SceneGroup, type SpecialDays, type StoryPack,
+  bookScenes, eventOf, festivalsOf, galleryOf, galleryTiles, illustrationCues, ILLUSTRATION_RULES, kindsNow, occasionWith, outfitDate, readiness, routeRequirements, sceneFor,
+  type BookReplay, type BookScene, type FarmSave, type IllustratedScene, type Route, type SceneGroup, type SpecialDays, type StoryPack,
 } from '@farm/domain'
 import type { Illustration } from '@luismlorenzana/uma-data'
 import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
@@ -23,6 +23,7 @@ const GROUPS: Readonly<Record<SceneGroup | 'all' | 'art', string>> = {
 /** Match the same default art moments that the live players use. Other illustrations have their own gallery cards. */
 function sceneArt(scene: BookScene, seen: readonly Illustration[]): Illustration | undefined {
   const script = scene.variants[0]?.script
+  if (script && outfitDate(script)) return sceneFor(seen, { by: 'id', id: script }) ?? undefined
   const moment: IllustratedScene | null = script === 'arrival' ? 'meeting' : script === 'confession' ? 'confession'
     : script === 'wedding' || script === 'wedding-night' ? script : script === 'a-night-in' ? 'night-in' : script === 'morning' ? 'companion' : null
   if (!moment) return undefined
@@ -46,7 +47,15 @@ export default function LibraryScenes({ save, pack, days, id, master }: {
   const location = useLocation()
   const leave = useLeave()
   const [params, set] = useSearchParams()
-  const scenes = useMemo(() => bookScenes(save, pack, id, days), [save, pack, id, days])
+  const [loaded, setLoaded] = useState<{ pack: StoryPack; id: string; route: Route | null }>()
+  useEffect(() => {
+    if (![...(pack.scripted.get(id) ?? [])].some(script => outfitDate(script))) return
+    let live = true
+    void pack.route(id).then(route => { if (live) setLoaded({ pack, id, route }) }, () => undefined)
+    return () => { live = false }
+  }, [pack, id])
+  const route = loaded?.pack === pack && loaded.id === id ? loaded.route : null
+  const scenes = useMemo(() => bookScenes(save, pack, id, days, route), [save, pack, id, days, route])
   const art = useIllustrationsState(id)
   const seen = galleryOf(save, id)
   const illustrations = art && art !== 'loading' ? art.scenes : []

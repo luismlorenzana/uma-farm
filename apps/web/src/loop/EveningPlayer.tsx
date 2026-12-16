@@ -73,11 +73,9 @@ export default function EveningPlayer() {
   )
 }
 
-const nameIn = (master: MasterView) => (id: string) => master.album.get(id)?.name ?? 'An Uma'
-
 /** Tonight's picker: who's home and can spend an evening now. */
 function Picker({ save, pack, master, onPick, onClose }: { save: SaveV4; pack: StoryPack; master: MasterView; onPick: (id: string) => void; onClose: () => void }) {
-  const rows = pickRows(save, pack, nameIn(master))
+  const rows = pickRows(save, pack, namer(master, pack))
   return (
     <Sheet open onClose={onClose} title={save.today.dayParts ? 'Who’s free for an outing?' : 'Who tonight?'} label="Pick someone for an outing">
       <div className="pb-2" data-evening-picker>
@@ -120,7 +118,7 @@ function Her({ id, save, pack, master, onClose }: { id: string; save: SaveV4; pa
     }
     return () => { live = false }
   }, [id, pack])
-  const name = nameIn(master)(id)
+  const name = namer(master, pack)(id)
   const birthdays = useMemo(() => birthdaysOf(pack, master.birthdays), [pack, master])
   const birthday = isBirthday(birthdays, id, save.calendar.day, save.calendar)
   const duos = eveningDuos(save, pack, id, who => isBirthday(birthdays, who, save.calendar.day, save.calendar) && wantsBirthdayAlone(pack, who))
