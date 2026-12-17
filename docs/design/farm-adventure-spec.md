@@ -1,6 +1,6 @@
 # Uma Farm Valley and Adventure specification
 
-**Implementation draft · December 16, 2026**
+**Historical draft · December 16, 2026.** The [Lanternwell build plan](lanternwell-build.md) is the active spec. It uses the earlier solo chapter, calendar boundary, and replay design in a fresh world with named teams, the Road, and the Hollow.
 
 Uma Farm runs two game engines in one installed app. The Valley remains the player's calendar-based farm and relationship simulation. Adventure is a travelers RPG built around separate personal campaigns. Each traveler leads her own route, with local encounters, gear, and progression. The first chapter is written and balanced for one playable traveler. A player can run a whole campaign on Spring 1 without advancing a Valley action. Existing social progress makes Adventure richer, Farm production can supply equipment, and Adventure can bring rewards and new stories home. [Shipped Valley rules](../game-mechanics.md) · [Story reconciliation packet](../handoff/tasks/farm-adventure-story-reconciliation.md)
 
