@@ -1,5 +1,6 @@
 export const LANTERNWELL_VERSION = 1
 export const LANTERNWELL_FILE = 'catalog.json'
+export const LANTERNWELL_REHEARSAL_FILE = 'rehearsal.json'
 
 export const AREA_KINDS = ['quarter', 'farms', 'house', 'city', 'hollow'] as const
 export const CHAPTER_KINDS = ['bloom', 'gathering', 'strike', 'lost', 'lieutenant', 'reckoning', 'arrive', 'street',
@@ -49,7 +50,7 @@ export interface LanternwellChapter {
 
 export interface LanternwellCatalog {
   version: typeof LANTERNWELL_VERSION
-  source: 'draft' | 'accepted'
+  source: 'draft' | 'accepted' | 'rehearsal'
   areas: LanternwellArea[]
   places: LanternwellPlace[]
   people: LanternwellPerson[]
@@ -142,7 +143,7 @@ function validateGraph(chapters: Map<string, LanternwellChapter>) {
 export function parseLanternwellCatalog(value: unknown): LanternwellCatalog {
   const data = row(value, 'root')
   if (data.version !== LANTERNWELL_VERSION) invalid('unsupported version')
-  const source = oneOf(data.source, ['draft', 'accepted'], 'source')
+  const source = oneOf(data.source, ['draft', 'accepted', 'rehearsal'], 'source')
   const areas = list(data.areas, 'areas').map(parseArea)
   const places = list(data.places, 'places').map(parsePlace)
   const people = list(data.people, 'people').map(parsePerson)

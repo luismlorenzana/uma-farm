@@ -12,5 +12,5 @@ export default function LanternwellLink() {
     return () => { active = false }
   }, [])
   return visible && <Link className="mt-3 flex min-h-11 items-center rounded-md border border-hairline px-3 text-sm font-semibold"
-    to={tabHref('home')}>Lanternwell preview</Link>
+    to={tabHref('home')}>Lanternwell</Link>
 }
