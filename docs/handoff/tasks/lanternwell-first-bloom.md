@@ -1,8 +1,8 @@
 # Lanternwell first Bloom
 
-Build the first playable round trip on a disposable Lanternwell profile. The Keeper and one heroine start at the Lantern House. The well opens into a short chapter. The Keeper lights her charm, the player uses the heroine’s abilities in one Hollow battle, and they return with a lost thing and a follow-up at home. The first version uses invented story and assets. Bind the first scheduled authored Bloom when its NB3 chapter and standard art are accepted. [Lanternwell build plan](../../design/lanternwell-build.md)
+Use this solo round trip as one acceptance scenario in the [integrated systems build](lanternwell-system-foundation.md). Run it on a disposable Lanternwell profile. The Keeper and one heroine start at the Lantern House. The well opens into a short chapter. The Keeper lights her charm, the player uses the heroine’s abilities in one Hollow battle, and they return with a lost thing and a follow-up at home. The first version uses invented story and assets. Bind the first scheduled authored Bloom when its NB3 chapter and standard art are accepted. [Lanternwell build plan](../../design/lanternwell-build.md)
 
-## Work to start
+## Scenario checks and shared implementation
 
 | Step | Implement | Evidence |
 | --- | --- | --- |
@@ -28,4 +28,4 @@ Seed three disposable Home checkpoints. One is an unspent Morning, one has the f
 4. **Protected crossovers.** Verify the exact grade and named source before and after a craft. Confirm a short, protected, or stale lot leaves stock and gear unchanged. Verify reward and follow-up grants happen once and play through Home’s ordinary eligibility. Check a friend-only actor through both a direct social entry and a follow-up.
 5. **Legacy and device.** Play the existing Valley fixture with the same shell and its default story. Play the new fixture at both landscape sizes, including one ordered save/reload and a short phone session in Balanced and Saver. Check the build’s main JS budget and the lazy loaded Adventure assets.
 
-The follow-up packet starts a Road scene, links a declared breach to the same Hollow engine, and returns to the saved street checkpoint. That work can use the existing slice’s return tests before its first city is written in full.
+The integrated review also starts a Road scene, links a declared breach to the same Hollow engine, and returns to the saved street checkpoint. That route uses these return tests across all five city packages.

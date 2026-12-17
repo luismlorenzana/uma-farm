@@ -27,9 +27,10 @@ Build **Lanternwell**, a new Uma Farm edition. Five quarters and their farms kee
 takes teams through five cities on chapter progress. The Hollow is the only place the heroines Bloom and fight. Their
 Keeper bonds power the light, Farm goods improve their charms, and lost things open new moments at home.
 
-The first milestone is one solo Bloom through the Lantern House well, with a charm craft, a Hollow fight and a return to
-the same Home action. Add one Road breach, then a full city and its base, then the campaign in four authored waves.
-Keep the current Valley edition available as the new world proves its save and release path. [Lanternwell build plan](design/lanternwell-build.md) · [First Bloom packet](handoff/tasks/lanternwell-first-bloom.md) · [Valley open checks](handoff/README.md#open-packets)
+The first integrated build covers the full Home and Road shell, all five city maps and bases, Chapters and People,
+1–5 fighter Hollow encounters, and the shared rendering and authoring contracts. Use complete city fixtures and the
+whole chapter catalogue in review. Stage approved story and art by playable route, then finish all four acts and the
+edition switch. [Build plan](design/lanternwell-build.md) · [Game systems](design/lanternwell-systems.md) · [City packages](design/lanternwell-road-cities.md) · [Implementation packet](handoff/tasks/lanternwell-system-foundation.md) · [Valley open checks](handoff/README.md#open-packets)
 
 ## The phases
 
