@@ -9,6 +9,7 @@ import { HealthController } from './health.controller'
 import { PingController, PING_VERIFIER, googleVerifier } from './post/ping.controller'
 import { PushModule } from './push/push.module'
 import { SaveModule } from './save/save.module'
+import { lanternwellContentModule } from './story/lanternwell-content'
 import { storyPackModule } from './story/story-pack'
 import { REGIONAL_CONTENT, regionalContentModule } from './story/regional-content'
 
@@ -33,6 +34,7 @@ const master = fileSource({ bucket: process.env.MASTER_BUCKET, dir: resolve(proc
     }),
     storyPackModule(),
     regionalContentModule(),
+    lanternwellContentModule(),
     PrivateSplashModule,
     AccountPreferencesModule,
     SaveModule,

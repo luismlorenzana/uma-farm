@@ -9,6 +9,12 @@ The farmer spends daytime actions on the regional passes, plans local Morning cr
 The phone migrates an existing farm at an unspent morning with its progress and date intact. A save from before v5
 opens the start-over card. Play with the phone held sideways. [Save versions](#save-versions) · [The frame](#the-frame-landscape)
 
+## Lanternwell world preview
+
+Open **Menu → Lanternwell preview** when its private catalog is available. **Home** has five quarters, the Green Belt and Lantern House. **Road** has the rail network, five city maps, the Tidecross ferry, and the Hollow mirrors. Map markers and directories open the same locations. **Chapters** browses the foundation plan by act, city, team, person, and nearby area, with links to declared prerequisites and maps. **People** links Home quarters and Road teams. **Menu** has Balanced and Saver rendering.
+
+This is a read-only preview. Maps and chapter browsing use their own navigation state and spend zero Home actions. The chapter board describes planned story and encounter requirements. New Home work, relationship events, Road progression and battle settlement require executable content and a Lanternwell save. The existing farm and its calendar remain accessible from Menu. [Local setup and review](handoff/tasks/lanternwell-system-foundation.md#world-preview)
+
 **The tables are generated.** Every table between `<!-- live:… -->` markers is written from the rules by
 `packages/domain/src/docs/render.ts`. A test fails when one is stale, and `pnpm docs:update` rewrites them. Edit the
 prose here; change a table by changing the rule.
