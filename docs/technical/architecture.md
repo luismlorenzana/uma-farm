@@ -35,11 +35,11 @@ story bucket. [Tier release staging](../tier-releases.md#build-and-readback)
    packages/domain   @farm/domain: the rules, and the save (v6 and v7) and its parse; pure TypeScript with no I/O. The web reads its source; the API reads its CommonJS build.
 ```
 
-### Lanternwell preview
+### Lanternwell
 
-The lazy Lanternwell route uses the existing owner sign-in and landscape stage. Its guarded catalog supplies the foundation, with optional validated chapter scripts. Draft rehearsal scripts are generated from the projected plan for auth-disabled development. An accepted catalog exposes only its approved script dependency closure. The API issues content and never applies a game command.
+The lazy Lanternwell route uses the existing owner sign-in and landscape stage. The owner-guarded /api/lanternwell/catalog.json serves the accepted book with its validated script dependency closure. The separate /api/lanternwell/rehearsal.json serves a projection of the foundation register from the existing private Farm bucket. Generated rehearsal scenes and encounters run against that projection. The installed app offers the accepted playable book when available and otherwise offers the rehearsal. Deployment keeps development drafts out of both owner-facing paths. The API issues content and never applies a game command.
 
-Lanternwell keeps an account- and edition-scoped command journal in its own IndexedDB database. Transactions compare the expected command revision before appending. The device reconstructs Home, Road and the active fight from the pinned edition and committed commands. The last opened catalog supports a warm offline start. A profile with saved play keeps its pinned catalog when the advertised book changes. The Valley maintains its separate save and cloud lifecycle. [Preview setup](../handoff/tasks/lanternwell-system-foundation.md#world-preview)
+Lanternwell keeps an account- and edition-scoped command journal in its own IndexedDB database. Transactions compare the expected command revision before appending. The device reconstructs Home, Road and the active fight from the pinned edition and committed commands. The last opened catalog supports a warm offline start. A profile with saved play keeps its pinned catalog when the advertised book changes. The Valley maintains its separate save and cloud lifecycle. [Installed playthrough](../handoff/tasks/lanternwell-system-foundation.md#installed-playthrough)
 
 ### Private splash delivery
 

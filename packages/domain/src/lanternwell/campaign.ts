@@ -223,5 +223,5 @@ export function parseLanternwellEdition(value: unknown): LanternwellEdition {
 
 export function playableScripts(edition: LanternwellEdition) {
   if (edition.campaign) return new Map(edition.campaign.scripts.map(script => [script.chapter, script]))
-  return edition.source === 'draft' ? createRehearsal(edition) : new Map<string, ChapterScript>()
+  return edition.source === 'draft' || edition.source === 'rehearsal' ? createRehearsal(edition) : new Map<string, ChapterScript>()
 }

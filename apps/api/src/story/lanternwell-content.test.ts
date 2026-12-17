@@ -1,27 +1,79 @@
+import 'reflect-metadata'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { AuthModule } from '@luismlorenzana/uma-server/auth'
+import { Module } from '@nestjs/common'
+import { NestFactory } from '@nestjs/core'
 import { expect, it } from 'vitest'
-import { lanternwellSource } from './lanternwell-content'
+import { lanternwellCatalogs, lanternwellContentModule, lanternwellSource } from './lanternwell-content'
 
-it('only exposes the catalog from the isolated draft folder in local auth-disabled development', async () => {
+const manifest = (source: string) => ({
+  version: 1, source, areas: [], places: [], people: [], teams: [], chapters: [], authorNotes: 'invented',
+})
+
+it('keeps development drafts off the signed-in release paths', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'farm-lanternwell-'))
   try {
     const cwd = join(directory, 'apps/api')
     const content = join(directory, 'content/lanternwell')
     await mkdir(content, { recursive: true })
     await mkdir(cwd, { recursive: true })
-    await writeFile(join(content, 'catalog.json'), JSON.stringify({
-      version: 1, source: 'draft', areas: [], places: [], people: [], teams: [], chapters: [], authorNotes: 'invented',
-    }))
+    await writeFile(join(content, 'catalog.json'), JSON.stringify(manifest('draft')))
     const local = lanternwellSource({ AUTH_MODE: 'disabled' }, cwd)
     const bytes = await local.read('catalog.json')
     expect(bytes).not.toBeNull()
     expect(JSON.parse(Buffer.from(bytes!).toString())).not.toHaveProperty('authorNotes')
-    expect(await local.read('other.json')).toBeNull()
+    expect(await local.read('rehearsal.json')).toBeNull()
     expect(await lanternwellSource({}, cwd).read('catalog.json')).toBeNull()
     expect(await lanternwellSource({ AUTH_MODE: 'disabled', NODE_ENV: 'production' }, cwd).read('catalog.json')).toBeNull()
   } finally {
     await rm(directory, { recursive: true, force: true })
+  }
+})
+
+it('serves the installed rehearsal to the owner while rejecting drafts and unlisted objects', async () => {
+  const owner = 'owner@example.com'
+  const documents = new Map([
+    ['lanternwell/catalog.json', manifest('draft')],
+    ['lanternwell/rehearsal.json', manifest('rehearsal')],
+    ['lanternwell/notes.json', manifest('rehearsal')],
+  ])
+  const source = lanternwellCatalogs({
+    read: async path => documents.has(path) ? Buffer.from(JSON.stringify(documents.get(path))) : null,
+  }, 'private')
+  class InstalledLanternwell {}
+  Module({
+    imports: [
+      AuthModule.forRoot({
+        mode: 'enabled', allowedEmail: owner,
+        verifyIdToken: async token => ({ uid: token, email: token === 'owner-token' ? owner : 'other@example.com' }),
+      }),
+      lanternwellContentModule(source),
+    ],
+  })(InstalledLanternwell)
+  const app = await NestFactory.create(InstalledLanternwell, { logger: false })
+  try {
+    app.setGlobalPrefix('api')
+    await app.listen(0, '127.0.0.1')
+    const { port } = (app.getHttpServer() as { address(): AddressInfo }).address()
+    const get = (name: string, token?: string) => fetch('http://127.0.0.1:' + port + '/api/lanternwell/' + name,
+      { headers: token ? { Authorization: 'Bearer ' + token } : {} })
+    expect((await get('rehearsal.json')).status).toBe(401)
+    expect((await get('rehearsal.json', 'other-token')).status).toBe(403)
+    const result = await get('rehearsal.json', 'owner-token')
+    expect(result.status).toBe(200)
+    const rehearsal: unknown = await result.json()
+    expect(rehearsal).toMatchObject({ source: 'rehearsal' })
+    expect(rehearsal).not.toHaveProperty('authorNotes')
+    expect((await get('catalog.json', 'owner-token')).status).toBe(404)
+    expect((await get('notes.json', 'owner-token')).status).toBe(404)
+    documents.set('lanternwell/catalog.json', manifest('accepted'))
+    expect(await (await get('catalog.json', 'owner-token')).json()).toMatchObject({ source: 'accepted' })
+    documents.set('lanternwell/rehearsal.json', manifest('accepted'))
+    expect((await get('rehearsal.json', 'owner-token')).status).toBe(404)
+  } finally {
+    await app.close()
   }
 })

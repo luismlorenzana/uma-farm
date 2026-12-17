@@ -94,7 +94,7 @@ function Workspace({ catalog }: { catalog: LanternwellCatalog }) {
         aria-current={item === tab ? 'page' : undefined}><span aria-hidden="true">{marks[item]}</span>{labels[item]}</Link>)}
     </nav>
     <div className="lw-frame">
-      <div className="lw-top"><span>Lanternwell</span><span>{catalog.source === 'draft' ? 'Story draft · Rehearsal' : 'World'}</span>{game?.play.active && <Link to={chapterHref(game.play.active.chapter)}>Continue</Link>}</div>
+      <div className="lw-top"><span>Lanternwell</span><span>{catalog.source === 'accepted' ? 'Story' : 'Rehearsal'}</span>{game?.play.active && <Link to={chapterHref(game.play.active.chapter)}>Continue</Link>}</div>
       <main className="lw-content" ref={content}>
         {invalidChild ? <div className="lw-empty"><h1>Page unavailable</h1><Link to={tabHref(tab)}>Back to {labels[tab]}</Link></div> : <>
           {service ? <HomeService service={service} farm={params.get('farm') ?? undefined} /> : <>
@@ -117,7 +117,7 @@ function Preview({ owner }: { owner: string }) {
   if (catalog) return <GameProvider owner={owner} edition={catalog}><Workspace catalog={catalog} /></GameProvider>
   return <main className="lw-shell"><div className="lw-empty lw-gate">
     <h1>Lanternwell</h1>
-    <p role="status">{!loaded ? 'Loading the world…' : error ? 'The world could not load.' : 'The world preview is unavailable.'}</p>
+    <p role="status">{!loaded ? 'Loading the world…' : error ? 'The world could not load.' : 'Lanternwell is unavailable.'}</p>
     {loaded && <div className="lw-chapter-meta"><button type="button" onClick={retry}>Try again</button><Link to="/">Return to your farm</Link></div>}
   </div></main>
 }

@@ -9,9 +9,9 @@ The farmer spends daytime actions on the regional passes, plans local Morning cr
 The phone migrates an existing farm at an unspent morning with its progress and date intact. A save from before v5
 opens the start-over card. Play with the phone held sideways. [Save versions](#save-versions) · [The frame](#the-frame-landscape)
 
-## Lanternwell world preview
+## Lanternwell
 
-Open **Menu → Lanternwell preview** when its private catalog is available. **Home** has five quarters, the Green Belt and Lantern House. **Road** has the rail network, five city maps, the Tidecross ferry, and the Hollow mirrors. Map markers and directories open the same locations. **Chapters** browses the foundation plan by act, city, team, person, and nearby area, with links to declared prerequisites and maps. **People** links Home quarters and Road teams. **Menu** has Balanced and Saver rendering.
+Open **Menu → Lanternwell** in the installed Uma Farm app. **Home** has five quarters, the Green Belt and Lantern House. **Road** has the rail network, five city maps, the Tidecross ferry, and the Hollow mirrors. Map markers and directories open the same locations. **Chapters** browses the foundation plan by act, city, team, person, and nearby area, with links to declared prerequisites and maps. **People** links Home quarters and Road teams. **Menu** has Balanced and Saver rendering.
 
 **Home** uses the five existing pass budgets, with two Morning actions, one crew shift and three Afternoon actions per quarter. All five passes lead to an estate night with ten visits. Run the crew shift, finish a pass, and start the next day from the Home clock. Calendar shows the season and booked weddings. Farm work grows greens, gathers ore, smelts iron and cooks rations. Morning gathering and tended plants can yield Grade 2 stock. Stock and reserves belong to the named source farm.
 
@@ -19,7 +19,7 @@ Open **Menu → Lanternwell preview** when its private catalog is available. **H
 
 **Road** advances on arrival checkpoints, chapter prerequisites, choices and recorded results. Trips, dialogue and Hollow turns spend zero Home actions. In the Hollow, light the lantern, then choose a fighter and a target. Techniques spend one Focus. Weakness hits lower shields, and Break skips an enemy action. Guard protects a fighter or the Keeper's lantern. Retry uses the same starting party, equipment and bonds. Every front must be won before a chapter pays its result. Some wins bring back a lost thing that can be delivered on a normal Home visit. A cleared city base can book a Grade 1 ration order. The next Home day settles an order when a free unit is available and pays one fitting.
 
-The local draft has a playable mechanics rehearsal across the foundation plan. Released story uses approved scripts for the same chapter IDs. Lanternwell saves the Home clock and Adventure checkpoints on this device under a separate profile. Menu returns to the Valley farm. [Local setup and review](handoff/tasks/lanternwell-system-foundation.md#world-preview)
+The installed rehearsal plays through the foundation plan with generated dialogue and encounters. Released story uses approved scripts for the same chapter IDs. Lanternwell saves the Home clock and Adventure checkpoints on this device under a separate profile. Menu returns to the Valley farm. [Installed playthrough](handoff/tasks/lanternwell-system-foundation.md#installed-playthrough)
 
 **The tables are generated.** Every table between `<!-- live:… -->` markers is written from the rules by
 `packages/domain/src/docs/render.ts`. A test fails when one is stale, and `pnpm docs:update` rewrites them. Edit the
