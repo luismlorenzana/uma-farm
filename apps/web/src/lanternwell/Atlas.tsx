@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router'
 import type { LanternwellArea, LanternwellCatalog, LanternwellPlace } from '@farm/domain'
 import { areaHref, chapterFilter, cityGroups, isHomeArea, peopleFilter, tabHref, type CatalogIndex, type MapTab, type PlaceGroup } from './model'
 
+import { PlacePlay } from './PlacePlay'
+
 export type RenderMode = 'balanced' | 'saver'
 interface Stop { id: string; name: string; to: string; detail?: string }
 interface MapPanel { stops: Stop[]; tone: string; network?: boolean; mode: RenderMode; name: string }
@@ -228,9 +230,11 @@ export function Atlas({ tab, route, catalog, index, mode }: AtlasProps) {
     <div className="lw-crumb"><Link to={back}>‹ {place ? (placeGroup?.title ?? area.name) : selected ? area.name : city?.name ?? (tab === 'home' ? 'Lanternwell' : 'Road')}</Link></div>
     {place ? <>
       <LocationStage area={area} place={place} mode={mode} tone={tone} />
+      <PlacePlay area={area} place={place} index={index} />
       <StopList stops={choices} name="Around this stop" />
     </> : <>
       <header className="lw-title"><h1>{selected?.title ?? area.name}</h1>{selected && <p>{area.name}</p>}</header>
+      <PlacePlay area={area} index={index} />
       <MapAndDirectory stops={stops} name={selected?.title ?? area.name} tone={tone} mode={mode} />
       <StopList stops={choices} name="Around this map" />
     </>}

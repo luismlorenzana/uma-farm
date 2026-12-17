@@ -1,0 +1,227 @@
+import { parseLanternwellCatalog, type LanternwellCatalog, type LanternwellChapter } from './catalog'
+import { STYLES, type EnemySpec, type Style } from './hollow'
+
+export interface ChapterLine { speaker?: string; text: string }
+export type Stance = 'guard' | 'focus'
+export type ChapterNode =
+  | { id: string; kind: 'scene'; lines: ChapterLine[]; next: string }
+  | { id: string; kind: 'choice'; prompt: string; options: { id: string; label: string; stance: Stance; next: string }[] }
+  | { id: string; kind: 'camp'; next: string }
+  | { id: string; kind: 'encounter'; place: string; fighters: { id: string; style: Style }[]; enemies: EnemySpec[]; next: string }
+  | { id: string; kind: 'ending'; text: string }
+
+export interface ChapterScript {
+  chapter: string
+  entry: string
+  start: string
+  nodes: ChapterNode[]
+}
+
+export interface LanternwellEdition extends LanternwellCatalog {
+  campaign?: { version: 1; scripts: ChapterScript[] }
+}
+
+export function homeWell(catalog: LanternwellCatalog) {
+  return catalog.places.find(p => p.area === 'lantern-house' && p.kind === 'well')
+}
+
+export function chapterCity(catalog: LanternwellCatalog, chapter: LanternwellChapter) {
+  const area = catalog.areas.find(a => a.id === chapter.area)
+  return area?.kind === 'city' ? area.id : area?.city
+}
+
+function participants(chapter: LanternwellChapter) {
+  return [...new Set([...chapter.leads, ...(chapter.cast === 'any' ? [] : chapter.cast)])]
+}
+
+function destinations(catalog: LanternwellCatalog, chapter: LanternwellChapter) {
+  const city = chapterCity(catalog, chapter)
+  const here = catalog.places.filter(p => p.area === (city ?? 'lantern-house'))
+  if (city) {
+    if (chapter.kind === 'base' || chapter.kind === 'evening') return here.filter(p => p.kind === 'base')
+    if (chapter.kind === 'street') return here.filter(p => p.kind === 'street')
+    return here.filter(p => p.kind === 'station' || p.id === 'seagate-ferry-hall')
+  }
+  if (!chapter.battles) return here.filter(p => p.kind === 'cafe' || p.kind === 'well')
+  return here.filter(p => p.kind === 'well')
+}
+
+const chapterOpenings: Record<LanternwellChapter['kind'], string> = {
+  bloom: 'A light has appeared below the well. Follow it with your companion.',
+  gathering: 'The team has a route to inspect. Meet them at the checkpoint.',
+  strike: 'The signal at the breach is growing. Reach it before the light goes out.',
+  lost: 'A track disappears at the breach. Decide how to follow it.',
+  lieutenant: 'The Hollow has sent a defender to the crossing.',
+  reckoning: 'Your companion has come back to settle an old question.',
+  arrive: 'The route has brought the team into a new city. Check in and learn where to look.',
+  street: 'A local lead needs someone to follow it. Choose how to approach.',
+  op: 'The street leads point to a shared breach. Plan the operation at camp.',
+  base: 'The team has found a place to return between journeys.',
+  evening: 'The team has called an evening gathering at its base.',
+  reveal: 'Stories from the different roads now point to the same answer.',
+  crossing: 'Two routes intersect here. Decide which side to secure first.',
+  free: 'The breach offers a chance to bring someone back.',
+  homecoming: 'The road has brought the travelers home together.',
+  node: 'The team has traced a connection deeper into the Hollow.',
+  court: 'The last route is open. Prepare together at the breach.',
+  ending: 'The roads are quiet enough to hear what changed.',
+}
+
+/** Non-canonical mechanics rehearsal on the frozen IDs and prerequisites. */
+export function createRehearsal(catalog: LanternwellCatalog): Map<string, ChapterScript> {
+  const scripts = new Map<string, ChapterScript>()
+  for (const chapter of catalog.chapters) {
+    const city = chapterCity(catalog, chapter)
+    const entries = destinations(catalog, chapter)
+    const entry = entries[(chapter.kind === 'street' ? chapter.order : 0) % entries.length]
+    const exact = catalog.areas.find(area => area.id === chapter.area && area.kind === 'hollow')
+    const mirror = exact?.id ?? catalog.areas.find(area => area.kind === 'hollow' && area.city === city)?.id
+    const hollow = catalog.places.filter(p => p.area === mirror)
+    const roster = chapter.cast === 'any' && !chapter.leads.length ? catalog.people.map(person => person.id) : participants(chapter)
+    if (!entry || (chapter.battles && (!hollow.length || !roster.length))) continue
+    const next = chapter.battles ? 'camp-1' : 'ending'
+    const nodes: ChapterNode[] = [
+      { id: 'opening', kind: 'scene', lines: [{ text: chapterOpenings[chapter.kind] }], next: 'choice' },
+      { id: 'choice', kind: 'choice', prompt: chapter.battles ? 'How should the group prepare?' : 'How should the group proceed?', options: [
+        { id: 'gate', label: chapter.battles ? 'Warn the gate crew · stronger lantern' : 'Meet at the gate', stance: 'guard', next: 'gate' },
+        { id: 'convoy', label: chapter.battles ? 'Warn the convoy · extra Focus' : 'Meet the convoy', stance: 'focus', next: 'convoy' },
+      ] },
+      { id: 'gate', kind: 'scene', lines: [{ text: 'The warning reaches the gate crew. They hold the crossing.' }], next },
+      { id: 'convoy', kind: 'scene', lines: [{ text: 'The convoy gets the warning. Its crew shares what it learned.' }], next },
+    ]
+    for (let i = 0; i < chapter.battles; i++) {
+      const seatCount = chapter.kind === 'bloom' || chapter.kind === 'reckoning' ? 1 : Math.min(5, roster.length)
+      const fighters = Array.from({ length: seatCount }, (_, seat) => ({
+        id: roster[(i * seatCount + seat) % roster.length]!, style: STYLES[seat % STYLES.length]!,
+      }))
+      const enemies = fighters.slice(0, seatCount < 3 ? 1 : seatCount < 5 ? 2 : 3).map((fighter, foe) => ({
+        id: 'shade-' + (foe + 1), name: ['Crossing Shade', 'Hollow Watch', 'Lantern Wisp'][foe]!,
+        hp: seatCount === 1 ? 8 : 8 + seatCount + i * 2, weak: fighter.style, shield: 2, power: 3 + i,
+      }))
+      nodes.push(
+        { id: 'camp-' + (i + 1), kind: 'camp', next: 'front-' + (i + 1) },
+        { id: 'front-' + (i + 1), kind: 'encounter', place: hollow[(chapter.order + i) % hollow.length]!.id, fighters, enemies,
+          next: i + 1 < chapter.battles ? 'camp-' + (i + 2) : 'ending' },
+      )
+    }
+    nodes.push({ id: 'ending', kind: 'ending', text: chapter.battles ?
+      'The lantern guides the group back. They carry a lost thing with them.' : 'The meeting is recorded. The travelers can continue.' })
+    scripts.set(chapter.id, { chapter: chapter.id, start: 'opening', entry: entry.id, nodes })
+  }
+  return scripts
+}
+
+const bad = (reason: string): never => { throw new Error('Invalid Lanternwell campaign: ' + reason) }
+const obj = (value: unknown): Record<string, unknown> =>
+  value !== null && typeof value === 'object' && !Array.isArray(value) ? value as Record<string, unknown> : bad('expected record')
+const array = (value: unknown, min: number, max: number): unknown[] =>
+  Array.isArray(value) && value.length >= min && value.length <= max ? value : bad('invalid list length')
+const text = (value: unknown): string =>
+  typeof value === 'string' && value.trim() && value.length <= 800 ? value : bad('invalid text')
+const id = (value: unknown): string =>
+  typeof value === 'string' && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value) && value.length <= 128 ? value : bad('invalid ID')
+const range = (value: unknown, lo: number, hi: number): number =>
+  typeof value === 'number' && Number.isInteger(value) && value >= lo && value <= hi ? value : bad('invalid encounter value')
+const style = (value: unknown): Style => STYLES.find(kind => kind === value) ?? bad('invalid attack style')
+
+function parseNode(value: unknown): ChapterNode {
+  const row = obj(value)
+  const key = id(row.id)
+  switch (row.kind) {
+    case 'scene': return { id: key, kind: row.kind, next: id(row.next), lines: array(row.lines, 1, 40).map(value => {
+      const line = obj(value)
+      return { text: text(line.text), speaker: line.speaker === undefined ? undefined : id(line.speaker) }
+    }) }
+    case 'choice': return { id: key, kind: row.kind, prompt: text(row.prompt), options: array(row.options, 2, 6).map(value => {
+      const option = obj(value)
+      const stance = option.stance === 'guard' || option.stance === 'focus' ? option.stance : bad('invalid preparation')
+      return { id: id(option.id), label: text(option.label), next: id(option.next), stance }
+    }) }
+    case 'camp': return { id: key, kind: row.kind, next: id(row.next) }
+    case 'encounter': return { id: key, kind: row.kind, next: id(row.next), place: id(row.place),
+      fighters: array(row.fighters, 1, 5).map(value => {
+        const fighter = obj(value)
+        return { id: id(fighter.id), style: style(fighter.style) }
+      }),
+      enemies: array(row.enemies, 1, 5).map(value => {
+        const enemy = obj(value)
+        return { id: id(enemy.id), name: text(enemy.name), weak: style(enemy.weak), hp: range(enemy.hp, 1, 60),
+          shield: range(enemy.shield, 1, 4), power: range(enemy.power, 1, 10) }
+      }) }
+    case 'ending': return { id: key, kind: row.kind, text: text(row.text) }
+    default: return bad('unknown chapter node')
+  }
+}
+
+function validateScript(catalog: LanternwellCatalog, chapter: LanternwellChapter, script: ChapterScript) {
+  const entry = catalog.places.find(p => p.id === script.entry)
+  const city = chapterCity(catalog, chapter)
+  if (!entry || entry.area !== (city ?? 'lantern-house')) bad('entry is outside the chapter context')
+  if (chapter.battles && !city && entry?.kind !== 'well') bad('Hollow chapters must start at the well or on the Road')
+  const declared = new Set(chapter.cast === 'any' ? catalog.people.map(person => person.id) : participants(chapter))
+  const nodes = new Map(script.nodes.map(node => [node.id, node]))
+  if (nodes.size !== script.nodes.length) bad('duplicate node')
+  const outcomes = new Map<string, number>()
+  const active = new Set<string>()
+  function visit(next: string): number {
+    const memo = outcomes.get(next)
+    if (memo !== undefined) return memo
+    if (active.has(next)) bad('chapter node cycle')
+    const node = nodes.get(next) ?? bad('unknown chapter node')
+    active.add(next)
+    let battles = 0
+    if (node.kind === 'scene' && node.lines.some(line => line.speaker &&
+      !declared.has(line.speaker) && !(chapter.cast === 'any' && catalog.people.some(person => person.id === line.speaker)))) bad('undeclared speaker')
+    if (node.kind === 'encounter') {
+      const place = catalog.places.find(p => p.id === node.place)
+      const mirror = catalog.areas.find(area => area.id === place?.area)
+      if (mirror?.kind !== 'hollow' || mirror.city !== city ||
+        (catalog.areas.some(area => area.id === chapter.area && area.kind === 'hollow') && mirror.id !== chapter.area)) bad('encounter is outside its Hollow')
+      const fighters = new Set(node.fighters.map(fighter => fighter.id))
+      if (fighters.size !== node.fighters.length || node.fighters.some(fighter => !declared.has(fighter.id))) bad('illegal front fighters')
+      if ((chapter.kind === 'bloom' || chapter.kind === 'reckoning') && (fighters.size !== 1 || !fighters.has(chapter.leads[0] ?? ''))) bad('personal front must use its lead')
+      if (new Set(node.enemies.map(enemy => enemy.id)).size !== node.enemies.length) bad('duplicate enemy')
+      battles = 1
+    }
+    if (node.kind === 'choice') {
+      if (new Set(node.options.map(option => option.id)).size !== node.options.length) bad('duplicate choice')
+      const counts = node.options.map(option => visit(option.next))
+      battles = counts[0]!
+      if (counts.some(count => count !== battles)) bad('branches disagree on the battle count')
+    } else if (node.kind !== 'ending') battles += visit(node.next)
+    outcomes.set(next, battles)
+    active.delete(next)
+    return battles
+  }
+  if (visit(script.start) !== chapter.battles || outcomes.size !== nodes.size) bad('battle count or node reachability')
+}
+
+export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonNullable<LanternwellEdition['campaign']> {
+  const input = obj(value)
+  if (input.version !== 1) bad('unsupported script version')
+  const graph = new Map(catalog.chapters.map(chapter => [chapter.id, chapter]))
+  const scripts = array(input.scripts, 1, graph.size).map(value => {
+    const row = obj(value)
+    const script = { chapter: id(row.chapter), entry: id(row.entry), start: id(row.start), nodes: array(row.nodes, 1, 180).map(parseNode) }
+    const chapter = graph.get(script.chapter) ?? bad('script chapter not in foundation')
+    validateScript(catalog, chapter, script)
+    return script
+  })
+  const published = new Set(scripts.map(script => script.chapter))
+  if (published.size !== scripts.length) bad('duplicate chapter script')
+  for (const chapter of catalog.chapters) {
+    if (published.has(chapter.id) && chapter.needs.some(need => !published.has(need))) bad('release excludes a prerequisite script')
+  }
+  return { version: 1, scripts }
+}
+
+export function parseLanternwellEdition(value: unknown): LanternwellEdition {
+  const catalog = parseLanternwellCatalog(value)
+  const campaign = obj(value).campaign
+  return campaign === undefined ? catalog : { ...catalog, campaign: parseCampaign(campaign, catalog) }
+}
+
+export function playableScripts(edition: LanternwellEdition) {
+  if (edition.campaign) return new Map(edition.campaign.scripts.map(script => [script.chapter, script]))
+  return edition.source === 'draft' ? createRehearsal(edition) : new Map<string, ChapterScript>()
+}

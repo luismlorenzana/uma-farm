@@ -10,6 +10,7 @@ export interface LanternwellArea {
   name: string
   kind: typeof AREA_KINDS[number]
   city?: string
+  farm?: string
 }
 
 export interface LanternwellPlace {
@@ -23,6 +24,7 @@ export interface LanternwellPerson {
   id: string
   name: string
   quarter: string
+  romance?: boolean
   team: number
 }
 
@@ -78,7 +80,8 @@ const unique = <T, K>(rows: readonly T[], identify: (item: T) => K, part: string
 function parseArea(value: unknown): LanternwellArea {
   const a = row(value, 'area')
   return { id: key(a.id, 'area ID'), name: label(a.name, 'area name'), kind: oneOf(a.kind, AREA_KINDS, 'area kind'),
-    ...(a.city === undefined ? {} : { city: key(a.city, 'mirror city') }) }
+    ...(a.city === undefined ? {} : { city: key(a.city, 'mirror city') }),
+    ...(a.farm === undefined ? {} : { farm: key(a.farm, 'quarter farm') }) }
 }
 
 function parsePlace(value: unknown): LanternwellPlace {
@@ -90,7 +93,8 @@ function parsePlace(value: unknown): LanternwellPlace {
 function parsePerson(value: unknown): LanternwellPerson {
   const p = row(value, 'person')
   return { id: key(p.id, 'person ID'), name: label(p.name, 'person name'), quarter: key(p.quarter, 'person quarter'),
-    team: integer(p.team, 1, 'person team') }
+    team: integer(p.team, 1, 'person team'),
+    ...(typeof p.romance === 'boolean' ? { romance: p.romance } : {}) }
 }
 
 function parseTeam(value: unknown): LanternwellTeam {
@@ -145,12 +149,15 @@ export function parseLanternwellCatalog(value: unknown): LanternwellCatalog {
   const teams = list(data.teams, 'teams').map(parseTeam)
   const chapters = list(data.chapters, 'chapters').map(parseChapter).sort((a, b) => a.order - b.order)
   const areaIndex = unique(areas, a => a.id, 'duplicate area')
-  unique(places, p => p.id, 'duplicate place')
+  const placeIndex = unique(places, p => p.id, 'duplicate place')
   const personIndex = unique(people, p => p.id, 'duplicate person')
   const teamIndex = unique(teams, t => t.number, 'duplicate team')
   const chapterIndex = unique(chapters, c => c.id, 'duplicate chapter')
   unique(chapters, c => c.order, 'duplicate chapter order')
   for (const a of areas) if (a.city && (a.kind !== 'hollow' || areaIndex.get(a.city)?.kind !== 'city')) invalid('mirror city')
+  for (const area of areas) {
+    if (area.farm && (area.kind !== 'quarter' || placeIndex.get(area.farm)?.kind !== 'farm')) invalid('quarter farm')
+  }
   for (const p of places) if (!areaIndex.has(p.area)) invalid('unknown place area')
   for (const p of people) {
     if (areaIndex.get(p.quarter)?.kind !== 'quarter' || !teamIndex.has(p.team)) invalid('person assignment')

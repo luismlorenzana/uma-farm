@@ -6,6 +6,8 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { LANTERNWELL_FILE, LANTERNWELL_VERSION, parseLanternwellCatalog } from '../../packages/domain/src/lanternwell/catalog.ts'
 
+import { createRehearsal, parseCampaign } from '../../packages/domain/src/lanternwell/campaign.ts'
+
 const repo = fileURLToPath(new URL('../../', import.meta.url))
 const output = resolve(repo, 'content/lanternwell')
 
@@ -28,9 +30,9 @@ export function compileLanternwell({ world, places, heroines, teams, plan }, sou
   }
   return parseLanternwellCatalog({
     version: LANTERNWELL_VERSION, source,
-    areas: world.areas.map(({ id, kind }) => ({ id, kind, name: names.get(id)?.name, city: names.get(id)?.city || undefined })),
+    areas: world.areas.map(({ id, kind }) => ({ id, kind, name: names.get(id)?.name, city: names.get(id)?.city || undefined, farm: names.get(id)?.farm || undefined })),
     places: places.places.map(({ id, name, area, kind }) => ({ id, name, area, kind })),
-    people: heroines.heroines.map(({ key, name, quarter, team }) => ({ id: key, name, quarter, team })),
+    people: heroines.heroines.map(({ key, name, quarter, team, romanceFloor }) => ({ id: key, name, quarter, team, romance: romanceFloor === 'route' })),
     teams: teams.teams.map(({ number, city, leader }) => ({ number, city, leader })),
     chapters: plan.chapters.map(({ id, order, act, kind, leads, cast, needs, battles, area, team }) =>
       ({ id, order, act, kind, leads, cast, needs, battles, area: area || undefined, team })),
@@ -38,7 +40,7 @@ export function compileLanternwell({ world, places, heroines, teams, plan }, sou
 }
 
 async function prepare() {
-  const { values } = parseArgs({ options: { draft: { type: 'boolean' }, source: { type: 'string' } } })
+  const { values } = parseArgs({ options: { draft: { type: 'boolean' }, source: { type: 'string' }, scripts: { type: 'string' } } })
   const book = resolve(values.source ?? resolve(repo, '../uma-story-authoring/content/farm/newworld'))
   const source = values.draft ? 'draft' : 'accepted'
   const registers = resolve(book, values.draft ? 'registers' : 'kit/snapshots/nb1-accepted/registers')
@@ -51,6 +53,12 @@ async function prepare() {
     }
   }))
   const catalog = compileLanternwell(Object.fromEntries(entries), source)
+  if (values.scripts) catalog.campaign = parseCampaign(JSON.parse(await readFile(resolve(values.scripts), 'utf8')), catalog)
+  if (values.draft && !catalog.campaign) {
+    const rehearsal = createRehearsal(catalog)
+    if (rehearsal.size !== catalog.chapters.length) throw new Error('The draft plan has a chapter without a usable entrance or front.')
+    parseCampaign({ version: 1, scripts: [...rehearsal.values()] }, catalog)
+  }
   await mkdir(output, { recursive: true })
   const temporary = resolve(output, randomUUID() + '.tmp')
   try {
