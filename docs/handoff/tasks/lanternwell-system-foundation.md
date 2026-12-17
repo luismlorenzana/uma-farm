@@ -1,6 +1,6 @@
 # Lanternwell integrated systems build
 
-Deliver the new world as one navigable game. The review build supports a real Home day, the country's five Road routes, all five city shells, the full chapter catalogue, personal and team preparation, and the shared Hollow renderer and combat flow. It includes approved definitions when available and complete invented fixtures for the playable review. [Game systems](../../design/lanternwell-systems.md) · [City packages](../../design/lanternwell-road-cities.md) · [Edition delivery](../../design/lanternwell-build.md)
+Deliver the new world as one navigable game. The review build supports a real Home day, the country's five Road routes, all five city shells, the full chapter catalogue, personal and team preparation, and the shared Hollow renderer and combat flow. It includes approved definitions when available and complete invented fixtures for the playable review. [Game systems](../../design/lanternwell-systems.md) · [City packages](../../design/lanternwell-road-cities.md) · [Edition delivery](../../design/lanternwell-build.md) · [First-introduction story brief](../first-introduction-uma-farm.md)
 
 ## Installed playthrough
 
