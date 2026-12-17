@@ -23,14 +23,13 @@ Uma Farm is the owner's private, landscape Home Screen game. Start by tending th
 
 ## The finish line
 
-Integrate Quest into Uma Farm as **Adventure**, an RPG of independently playable solo traveler stories alongside the Valley. The Valley keeps its
-calendar, farm work and relationships. Adventure uses its own campaign progression and can run from opening to ending
-without advancing the Valley. Relationships provide optional battle benefits, Farm stock can supply weapons, and campaign
-outcomes bring rewards and new conversations back to the Valley.
+Build **Lanternwell**, a new Uma Farm edition. Five quarters and their farms keep the calendar-based life sim. The Road
+takes teams through five cities on chapter progress. The Hollow is the only place the heroines Bloom and fight. Their
+Keeper bonds power the light, Farm goods improve their charms, and lost things open new moments at home.
 
-The first milestone is a complete solo traveler chapter with local travel, a personal encounter and a return home, on a disposable Valley save. Story reconciliation and synthetic game
-fixtures can proceed together. Five-farm playability, married-life polish, device performance and recovery checks remain
-open. [Story reconciliation](handoff/tasks/farm-adventure-story-reconciliation.md) · [Engine specification](design/farm-adventure-spec.md) · [Open checks](handoff/README.md#open-packets)
+The first milestone is one solo Bloom through the Lantern House well, with a charm craft, a Hollow fight and a return to
+the same Home action. Add one Road breach, then a full city and its base, then the campaign in four authored waves.
+Keep the current Valley edition available as the new world proves its save and release path. [Lanternwell build plan](design/lanternwell-build.md) · [First Bloom packet](handoff/tasks/lanternwell-first-bloom.md) · [Valley open checks](handoff/README.md#open-packets)
 
 ## The phases
 

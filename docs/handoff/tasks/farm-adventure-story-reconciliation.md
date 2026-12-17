@@ -1,6 +1,6 @@
 # Reconcile the Valley and Adventure stories
 
-**For the Uma Story Authoring session.** December 16, 2026.
+**Historical handoff · December 16, 2026.** The [Lanternwell build plan](../../design/lanternwell-build.md) and the NB1, NB2, and NB3 packets in Story Authoring supersede this reconciliation brief. The prompt below records the earlier Quest adaptation.
 
 Uma Farm is becoming one game with two forms of play. The Valley is where people live, work, become friends, fall in love, and build households. Adventure follows those same people through independently playable solo RPG stories. A traveler gets her own reason to set out, her own playable chapters, and a personal ending. Other travelers can appear where their lives cross. The first story delivery is one complete lead chapter grounded in the Valley, with a reason for the lead to leave, an outcome that matters to her, and a consequence the player can bring home. [Valley mechanics](../../game-mechanics.md) · [Adventure specification](../../design/farm-adventure-spec.md)
 
