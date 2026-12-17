@@ -1,10 +1,10 @@
 import { parseLanternwellCatalog, type LanternwellCatalog, type LanternwellChapter } from './catalog'
 import { STYLES, type EnemySpec, type Style } from './hollow'
 
-export interface ChapterLine { speaker?: string; text: string }
+interface LanternwellLine { speaker?: string; text: string }
 export type Stance = 'guard' | 'focus'
 export type ChapterNode =
-  | { id: string; kind: 'scene'; lines: ChapterLine[]; next: string }
+  | { id: string; kind: 'scene'; lines: LanternwellLine[]; next: string }
   | { id: string; kind: 'choice'; prompt: string; options: { id: string; label: string; stance: Stance; next: string }[] }
   | { id: string; kind: 'camp'; next: string }
   | { id: string; kind: 'encounter'; place: string; fighters: { id: string; style: Style }[]; enemies: EnemySpec[]; next: string }
