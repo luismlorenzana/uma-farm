@@ -1,6 +1,6 @@
 import { resolve } from 'node:path'
 import { BucketFileSource, DirectoryFileSource, PrivatePackModule, type FileSource } from '@luismlorenzana/uma-server/content'
-import { LANTERNWELL_FILE, parseLanternwellCatalog } from '@farm/domain'
+import { LANTERNWELL_FILE, parseLanternwellEdition } from '@farm/domain'
 
 /** The preview has one read-only path and uses the same owner guard as the Farm story pack. */
 export function lanternwellSource(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd()): FileSource {
@@ -13,7 +13,7 @@ export function lanternwellSource(env: NodeJS.ProcessEnv = process.env, cwd = pr
       if (path !== LANTERNWELL_FILE || !source) return null
       const bytes = await source.read(bucket ? 'lanternwell/' + path : path)
       if (!bytes) return null
-      const data = parseLanternwellCatalog(JSON.parse(Buffer.from(bytes).toString('utf8')))
+      const data = parseLanternwellEdition(JSON.parse(Buffer.from(bytes).toString('utf8')))
       if (data.source === 'draft' && !local) return null
       return Buffer.from(JSON.stringify(data))
     },

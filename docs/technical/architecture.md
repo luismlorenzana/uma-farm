@@ -37,7 +37,9 @@ story bucket. [Tier release staging](../tier-releases.md#build-and-readback)
 
 ### Lanternwell preview
 
-The separate lazy route uses the same sign-in gate and landscape stage as the Farm. It reads one owner-guarded catalog at /api/lanternwell/catalog.json and does not boot a Farm save. A catalog is projected from the story registers and validated for stable references and a cycle-free chapter plan. The API reads an accepted catalog from the Farm story bucket when present. Drafts are restricted to local auth-disabled development. The catalog has no art routes, authored scene text or executable commands. [Preview setup](../handoff/tasks/lanternwell-system-foundation.md#world-preview)
+The lazy Lanternwell route uses the existing owner sign-in and landscape stage. Its guarded catalog supplies the foundation, with optional validated chapter scripts. Draft rehearsal scripts are generated from the projected plan for auth-disabled development. An accepted catalog exposes only its approved script dependency closure. The API issues content and never applies a game command.
+
+Lanternwell keeps an account- and edition-scoped command journal in its own IndexedDB database. Transactions compare the expected command revision before appending. The device reconstructs Home, Road and the active fight from the pinned edition and committed commands. The last opened catalog supports a warm offline start. A profile with saved play keeps its pinned catalog when the advertised book changes. The Valley maintains its separate save and cloud lifecycle. [Preview setup](../handoff/tasks/lanternwell-system-foundation.md#world-preview)
 
 ### Private splash delivery
 
