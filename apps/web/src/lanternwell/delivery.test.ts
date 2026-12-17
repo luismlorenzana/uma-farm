@@ -1,7 +1,10 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { loadLanternwell } from './delivery'
 
-vi.mock('@luismlorenzana/uma-kit/auth', () => ({ idToken: async () => 'owner-token' }))
+vi.mock('@luismlorenzana/uma-kit/auth', async importOriginal => ({
+  ...await importOriginal<typeof import('@luismlorenzana/uma-kit/auth')>(),
+  idToken: async () => 'owner-token',
+}))
 
 const foundation = { version: 1, areas: [], places: [], people: [], teams: [], chapters: [] }
 
