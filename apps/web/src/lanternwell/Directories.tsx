@@ -1,0 +1,194 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import { Link, useLocation, useSearchParams } from 'react-router'
+import type { LanternwellCatalog, LanternwellChapter } from '@farm/domain'
+import { StopList } from './Atlas'
+import { areaHref, chapterFilter, chapterHref, chapterStatus, chapterTitle, filterChapters,
+  peopleFilter, personHref, tabHref, type CatalogIndex } from './model'
+
+const PAGE_SIZE = 12
+const ACTS = ['I', 'II', 'III', 'IV']
+
+function paginate({ search, total, base }: { search: URLSearchParams; total: number; base: string }) {
+  const requested = Number(search.get('page'))
+  const last = Math.max(1, Math.ceil(total / PAGE_SIZE))
+  const page = Number.isSafeInteger(requested) ? Math.max(1, Math.min(requested, last)) : 1
+  const href = (next: number) => {
+    const params = new URLSearchParams(search)
+    if (next === 1) params.delete('page')
+    else params.set('page', String(next))
+    return base + (params.size ? '?' + params.toString() : '')
+  }
+  return {
+    start: (page - 1) * PAGE_SIZE,
+    controls: <nav className="lw-pagination" aria-label="Pages">
+      {page > 1 && <Link to={href(page - 1)}>‹ Previous</Link>}
+      <span>{page} / {last}</span>
+      {page < last && <Link to={href(page + 1)}>Next ›</Link>}
+    </nav>,
+  }
+}
+
+function Filter({ label, value, onChange, children }: {
+  label: string; value: string; onChange: (value: string) => void; children: ReactNode
+}) {
+  return <label className="lw-filter">{label}<select value={value} onChange={event => onChange(event.target.value)}>
+    <option value="">All</option>{children}
+  </select></label>
+}
+
+interface BoardProps {
+  catalog: LanternwellCatalog
+  index: CatalogIndex
+  selected?: string
+}
+
+function useFilters() {
+  const [search, setSearch] = useSearchParams()
+  return {
+    search,
+    set(key: string, value: string) {
+      const next = new URLSearchParams(search)
+      next.delete('page')
+      if (value) next.set(key, value)
+      else next.delete(key)
+      setSearch(next, { replace: true })
+    },
+  }
+}
+
+function ChapterBrief({ chapter, index }: { chapter: LanternwellChapter; index: CatalogIndex }) {
+  const { search } = useLocation()
+  const area = chapter.area ? index.areas.get(chapter.area) : undefined
+  const needs = chapter.needs.flatMap(id => {
+    const target = index.chapters.get(id)
+    return target ? [{ id, name: chapterTitle(target, index), to: chapterHref(id, search) }] : []
+  })
+  const roles = chapter.leads.flatMap(id => {
+    const actor = index.people.get(id)
+    return actor ? [{ id, name: actor.name, to: personHref(id) }] : []
+  })
+  const support = (chapter.cast === 'any' ? [] : chapter.cast).filter(id => !chapter.leads.includes(id)).flatMap(id => {
+    const actor = index.people.get(id)
+    return actor ? [{ id, name: actor.name, to: personHref(id) }] : []
+  })
+  return <>
+    <div className="lw-crumb"><Link to={tabHref('chapters') + search}>‹ Chapter board</Link></div>
+    <header className="lw-title"><h1>{chapterTitle(chapter, index)}</h1><p>Act {ACTS[chapter.act - 1]} · {chapterStatus(chapter)}</p></header>
+    <div className="lw-chapter-meta">
+      {area && <Link to={areaHref(area)}>Open {area.name} map ›</Link>}
+      {chapter.team && <Link to={chapterFilter('team', chapter.team)}>Team {chapter.team} ›</Link>}
+      {chapter.battles > 0 && <span>{chapter.battles} {chapter.battles === 1 ? 'encounter' : 'encounters'}</span>}
+    </div>
+    <p className="lw-note">Chapter playback is pending.</p>
+    {needs.length > 0 && <section className="lw-board-section"><h2>Prerequisites</h2><StopList stops={needs} name="Prerequisite chapters" /></section>}
+    {roles.length > 0 && <section className="lw-board-section"><h2>Leads</h2><StopList stops={roles} name="Chapter leads" /></section>}
+    {chapter.cast === 'any' && <p className="lw-note">Open cast</p>}
+    {support.length > 0 && <section className="lw-board-section"><h2>Cast</h2><StopList stops={support} name="Chapter cast" /></section>}
+  </>
+}
+
+export function ChapterBoard({ catalog, index, selected, here }: BoardProps & { here?: string }) {
+  const { search, set } = useFilters()
+  const { search: suffix } = useLocation()
+  const chapter = selected ? index.chapters.get(selected) : undefined
+  if (chapter) return <ChapterBrief chapter={chapter} index={index} />
+  if (selected) return <div className="lw-empty"><h1>Chapter unavailable</h1><Link to={tabHref('chapters') + suffix}>Back to chapters</Link></div>
+  const filters = {
+    act: search.get('act') ?? '', city: search.get('city') ?? '', team: search.get('team') ?? '',
+    person: search.get('person') ?? '', area: search.get('area') ?? '',
+    nearby: search.get('nearby') === '1', query: search.get('q') ?? '',
+  }
+  const chapters = filterChapters(catalog.chapters, index, filters, here)
+  const pager = paginate({ search, total: chapters.length, base: tabHref('chapters') })
+  const namedArea = index.areas.get(filters.area)?.name
+  const person = index.people.get(filters.person)?.name
+  const nearby = here ? index.areas.get(here)?.name : undefined
+  return <>
+    <header className="lw-title"><h1>Chapters</h1><p role="status">{chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'}</p></header>
+    <div className="lw-filters">
+      <label className="lw-filter lw-search">Search<input type="search" value={filters.query} onChange={event => set('q', event.target.value)} /></label>
+      <Filter label="Act" value={filters.act} onChange={value => set('act', value)}>
+        {ACTS.map((act, i) => <option key={act} value={i + 1}>{act}</option>)}
+      </Filter>
+      <Filter label="City" value={filters.city} onChange={value => set('city', value)}>
+        {catalog.areas.filter(a => a.kind === 'city').map(area => <option key={area.id} value={area.id}>{area.name}</option>)}
+      </Filter>
+      <Filter label="Team" value={filters.team} onChange={value => set('team', value)}>
+        {catalog.teams.map(team => <option key={team.number} value={team.number}>{team.number}</option>)}
+      </Filter>
+      <Filter label="Personal" value={filters.person} onChange={value => set('person', value)}>
+        {catalog.people.map(actor => <option key={actor.id} value={actor.id}>{actor.name}</option>)}
+      </Filter>
+    </div>
+    <div className="lw-chapter-meta">
+      {nearby && <button type="button" aria-pressed={filters.nearby} onClick={() => set('nearby', filters.nearby ? '' : '1')}>Nearby · {nearby}</button>}
+      {namedArea && <button type="button" onClick={() => set('area', '')}>{namedArea} ×</button>}
+      {person && <button type="button" onClick={() => set('person', '')}>{person} ×</button>}
+      {search.size > (search.has('page') ? 1 : 0) && <Link to={tabHref('chapters')}>Clear filters</Link>}
+    </div>
+    {chapters.length === 0 ? <p className="lw-note">No chapters match.</p> : <>
+      <div className="lw-two"><StopList name="Chapter results" stops={chapters.slice(pager.start, pager.start + PAGE_SIZE).map(chapter => ({
+        id: chapter.id, name: chapterTitle(chapter, index), to: chapterHref(chapter.id, suffix),
+        detail: 'Act ' + ACTS[chapter.act - 1] + ' · ' + chapterStatus(chapter),
+      }))} /></div>
+      {chapters.length > PAGE_SIZE && pager.controls}
+    </>}
+  </>
+}
+
+export function People({ catalog, index, selected }: BoardProps) {
+  const { search, set } = useFilters()
+  const { search: suffix } = useLocation()
+  const person = selected ? index.people.get(selected) : undefined
+  const quarter = person && index.areas.get(person.quarter)
+  const team = person && index.teams.get(person.team)
+  const city = team && index.areas.get(team.city)
+  if (person && quarter) return <>
+    <div className="lw-crumb"><Link to={tabHref('people') + suffix}>‹ People</Link></div>
+    <header className="lw-title"><h1>{person.name}</h1><p>{quarter.name} · Team {person.team}</p></header>
+    <StopList name="Person links" stops={[
+      { id: 'personal', name: 'Personal chapters', to: chapterFilter('person', person.id) },
+      { id: 'home', name: quarter.name, to: areaHref(quarter) },
+      ...(city ? [{ id: 'road', name: city.name, to: areaHref(city) }] : []),
+      { id: 'team', name: 'Team ' + person.team, to: peopleFilter('team', person.team) },
+    ]} />
+  </>
+  if (selected) return <div className="lw-empty"><h1>Person unavailable</h1><Link to={tabHref('people') + suffix}>Back to people</Link></div>
+  const q = search.get('q') ?? ''
+  const home = search.get('quarter') ?? ''
+  const teamNumber = search.get('team') ?? ''
+  const people = catalog.people.filter(actor => (!home || actor.quarter === home) &&
+    (!teamNumber || String(actor.team) === teamNumber) && actor.name.toLocaleLowerCase().includes(q.trim().toLocaleLowerCase()))
+  const pager = paginate({ search, total: people.length, base: tabHref('people') })
+  return <>
+    <header className="lw-title"><h1>People</h1><p role="status">{people.length} {people.length === 1 ? 'person' : 'people'}</p></header>
+    <div className="lw-filters">
+      <label className="lw-filter lw-search">Search<input type="search" value={q} onChange={event => set('q', event.target.value)} /></label>
+      <Filter label="Home quarter" value={home} onChange={value => set('quarter', value)}>
+        {catalog.areas.filter(a => a.kind === 'quarter').map(area => <option key={area.id} value={area.id}>{area.name}</option>)}
+      </Filter>
+      <Filter label="Team" value={teamNumber} onChange={value => set('team', value)}>
+        {catalog.teams.map(group => <option key={group.number} value={group.number}>{group.number}</option>)}
+      </Filter>
+    </div>
+    {people.length === 0 ? <p className="lw-note">No people match.</p> : <>
+      <div className="lw-two"><StopList name="People results" stops={people.slice(pager.start, pager.start + PAGE_SIZE).map(actor => ({
+        id: actor.id, name: actor.name, to: personHref(actor.id, suffix), detail: index.areas.get(actor.quarter)?.name,
+      }))} /></div>
+      {people.length > PAGE_SIZE && pager.controls}
+    </>}
+  </>
+}
+
+export function useCatalog(load: () => Promise<LanternwellCatalog | null>) {
+  const [attempt, setAttempt] = useState(0)
+  const [state, setState] = useState<{ catalog?: LanternwellCatalog; error?: boolean; loaded?: boolean }>({})
+  useEffect(() => {
+    let active = true
+    void load().then(catalog => {
+      if (active) setState({ loaded: true, catalog: catalog ?? undefined })
+    }, () => { if (active) setState({ loaded: true, error: true }) })
+    return () => { active = false }
+  }, [attempt, load])
+  return { ...state, retry: () => { setState({}); setAttempt(previous => previous + 1) } }
+}

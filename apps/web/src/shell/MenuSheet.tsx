@@ -4,6 +4,7 @@
 import { MAP_PLACES, readyTiles, type FarmPlaceGroup, type FarmSave } from '@farm/domain'
 import { PlaceMenu, type MenuGroup } from '@luismlorenzana/uma-kit/shell'
 import { Sheet } from '@luismlorenzana/uma-kit/ui'
+import { lazy, Suspense } from 'react'
 import { Link, useLocation } from 'react-router'
 import { APP_BUILD_ID } from '../app/build'
 import { setAskBeforeEnd, useAskBeforeEnd } from '../loop/ask'
@@ -12,6 +13,7 @@ import { useLoopSave } from '../save/game'
 import { farmHref, isTownSector, regionalHref, townScope, useFarmScope, useValley, withTownScope } from '../world/town-scope'
 import { placeSymbol, townSymbol, ValleyIcon, type ValleySymbol } from '../world/ValleyIcon'
 
+const LanternwellLink = lazy(() => import('../lanternwell/LanternwellLink'))
 const ACCOUNT = { key: 'account', name: 'Account', to: '/account' }
 const NEXT = { key: 'next', name: 'What Next?', to: '/?sheet=next' }
 const GUIDES = { key: 'guide', name: 'Farm guides', to: '/guide' }
@@ -21,6 +23,7 @@ export function MenuSheet({ open, onClose }: { open: boolean; onClose: () => voi
   return (
     <Sheet open={open} onClose={onClose} title={valley ? 'Valley menu' : 'Every place'}>
       <LoopMenu />
+      {open && <Suspense fallback={null}><LanternwellLink /></Suspense>}
       <p className="mt-4 text-center text-[12px] text-ink-faint">Build {APP_BUILD_ID}</p>
     </Sheet>
   )

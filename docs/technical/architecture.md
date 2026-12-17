@@ -35,6 +35,10 @@ story bucket. [Tier release staging](../tier-releases.md#build-and-readback)
    packages/domain   @farm/domain: the rules, and the save (v6 and v7) and its parse; pure TypeScript with no I/O. The web reads its source; the API reads its CommonJS build.
 ```
 
+### Lanternwell preview
+
+The separate lazy route uses the same sign-in gate and landscape stage as the Farm. It reads one owner-guarded catalog at /api/lanternwell/catalog.json and does not boot a Farm save. A catalog is projected from the story registers and validated for stable references and a cycle-free chapter plan. The API reads an accepted catalog from the Farm story bucket when present. Drafts are restricted to local auth-disabled development. The catalog has no art routes, authored scene text or executable commands. [Preview setup](../handoff/tasks/lanternwell-system-foundation.md#world-preview)
+
 ### Private splash delivery
 
 The owner uses the separate Farm splash comparison album in uma-art-authoring to import or approve a PNG against the

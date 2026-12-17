@@ -2,6 +2,20 @@
 
 Deliver the new world as one navigable game. The review build supports a real Home day, the country's five Road routes, all five city shells, the full chapter catalogue, personal and team preparation, and the shared Hollow renderer and combat flow. It includes approved definitions when available and complete invented fixtures for the playable review. [Game systems](../../design/lanternwell-systems.md) · [City packages](../../design/lanternwell-road-cities.md) · [Edition delivery](../../design/lanternwell-build.md)
 
+## World preview
+
+The authenticated Lanternwell route now opens the whole foundation catalog together. Home and Road have reusable map, district and place views. Road has all five cities, both Tidecross arrivals, the bases and the seven Hollow areas. Chapters carries forward the plan's real stable IDs, people, location assignments, encounter counts and prerequisite links. All of these routes are read-only while the chapter runner and new save are under development. City and venue visuals use schematic staging until their standard art bindings arrive.
+
+From the Farm repo, run the following command. In an isolated checkout, pass the full path to the story root.
+
+~~~sh
+pnpm lanternwell:prepare --draft --source /path/to/uma-story-authoring/content/farm/newworld
+~~~
+
+The compiler reads the five foundation registers and stages the catalog under ignored content. Run the local Farm API with AUTH_MODE=disabled and the web dev server, then open /lanternwell/home or choose Lanternwell preview from Menu. The default compiler mode reads the accepted NB1 snapshot. Drafts are served only by the unauthenticated local API with no bucket configured. The production route can serve an accepted catalog from the existing owner-only Farm content bucket. Story preparation does not publish anything.
+
+Review Home and Road at 844×390 and 667×375. Check both arrival stops in Tidecross, the directory and map pins in each city, exact return from a Hollow mirror, chapter prerequisites and person links, and switching between tabs after opening a location. Refresh an exact route and compare Balanced with Saver. The chapter preview should never request or update the Farm save.
+
 ## Execution lanes
 
 | Work | Build through its normal entry | Acceptance |

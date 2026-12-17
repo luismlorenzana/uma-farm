@@ -8,6 +8,7 @@ import { createBrowserRouter, Navigate, useLocation, type RouteObject } from 're
 
 const Root = lazy(() => import('./Root').then(module => ({ default: module.Root })))
 const Shell = lazy(() => import('../shell/Shell').then(module => ({ default: module.Shell })))
+const Lanternwell = lazy(() => import('../lanternwell/Lanternwell'))
 const FarmMap = lazy(() => import('../loop/FarmMap'))
 const FarmEntry = lazy(() => import('./RouteEntries').then(module => ({ default: module.FarmEntry })))
 const FieldScreen = lazy(() => import('../loop/FieldScreen'))
@@ -52,6 +53,7 @@ export const ROUTES: RouteObject[] = [
 ]
 
 export const router = createBrowserRouter([
+  { path: 'lanternwell/*', element: loading(<Lanternwell />) },
   ...(RegionPreview ? [{ path: 'region', element: loading(<RegionPreview />) }] : []),
   {
     element: loading(<Root />),
