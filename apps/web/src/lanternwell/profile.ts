@@ -11,7 +11,12 @@ const journals: Table<JournalRow, string> = database.table('journals')
 const books: Table<BookRow, string> = database.table('books')
 
 export async function profileId(owner: string, edition: LanternwellEdition) {
-  const encoded = new TextEncoder().encode(JSON.stringify(edition))
+  const canonical = JSON.stringify(edition, (_key, value: unknown) => {
+    if (!value || typeof value !== 'object' || Array.isArray(value)) return value
+    const record = value as Record<string, unknown>
+    return Object.fromEntries(Object.keys(record).sort().map(key => [key, record[key]]))
+  })
+  const encoded = new TextEncoder().encode(canonical)
   const hash = await crypto.subtle.digest('SHA-256', encoded)
   return JSON.stringify([owner, Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('')])
 }
