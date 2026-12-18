@@ -17,10 +17,10 @@ const AUTUMN = 61
 const WINTER = 91
 
 describe('outfits by context', () => {
-  it('maps every story id to the art’s name: autumn is fall, work farm-work, pajamas pajamas-playful; season the day’s', () => {
+  it('maps every story id to the art’s name: autumn is fall, work farm-work, pajamas use dinner; season the day’s', () => {
     expect(artOutfit('autumn', 'spring')).toBe('fall')
     expect(artOutfit('work', 'spring')).toBe('farm-work')
-    expect(artOutfit('pajamas', 'spring')).toBe('pajamas-playful')
+    expect(artOutfit('pajamas', 'spring')).toBe('dinner')
     expect(['spring', 'summer', 'autumn', 'winter'].map((s) => artOutfit('season', s as never))).toEqual(['spring', 'summer', 'fall', 'winter'])
     for (const id of STORY_OUTFITS) expect(ART_OUTFITS).toContain(artOutfit(id, 'winter'))
   })

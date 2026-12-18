@@ -40,7 +40,7 @@ export function Jewelry({ save, pack, id }: { save: FarmSave; pack: StoryPack; i
           const threshold = ANNIVERSARY_LOOK_POINTS[recipe.look - 1]!
           return <li key={piece} className="min-w-0 rounded border border-hairline p-2">
             <strong className="flex items-center gap-1.5"><JewelMark piece={piece} />{recipe.name}</strong>
-            <p>Occasion look {recipe.look} · {looks.includes(recipe.look) ? 'Unlocked' : points < threshold ? threshold + ' ♥' : 'Needs heirloom'}</p>
+            <p>Occasion story {recipe.look} · {looks.includes(recipe.look) ? 'Unlocked' : points < threshold ? threshold + ' ♥' : 'Needs heirloom'}</p>
             {order?.gifted ? <small>Gifted · {shortDate(order.gifted, save.calendar)}</small>
               : order?.ready ? <button className="lib-button" type="button" disabled={busy} onClick={() => void give(piece)}>Give heirloom</button>
                 : order ? <small>Ready {shortDate(order.due, save.calendar)}</small>

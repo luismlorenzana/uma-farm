@@ -35,8 +35,6 @@ const OUTFIT_COLOURS: Readonly<Record<ArtOutfit, { main: string; trim: string }>
   wedding: { main: '#fdfbf6', trim: '#e2c77c' },
   'farm-work': { main: '#5f81b0', trim: '#f2e7c9' },
   'garden-party': { main: '#e3c7f0', trim: '#ffffff' },
-  'pajamas-playful': { main: '#aac6f2', trim: '#ffffff' },
-  'wedding-night': { main: '#f7ebe3', trim: '#eab6bc' },
 }
 
 /** The shoulders' outline, shared by every outfit. */
@@ -88,16 +86,6 @@ function outfitDetail(outfit: ArtOutfit, c: { main: string; trim: string }, ribb
     case 'garden-party': return <>
       <path d="M200 488Q215 512 232 500Q247 522 262.5 506Q278 522 293 500Q310 512 325 488" stroke={c.trim} strokeWidth="12" strokeLinecap="round" strokeLinejoin="round" fill="none" />
       <path d="M240 540L262.5 552L285 540L285 566L262.5 552L240 566Z" fill={ribbon} />
-    </>
-    case 'pajamas-playful': return <>
-      <path d="M206 488L262.5 548L238 560Z M319 488L262.5 548L287 560Z" fill={c.trim} />
-      {[[150, 600], [190, 660], [350, 610], [400, 670], [110, 680], [300, 670]].map(([x, y]) => <circle key={`${x}`} cx={x} cy={y} r="9" fill={c.trim} opacity="0.8" />)}
-      <circle cx="262.5" cy="590" r="5" fill={c.trim} /><circle cx="262.5" cy="640" r="5" fill={c.trim} />
-    </>
-    case 'wedding-night': return <>
-      <path d="M212 486L262.5 590L250 700L228 700L240 594L196 492Z" fill={c.trim} />
-      <path d="M313 486L262.5 590L275 700L297 700L285 594L329 492Z" fill={c.trim} />
-      <path d="M90 660Q262.5 640 435 660" stroke={c.trim} strokeWidth="10" fill="none" />
     </>
   }
 }

@@ -2,7 +2,7 @@ import {
   ANNIVERSARY_LOOK_POINTS, benchOpen, farmPlace, forgeAssistants, forgeMaterialRows, formalLooks, giveHeirloom,
   goodName, goodOf, greaterLoveOf, HEIRLOOM_IDS, HEIRLOOMS, heirloomLock, heirloomOf, isBuildPlace, nextToolTier,
   bestToolTier, handsTonight, installRackCopy, orderHeirloom, orderRackTool, rackCopies, rackOrderLock, rackRecipe, parseStockKey, placeBuilt, practiceForging, TOOL_IDS, TOOL_NAMES, TOOL_RECIPES,
-  toolEffect, toolTierName, trackHeirloom, trackRackTool, visitBeats, visitPortraitKey, type FarmSave, type ForgeMaterial,
+  toolEffect, toolTierName, trackHeirloom, trackRackTool, type FarmSave, type ForgeMaterial,
   type HeirloomId, type StationId, type ToolId, type ToolTier, type UpgradeTier,
 } from '@farm/domain'
 import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
@@ -10,8 +10,6 @@ import { Button, Sheet } from '@luismlorenzana/uma-kit/ui'
 import { useMemo, useRef, useState } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
 import { forecastCrewOn } from '../book/work-plan'
-import { SceneBust, SceneLookProvider } from '../dialogue/Bust'
-import { usePortraitsState } from '../dialogue/portraits'
 import { ItemIcon } from '../items/ItemIcon'
 import { JewelMark } from '../items/JewelMark'
 import { useMaster } from '../master/master'
@@ -108,14 +106,13 @@ function Workshop({ save, jewels, initialRecipient, initialPiece, initialTool, i
   }
   const assistants = forgeAssistants(save, pack)
   const assistant = assistants.includes(helper) ? helper : undefined
-  const [artReady, artLoading] = useHeirloomArt(jewels ? recipient : '', piece)
   const copies = rackCopies(save, tool)
   const from = source === 1 || copies.some(copy => copy.tier === source) ? source : 1
   const tier = nextToolTier(from)!
   const recipe = jewels ? HEIRLOOMS[piece] : rackRecipe(tool, tier)
   const trackingTool = save.forge?.rackGoal?.tool === tool && save.forge.rackGoal.fromTier === from
   const order = jewels ? heirloomOf(save, recipient, piece) : undefined
-  const lock = jewels ? heirloomLock(save, recipient, piece, artReady, useReserved) : rackOrderLock(save, tool, from, useReserved)
+  const lock = jewels ? heirloomLock(save, recipient, piece, useReserved) : rackOrderLock(save, tool, from, useReserved)
   const anyReserved = recipe && forgeMaterialRows(save, recipe.materials).some(row => row.free < row.count && row.held >= row.count)
   const tracked = save.forge?.tracked?.recipient === recipient && save.forge.tracked.piece === piece
   const canPractice = TOOL_IDS.some(id => bestToolTier(save, id) > 1)
@@ -150,15 +147,7 @@ function Workshop({ save, jewels, initialRecipient, initialPiece, initialTool, i
       </div>
       <div className="min-w-0 space-y-2" data-forge-selection={jewels ? piece : tool}>
         <h3 className="flex items-center gap-2 font-display text-lg font-bold">{jewels ? <JewelMark piece={piece} /> : <ItemIcon id={`tool/${tool}/tier-${tier}`} size={36} />}{jewels ? HEIRLOOMS[piece].name : TOOL_NAMES[tool]}</h3>
-        {jewels && artReady && <details className="rounded border border-hairline px-2">
-          <summary className="flex min-h-11 items-center font-semibold">Preview her look</summary>
-          <div className="flex h-36 justify-center">
-            <SceneLookProvider value={{ day: save.calendar.day, leads: [recipient], own: 'wedding-night', portrait: visitPortraitKey('anniversary', HEIRLOOMS[piece].look) }}>
-              <SceneBust who={recipient} name={nameOf(recipient)} size={144} emote="neutral" />
-            </SceneLookProvider>
-          </div>
-        </details>}
-        {jewels ? <p>Formal look {HEIRLOOMS[piece].look} · {greaterLoveOf(save, recipient).points}/{ANNIVERSARY_LOOK_POINTS[HEIRLOOMS[piece].look - 1]} Greater Love</p>
+        {jewels ? <p>Occasion story {HEIRLOOMS[piece].look} · {greaterLoveOf(save, recipient).points}/{ANNIVERSARY_LOOK_POINTS[HEIRLOOMS[piece].look - 1]} Greater Love</p>
           : <>
             <p>Shared basics · {copies.length} upgraded {copies.length === 1 ? 'copy' : 'copies'}{save.tools[tool] > 1 && ` · Legacy ${toolTierName(save.tools[tool])} for the whole farm`}</p>
             <ul className="flex flex-wrap gap-2 text-sm" aria-label="Copies by tier">{([2, 3, 4, 5] as const).map(level => <li key={level} className="rounded border border-hairline px-2 py-1">{toolTierName(level)} ×{copies.filter(copy => copy.tier === level).length}</li>)}</ul>
@@ -174,7 +163,7 @@ function Workshop({ save, jewels, initialRecipient, initialPiece, initialTool, i
             <ToolForecast save={save} tool={tool} tier={tier} from={from} nameOf={nameOf} />
           </>}
         {order ? <div className="space-y-2">
-          <p>{order.gifted ? formalLooks(save, recipient).includes(HEIRLOOMS[piece].look) ? 'Look unlocked' : 'Gifted · Needs Greater Love'
+          <p>{order.gifted ? formalLooks(save, recipient).includes(HEIRLOOMS[piece].look) ? 'Story unlocked' : 'Gifted · Needs Greater Love'
             : order.ready ? 'Ready to give' : `In progress · Ready ${ready(order.due)}`}</p>
           {order.assistant && <p className="text-ink-soft">Prepared with {nameOf(order.assistant)}</p>}
           {!readOnly && order.ready && !order.gifted && <Button disabled={busy} onClick={() => void run(s => giveHeirloom(s, recipient, piece), 'Gifted.')}>Give to {nameOf(recipient)}</Button>}
@@ -189,15 +178,15 @@ function Workshop({ save, jewels, initialRecipient, initialPiece, initialTool, i
           {!jewels && <Button variant="secondary" disabled={busy} onClick={() => void run(
             s => trackRackTool(s, tool, from), trackingTool ? 'Tracking cleared.' : 'Added to What Next?',
           )}>{trackingTool ? 'Stop tracking' : 'Track tool materials'}</Button>}
-          {lock && <p className="text-ink-soft">{jewels && artLoading && lock === 'Artwork coming.' ? 'Checking wardrobe art…' : lock}</p>}
+          {lock && <p className="text-ink-soft">{lock}</p>}
           <Button disabled={busy || lock !== null} onClick={() => void run(
-            s => jewels ? orderHeirloom(s, recipient, piece, artReady, pack, assistant, useReserved)
+            s => jewels ? orderHeirloom(s, recipient, piece, pack, assistant, useReserved)
               : orderRackTool(s, tool, from, pack, assistant, useReserved), 'Order placed.',
           )}>{jewels ? 'Commission heirloom' : 'Place tool order'}</Button>
           <CreditPurchase save={save} cost={recipe.gold} title={jewels ? HEIRLOOMS[piece].name : TOOL_NAMES[tool]}
-            lock={jewels ? heirloomLock({ ...save, gold: recipe.gold }, recipient, piece, artReady, useReserved)
+            lock={jewels ? heirloomLock({ ...save, gold: recipe.gold }, recipient, piece, useReserved)
               : rackOrderLock({ ...save, gold: recipe.gold }, tool, from, useReserved)}
-            order={s => jewels ? orderHeirloom(s, recipient, piece, artReady, pack, assistant, useReserved)
+            order={s => jewels ? orderHeirloom(s, recipient, piece, pack, assistant, useReserved)
               : orderRackTool(s, tool, from, pack, assistant, useReserved)} /></>}
         </>}
         {message && <p role={error ? 'alert' : 'status'} className={error ? 'text-danger' : 'text-success'}>{message}</p>}
@@ -217,17 +206,6 @@ function Workshop({ save, jewels, initialRecipient, initialPiece, initialTool, i
       </div>
     </details>}
   </div>
-}
-
-function useHeirloomArt(id: string, piece: HeirloomId): [ready: boolean, loading: boolean] {
-  const portraits = usePortraitsState(id || null)
-  const pack = useStory()
-  const look = HEIRLOOMS[piece].look
-  const key = visitPortraitKey('anniversary', look)
-  const ready = !!id && !!pack && !!portraits && portraits !== 'loading' && !!portraits.bases[key]
-    && (['birthday', 'anniversary'] as const).every(kind =>
-      visitBeats(pack, { day: 1, kind, who: [id], looks: [look] }).every(beat => beat.portrait === key || beat.outfit === key))
-  return [ready, portraits === 'loading']
 }
 
 function Materials({ save, materials }: { save: FarmSave; materials: readonly ForgeMaterial[] }) {

@@ -776,16 +776,12 @@ separate coverage check.
 }
 ```
 
-Active pajama slots are 1, 2, 5, 9 and 10, with one bed splash per slot. A solo night visit uses its selected pajama or
-formal bedside splash from the opening through farewell. Use AN01 for the original wedding night and PJM01 for
-A Quiet Evening In and the companion’s morning narration. Older cue IDs select the same bedside art. The script's
-illustration override applies to the full solo visit. Duo visits cue art by speaker and beat. Saved visits retain the recorded slot and resolve dialogue from the current story. A replay of an
-older pajama slot uses the nearest earlier active slot for visuals.
+The numbered slots select dialogue and remain in old saves. A solo night visit uses the regular Dinner outfit and
+splash through farewell. Wedding Night uses the regular Wedding outfit and splash. A Quiet Evening In and the
+companion’s morning narration use the regular Dinner splash. Older art cues resolve to these same slots.
+Use `outfit` for a supported ordinary outfit override and `illustration` for an approved art ID or `none`.
+Duo visits cue art by speaker and beat. The portrait carries dialogue if the splash is unavailable.
 
-Without a script outfit override, the portrait resolver tries `pajamas-1`, `pajamas-2`, `pajamas-5`, `pajamas-9` or `pajamas-10` for pajama slots and `wedding-anniversary-1` through `wedding-anniversary-5` for formal slots.
-`outfit` can instead choose a supported story outfit. `illustration` names a scene ID from her private gallery
-manifest. Missing lines and portrait assets use their defaults. The [active outfit matrix](design/her-look.md#minimum-facial-expressions-by-outfit)
-lists the expression reviews for these ten numbered portrait bases and the ten standard outfits.
 Use `pnpm story:scaffold --ids <id> --married-life` to generate missing look scripts marked as defaults.
 `pnpm story:status --ids <id> --married-life` reports authored, default and missing slots.
 

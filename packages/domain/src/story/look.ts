@@ -17,7 +17,7 @@ export const isStoryOutfit = (v: unknown): v is StoryOutfit => typeof v === 'str
 /** The art's outfits, master data's portrait bases by name, in Farm Life's order. Spring, the first, is the default:
  * an outfit not drawn for her yet shows her first in this order. */
 export const ART_OUTFITS = [
-  'spring', 'summer', 'fall', 'winter', 'swimsuit', 'kimono', 'dinner', 'wedding', 'farm-work', 'garden-party', 'pajamas-playful', 'wedding-night',
+  'spring', 'summer', 'fall', 'winter', 'swimsuit', 'kimono', 'dinner', 'wedding', 'farm-work', 'garden-party',
 ] as const
 export type ArtOutfit = typeof ART_OUTFITS[number]
 export const isArtOutfit = (v: unknown): v is ArtOutfit => typeof v === 'string' && (ART_OUTFITS as readonly string[]).includes(v)
@@ -25,7 +25,7 @@ export const isArtOutfit = (v: unknown): v is ArtOutfit => typeof v === 'string'
 /** Each story id's art name; `season` is the day's season's. */
 export const ART_NAMES: Readonly<Record<Exclude<StoryOutfit, 'season'>, ArtOutfit>> = {
   spring: 'spring', summer: 'summer', autumn: 'fall', winter: 'winter', work: 'farm-work', 'garden-party': 'garden-party', kimono: 'kimono', dinner: 'dinner',
-  wedding: 'wedding', 'wedding-night': 'wedding-night', pajamas: 'pajamas-playful', swimsuit: 'swimsuit',
+  wedding: 'wedding', 'wedding-night': 'wedding', pajamas: 'dinner', swimsuit: 'swimsuit',
 }
 /** A story outfit's art name on a season (for `season`). */
 export const artOutfit = (outfit: StoryOutfit, season: Season): ArtOutfit => (outfit === 'season' ? ART_NAMES[season] : ART_NAMES[outfit])
@@ -55,8 +55,6 @@ export const PERSONAL_OUTFITS: readonly StoryOutfit[] = ['wedding', 'wedding-nig
  * moments, the day, and its own Umas (the event's, the pair's, the household's spouses). */
 export interface SceneLook {
   own?: unknown
-  /** A numbered portrait to try before the standard story outfit. */
-  portrait?: string
   moments?: readonly Moment[]
   day: number
   leads?: readonly string[]

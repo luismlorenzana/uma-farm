@@ -29,7 +29,7 @@ uma-platform's **Uma Character Art** (https://uma-platform.web.app/art) holds, f
 - the full-body 3D render (`outfit-renders`, 768×1024);
 - the **universe looks**: ChatGPT's owner-approved pictures of an Uma in another world, Farm Life among them.
 
-Farm Life is the standard art source for all 250 playable Umas. Each has dialogue portraits, scene illustrations and three 64×88-cell walking wardrobes. The active night wardrobe has five pajama outfits and five anniversary outfits, with one solo bed splash per look. Approved art for 58 current duos supplies 290 shared illustrations across both partners' books. The other duo visits use dialogue portraits.
+Farm Life is the standard art source for all 250 playable Umas. Each has dialogue portraits, scene illustrations and three 64×88-cell walking wardrobes. Approved art for 58 current duos supplies 290 shared illustrations across both partners' books. The other duo visits use dialogue portraits.
 
 ### What the farm shows today
 
@@ -53,7 +53,6 @@ Farm Life is the standard art source for all 250 playable Umas. Each has dialogu
 | **Dinner dress** | Dinner in town (from Romance 3), and the household's scenes |
 | **Wedding dress** | The wedding |
 | **Wedding night** | The wedding night |
-| **Pajamas** | A night in (from Romance 6), and the night's companion in the morning |
 | **Swimsuit** | The summer shore |
 
 - **What a scene wears:** the scene's own choice if the story names one (`outfit` on an event or scene); else the
@@ -93,42 +92,23 @@ exact expression when it carries a beat that would read differently with the fal
 | `kimono` | New Year, festival nights and authored confession scenes | `happy`, `laughing`, `thinking`, `determined`, `shy`, `tender`, `flustered`, `loving`, `tearful-joy` | 10 |
 | `dinner` | Dinner dates, birthdays, calendar anniversary scenes and household dinners | `happy`, `laughing`, `surprised`, `thinking`, `shy`, `tender`, `loving`, `tearful-joy` | 9 |
 | `wedding` | Ceremony, vows and player replies | `happy`, `laughing`, `tender`, `loving`, `tearful-joy` | 6 |
-| `pajamas-1` | Night visits, A Night In, ordinary mornings and nighttime heart events | `happy`, `laughing`, `surprised`, `thinking`, `sad`, `tender`, `loving`, `tearful-joy`, `sleepy` | 10 |
-| `pajamas-2`, `pajamas-5`, `pajamas-9`, `pajamas-10` | Numbered night visits and their morning continuation | `tender`, `loving` | 3 each |
-| `wedding-anniversary-1` | Spouse birthdays, anniversaries and the wedding-night story | `shy`, `flustered`, `tender`, `loving`, `sleepy` | 6 |
-| `wedding-anniversary-2` through `wedding-anniversary-5` | The host wears this look on spouse birthdays and anniversary nights. A duo guest uses her pajamas. | `tender`, `loving` | 3 each |
 | `swimsuit` | Summer shore dialogue around the beach illustration | `happy`, `laughing`, `tender`, `loving` | 5 |
 
 The matrix uses 50 local authored Farm routes and 76 pair files, checked against the default scenes and scene players.
-The wedding-night routes call for `loving` or `flustered` on 153 of 171 spoken steps. The `a-night-in` scenes call
-for `tender`, `laughing` or `sleepy` on 126 of 164 spoken steps. The baseline pajamas also appear in scenes with more
-emotional range, including nighttime heart events. A named calendar `anniversary` scene normally wears `dinner`.
-The five numbered formal looks belong to the married-life player. It uses neutral as the sitting conversation opens,
-tender at the quiet bedside for a pajama visit, and loving at the bedside for a birthday or anniversary. AN01 also covers the original wedding night. PJM01 covers A Quiet Evening In and the companion’s morning narration. Those scenes share the numbered art delivery. Farewell
-and morning use tender. An authored beat can choose its own expression. When a released wardrobe retires an old
-base, earlier pajama and wedding-night portrait cues use the first numbered look of their respective wardrobe.
-The prior wedding-day illustration IDs still resolve in those scenes and in saved galleries.
+Night visits, spouse birthdays and anniversaries use the regular Dinner base. The original wedding night uses the
+regular Wedding base. Legacy outfit and illustration cues resolve to those slots. Expressions continue to use the
+closest approved face for the selected outfit. A saved visit's numbered slot carries its story dialogue.
 
 **When a scene calls for more.** Start with the actual fallback. `dreamy` and `sleepy` can use `tender`, `teasing`
 can use `happy`, and `worried` can use `sad`. Approve the exact composition when it supplies the punchline or changes
-the mood. Add `sleepy` to a numbered look when a future wake-up scene explicitly asks for it. A splash illustration
+the mood. Review `sleepy` on the regular base when a wake-up scene calls for it. A splash illustration
 carries its own pose and expression.
 
 **How to apply it in Facial Expressions.** Use the row as the per-base `outputs` approval checklist. Keep at least one
 approved non-neutral composition per new base so the portrait packer has an explicit face position. Carry forward
 existing approvals. The current release packs one shared layer per expression for the character, so other shared
 expressions remain available in the game when a scene requests them. The matrix sets the preview and approval workload.
-Numbered wardrobe art resolves by the base keys in the [married-life story contract](../story-pack.md#the-household-householdjson).
-Publishing a portrait under its slot key makes it available for scenes and replays.
-
-The ten standard Character Art outfits need **110 reviews and 14 shared face layers**. The five active pajama
-looks and five Wedding Anniversary looks add **40 reviews** and the Sleepy layer, for **150 reviews and 15 shared
-face layers** across the full active set.
-
-Pajama slots **3, 4, 6, 7, and 8** are retired from active art authoring. Saved visits retain their recorded slot,
-and Library replays use the nearest earlier active pajama slot for visuals. Carry forward approved `pajamas-playful`
-and `wedding-night` portraits as historical bases. When a character still uses her historical Wedding Night base for
-the wedding scene, `wedding-anniversary-1` needs the three night-visit states.
+The ten active outfits use the same review and approval process.
 
 ### The expressions
 
@@ -167,7 +147,7 @@ sets the approval list for each outfit. [The art brief](#the-art-brief) describe
 |---|---|
 | Portrait bases | One neutral bust for each outfit used in dialogue, starting with the 12 standard outfits |
 | Shared face layers | One per expression needed by the scenes. Reuse it across outfits and preview the combinations in the matrix. |
-| Illustrations | 5 standard scenes, 5 pajama bed splashes, 5 formal bed splashes and available shared duo art |
+| Illustrations | Up to ten regular outfit-date splashes and available shared duo art |
 
 ## What's built
 
@@ -175,7 +155,7 @@ sets the approval list for each outfit. [The art brief](#the-art-brief) describe
 |---|---|
 | F75 | **The dialogue engine:** the face over the outfit's portrait, the story's `emote` picks the face, outfits by context, every fallback, on master data's `dialogue-portraits` ([the rules](../game-mechanics.md#the-dialogue-engine)) |
 | F76 | **The default Uma:** a blank bust with 22 faces for every Uma without art, and the default story ([the blank bust](../game-mechanics.md#the-blank-bust)) |
-| F79 | **The evenings:** Dinner in town and A night in, the wedding night, the night's companion in pajamas ([the Uma loop](../game-mechanics.md#the-uma-loop)) |
+| F79 | **The evenings:** Dinner in town and A night in, the wedding night, the night's companion ([the Uma loop](../game-mechanics.md#the-uma-loop)) |
 | F84 | **Her illustrations:** her big moments full screen, and her gallery ([her illustrations](../game-mechanics.md#her-illustrations)) |
 
 **For the story:** the `emote` menu has the 22 expressions, a scene or event may name an `outfit` or an `illustration`,
@@ -210,13 +190,12 @@ Uma is drawn as an adult, and every picture is tasteful: tender, never explicit.
 | **Kimono** | A festival kimono with its obi, hair up, a kanzashi |
 | **Dinner** | An elegant evening dress, for a dinner date |
 | **Wedding** | A white wedding dress and veil |
-| **Pajamas** | Soft, modest pajamas or a nightgown, hair loose, for nights in and the morning after |
 | **Work clothes** | For farm work: practical, her colours |
 | **Garden party** | A light party dress, for the spring festival, picnics and teas |
 | **Wedding night** | Tender and modest, for the night after her wedding |
 | **Swimsuit** | For the summer shore, modest |
 
-She keeps her own look in every outfit: her colours, her accessories, her personality. The dresses and the pajamas are
+She keeps her own look in every outfit: her colours, her accessories, her personality. The dresses and work outfits are
 modest, never revealing.
 
 ### Approved expression authoring packet
@@ -281,18 +260,9 @@ searches for reassurance. Use the eyes and mouth to carry the distinction even w
 
 #### Night visit review
 
-| Beat | Pajama visit | Birthday or anniversary host | What to inspect |
-|---|---|---|---|
-| Sitting | `neutral` | `neutral` | Resting face is readable with the evening backdrop |
-| Bedside | `tender` | `loving` | Eye contact and smile carry the difference at a small size |
-| Farewell | `tender` | `tender` | Her face stays warm through the final line |
-| Morning | `tender` | `tender` | The same look reads naturally under the morning backdrop |
-
-Review neutral, tender and loving for each active numbered look, plus the additional states listed for the first
-pajama and formal looks in the [matrix](#minimum-facial-expressions-by-outfit). An authored scene can use loving for
-a pajama beat. A duo guest uses her pajama look and pajama defaults, and an authored override can give her a distinct
-reaction. Use the separate birthday and anniversary script slots for the dialogue and the same formal portrait key
-for the corresponding look.
+Use the regular Dinner portrait and splash for casual, birthday and anniversary visits. Use the regular Wedding
+portrait and splash for the original wedding night. Check Tender or Loving at the bedside and Tender on farewell.
+Review the selected face on the actual base with the dialogue box visible.
 
 #### Before approving
 
@@ -300,8 +270,7 @@ for the corresponding look.
    Flip between them on the same pose to spot a slipping jawline, visible crop seam or moving fringe.
 2. Preview a birthday or anniversary scene at **844×390** and **667×375**. Keep the eyes, mouth and body clear around
    the dialogue panel. Play the sitting, bedside and farewell beats. Use a fifth visit with Stay the night for morning.
-3. Check a solo visit, a duo with the host in the formal look and the guest in pajamas, and the corresponding Library
-   replay. A slot without a published base uses the standard pajama or wedding-night portrait.
+3. Check a solo visit, an approved shared duo scene and the corresponding Library replay.
 4. Keep the original art and approvals in the private art workspace. Publish the base and shared layers with their
    recorded placement using the existing portrait workflow. Publish any splash through the illustration release and
    give the story its scene ID.
@@ -323,10 +292,10 @@ The scene's text appears over its lower edge and seen paintings join her gallery
 | `wedding` | The wedding | The wedding dress |
 | `wedding-night` | The wedding night, as it begins | The wedding night outfit |
 | `wedding-night-end` | The wedding night, as it fades to morning | The wedding night outfit |
-| `night-in` | A night in: an evening at home together | Pajamas |
-| `companion` | The morning after she was the night's companion, before she greets you | Pajamas |
+| `night-in` | A night in: an evening at home together | Dinner |
+| `companion` | The morning after she was the night's companion, before she greets you | Dinner |
 
-The story may name one of her admitted outfit-date slots for a matching activity or venue. Numbered night and duo
+The story may name one of her admitted outfit-date slots for a matching activity or venue. Shared duo
 art have their own collections.
 
 ### The order

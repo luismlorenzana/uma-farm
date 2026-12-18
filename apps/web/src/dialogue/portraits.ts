@@ -3,7 +3,7 @@
 // she's on a stage, through the content client (`client.dialoguePortraits`, checked against the release); each picture
 // then loads by its path, verified and cached on the device by its hash. An Uma the family doesn't hold has none, and her
 // bust falls back (`Bust.tsx`). No art, name or path of hers is in git. Loaded with the players.
-import { faceFor, type ArtOutfit } from '@farm/domain'
+import { ART_OUTFITS, faceFor, type ArtOutfit } from '@farm/domain'
 import { dialoguePortraitFor, type DialoguePortraits } from '@luismlorenzana/uma-data'
 import type { ArtSource } from '@luismlorenzana/uma-kit/content'
 import { useEffect, useSyncExternalStore } from 'react'
@@ -86,12 +86,10 @@ export function setPortraitSource(next: PortraitSource | null): void {
 /** What a line shows of her portraits: the outfit's base (else her first in Farm Life's order: spring), and the face of
  * the line's emote, else its nearest she has by the expressions' fallbacks, else neutral (the base alone). */
 export type PortraitPick = ReturnType<typeof dialoguePortraitFor>
-export function portraitPick(p: DialoguePortraits, outfit: ArtOutfit, emote: unknown, preferred?: string): PortraitPick {
-  const selected = preferred && p.bases[preferred] ? preferred : outfit
-  // Older story cues can keep their outfit names after this character's base art is retired.
-  const replacement = selected === 'pajamas-playful' ? 'pajamas-1' : selected === 'wedding-night' ? 'wedding-anniversary-1' : selected
-  const key = p.bases[selected] ? selected : replacement
-  const base = dialoguePortraitFor(p, key, 'neutral')
+export function portraitPick(p: DialoguePortraits, outfit: ArtOutfit, emote: unknown): PortraitPick | null {
+  const selected = p.bases[outfit] ? outfit : ART_OUTFITS.find(key => p.bases[key])
+  if (!selected) return null
+  const base = dialoguePortraitFor(p, selected, 'neutral')
   const face = (expression: string) => p.faces[`look-${base.outfit}-${expression}`] ?? p.faces[expression]
   const expression = faceFor(emote, (value) => face(value) !== undefined)
   return expression === 'neutral' ? base : { ...base, expression, face: face(expression) ?? null }

@@ -269,12 +269,12 @@ describe('married life: the night\'s companion and the household\'s meals', () =
     await find(`[data-companion="${ONE}"][data-picked]`)
     await click($('[data-action="end-day"]'))
     await until(() => save().calendar.day === DAY + 1, 300)
-    // The morning comes up on her greeting: in pajamas, her temperament's line.
+    // The morning comes up on her greeting: in her Dinner look, her temperament's line.
     await find('[data-life="morning"]')
     expect(path).toBe(`/?life=morning:${ONE}`)
     expect($('[data-scene-title]')?.textContent).toBe('Morning · Stand-in 1')
     await until(() => $('[data-life="morning"] [data-portrait]') !== null)
-    expect($('[data-life="morning"] [data-portrait]')?.dataset.portrait).toBe('pajamas-playful')
+    expect($('[data-life="morning"] [data-portrait]')?.dataset.portrait).toBe('dinner')
     expect(save().love[ONE]!.night).toBe(DAY)
     await click($('[data-action="skip"]'))
     await until(() => path === '/')
