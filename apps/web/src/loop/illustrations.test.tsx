@@ -379,18 +379,19 @@ describe('her big moments, full screen', () => {
 })
 
 describe('her gallery', () => {
+  const visible = ['meeting', 'beach', 'confession', 'confession-yes', 'wedding']
   beforeEach(() => { ART.artUrl.mockClear() })
   it('her profile counts it; the gallery shows the seen ones as pictures and the rest locked with their titles; a tap opens one full screen', async () => {
     useGame.setState({ uid: 'u1', status: 'ready', save: { ...farm(), gallery: { [ONE]: ['confession', 'meeting'] } } })
     await render(<HeartsPage />, `/hearts?uma=${ONE}`)
-    await until(() => $('[data-action="gallery"]')?.textContent === `2 of ${ILLS.scenes.filter(({ id }) => !['wedding-night', 'wedding-night-end', 'night-in', 'companion'].includes(id)).length}Open ›`)
+    await until(() => $('[data-action="gallery"]')?.textContent === `2 of ${visible.length}Open ›`)
     await click($('[data-action="gallery"]'))
     expect(path).toBe(`/hearts?uma=${ONE}&gallery=${ONE}`)
     await find(`[data-gallery="${ONE}"] [data-tiles]`)
-    expect($('[data-gallery-seen]')?.textContent).toBe(`2 of ${ILLS.scenes.filter(({ id }) => !['wedding-night', 'wedding-night-end', 'night-in', 'companion'].includes(id)).length}`)
+    expect($('[data-gallery-seen]')?.textContent).toBe(`2 of ${visible.length}`)
     // In the art's order: the seen ones open, the rest locked with their titles.
     expect($$('[data-tile]').map((t) => [t.dataset.tile, t.dataset.unlocked === undefined ? 'locked' : 'seen'])).toEqual(
-      ILLUSTRATION_MOMENTS.map((m) => [m, m === 'meeting' || m === 'confession' ? 'seen' : 'locked']))
+      visible.map((m) => [m, m === 'meeting' || m === 'confession' ? 'seen' : 'locked']))
     expect($('[data-tile="beach"]')?.textContent).toBe('Scene beach')
     expect($('[data-tile="beach"] svg')?.getAttribute('aria-label')).toBe('Locked: Scene beach')
     await until(() => $('[data-tile="meeting"] img') !== null)

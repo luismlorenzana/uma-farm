@@ -284,7 +284,7 @@ describe('the wedding', () => {
     await find('[data-wedding-night]')
     expect($('[data-event-title]')?.textContent).toBe('The wedding night · Stand-in 1')
     await until(() => $('[data-wedding-night] [data-portrait]') !== null)
-    expect($('[data-wedding-night] [data-portrait]')?.dataset.portrait).toBe('wedding-night')
+    expect($('[data-wedding-night] [data-portrait]')?.dataset.portrait).toBe('wedding')
     expect($('[data-step] [data-line]')?.dataset.line).toBe('The guests have gone home. The house is quiet, and the lamps are low.')
     await click($('[data-action="skip"]'))
     // Moving in, the morning after: she took the Farmhouse's room at the wedding; the default story's scene. Skip ends it.

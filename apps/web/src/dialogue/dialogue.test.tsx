@@ -114,7 +114,7 @@ describe('the blank bust', () => {
     await act(async () => root.render(blank('wistful', { moments: ['wedding-night'], day: 1 })))
     await settle()
     expect($('[data-bust-art="blank"]')?.dataset.expression).toBe('neutral')
-    expect($('[data-bust-art="blank"]')?.dataset.portrait).toBe('wedding-night')
+    expect($('[data-bust-art="blank"]')?.dataset.portrait).toBe('wedding')
   })
   it('holds her place while her portraits load, so a pilot’s bust never flashes blank', async () => {
     let release: (p: typeof PORTRAITS) => void = () => undefined
