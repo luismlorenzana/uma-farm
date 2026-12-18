@@ -12,6 +12,9 @@ before changing anything.
 3. `docs/game-mechanics.md`: how the game works today. Look up any rule or screen there first. Its tables are generated
    from the code.
 4. `docs/technical/architecture.md` and `docs/technical/infrastructure.md`: how it's built and where it runs.
+5. `content/story-authoring/CANON.md` (local only): the shared story canon's calls this game's code carries. It's a
+   link to `../uma-story-authoring/content/farm/`, with the canon pages in `canon/` beside it. Never commit or copy
+   from it.
 
 ## Hard rules
 
