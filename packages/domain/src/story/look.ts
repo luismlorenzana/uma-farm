@@ -25,7 +25,7 @@ export const isArtOutfit = (v: unknown): v is ArtOutfit => typeof v === 'string'
 /** Each story id's art name; `season` is the day's season's. */
 export const ART_NAMES: Readonly<Record<Exclude<StoryOutfit, 'season'>, ArtOutfit>> = {
   spring: 'spring', summer: 'summer', autumn: 'fall', winter: 'winter', work: 'farm-work', 'garden-party': 'garden-party', kimono: 'kimono', dinner: 'dinner',
-  wedding: 'wedding', 'wedding-night': 'wedding', pajamas: 'dinner', swimsuit: 'swimsuit',
+  wedding: 'wedding', 'wedding-night': 'wedding', pajamas: 'spring', swimsuit: 'swimsuit',
 }
 /** A story outfit's art name on a season (for `season`). */
 export const artOutfit = (outfit: StoryOutfit, season: Season): ArtOutfit => (outfit === 'season' ? ART_NAMES[season] : ART_NAMES[outfit])

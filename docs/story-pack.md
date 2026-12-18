@@ -776,9 +776,9 @@ separate coverage check.
 }
 ```
 
-The numbered slots select dialogue and remain in old saves. A solo night visit uses the regular Dinner outfit and
+The numbered slots select dialogue and remain in old saves. A solo night visit uses the regular Spring outfit and
 splash through farewell. Wedding Night uses the regular Wedding outfit and splash. A Quiet Evening In and the
-companion’s morning narration use the regular Dinner splash. Older art cues resolve to these same slots.
+companion’s morning narration use the regular Spring splash. Older art cues resolve to these same slots.
 Use `outfit` for a supported ordinary outfit override and `illustration` for an approved art ID or `none`.
 Duo visits cue art by speaker and beat. The portrait carries dialogue if the splash is unavailable.
 

@@ -5261,7 +5261,7 @@ shows her first in the art's order: spring.
 | 3 | A dinner (`dinner`) | `dinner` | `dinner` |
 | 4 | A festival night, or New Year’s (`festival-night`, `new-year`) | `kimono` | `kimono` |
 | 5 | A picnic, a tea or the spring festival (`picnic`, `tea`, `spring-festival`) | `garden-party` | `garden-party` |
-| 6 | A night in, or a night she can’t sleep (`night-in`, `sleepless`) | `pajamas` | `dinner` |
+| 6 | A night in, or a night she can’t sleep (`night-in`, `sleepless`) | `pajamas` | `spring` |
 | 7 | Her work (`work`) | `work` | `farm-work` |
 | 8 | The summer shore (`shore`) | `swimsuit` | `swimsuit` |
 | 9 | Else | `season` | The day’s season’s |
@@ -5285,7 +5285,7 @@ A wedding’s guests wear the moment’s other outfit (`wedding` and `wedding-ni
 | `dinner` | `dinner` |
 | `wedding` | `wedding` |
 | `wedding-night` | `wedding` |
-| `pajamas` | `dinner` |
+| `pajamas` | `spring` |
 | `swimsuit` | `swimsuit` |
 <!-- /live -->
 
@@ -5338,7 +5338,7 @@ so it needs no release and is replaced the moment her portraits are published.
 - **The base:** a soft silhouette of an Uma (her ears, her long hair, her shoulders) at a portrait's size (525 × 700),
   in the scene's outfit by [outfits by context](#outfits-by-context): each of the 12 has its colours and its mark (the
   kimono's crossed collar and gold obi, the wedding dress's veil and gold flowers, the wedding night outfit's soft robe
-  with blush lace, work clothes' overalls, pajamas' dots, and so on).
+  with blush lace, work clothes' overalls, the spring outfit’s colours, and so on).
 - **Her tint:** her hair is her theme colour from master data's character set, softened toward a hair tone; her eyes
   and her ear ribbon take her second colour. Without one (a stand-in), a tone picked by her id, the same every time.
 - **The face:** a simple face for each of the 22 expressions (224 × 224), laid over the base at its face position (150,
@@ -5442,7 +5442,7 @@ first she has of:
 
 At her big moments the scene can open onto a **full-screen illustration**. Master data's private `illustrations` family holds it by character or sister identity. The older Valley edition carries five standard event pictures. The outfit-date release format admits one splash for each of the ten fresh standard outfits. A meeting uses the dialogue portrait. Both confession beats use the Kimono splash when available. The shore and ceremony use the swimsuit and wedding outfit splashes. Story steps can name any admitted `date-look-<outfit>` for a matching activity. A beat without a painting uses the dialogue portrait.
 
-The wedding night uses the regular Wedding splash. A Quiet Evening In and the companion’s morning narration use the regular Dinner splash. Earlier night-art receipts unlock their replacement outfit tile when that painting is available. A retired meeting receipt remains part of the save. Both partners share any published duo pictures.
+The wedding night uses the regular Wedding splash. A Quiet Evening In and the companion’s morning narration use the regular Spring splash. Earlier night-art receipts unlock their replacement outfit tile when that painting is available. A retired meeting receipt remains part of the save. Both partners share any published duo pictures.
 
 An authored outfit date appears by name in her outing picker when its activity fits her relationship, schedule, and
 available actions. Seasonal outfits use the matching season and Vow renewal is a spouse's outing. The selected
@@ -5491,8 +5491,8 @@ painting as the outing preview when that date is the first replay. The replay op
 | Her confession (`confession`, and Ask her) | `confession`, then `confession-yes` | The same Kimono painting at the question and on Yes in the ten-outfit edition, when available. Not yet takes it down. |
 | The wedding (`wedding`) | `wedding` | The wedding outfit painting in the ten-outfit edition, where available, from start to end. |
 | The wedding night (`wedding-night`) | `wedding-night`, then `wedding-night-end` | The regular Wedding splash stays up when available. Both cues resolve to the same image. |
-| A night in’s evening scene (`a-night-in`) | `night-in` | The regular Dinner splash from start to end |
-| The night’s companion’s morning greeting | `companion` | The regular Dinner splash during the morning’s narration, until her first line |
+| A night in’s evening scene (`a-night-in`) | `night-in` | The regular Spring splash from start to end |
+| The night’s companion’s morning greeting | `companion` | The regular Spring splash during the morning’s narration, until her first line |
 
 The moments, in story order: `meeting`, `beach`, `confession`, `confession-yes`, `wedding`, `wedding-night`, `wedding-night-end`, `night-in`, `companion`. A scene that names an illustration of its own (`{ "illustration": "<id>" }`) plays only its own; a moment she has no scene for shows her bust, as before.
 <!-- /live -->
@@ -5799,7 +5799,7 @@ The default scenes that name their outfit (the rest wear the moment's, by [outfi
 | Scene | Her outfit |
 |---|---|
 | `r3` | `garden-party` |
-| `wedding-night` | `wedding` |
+| `wedding-night` | `wedding-night` |
 | `birthday` | `dinner` |
 | `new-year` | `kimono` |
 | `flower-show` | `garden-party` |
@@ -6138,7 +6138,7 @@ invitation to work, the evenings at two actions, moving in, the household's meal
 | The night’s companion | At Tonight, one spouse with a room: free. Her house is tonight’s house, so its morning is as built |
 | Without a pick | Tonight’s house (the morning’s “misses you” Tonight ›, else the house slept in least lately), and its resident who’s been your companion least lately |
 | Her room | A birthday-alone wisher chosen on her birthday: her morning hers alone |
-| The morning | She greets you: a short scene in her Dinner outfit, her bible’s `mornings`, else her temperament’s default greeting (`draw(uid, day, 'morning:<id>', 0)`); then first in Hearts with ☾ |
+| The morning | She greets you: a short scene in her Spring outfit, her bible’s `mornings`, else her temperament’s default greeting (`draw(uid, day, 'morning:<id>', 0)`); then first in Hearts with ☾ |
 <!-- /live -->
 
 - **Where:** the homestead's sheet (a house's tap on the map), **Meals**: **Breakfast · 1** and **Dinner · 1**, once each
@@ -6156,9 +6156,9 @@ invitation to work, the evenings at two actions, moving in, the household's meal
   marked; a tap picks her at once, free. **Her house is tonight's house**, so its morning is as built
   ([the night's house and its morning](#the-nights-house-and-its-morning)).
 - **Tender, never shown:** the night is the fade, nothing more.
-- **In the morning** she greets you: as the morning comes up, a short scene in her Dinner outfit on a morning backdrop, her
+- **In the morning** she greets you: as the morning comes up, a short scene in her Spring outfit on a morning backdrop, her
   greeting her bible's `mornings`, else the default story's for her temperament, drawn by the day
-  (`?life=morning:<id>`). With her illustrations the morning's narration plays over the regular Dinner splash, before her greeting
+  (`?life=morning:<id>`). With her illustrations the morning's narration plays over the regular Spring splash, before her greeting
   on her bust. It pays nothing and saves nothing (a picture seen joins her gallery). The morning's first Hearts line, "☾ Morning with *Name*"
   (**Play**), plays it again.
 - **The save:** your pick is `homestead.companion` (with `homestead.tonight` her house) until the night, which notes her
@@ -7119,13 +7119,13 @@ failed, that pays well, and more in her favourite kind; then **her scene for it*
   spouse ("An evening at home"). She must be **in front of you** (`eveningHere`): home on the farm (a spouse in her
   room), a farmhand on the farm on her farm day, or out in town today with you there, where her menu asks her out. The kinds, their scenes and their points are the same wherever you ask her.
 - **The kinds** are the ten date games and two evenings of their own, opened by her ladder and by their game:
-  **Dinner in town** (a date from Romance 3, in the dinner dress) and **A night in** (a date from Romance 6, in the Dinner outfit;
+  **Dinner in town** (a date from Romance 3, in the dinner dress) and **A night in** (a date from Romance 6, in the Spring outfit;
   at home once married), each played as a Pick. **Cooking together** and **the footrace** wait for their games, so they
   aren't offered yet (a favourite kind not offered still counts as hers, and she doesn't invite you to it). **Festival
   night** is a festival day's own slot.
 - **Her scene:** after the play, her route's scene for it, else the default story's: `hangout-<kind>` for a friend,
   `date-<kind>` for a sweetheart or a spouse, `dinner-in-town` and `a-night-in` for the two of their own; in its own
-  outfit when it names one, else the moment's (a picnic's garden party dress, the dinner dress for evenings at home, the kimono on
+  outfit when it names one, else the moment's (a picnic's garden party dress, the Spring outfit for evenings at home, the kimono on
   festival night; else the day's season). Its choices are wording only, and Skip goes on to the card.
 - **Her favourite kind** is the date game her bible's beats use most; **walk** on a tie at the top, or with no date beats
   (or no bible). It pays ×1.5 and it's what her invitations ask for. Festival night is never her favourite.
@@ -7225,7 +7225,7 @@ An invitation’s draw: `draw(uid, day, 'invite', n)` among the Umas home at Fri
   it ends.**
 - **Her scene** follows the play, over everything, titled with the kind and her name ("Walk at dusk · Stand-in 2"): her
   lines on the dialogue engine, she on the stage throughout; **Skip** goes on to the card. A night in plays over her
-  regular Dinner splash when it’s available.
+  regular Spring splash when it’s available.
 - **The card:** the kind "with ‹her name›", the grade, the sum ("+150 Perfect × 1.5 her favourite = +225", "+20 for
   saying yes", "= +245 toward Friendship 4 (+40 banked)") and her bar in her ladder's colour, then **Continue**. The
   evening commits once, as the play ends: its two actions, the points, her last evening's day, and the slot spent.
@@ -7665,12 +7665,12 @@ threshold. An heirloom can be commissioned before the resident has a published p
 story slots. A birthday visit opens once per farm year on her birthday. Anniversary night opens after a full farm year
 and can be played later for the most recent anniversary. If both fall on the same date, each uses one visit slot.
 
-A solo visit uses the regular Dinner splash from the opening conversation through farewell when available. Story
+A solo visit uses the regular Spring splash from the opening conversation through farewell when available. Story
 can choose another regular outfit or cue. The portrait carries dialogue when the splash is unavailable. Library
 replays keep the recorded dialogue and use the same art rules. Each picture joins the Scene Gallery when it appears.
 Married Life in the Uma Library shows earned memories and the True Love date.
 
-A pajama duo visit has a shared couch conversation, followed by one of two bedtime sequences at random.
+A casual duo visit has a shared couch conversation, followed by one of two bedtime sequences at random.
 Lying down leads to a goodnight kiss. Kneeling leads to a crawling goodnight kiss. Each illustration is earned in both books,
 and replay remembers the couch and the selected sequence.
 Each shared illustration joins both books when it appears. Replays keep their recorded sequence. Both books and the Diary can replay a shared visit and

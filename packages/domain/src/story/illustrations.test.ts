@@ -48,7 +48,7 @@ describe('the moments', () => {
   })
   it('resolves retired night receipts and cues to regular art, or the portrait on a partial release', () => {
     const wedding = { id: 'date-look-wedding', moment: 'date-look-wedding' }
-    const dinner = { id: 'date-look-dinner', moment: 'date-look-dinner' }
+    const spring = { id: 'date-look-spring', moment: 'date-look-spring' }
     const shared = { id: 'duo-invented-couch', moment: 'night-in' }
     const retired = [
       { id: 'wedding-night-bedside-flustered', moment: 'wedding-night' },
@@ -58,15 +58,15 @@ describe('the moments', () => {
       { id: 'night-pajamas-8-bed', moment: 'night-pajamas-8-bed' },
       { id: 'night-anniversary-5-bed', moment: 'night-anniversary-5-bed' },
     ]
-    const released = [...retired, wedding, dinner, shared]
+    const released = [...retired, wedding, spring, shared]
     for (const [index, old] of retired.entries()) {
-      const expected = index < 2 ? wedding : dinner
+      const expected = index < 2 ? wedding : spring
       expect(sceneFor(released, readCue(old.id))).toBe(expected)
       expect(sceneFor(released, readCue('@' + old.moment))).toBe(expected)
       expect(sceneFor(retired, readCue(old.id))).toBeNull()
     }
     expect(galleryTiles(released, ['wedding-night-recline', 'night-anniversary-5-bed'])).toEqual([
-      { scene: wedding, unlocked: true }, { scene: dinner, unlocked: true }, { scene: shared, unlocked: false },
+      { scene: wedding, unlocked: true }, { scene: spring, unlocked: true }, { scene: shared, unlocked: false },
     ])
   })
 

@@ -42,7 +42,7 @@ const AT = '2026-11-11T10:00:00.000Z'
 const DAY = 21
 const [ONE, TWO, THREE] = ['9000001', '9000002', '9000003']
 /** Her synthetic illustrations: one per moment, each id its moment's. */
-const NIGHT_ART = ['date-look-dinner'] as const
+const NIGHT_ART = ['date-look-spring'] as const
 const RETIRED_NIGHT_ART = ['night-pajamas-1-couch', 'night-pajamas-3-bed', 'pajamas-window'] as const
 const ILLS = syntheticIllustrations(Number(ONE), [...ILLUSTRATION_MOMENTS])
 for (const scene of ILLS.scenes) {
@@ -175,7 +175,7 @@ describe('duo night fallbacks', () => {
     const missingHalf = first.scenes.find(scene => scene.id === couch)!
     expect(load).not.toHaveBeenCalledWith(missingHalf.path)
     await tapUntil(`[data-visit-speaker="${ONE}"][data-visit-beat="bedside"]`)
-    await find('[data-illustration-picture="date-look-dinner"]')
+    await find('[data-illustration-picture="date-look-spring"]')
     expect(load).toHaveBeenCalledWith(shared.path)
     await until(() => NIGHT_ART.every(id => save().gallery[ONE]?.includes(id)))
     expect(save().gallery[ONE]).not.toContain(recline)
@@ -200,10 +200,10 @@ describe('numbered night art', () => {
     } } })
     await render(<p>Farm</p>, '/?visitReplay=' + ONE + ':0')
     await find('[data-visit-beat="sitting"] [data-beat]')
-    const picture = await find('[data-illustration-picture="date-look-dinner"]')
+    const picture = await find('[data-illustration-picture="date-look-spring"]')
     for (const beat of ['bedside', 'farewell']) {
       await tapUntil(`[data-visit-beat="${beat}"]`)
-      expect($('[data-illustration-picture="date-look-dinner"]')).toBe(picture)
+      expect($('[data-illustration-picture="date-look-spring"]')).toBe(picture)
       expect($('[data-stage-bust]')).toBeNull()
     }
     await until(() => NIGHT_ART.every(id => save().library?.[ONE]?.first['art:' + id] === DAY))
@@ -352,18 +352,18 @@ describe('her big moments, full screen', () => {
   }, 20_000)
 
   it('the night’s companion: the morning opens on her picture, then her greeting on her bust', async () => {
-    const current = syntheticIllustrations(Number(ONE), ['date-look-dinner'])
+    const current = syntheticIllustrations(Number(ONE), ['date-look-spring'])
     setIllustrationSource({ illustrationsOf: async id => id === ONE ? current : null, art: ART })
     // She was your companion last night: this morning she greets you.
     const wed = moveSpouse(farm({ stage: 'spouse', level: 0, points: 0, wed: 2, night: DAY - 1 }), ONE, 0)
     useGame.setState({ uid: 'u1', status: 'ready', save: wed })
     await render(<p />, `/?life=morning:${ONE}`)
     await find('[data-life="morning"]')
-    await until(() => up() === 'date-look-dinner')
+    await until(() => up() === 'date-look-spring')
     expect($('[data-step]')?.dataset.step).toBe('narrate')
     await tapUntil('[data-stage-bust]')
     expect($('[data-step]')?.dataset.step).toBe('say')
-    expect(save().gallery[ONE]).toEqual(['date-look-dinner'])
+    expect(save().gallery[ONE]).toEqual(['date-look-spring'])
   })
 
   it('a morning link the night didn\'t give plays nothing, and her picture stays locked', async () => {
@@ -412,9 +412,9 @@ describe('her gallery', () => {
     await until(() => !$('[data-gallery]'))
   })
 
-  it('uses the regular Dinner art for the companion morning and resolves old Gallery links to its single earned tile', async () => {
+  it('uses the regular Spring art for the companion morning and resolves old Gallery links to its single earned tile', async () => {
     const old = 'pajamas-recline'
-    const bedside = 'date-look-dinner'
+    const bedside = 'date-look-spring'
     const scenes = syntheticIllustrations(Number(ONE), ['companion', bedside]).scenes
     scenes[0]!.id = old
     setIllustrationSource({ illustrationsOf: async id => id === ONE ? { ...ILLS, scenes } : null, art: ART })

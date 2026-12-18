@@ -360,24 +360,24 @@ describe('married life', () => {
       const visit = { day: 1, kind: 'pajamas' as const, who: [a] as [string], looks: [look] }
       const parts = visitBeats(pack, visit)
       expect(parts.map(part => part.beat)).toEqual(['sitting', 'bedside', 'farewell'])
-      expect(sceneIds(parts)).toEqual(Array<string>(3).fill('date-look-dinner'))
-      expect(parts.at(-1)?.outfit).toBe('dinner')
+      expect(sceneIds(parts)).toEqual(Array<string>(3).fill('date-look-spring'))
+      expect(parts.at(-1)?.outfit).toBe('spring')
       expect(sceneIds(visitBeats(pack, visit, true))).toEqual([])
     }
     const legacy = { day: 1, kind: 'pajamas' as const, who: [a] as [string], looks: [8] }
-    expect(sceneIds(visitBeats(pack, legacy))).toEqual(Array<string>(3).fill('date-look-dinner'))
-    expect(visitBeats(pack, legacy)[0]?.outfit).toBe('dinner')
+    expect(sceneIds(visitBeats(pack, legacy))).toEqual(Array<string>(3).fill('date-look-spring'))
+    expect(visitBeats(pack, legacy)[0]?.outfit).toBe('spring')
     expect(legacy.looks).toEqual([8])
     for (let look = 1; look <= 5; look++) {
       for (const kind of ['birthday', 'anniversary'] as const) {
         const solo = { day: 1, kind, who: [a] as [string], looks: [look] }
-        expect(sceneIds(visitBeats(pack, solo))).toEqual(Array<string>(3).fill('date-look-dinner'))
+        expect(sceneIds(visitBeats(pack, solo))).toEqual(Array<string>(3).fill('date-look-spring'))
         expect(sceneIds(visitBeats(pack, solo, true))).toEqual([])
         const visit = { day: 1, kind, who: [a, b] as [string, string], looks: [look, 10] }
         const parts = visitBeats(pack, visit)
-        expect(sceneIds(parts.filter(part => part.id === a))).toEqual(['date-look-dinner'])
-        expect(parts.find(part => part.id === a)?.outfit).toBe('dinner')
-        expect(sceneIds(parts.filter(part => part.id === b))).toEqual(['date-look-dinner'])
+        expect(sceneIds(parts.filter(part => part.id === a))).toEqual(['date-look-spring'])
+        expect(parts.find(part => part.id === a)?.outfit).toBe('spring')
+        expect(sceneIds(parts.filter(part => part.id === b))).toEqual(['date-look-spring'])
       }
     }
   })
@@ -408,8 +408,8 @@ describe('married life', () => {
       const special = { day: 1, kind, who: [a, b] as [string, string], looks: [1, 1] }
       expect(visitScript(authored, special, 0)).toEqual(birthday)
       const beats = visitBeats(authored, special)
-      expect(beats[0]?.outfit).toBe('dinner')
-      expect(beats[1]?.outfit).toBe('dinner')
+      expect(beats[0]?.outfit).toBe('spring')
+      expect(beats[1]?.outfit).toBe('spring')
       expect(beats[2]?.steps.at(-1)).toMatchObject({ say: a, line: birthday.bedside, emote: 'loving' })
     }
   })

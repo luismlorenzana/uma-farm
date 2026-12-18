@@ -74,13 +74,13 @@ export function illustrationCues(steps: readonly Step[]): Exclude<IllustrationAs
   return out
 }
 
-const DINNER_SPLASH = 'date-look-dinner'
+const SPRING_SPLASH = 'date-look-spring'
 const WEDDING_SPLASH = 'date-look-wedding'
 
 /** Earlier stories and gallery receipts can still name retired Farm night art. */
 function nightSplashReplacement(key: string): string | undefined {
   if (/^wedding-night(?:-|$)/.test(key)) return WEDDING_SPLASH
-  if (/^(?:night-(?:pajamas|anniversary)-|pajamas(?:-|$)|quiet-evening(?:-|$))/.test(key) || key === 'night-in' || key === 'companion') return DINNER_SPLASH
+  if (/^(?:night-(?:pajamas|anniversary)-|pajamas(?:-|$)|quiet-evening(?:-|$))/.test(key) || key === 'night-in' || key === 'companion') return SPRING_SPLASH
 }
 
 export function retiredNightIllustration(scene: { id: string; moment: string; outfit?: string }): boolean {
@@ -140,8 +140,8 @@ export const ILLUSTRATION_RULES: Readonly<Record<IllustratedScene, { scene: stri
     scene: 'The wedding night (`wedding-night`)', moments: ['wedding-night', 'wedding-night-end'],
     where: 'The regular Wedding splash stays up when available. Both cues resolve to the same image.',
   },
-  'night-in': { scene: 'A night in’s evening scene (`a-night-in`)', moments: ['night-in'], where: 'The regular Dinner splash from start to end' },
-  companion: { scene: 'The night’s companion’s morning greeting', moments: ['companion'], where: 'The regular Dinner splash during the morning’s narration, until her first line' },
+  'night-in': { scene: 'A night in’s evening scene (`a-night-in`)', moments: ['night-in'], where: 'The regular Spring splash from start to end' },
+  companion: { scene: 'The night’s companion’s morning greeting', moments: ['companion'], where: 'The regular Spring splash during the morning’s narration, until her first line' },
 }
 
 const cue = (moment: IllustratedMoment): Step => ({ illustration: momentCue(moment) })

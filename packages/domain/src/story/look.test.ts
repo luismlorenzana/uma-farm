@@ -17,15 +17,15 @@ const AUTUMN = 61
 const WINTER = 91
 
 describe('outfits by context', () => {
-  it('maps every story id to the art’s name: autumn is fall, work farm-work, pajamas use dinner; season the day’s', () => {
+  it('maps every story id to the art’s name: autumn is fall, work farm-work, pajamas use spring; season the day’s', () => {
     expect(artOutfit('autumn', 'spring')).toBe('fall')
     expect(artOutfit('work', 'spring')).toBe('farm-work')
-    expect(artOutfit('pajamas', 'spring')).toBe('dinner')
+    expect(artOutfit('pajamas', 'spring')).toBe('spring')
     expect(['spring', 'summer', 'autumn', 'winter'].map((s) => artOutfit('season', s as never))).toEqual(['spring', 'summer', 'fall', 'winter'])
     for (const id of STORY_OUTFITS) expect(ART_OUTFITS).toContain(artOutfit(id, 'winter'))
   })
   it('the art’s names are master data’s portrait outfits, in Farm Life’s order; its expressions are all on the menu', () => {
-    expect(ART_OUTFITS).toEqual(DIALOGUE_PORTRAIT_OUTFITS)
+    expect(ART_OUTFITS).toEqual(DIALOGUE_PORTRAIT_OUTFITS.filter(outfit => outfit !== 'pajamas-playful' && outfit !== 'wedding-night'))
     for (const e of DIALOGUE_PORTRAIT_EXPRESSIONS) expect(EXPRESSION_IDS).toContain(e)
   })
   it('the scene’s own outfit wins over every moment', () => {

@@ -95,7 +95,7 @@ exact expression when it carries a beat that would read differently with the fal
 | `swimsuit` | Summer shore dialogue around the beach illustration | `happy`, `laughing`, `tender`, `loving` | 5 |
 
 The matrix uses 50 local authored Farm routes and 76 pair files, checked against the default scenes and scene players.
-Night visits, spouse birthdays and anniversaries use the regular Dinner base. The original wedding night uses the
+Night visits, spouse birthdays and anniversaries use the regular Spring base. The original wedding night uses the
 regular Wedding base. Legacy outfit and illustration cues resolve to those slots. Expressions continue to use the
 closest approved face for the selected outfit. A saved visit's numbered slot carries its story dialogue.
 
@@ -260,7 +260,7 @@ searches for reassurance. Use the eyes and mouth to carry the distinction even w
 
 #### Night visit review
 
-Use the regular Dinner portrait and splash for casual, birthday and anniversary visits. Use the regular Wedding
+Use the regular Spring portrait and splash for casual, birthday and anniversary visits. Use the regular Wedding
 portrait and splash for the original wedding night. Check Tender or Loving at the bedside and Tender on farewell.
 Review the selected face on the actual base with the dialogue box visible.
 
@@ -292,8 +292,8 @@ The scene's text appears over its lower edge and seen paintings join her gallery
 | `wedding` | The wedding | The wedding dress |
 | `wedding-night` | The wedding night, as it begins | The wedding night outfit |
 | `wedding-night-end` | The wedding night, as it fades to morning | The wedding night outfit |
-| `night-in` | A night in: an evening at home together | Dinner |
-| `companion` | The morning after she was the night's companion, before she greets you | Dinner |
+| `night-in` | A night in: an evening at home together | Spring |
+| `companion` | The morning after she was the night's companion, before she greets you | Spring |
 
 The story may name one of her admitted outfit-date slots for a matching activity or venue. Shared duo
 art have their own collections.

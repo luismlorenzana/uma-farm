@@ -215,7 +215,7 @@ export function visitBeats(pack: LifePack, visit: Visit, morning = false) {
     const steps: Step[] = []
     const authored = solo || phase === 0 ? script.illustration : undefined
     // A solo visit uses one picture through farewell. Duo pictures follow each speaker's beat.
-    const outfit = script.outfit ?? 'dinner'
+    const outfit = script.outfit ?? 'spring'
     const wardrobeArt = !morning && (solo || beat === 'bedside') ? 'date-look-' + artOutfit(outfit, dateOf(visit.day).season) : undefined
     const partner = visit.kind === 'pajamas' ? visit.who[i === 0 ? 1 : 0] : undefined
     const pose: DuoNightPose | undefined = beat === 'sitting' && visit.duoCouch ? 'couch'
