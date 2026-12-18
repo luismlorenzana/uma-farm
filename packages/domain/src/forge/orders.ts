@@ -35,7 +35,7 @@ export function toolOrderLock(save: FarmSave, tool: ToolId, useReserved = false)
   return farmRankOf(save.farm.points) < recipe.rank ? `Opens at Farm Rank ${recipe.rank}.` : stockLock(save, recipe, useReserved)
 }
 
-export function heirloomLock(save: FarmSave, recipient: string, piece: HeirloomId, artReady: boolean, useReserved = false): string | null {
+export function heirloomLock(save: FarmSave, recipient: string, piece: HeirloomId, useReserved = false): string | null {
   if (!placeBuilt(save, 'forge')) return 'Restore the Forge workshop.'
   const recipe = HEIRLOOMS[piece]
   const rank = farmRankOf(save.farm.points)
@@ -43,7 +43,6 @@ export function heirloomLock(save: FarmSave, recipient: string, piece: HeirloomI
   if ((['mine', 'quarry', 'smelter', 'cutter'] as const).some(place => !placeBuilt(save, place))) return 'Build the Mine, Quarry, Smelter and Cutter.'
   if (save.love[recipient]?.stage !== 'spouse') return 'Choose a spouse.'
   if (heirloomOf(save, recipient, piece)) return 'This piece is already in her collection or on order.'
-  if (!artReady) return 'Artwork coming.'
   if ((save.forge?.heirlooms.filter(order => !order.ready).length ?? 0) >= (rank === 10 ? 2 : 1)) return 'The heirloom orders are full.'
   return stockLock(save, recipe, useReserved)
 }
@@ -137,8 +136,8 @@ export function trackHeirloom<S extends FarmSave>(save: S, recipient: string, pi
   return { ...save, forge: same ? forge : { ...forge, tracked: { recipient, piece } } }
 }
 
-export function orderHeirloom<S extends FarmSave>(save: S, recipient: string, piece: HeirloomId, artReady: boolean, story: SchedulePack | null, assistant?: string, useReserved = false): S {
-  const lock = heirloomLock(save, recipient, piece, artReady, useReserved)
+export function orderHeirloom<S extends FarmSave>(save: S, recipient: string, piece: HeirloomId, story: SchedulePack | null, assistant?: string, useReserved = false): S {
+  const lock = heirloomLock(save, recipient, piece, useReserved)
   if (lock) throw new SaveRuleError('not-ready', lock)
   const recipe = HEIRLOOMS[piece]
   const paid = pay(book(save, assistant, recipe.rank === 8 ? 4 : 5, story), recipe.materials, recipe.gold)

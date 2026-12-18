@@ -1,3 +1,4 @@
+import { artOutfit } from '../story/look'
 import { formalLooks } from '../forge/state'
 import { actionsLeft } from '../farm/actions'
 import { awayForNight } from '../expeditions/presence'
@@ -6,7 +7,7 @@ import { availableDishes } from '../expeditions/stock'
 import { SaveRuleError } from '../save/rules'
 import {
   CELEBRATIONS, COHORTS, DUO_LIMIT, ENDING_SPOUSES, FARM_YEAR, NIGHT_VISITS, TRUE_LOVE,
-  activePajamaSlot, PAJAMA_POINTS, PAJAMA_SLOTS, celebrationDate, duoKey, duoNightSceneId, DUO_NIGHT_SEQUENCES, festivalGiftWindow, isDuoNightVariant, visitLookKind, visitMemoryKey, visitPortraitKey, type Celebration, type Cohort, type Duo, type DuoNightPose, type GreaterLove, type VisitKind, type Visit,
+  PAJAMA_POINTS, PAJAMA_SLOTS, celebrationDate, duoKey, duoNightSceneId, DUO_NIGHT_SEQUENCES, festivalGiftWindow, isDuoNightVariant, visitLookKind, visitMemoryKey, type Celebration, type Cohort, type Duo, type DuoNightPose, type GreaterLove, type VisitKind, type Visit,
 } from '../save/long-game'
 import { isDishId, vowsOn, type SaveV4 } from '../save/v4'
 import { parseStockKey, takeGoods } from '../save/warehouse'
@@ -208,14 +209,14 @@ export function visitBeats(pack: LifePack, visit: Visit, morning = false) {
   const solo = visit.who.length === 1
   const variant = visit.script ?? (solo && visit.variant ? pack.bibles.get(visit.who[0])?.nightVisits?.variants.find(row => row.id === visit.variant && row.kind === visit.kind) : undefined)
   const speakers = visit.who.map((id, i) => ({ id, script: visitScript(pack, visit, i),
-    kind: i === 0 ? visit.kind : 'pajamas' as const, wardrobe: visitLookKind(visit, i),
-    slot: visitLookKind(visit, i) === 'pajamas' ? activePajamaSlot(visit.looks[i]!) : visit.looks[i]! }))
+    kind: i === 0 ? visit.kind : 'pajamas' as const }))
   const beats = morning ? ['morning'] as const : NIGHT_BEATS.slice(0, -1)
-  return beats.flatMap((beat, phase) => speakers.map(({ id, script, kind, wardrobe, slot }, i) => {
+  return beats.flatMap((beat, phase) => speakers.map(({ id, script, kind }, i) => {
     const steps: Step[] = []
     const authored = solo || phase === 0 ? script.illustration : undefined
     // A solo visit uses one picture through farewell. Duo pictures follow each speaker's beat.
-    const wardrobeArt = !morning && !script.outfit && (solo || beat === 'bedside') ? `night-${wardrobe}-${slot}-bed` : undefined
+    const outfit = script.outfit ?? 'spring'
+    const wardrobeArt = !morning && (solo || beat === 'bedside') ? 'date-look-' + artOutfit(outfit, dateOf(visit.day).season) : undefined
     const partner = visit.kind === 'pajamas' ? visit.who[i === 0 ? 1 : 0] : undefined
     const pose: DuoNightPose | undefined = beat === 'sitting' && visit.duoCouch ? 'couch'
       : beat === 'bedside' && visit.duoArt ? DUO_NIGHT_SEQUENCES[visit.duoArt][i === 0 ? 0 : 1] : undefined
@@ -229,8 +230,7 @@ export function visitBeats(pack: LifePack, visit: Visit, morning = false) {
     const fallback = visit.who.length === 2 && kind === 'pajamas' ? DUO_NIGHT_DEFAULTS[i]![beat] : defaultNightScript(kind)[beat]
     if (variant) steps.push(...variant.beats[beat])
     else steps.push({ say: id, line: script[beat] ?? fallback, emote: script.emotes?.[beat] ?? nightBeatFace(kind, beat) })
-    return { id, beat, steps, artFallbacks, sharedPose: shared ? pose : undefined, outfit: script.outfit ?? (wardrobe === 'anniversary' ? 'wedding-night' as const : 'pajamas' as const),
-      portrait: script.outfit ? undefined : visitPortraitKey(wardrobe, slot) }
+    return { id, beat, steps, artFallbacks, sharedPose: shared ? pose : undefined, outfit }
   }))
 }
 

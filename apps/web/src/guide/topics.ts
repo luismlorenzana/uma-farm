@@ -194,7 +194,7 @@ const GUIDE_TOPICS = {
     title: 'Married life', lead: 'A spouse keeps her existing work rota. Night visits are a separate way to spend time together.',
     items: [
       ['night', 'Spend time together at night', 'Open Night visits and choose a spouse at home. Greater Love opens outfits and eventually True Love.'],
-      ['heart', 'Look for special visits', 'Birthday and anniversary visits use their own occasion looks. Check her book for the next date.'],
+      ['heart', 'Look for special visits', 'Birthday and anniversary visits have their own stories. Check her book for the next date.'],
       ['home', 'See what you have unlocked', 'Her Married Life page shows earned outfits and scenes. A configured duo becomes available when both have reached True Love.'],
     ],
   },

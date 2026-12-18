@@ -53,28 +53,24 @@ describe('a line’s pick', () => {
     expect(portraitPick(PORTRAITS, 'spring', 'angry')).toMatchObject({ expression: 'neutral', face: null })
     expect(portraitPick(PORTRAITS, 'spring', 'wistful')).toMatchObject({ expression: 'neutral', face: null })
   })
-  it('uses the first numbered look for a retired legacy pajama or wedding-night cue', () => {
-    const wardrobe = syntheticDialoguePortraits(ID, ['spring', 'pajamas-1', 'pajamas-5', 'wedding-anniversary-1'], ['tender', 'loving'])
-    expect(portraitPick(wardrobe, 'pajamas-playful', 'tender')).toMatchObject({ outfit: 'pajamas-1', expression: 'tender' })
-    expect(portraitPick(wardrobe, 'wedding-night', 'loving')).toMatchObject({ outfit: 'wedding-anniversary-1', expression: 'loving' })
-    expect(portraitPick(wardrobe, 'pajamas-playful', 'neutral', 'pajamas-5').outfit).toBe('pajamas-5')
-    const prior = syntheticDialoguePortraits(ID, ['spring', 'pajamas-playful', 'wedding-night', 'pajamas-1'], ['tender'])
-    expect(portraitPick(prior, 'pajamas-playful', 'tender').outfit).toBe('pajamas-playful')
-    expect(portraitPick(prior, 'wedding-night', 'tender').outfit).toBe('wedding-night')
+  it('picks the regular Dinner and Wedding portraits from a mixed historical release', () => {
+    const wardrobe = syntheticDialoguePortraits(ID, ['pajamas-1', 'wedding-anniversary-1', 'spring', 'dinner', 'wedding'], ['tender', 'loving'])
+    expect(portraitPick(wardrobe, 'dinner', 'tender')).toMatchObject({ outfit: 'dinner', expression: 'tender' })
+    expect(portraitPick(wardrobe, 'wedding', 'loving')).toMatchObject({ outfit: 'wedding', expression: 'loving' })
   })
   it('an outfit she hasn’t got shows spring', () => {
     expect(portraitPick(PORTRAITS, 'kimono', 'happy')).toMatchObject({ outfit: 'spring', base: PORTRAITS.bases.spring })
     const baseOnly = { ...PORTRAITS, bases: { spring: PORTRAITS.bases.spring! }, faces: {} }
-    expect(portraitPick(baseOnly, 'pajamas-playful', 'loving')).toMatchObject({
+    expect(portraitPick(baseOnly, 'dinner', 'loving')).toMatchObject({
       outfit: 'spring', base: PORTRAITS.bases.spring, expression: 'neutral', face: null,
     })
   })
   it('uses the approved face for the actual outfit, including a fallback base', () => {
-    const wardrobe = syntheticDialoguePortraits(ID, ['spring', 'pajamas-1'], ['loving', 'tender'])
+    const wardrobe = syntheticDialoguePortraits(ID, ['spring', 'dinner'], ['loving', 'tender'])
     const spring = wardrobe.faces.tender!
     const night = wardrobe.faces.loving!
-    const scoped = { ...wardrobe, faces: { 'look-spring-tender': spring, 'look-pajamas-1-tender': night } }
-    expect(portraitPick(scoped, 'pajamas-playful', 'tender')).toMatchObject({ outfit: 'pajamas-1', face: night, expression: 'tender' })
+    const scoped = { ...wardrobe, faces: { 'look-spring-tender': spring, 'look-dinner-tender': night } }
+    expect(portraitPick(scoped, 'dinner', 'tender')).toMatchObject({ outfit: 'dinner', face: night, expression: 'tender' })
     expect(portraitPick(scoped, 'fall', 'tender')).toMatchObject({ outfit: 'spring', face: spring, expression: 'tender' })
     expect(portraitPick(scoped, 'spring', 'angry')).toMatchObject({ outfit: 'spring', face: null, expression: 'neutral' })
   })
@@ -118,7 +114,7 @@ describe('the blank bust', () => {
     await act(async () => root.render(blank('wistful', { moments: ['wedding-night'], day: 1 })))
     await settle()
     expect($('[data-bust-art="blank"]')?.dataset.expression).toBe('neutral')
-    expect($('[data-bust-art="blank"]')?.dataset.portrait).toBe('wedding-night')
+    expect($('[data-bust-art="blank"]')?.dataset.portrait).toBe('wedding')
   })
   it('holds her place while her portraits load, so a pilot’s bust never flashes blank', async () => {
     let release: (p: typeof PORTRAITS) => void = () => undefined

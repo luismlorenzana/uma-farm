@@ -74,26 +74,20 @@ export function illustrationCues(steps: readonly Step[]): Exclude<IllustrationAs
   return out
 }
 
-const FIRST_ANNIVERSARY_BEDSIDE = 'night-anniversary-1-bed'
-const FIRST_PAJAMA_BEDSIDE = 'night-pajamas-1-bed'
-const NIGHT_SPLASH_BY_MOMENT: ReadonlyMap<string, string> = new Map([
-  ['wedding-night', FIRST_ANNIVERSARY_BEDSIDE],
-  ['wedding-night-end', FIRST_ANNIVERSARY_BEDSIDE],
-  ['night-in', FIRST_PAJAMA_BEDSIDE],
-  ['companion', FIRST_PAJAMA_BEDSIDE],
-])
+const SPRING_SPLASH = 'date-look-spring'
+const WEDDING_SPLASH = 'date-look-wedding'
 
-// Older story steps, gallery links and save receipts can name an image that the current release omits.
-const NIGHT_SPLASH_BY_LEGACY_ID: ReadonlyMap<string, string> = new Map([
-  ['wedding-night-seated', FIRST_ANNIVERSARY_BEDSIDE],
-  ['wedding-night-bedside-flustered', FIRST_ANNIVERSARY_BEDSIDE],
-  ['wedding-night-recline', FIRST_ANNIVERSARY_BEDSIDE],
-  ['wedding-night-cropped-recline-wide-loving', FIRST_ANNIVERSARY_BEDSIDE],
-  ['quiet-evening-loving', FIRST_PAJAMA_BEDSIDE],
-  ['pajamas-window', FIRST_PAJAMA_BEDSIDE],
-  ['pajamas-recline', FIRST_PAJAMA_BEDSIDE],
-  ['pajamas-cropped-recline-wide-loving', FIRST_PAJAMA_BEDSIDE],
-])
+/** Earlier stories and gallery receipts can still name retired Farm night art. */
+function nightSplashReplacement(key: string): string | undefined {
+  if (/^wedding-night(?:-|$)/.test(key)) return WEDDING_SPLASH
+  if (/^(?:night-(?:pajamas|anniversary)-|pajamas(?:-|$)|quiet-evening(?:-|$))/.test(key) || key === 'night-in' || key === 'companion') return SPRING_SPLASH
+}
+
+export function retiredNightIllustration(scene: { id: string; moment: string; outfit?: string }): boolean {
+  if (scene.id.startsWith('duo-') || outfitDate(scene.id)) return false
+  return Boolean(nightSplashReplacement(scene.id) || nightSplashReplacement(scene.moment) ||
+    /^(?:pajamas(?:-|$)|wedding-anniversary(?:-|$)|wedding-night$)/.test(scene.outfit ?? ''))
+}
 
 const OUTFIT_DATE_BY_EVENT: ReadonlyMap<string, string> = new Map([
   ['beach', 'date-look-swimsuit'],
@@ -104,18 +98,21 @@ const OUTFIT_DATE_BY_EVENT: ReadonlyMap<string, string> = new Map([
   ['wedding', 'date-look-wedding'],
 ])
 
-/** Resolve both authored IDs and default moments. Older releases can still play their original scene. */
-export function sceneFor<T extends { id: string; moment: string }>(scenes: readonly T[], ask: IllustrationAsk): T | null {
+/** Resolve authored cues and historical receipts against the regular wardrobe. */
+export function sceneFor<T extends { id: string; moment: string; outfit?: string }>(scenes: readonly T[], ask: IllustrationAsk): T | null {
   if (!ask) return null
-  const original = scenes.find(s => ask.by === 'id' ? s.id === ask.id : s.moment === ask.moment)
-  const replacement = ask.by === 'moment' ? NIGHT_SPLASH_BY_MOMENT.get(ask.moment) ?? OUTFIT_DATE_BY_EVENT.get(ask.moment)
-    : NIGHT_SPLASH_BY_LEGACY_ID.get(ask.id) ?? OUTFIT_DATE_BY_EVENT.get(ask.id)
-      ?? NIGHT_SPLASH_BY_MOMENT.get(original?.moment ?? ask.id)
-  return (replacement && scenes.find(scene => scene.id === replacement)) || original || null
+  const key = ask.by === 'id' ? ask.id : ask.moment
+  const original = scenes.find(scene => ask.by === 'id' ? scene.id === key : scene.moment === key)
+  const replacement = nightSplashReplacement(key) ?? OUTFIT_DATE_BY_EVENT.get(key)
+  if (replacement) {
+    const current = scenes.find(scene => scene.id === replacement)
+    if (current) return current
+  }
+  return original && !retiredNightIllustration(original) ? original : null
 }
 
-/** Show each active scene once. An earned receipt for a replaced illustration unlocks its bedside tile. */
-export function galleryTiles<T extends { id: string; moment: string }>(scenes: readonly T[], seen: readonly string[]): { scene: T; unlocked: boolean }[] {
+/** Show each active scene once. An earned receipt for a replaced illustration unlocks the regular outfit tile. */
+export function galleryTiles<T extends { id: string; moment: string; outfit?: string }>(scenes: readonly T[], seen: readonly string[]): { scene: T; unlocked: boolean }[] {
   const unlocked = new Set(seen.map(id => sceneFor(scenes, { by: 'id', id })?.id))
   return scenes.filter(scene => sceneFor(scenes, { by: 'id', id: scene.id }) === scene)
     .map(scene => ({ scene, unlocked: unlocked.has(scene.id) }))
@@ -141,10 +138,10 @@ export const ILLUSTRATION_RULES: Readonly<Record<IllustratedScene, { scene: stri
   wedding: { scene: 'The wedding (`wedding`)', moments: ['wedding'], where: 'The wedding outfit painting in the ten-outfit edition, where available, from start to end.' },
   'wedding-night': {
     scene: 'The wedding night (`wedding-night`)', moments: ['wedding-night', 'wedding-night-end'],
-    where: 'The AN01 bedside splash stays up from start to end. Both cues resolve to the same image.',
+    where: 'The regular Wedding splash stays up when available. Both cues resolve to the same image.',
   },
-  'night-in': { scene: 'A night in’s evening scene (`a-night-in`)', moments: ['night-in'], where: 'The PJM01 bedside splash from start to end' },
-  companion: { scene: 'The night’s companion’s morning greeting', moments: ['companion'], where: 'The PJM01 bedside splash during the morning’s narration, until her first line' },
+  'night-in': { scene: 'A night in’s evening scene (`a-night-in`)', moments: ['night-in'], where: 'The regular Spring splash from start to end' },
+  companion: { scene: 'The night’s companion’s morning greeting', moments: ['companion'], where: 'The regular Spring splash during the morning’s narration, until her first line' },
 }
 
 const cue = (moment: IllustratedMoment): Step => ({ illustration: momentCue(moment) })

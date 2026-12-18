@@ -208,7 +208,7 @@ describe('the calendar', () => {
     await until(() => !!birthday())
     await click(birthday())
     const stage = '[data-scene^="visit:birthday:"]'
-    await tapUntil(stage, `${stage} [data-visit-beat="bedside"] [data-expression="loving"][data-portrait="wedding-night"]`)
+    await tapUntil(stage, `${stage} [data-visit-beat="bedside"] [data-expression="loving"][data-portrait="spring"]`)
     const finish = () => $('button[aria-label="Goodnight"]')
     for (let i = 0; i < 20 && !finish(); i++) {
       const bubble = $(`${stage} button[data-step]:not([disabled])`)

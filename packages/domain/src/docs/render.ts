@@ -1142,7 +1142,7 @@ function marriedLifeBlock(): string {
     ['The night’s companion', 'At Tonight, one spouse with a room: free. Her house is tonight’s house, so its morning is as built'],
     ['Without a pick', 'Tonight’s house (the morning’s “misses you” Tonight ›, else the house slept in least lately), and its resident who’s been your companion least lately'],
     ['Her room', 'A birthday-alone wisher chosen on her birthday: her morning hers alone'],
-    ['The morning', 'She greets you: a short scene in pajamas, her bible’s `mornings`, else her temperament’s default greeting (`draw(uid, day, \'morning:<id>\', 0)`); then first in Hearts with ☾'],
+    ['The morning', 'She greets you: a short scene in her Spring outfit, her bible’s `mornings`, else her temperament’s default greeting (`draw(uid, day, \'morning:<id>\', 0)`); then first in Hearts with ☾'],
   ])
 }
 /** What an evening pays, each factor once. */

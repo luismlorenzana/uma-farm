@@ -142,9 +142,8 @@ describe('heirlooms and the wardrobe', () => {
     let save: FarmSave = activateForge({ ...base, longGame: { ...base.longGame!, love: {} } })
     save = { ...save, longGame: base.longGame }
     expect(formalLooks(save, ID)).toEqual([1])
-    expect(() => orderHeirloom(save, ID, 'earrings', false, pack)).toThrow('Artwork coming.')
-    const queued = orderHeirloom(orderHeirloom(save, ID, 'necklace', true, pack), ID, 'brooch', true, pack)
-    expect(() => orderHeirloom(queued, ID, 'earrings', true, pack)).toThrow('orders are full')
+    const queued = orderHeirloom(orderHeirloom(save, ID, 'necklace', pack), ID, 'brooch', pack)
+    expect(() => orderHeirloom(queued, ID, 'earrings', pack)).toThrow('orders are full')
     save = deliverForge(parseSaveV6(day(queued, 127)))
     expect(formalLooks(save, ID)).toEqual([1])
     save = giveHeirloom(giveHeirloom(save, ID, 'necklace'), ID, 'brooch')
@@ -154,7 +153,7 @@ describe('heirlooms and the wardrobe', () => {
     const anniversary = planVisit(save, pack, [ID], 'anniversary', () => false, dates, 5)!
     const played = completeVisit(save, pack, anniversary, 0, () => false, dates)
     expect(played.longGame?.love[ID]?.memories[0]?.looks).toEqual([5])
-    save = orderHeirloom(orderHeirloom(save, ID, 'earrings', true, pack), ID, 'bracelet', true, pack)
+    save = orderHeirloom(orderHeirloom(save, ID, 'earrings', pack), ID, 'bracelet', pack)
     save = giveHeirloom(giveHeirloom(deliverForge(day(save, 131)), ID, 'earrings'), ID, 'bracelet')
     expect(formalLooks(parseSaveV6(save), ID)).toEqual([1, 2, 3, 4, 5])
     expect(save.gold).toBe(276000)
