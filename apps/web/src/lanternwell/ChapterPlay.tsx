@@ -239,7 +239,7 @@ function RoutePlayer({ run, game, index }: { run: ChapterRun; game: GameContextV
         onClick={() => void send({ kind: 'choose', node: node.id, option: option.id })}>{option.label}</button>)}
     </div></section>}
     {!run.battle && (node.kind === 'camp' || node.kind === 'encounter') && upcoming?.kind === 'encounter' &&
-      (game.rules.commandVersion === LANTERNWELL_COMMAND_VERSION ?
+      (game.rules.commandVersion >= LANTERNWELL_COMMAND_VERSION ?
         <FrontPrepare key={node.id} node={node} front={upcoming} run={run} game={game} /> :
         <FrontBrief key={node.id} node={node} front={upcoming} run={run} game={game} />)}
     {run.battle && node.kind === 'encounter' && <Hollow key={node.id} node={node} run={run} game={game} />}
@@ -269,7 +269,7 @@ export function PlayChapter({ chapter, index }: { chapter: LanternwellChapter; i
   return <>
     <div className="lw-action-row">
       {status === 'Ready here' && <button type="button" className="lw-primary" disabled={pending}
-        onClick={() => void send(rules.commandVersion === LANTERNWELL_COMMAND_VERSION ?
+        onClick={() => void send(rules.commandVersion >= LANTERNWELL_COMMAND_VERSION ?
           { kind: 'open-route', chapter: chapter.id,
             returnTo: lanternwellReturnPath((location.state as { from?: unknown } | null)?.from) ??
               (location.search ? tabHref('chapters') + location.search : undefined) } :

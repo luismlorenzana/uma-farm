@@ -22,6 +22,8 @@ The normal Home route connects venue, date, Well, solo first Bloom, Hollow and r
 
 The guarded publisher stages immutable artifacts, verifies the authenticated reader, archives rollback and rehearsal inputs, and selects only with matching prior pointer bytes and generation. Invented storage tests stage and select locally. The actual cutover needs the authorized Story closure and approved standard Art handoff for the same compiled book, followed by owner-authenticated production readback and the generation-checked selection. The optional Silverbank scope can be approved independently. [Publisher contract](../../technical/lanternwell-release-contract.md#guarded-publishing)
 
+The optional authored Home scene group uses the [Home authoring contract and acceptance route](../../technical/lanternwell-release-contract.md#authored-home-scenes). Bind the meeting, eligible later visits, both date outcomes and their matching next-day visits in the approved scope when the handoff includes them.
+
 ## Acceptance and rollout
 
 - Produce one readback receipt listing the Story and Ranker pins, accepted chapter closure, standard art coverage, incompatible save cases, candidate release, expected prior pointer, and rollback archive.

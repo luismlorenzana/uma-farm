@@ -2,6 +2,7 @@
 import { createHash } from 'node:crypto'
 import { canonicalLanternwell, LANTERNWELL_COMMAND_VERSION, LANTERNWELL_RELEASE_FILE, lanternwellBookPath,
   parseLanternwellBook, parseLanternwellManifest } from '../../packages/domain/src/lanternwell/release.ts'
+import { homeStoryScenes } from '../../packages/domain/src/lanternwell/home-story.ts'
 import { isLanternwellWebp, lanternwellAssetPath } from '../../packages/domain/src/lanternwell/presentation.ts'
 import { checkLanternwellPointer, readLanternwellPointer, verifyLanternwellReadback } from '../../packages/domain/src/lanternwell/readback.ts'
 
@@ -24,14 +25,18 @@ function scopes(manifest, book, story, art) {
   assert(art?.version === 1 && art.kind === 'lanternwell-standard-art' && art.status === 'approved' &&
     art.release === manifest.release && receiptId(art.receipt) && Array.isArray(art.assets),
   'An approved standard Art receipt for this exact Lanternwell book is required.')
-  const { scripts, dates = [], presentation } = book.campaign
+  const { scripts, dates = [], presentation, homeStories } = book.campaign
   assert(Array.isArray(story.chapters) && same(story.chapters, scripts.map(script => script.chapter)) &&
     Array.isArray(story.dates) && same(story.dates, dates.map(date => date.actor)), 'Story receipt does not cover the exact chapter and date scope.')
+  if (homeStories) {
+    assert(Array.isArray(story.homeScenes) && same(story.homeScenes, homeStories.flatMap(homeStoryScenes).map(scene => scene.id)),
+      'Story receipt does not cover the exact authored Home scenes.')
+  }
   const perks = new Set(book.campaign.perks?.map(row => row.actor))
   assert(dates.every(date => perks.has(date.actor)), 'An approved Lanternwell date needs all four bond perk lines.')
   assert(presentation, 'The selected book needs approved standard presentation.')
   const portraits = new Set(presentation.portraits.map(row => row.actor))
-  const subjects = new Set([...dates.map(date => date.actor), ...scripts.flatMap(script => script.nodes.flatMap(node =>
+  const subjects = new Set([...dates.map(date => date.actor), ...(homeStories?.map(row => row.actor) ?? []), ...scripts.flatMap(script => script.nodes.flatMap(node =>
     node.kind === 'encounter' ? node.fighters.map(fighter => fighter.id) : []))])
   for (const actor of subjects) assert(portraits.has(actor), 'Required standard regular base missing for ' + actor)
   const approvals = new Map()
@@ -82,13 +87,13 @@ export async function publishLanternwell({ manifest: input, files, story, art, s
   expectedPrevious, expectedGeneration, select = false }) {
   assert(generationId(expectedGeneration), 'An exact expected selection generation is required.')
   const manifest = parseLanternwellManifest(input)
-  assert(manifest.kind === 'accepted' && manifest.commands === LANTERNWELL_COMMAND_VERSION,
+  assert(manifest.kind === 'accepted' && manifest.commands >= LANTERNWELL_COMMAND_VERSION,
     'Only a current Accepted Story candidate can be published.')
   const bookPath = lanternwellBookPath(manifest.release)
   const bookBytes = await files(bookPath)
   assert(bookBytes && bookBytes.length === manifest.bytes && sha256(bookBytes) === manifest.release,
     'The candidate book does not match its pin.')
-  const book = parseLanternwellBook(decode(bookBytes), 'accepted')
+  const book = parseLanternwellBook(decode(bookBytes), 'accepted', manifest.commands)
   const presentation = scopes(manifest, book, story, art)
   const staged = new Map([[bookPath, Buffer.from(bookBytes)]])
   for (const asset of Object.values(presentation.assets)) {

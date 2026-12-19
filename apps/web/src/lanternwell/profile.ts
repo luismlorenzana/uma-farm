@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import { canonicalLanternwell, lanternwellCompatibility, LANTERNWELL_COMMAND_VERSION, LANTERNWELL_LEGACY_COMMAND_VERSION, LANTERNWELL_SAVE_VERSION, makeLanternwellRules, newLanternwellPlay,
+import { canonicalLanternwell, lanternwellCompatibility, LANTERNWELL_LEGACY_COMMAND_VERSION, LANTERNWELL_SAVE_VERSION, makeLanternwellRules, newLanternwellPlay,
   parseLanternwellPin, reduceLanternwell, type LanternwellCommand, type LanternwellEdition, type LanternwellPin,
   type LanternwellPlay, type LanternwellRules, type LanternwellScope } from '@farm/domain'
 import { legacyBook, verifyBook, type ReleaseChoice, type VerifiedBook } from './book'
@@ -174,13 +174,13 @@ export type Adoption =
   | { kind: 'busy' | 'incompatible'; reason: string }
 
 export async function adoptProfile(view: ProfileView, candidate: ReleaseChoice): Promise<Adoption> {
-  const upgradesCommands = view.pin.commands === LANTERNWELL_LEGACY_COMMAND_VERSION &&
-    candidate.book.pin.commands === LANTERNWELL_COMMAND_VERSION
-  if (profileRef(view.ref.owner, candidate).id !== view.ref.id || (!upgradesCommands && view.pin.commands !== candidate.book.pin.commands)) {
+  if (profileRef(view.ref.owner, candidate).id !== view.ref.id || candidate.book.pin.commands < view.pin.commands) {
     return { kind: 'incompatible', reason: 'This release belongs to a different profile or game build.' }
   }
   if (samePin(view.pin, candidate.book.pin)) return { kind: 'current', view }
-  if (view.play.active || view.play.home.activeDate) return { kind: 'busy', reason: 'Finish the active chapter or date before updating.' }
+  if (view.play.active || view.play.home.activeDate || view.play.home.activeStory) {
+    return { kind: 'busy', reason: 'Finish the active chapter, visit or date before updating.' }
+  }
   const verdict = lanternwellCompatibility(view.rules.edition, candidate.book.edition)
   if (verdict.kind === 'incompatible') return verdict
 

@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { activeQuarter, bondBonus, dateOf, EMPTY_BOND, freeLot, regionalActionsLeft, regionalPhaseKey, REGION_BUDGETS,
-  SEASON_NAMES, LANTERNWELL_COMMAND_VERSION, type CrewJob, type FarmJob, type LanternwellPerson, type HomeVisit } from '@farm/domain'
+  SEASON_NAMES, LANTERNWELL_COMMAND_VERSION, homeStoryOptions, isHomeParticipant, storyFor, type CrewJob, type FarmJob, type LanternwellPerson, type HomeVisit } from '@farm/domain'
 import { useLanternwellGame } from './GameContext'
+import { ResidentHomeStories } from './HomeStoryPlay'
 import { calendarHref, DateNights, SparkPanel } from './SocialPlay'
 import { areaHref, personHref, tabHref } from './model'
 
@@ -26,7 +27,7 @@ export function HomeClock({ controls = false }: { controls?: boolean }) {
     <div><strong>{SEASON_NAMES[date.season]} {date.day}, Year {date.year}</strong>
       <span>{quarter ? quarter.name + ' · ' : ''}{phases[turn.phase]}</span>
       <span>{left} / {REGION_BUDGETS[turn.budget][turn.phase]} {turn.phase === 'night' ? 'visits' : 'actions'} left</span></div>
-    {controls && <button type="button" disabled={pending || !!play.home.activeDate} onClick={() => void send({ kind: 'home-advance', phase: regionalPhaseKey(turn) })}>{finish}</button>}
+    {controls && <button type="button" disabled={pending || !!play.home.activeDate || !!play.home.activeStory} onClick={() => void send({ kind: 'home-advance', phase: regionalPhaseKey(turn) })}>{finish}</button>}
   </div>
 }
 
@@ -156,11 +157,15 @@ export function ResidentVisit({ person }: { person: LanternwellPerson }) {
   const city = rules.teams.get(person.team)?.city
   const base = !local && city && Object.hasOwn(play.road.opened, city) ? city : undefined
   const available = (local || !!base) && !!regionalActionsLeft(home.turn) && !pending && bond.visited !== phase
-  const currentRules = rules.commandVersion === LANTERNWELL_COMMAND_VERSION
+  const currentRules = rules.commandVersion >= LANTERNWELL_COMMAND_VERSION
+  const story = storyFor(rules.edition, person.id)
+  const authoredVisit = !!story && !base
+  const mealScene = homeStoryOptions(rules.edition, home, person.id).find(option => option.event === 'visit')?.scene.id
   const bonus = bondBonus(bond)
   const actions: { visit: HomeVisit; label: string; available: boolean }[] = [{ visit: 'talk', label: night ? 'Spend a night visit' : 'Visit', available: true }]
+  if (authoredVisit) actions.length = 0
   if (person.romance && bond.trust >= 3) {
-    if (!bond.romance) actions.push({ visit: 'court', label: 'Ask to court', available: true })
+    if (!bond.romance && (!authoredVisit || !story?.courtship)) actions.push({ visit: 'court', label: 'Ask to court', available: true })
     else if (!currentRules && bond.romance < 10) actions.push({ visit: 'date', label: 'Go on a date', available: true })
     if (bond.romance >= 5 && !bond.spouse && bond.wedding === undefined) actions.push({ visit: 'propose', label: 'Book wedding', available: true })
     if (bond.wedding !== undefined) actions.push({ visit: 'vows', label: 'Share vows', available: night && home.turn.day >= bond.wedding })
@@ -172,11 +177,12 @@ export function ResidentVisit({ person }: { person: LanternwellPerson }) {
     {bond.wedding !== undefined && <span>Wedding booked for {SEASON_NAMES[dateOf(bond.wedding).season]} {dateOf(bond.wedding).day}</span>}
     {base && <span>Visit booked at the {rules.edition.areas.find(a => a.id === base)?.name} base.</span>}
     <div className="lw-action-row">{actions.map(action => <button key={action.visit} type="button"
-      disabled={!available || !action.available || !!home.activeDate}
+      disabled={!available || !action.available || !!home.activeDate || !!home.activeStory}
       onClick={() => void send(currentRules && action.visit === 'talk' ?
         { kind: 'spark-visit', actor: person.id, phase, base } :
         { kind: 'visit', actor: person.id, phase, visit: action.visit, base })}>{action.label}</button>)}</div>
-    {currentRules && <SparkPanel person={person} bond={bond} available={available} base={base} />}
+    {story && <ResidentHomeStories actor={person.id} />}
+    {currentRules && <SparkPanel person={person} bond={bond} available={available} base={base} authoredVisit={authoredVisit} mealScene={mealScene} />}
   </section>
 }
 
@@ -187,6 +193,7 @@ function Visits() {
   const phase = regionalPhaseKey(play.home.turn)
   const sector = activeQuarter(rules.edition, play.home.turn)
   const people = rules.edition.people.filter(person => sector ? person.quarter === sector : (play.home.bonds[person.id]?.trust ?? 0) > 0)
+  const homePeople = play.home.turn.phase === 'night' ? people.filter(person => isHomeParticipant(play.home, person.id)) : []
   const followups = Object.values(play.journal).filter(result => result.followup && !result.visited)
   return <>
     <HomeClock controls />
@@ -197,11 +204,16 @@ function Visits() {
         if (!actor) return null
         const canVisit = sector ? actor.quarter === sector : (play.home.bonds[actor.id]?.trust ?? 0) > 0
         return <div className="lw-game-card" key={result.chapter}><strong>Lost thing · {actor.name}</strong>
-          <button type="button" disabled={!canVisit || !regionalActionsLeft(play.home.turn) || pending}
+          <button type="button" disabled={!canVisit || !regionalActionsLeft(play.home.turn) || pending || !!play.home.activeStory}
             onClick={() => void send({ kind: 'followup', chapter: result.chapter, phase })}>Deliver at Home</button></div>
       })}
     </section>}
-    {people.length ? <div className="lw-game-grid">{people.map(person => <Link className="lw-game-card lw-profile-link" key={person.id}
+    {homePeople.length > 0 && <section className="lw-board-section" aria-label="Lantern House participants">
+      <h2>Lantern House</h2>
+      <div className="lw-game-grid">{homePeople.map(person => <Link className="lw-game-card lw-profile-link" key={person.id}
+        to={personHref(person.id)}>{person.name}</Link>)}</div>
+    </section>}
+    {people.length ? <div className="lw-game-grid">{people.filter(person => !homePeople.includes(person)).map(person => <Link className="lw-game-card lw-profile-link" key={person.id}
       to={personHref(person.id)}>{person.name} ›</Link>)}</div> : <p className="lw-note">Meet residents during their daytime passes to open night visits.</p>}
   </>
 }

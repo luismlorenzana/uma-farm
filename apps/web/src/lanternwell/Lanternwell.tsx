@@ -14,7 +14,7 @@ import { adoptProfile, prepareProfile, profileRef, readProfile, restoreCheckpoin
 import { GameProvider, useLanternwellGame } from './GameContext'
 import { calendarHref } from './SocialPlay'
 import { HomeClock, HomeLinks, HomeService, homeService } from './HomePlay'
-import { chapterHref, TABS, indexCatalog, tabHref, type Tab } from './model'
+import { chapterHref, personHref, TABS, indexCatalog, tabHref, type Tab } from './model'
 import './lanternwell.css'
 import './playable.css'
 
@@ -95,6 +95,8 @@ export function Workspace({ catalog, chooseProfile }: { catalog: LanternwellCata
   }
 
   if (!tab) return <Navigate to={tabHref('home')} replace />
+  const story = game?.play.home.activeStory
+  const dateStory = story?.event === 'invitation' || story?.event === 'stay' || story?.event === 'decline'
   const invalidChild = (tab === 'chapters' || tab === 'people') && route.length > 1
   return <div className="lw-shell" data-render-mode={mode}>
     <nav className="lw-rail" aria-label="Lanternwell navigation">
@@ -103,7 +105,8 @@ export function Workspace({ catalog, chooseProfile }: { catalog: LanternwellCata
     </nav>
     <div className="lw-frame">
       <div className="lw-top"><span>Lanternwell</span><span>{editionLabel(catalog.source)}</span>{game?.play.active && <Link to={chapterHref(game.play.active.chapter)}>Continue chapter</Link>}
-        {game?.play.home.activeDate && <Link to={calendarHref}>Continue date</Link>}</div>
+        {(game?.play.home.activeDate || dateStory) && <Link to={calendarHref}>Continue date</Link>}
+        {story && !dateStory && <Link to={personHref(story.actor)}>Continue visit</Link>}</div>
       <main className="lw-content" ref={content}>
         {invalidChild ? <div className="lw-empty"><h1>Page unavailable</h1><Link to={tabHref(tab)}>Back to {labels[tab]}</Link></div> : <>
           {service ? <HomeService service={service} farm={params.get('farm') ?? undefined} /> : <>

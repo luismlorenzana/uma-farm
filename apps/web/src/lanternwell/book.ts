@@ -20,7 +20,7 @@ export async function verifyBook(pin: LanternwellPin, text: string, kind: Lanter
   if ((size !== undefined && bytes.length !== size) || await digest(bytes) !== pin.release) {
     throw new Error('Lanternwell book checksum mismatch.')
   }
-  return { pin: recorded, text, edition: parseLanternwellBook(text, kind) }
+  return { pin: recorded, text, edition: parseLanternwellBook(text, kind, recorded.commands) }
 }
 
 export async function legacyBook(value: unknown): Promise<ReleaseChoice | undefined> {

@@ -2,6 +2,7 @@ import { REGION_TOWN_ORDER, finishRegionalPhase, regionalPhaseKey, spendRegional
   townInPlay, type RegionalTurn } from '../region/turn'
 import type { LanternwellCatalog } from './catalog'
 import type { DateBooking } from './social'
+import type { HomeStoryReceipt, HomeStoryRun } from './home-story-play'
 
 export type Material = 'ore' | 'iron' | 'greens' | 'ration'
 export type HomeGrade = 1 | 2
@@ -30,6 +31,9 @@ export interface LanternwellHome {
   orders: Record<string, BaseOrder>
   dates?: Record<string, DateBooking>
   activeDate?: string
+  activeStory?: HomeStoryRun
+  storyLog?: HomeStoryReceipt[]
+  homeParticipants?: string[]
 }
 
 export const EMPTY_BOND: HomeBond = { trust: 0, romance: 0, spouse: 0 }

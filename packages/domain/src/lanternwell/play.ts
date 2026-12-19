@@ -1,7 +1,8 @@
 import { regionalPhaseKey } from '../region/turn'
 import { chapterCity, playableScripts, type ChapterNode, type ChapterScript, type LanternwellEdition, type Stance } from './campaign'
 import type { LanternwellChapter } from './catalog'
-import { LANTERNWELL_COMMAND_VERSION, LANTERNWELL_LEGACY_COMMAND_VERSION } from './release'
+import { LANTERNWELL_COMMAND_VERSION, LANTERNWELL_HOME_STORY_COMMAND_VERSION, LANTERNWELL_LEGACY_COMMAND_VERSION } from './release'
+import { settleHomeStory, type HomeStoryCommand } from './home-story-play'
 import { bondReadiness, settleHomeSocial, type HomeSocialCommand } from './social'
 import { beginHollow, hollowStep, type HollowAction, type HollowInput, type HollowState } from './hollow'
 import { advanceHome, bondBonus, EMPTY_BOND, farmWork, lotId, newLanternwellHome, reserveHomeLot, setCrewJob, takeHomeLot,
@@ -51,6 +52,7 @@ export interface LanternwellPlay {
 
 export type LanternwellCommand =
   | HomeSocialCommand
+  | HomeStoryCommand
   | { kind: 'open-route'; chapter: string; returnTo?: string }
   | { kind: 'enter-front'; node: string; fighters: string[]; fitting?: FrontFitting; ration?: FrontRation }
   | { kind: 'home-advance'; phase: string }
@@ -147,7 +149,7 @@ export function frontReadiness(play: LanternwellPlay, front: Encounter) {
 export const frontSeats = (front: Encounter) => front.seats ?? front.fighters.length
 
 function requireCurrentRules(rules: LanternwellRules) {
-  if (rules.commandVersion !== LANTERNWELL_COMMAND_VERSION) throw new Error('This command requires current Lanternwell rules.')
+  if (rules.commandVersion < LANTERNWELL_COMMAND_VERSION) throw new Error('This command requires current Lanternwell rules.')
 }
 
 function openFront(play: LanternwellPlay, run: ChapterRun, front: Encounter,
@@ -285,6 +287,12 @@ function advanceChapter(rules: LanternwellRules, play: LanternwellPlay, command:
 
 export function reduceLanternwell(rules: LanternwellRules, play: LanternwellPlay, command: LanternwellCommand): LanternwellPlay {
   if (!command || typeof command !== 'object') throw new Error('Invalid saved command.')
+  if (command.kind === 'start-home-story' || command.kind === 'next-home-story' || command.kind === 'answer-home-story') {
+    if (rules.commandVersion < LANTERNWELL_HOME_STORY_COMMAND_VERSION) throw new Error('This book cannot run authored Home scenes.')
+    if (play.active) throw new Error('Finish the open chapter first.')
+    return { ...play, home: settleHomeStory(rules.edition, play.home, command) }
+  }
+  if (play.home.activeStory) throw new Error('Finish the open Home scene first.')
   switch (command.kind) {
     case 'home-advance':
       if (play.home.activeDate) throw new Error('Finish the open date first.')
