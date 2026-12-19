@@ -1,11 +1,12 @@
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { expect, it, vi } from 'vitest'
-import { activeNode, regionalPhaseKey, type LanternwellCommand } from '@farm/domain'
+import { activeNode, homeStoryOptions, LANTERNWELL_COMMAND_VERSION, LANTERNWELL_HOME_STORY_COMMAND_VERSION,
+  makeLanternwellRules, newLanternwellPlay, reduceLanternwell, regionalPhaseKey, type LanternwellCommand, type LanternwellPlay } from '@farm/domain'
 import { legacyBook } from './book'
 import { adoptProfile, importLegacyProfile, listCheckpoints, listProfiles, prepareProfile, profileRef, readProfile, restoreCheckpoint, settleProfile,
   StaleLanternwell } from './profile'
-import { edition, fixture, foundation } from './release-fixtures'
+import { edition, fixture, foundation, homeStoryEdition } from './release-fixtures'
 
 const offline = async () => { throw new Error('Offline') }
 const raw = () => new Dexie('uma-farm-lanternwell')
@@ -147,4 +148,96 @@ it('keeps an incompatible profile on its pin and recovers the exact prior archiv
     await expect(prepareProfile(view.ref.owner, candidate, offline)).rejects.toThrow('newer build')
     expect(await disk.table('profiles').get(view.ref.id)).toEqual(future)
   } finally { disk.close() }
+})
+
+it('adopts a Home scene book at idle, recovers the version 2 checkpoint and settles a resumed decline once', async () => {
+  const prior = (await fixture(homeStoryEdition(false), 'accepted', LANTERNWELL_COMMAND_VERSION)).choice
+  const book = homeStoryEdition()
+  const next = (await fixture(book, 'accepted', LANTERNWELL_HOME_STORY_COMMAND_VERSION)).choice
+  const owner = 'authored-home-adoption-and-decline'
+  let view = await prepareProfile(owner, prior, offline)
+  const send = async (command: LanternwellCommand) => { view = await settleProfile(view, command) }
+  const phase = () => regionalPhaseKey(view.play.home.turn)
+  const move = () => send({ kind: 'home-advance', phase: phase() })
+  const visit = () => send({ kind: 'spark-visit', actor: 'reed', phase: phase() })
+  await visit()
+  await move()
+  await visit()
+  while (view.play.home.turn.phase !== 'night') await move()
+  await visit()
+  await move()
+  const previous = view.play
+  const adoption = await adoptProfile(view, next)
+  expect(adoption.kind).toBe('adopted')
+  if (adoption.kind !== 'adopted') throw new Error('Expected the new Home story book')
+  view = adoption.view
+  expect(view.play).toEqual(previous)
+  const checkpoints = await listCheckpoints(owner)
+  expect(checkpoints).toHaveLength(1)
+  const restored = await restoreCheckpoint(owner, checkpoints[0]!.id, offline)
+  expect(restored.pin).toEqual(prior.book.pin)
+  expect(restored.play).toEqual(previous)
+  expect(restored.ref.id).not.toBe(view.ref.id)
+
+  const start = (scene: string, day?: number) => send({ kind: 'start-home-story', actor: 'reed', scene, phase: phase(), day })
+  const advance = () => {
+    const open = view.play.home.activeStory!
+    return send({ kind: 'next-home-story', key: open.key, line: open.line })
+  }
+  await start('reed-courtship')
+  await advance()
+  await send({ kind: 'book-date', actor: 'reed', day: 2, phase: phase() })
+  while (view.play.home.turn.phase !== 'night') await move()
+  await start('reed-date-invitation', 2)
+  const invitation = view.play.home.activeStory!
+  const decline = { kind: 'answer-home-story', key: invitation.key, line: 1, answer: 'decline' } as const
+  await expect(send({ ...decline, line: 0 })).rejects.toThrow('date choice is unavailable')
+  await advance()
+  view = await readProfile(view.ref, offline)
+  expect(view.play.home.activeStory).toMatchObject({ line: 1, scene: 'reed-date-invitation' })
+  const before = view.play.home.bonds.reed
+  await send(decline)
+  expect(view.play.home.activeStory).toMatchObject({ event: 'decline', line: 0 })
+  expect(view.play.home.bonds.reed).toEqual(before)
+  await expect(send(decline)).rejects.toThrow('scene step is unavailable')
+  view = await readProfile(view.ref, offline)
+  await advance()
+  const ending = view.play.home.activeStory!
+  await advance()
+  await expect(send({ kind: 'next-home-story', key: ending.key, line: ending.line })).rejects.toThrow('scene step is unavailable')
+  expect(view.play.home.dates?.['reed:2']?.result).toBe('declined')
+  expect(view.play.home.turn.spent).toBe(1)
+  expect(homeStoryOptions(book, view.play.home, 'reed').some(row => row.event === 'followup')).toBe(false)
+  await move()
+  expect(homeStoryOptions(book, view.play.home, 'reed')).toContainEqual(expect.objectContaining({
+    event: 'followup', scene: expect.objectContaining({ id: 'reed-next-decline' }), day: 2,
+  }))
+  await expect(start('reed-next-stay', 2)).rejects.toThrow('unavailable')
+  await start('reed-next-decline', 2)
+  await advance()
+  expect(view.play.home.bonds.reed).toMatchObject({ spark: 30, romance: 1, trust: 3 })
+  expect(view.play.home.turn.spent).toBe(1)
+  await move()
+  expect(homeStoryOptions(book, view.play.home, 'reed').some(row => row.event === 'followup')).toBe(false)
+  expect((await readProfile(view.ref, offline)).play).toEqual(view.play)
+})
+
+it('lets a friendship resident join Home life and applies only authored fighters at the Hollow', () => {
+  const rules = makeLanternwellRules(homeStoryEdition(), LANTERNWELL_HOME_STORY_COMMAND_VERSION)
+  const play = newLanternwellPlay(rules)
+  let view: LanternwellPlay = { ...play, home: { ...play.home, bonds: { fern: { trust: 3, romance: 0, spouse: 0 } } } }
+  const send = (command: LanternwellCommand) => { view = reduceLanternwell(rules, view, command) }
+  const phase = () => regionalPhaseKey(view.home.turn)
+  expect(() => send({ kind: 'start-home-story', actor: 'fern', phase: phase(), scene: 'fern-house-invite' })).toThrow('unavailable')
+  while (view.home.turn.phase !== 'night') send({ kind: 'home-advance', phase: phase() })
+  send({ kind: 'open-route', chapter: 'first-light' })
+  send({ kind: 'start-home-story', actor: 'fern', phase: phase(), scene: 'fern-house-invite' })
+  expect(view.home.homeParticipants).toBeUndefined()
+  const run = view.home.activeStory!
+  send({ kind: 'next-home-story', key: run.key, line: 0 })
+  expect(view.home.homeParticipants).toEqual(['fern'])
+  expect(view.home.bonds.fern?.romance).toBe(0)
+  expect(() => send({ kind: 'enter-front', node: 'camp', fighters: ['fern'] })).toThrow('eligible fighters')
+  send({ kind: 'enter-front', node: 'camp', fighters: ['reed'] })
+  expect(view.active?.battle?.input.fighters.map(row => row.id)).toEqual(['reed'])
 })

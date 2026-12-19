@@ -65,7 +65,7 @@ export function ResidentHomeStories({ actor }: { actor: string }) {
   return <>
     {isHomeParticipant(home, actor) && <span>Lantern House participant</span>}
     {options.length > 0 && <div className="lw-action-row">{options.map(option => <button key={option.scene.id} type="button"
-      disabled={pending || !!play.active} onClick={() => void send({ kind: 'start-home-story',
+      disabled={pending} onClick={() => void send({ kind: 'start-home-story',
         actor, scene: option.scene.id, day: option.day, phase: regionalPhaseKey(home.turn) })}>{labels[option.event]}</button>)}</div>}
     {active?.actor === actor && active.event !== 'invitation' && active.event !== 'stay' && active.event !== 'decline' && <ActiveHomeStory />}
     {recorded && <details className="lw-log"><summary>Home scenes</summary>

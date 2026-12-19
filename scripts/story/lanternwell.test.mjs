@@ -125,6 +125,11 @@ test('compiles a reproducible candidate, retains the prior book, and refuses an 
     const assetName = 'asset.' + sha256 + '.webp'
     await writeFile(join(standard, assetName), webp)
     const authored = await json(scripts)
+    const beat = id => ({ id: 'reed-' + id, place: 'well', lines: ['An invented Home scene.'] })
+    authored.homeStories = [{ actor: 'reed', first: beat('first'), visits: [beat('repeat')], courtship: beat('court'),
+      date: { invitation: beat('ask'), stay: beat('stay'), decline: beat('decline'),
+        nextDay: { stay: beat('next-stay'), decline: beat('next-decline') } } }]
+    const homeScenes = ['first', 'repeat', 'court', 'ask', 'stay', 'decline', 'next-stay', 'next-decline'].map(id => 'reed-' + id)
     authored.presentation = {
       version: 1, assets: { 'reed-regular': { sha256, bytes: webp.length } },
       portraits: [{ actor: 'reed', base: 'reed-regular' }],
@@ -133,10 +138,12 @@ test('compiles a reproducible candidate, retains the prior book, and refuses an 
     const candidate = run(...flags, '--scripts', scripts, '--standard-assets', standard)
     assert.equal(candidate.status, 0, candidate.stderr)
     const manifest = await json(pointer)
+    assert.equal(manifest.commands, 3)
     const candidateName = 'book.' + manifest.release + '.json'
     const stagedReview = verify(expected)
     assert.equal(stagedReview.status, 0, stagedReview.stderr)
     assert.equal(JSON.parse(stagedReview.stdout).candidate.standardAssets, 1)
+    assert.equal(JSON.parse(stagedReview.stdout).candidate.homeScenes, 8)
 
     const storeFile = path => join(store, path + '.fixture')
     const seed = (path, bytes, generation) => write(storeFile(path), { generation, bytes: bytes.toString('base64') })
@@ -148,7 +155,7 @@ test('compiles a reproducible candidate, retains the prior book, and refuses an 
     const artFile = join(root, 'art-receipt.json')
     const story = { version: 1, status: 'approved', kind: 'lanternwell-story', receipt: 'fixture-story',
       release: manifest.release, foundation: 'fixture-foundation', ranker: 'fixture-ranker', sourceDigests: [digest('invented')],
-      chapters: ['arrival', 'return'], dates: ['reed'] }
+      chapters: ['arrival', 'return'], dates: ['reed'], homeScenes }
     const art = { version: 1, status: 'approved', kind: 'lanternwell-standard-art', receipt: 'fixture-art', release: manifest.release,
       assets: [{ id: 'reed-regular', sha256, format: 'standard', sourceSha256: digest('invented-swatch-source') }] }
     const publish = ({ select = false, generation = '7', previous = expected } = {}) => spawnSync(process.execPath, [
@@ -162,6 +169,8 @@ test('compiles a reproducible candidate, retains the prior book, and refuses an 
     assert.match(publish().stderr, /approved scoped Story receipt/)
     await write(storyFile, { ...story, chapters: ['arrival'] })
     assert.match(publish().stderr, /exact chapter and date scope/)
+    await write(storyFile, { ...story, homeScenes: ['reed-first'] })
+    assert.match(publish().stderr, /exact authored Home scenes/)
     await write(storyFile, story)
     await write(artFile, {})
     assert.match(publish().stderr, /approved standard Art receipt/)

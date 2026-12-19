@@ -289,15 +289,15 @@ export function reduceLanternwell(rules: LanternwellRules, play: LanternwellPlay
   if (!command || typeof command !== 'object') throw new Error('Invalid saved command.')
   if (command.kind === 'start-home-story' || command.kind === 'next-home-story' || command.kind === 'answer-home-story') {
     if (rules.commandVersion < LANTERNWELL_HOME_STORY_COMMAND_VERSION) throw new Error('This book cannot run authored Home scenes.')
-    if (play.active) throw new Error('Finish the open chapter first.')
     return { ...play, home: settleHomeStory(rules.edition, play.home, command) }
   }
-  if (play.home.activeStory) throw new Error('Finish the open Home scene first.')
   switch (command.kind) {
     case 'home-advance':
+      if (play.home.activeStory) throw new Error('Finish the open Home scene first.')
       if (play.home.activeDate) throw new Error('Finish the open date first.')
       return settleOrders(play, advanceHome(rules.edition, play.home, command.phase))
     case 'book-date': case 'start-date': case 'answer-date': case 'spark-visit': {
+      if (play.home.activeStory) throw new Error('Finish the open Home scene first.')
       requireCurrentRules(rules)
       if (command.kind === 'spark-visit' && command.base) {
         const person = rules.people.get(command.actor)
@@ -310,6 +310,7 @@ export function reduceLanternwell(rules: LanternwellRules, play: LanternwellPlay
     case 'crew': return { ...play, home: setCrewJob(play.home, command.farm, command.job) }
     case 'reserve': return { ...play, home: reserveHomeLot(play.home, command.lot, command.count) }
     case 'visit': {
+      if (play.home.activeStory) throw new Error('Finish the open Home scene first.')
       if (command.base) {
         const actor = rules.people.get(command.actor)
         const city = actor && rules.teams.get(actor.team)?.city
@@ -324,6 +325,7 @@ export function reduceLanternwell(rules: LanternwellRules, play: LanternwellPlay
       return { ...play, home: { ...play.home, orders: { ...play.home.orders, [order.city]: order } } }
     }
     case 'followup': {
+      if (play.home.activeStory) throw new Error('Finish the open Home scene first.')
       const result = Object.hasOwn(play.journal, command.chapter) ? play.journal[command.chapter] : undefined
       if (!result?.followup || result.visited) throw new Error('This story visit is already recorded or unavailable.')
       const home = visitHome(rules.edition, play.home, command.phase, result.followup, 'talk')

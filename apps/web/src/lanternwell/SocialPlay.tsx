@@ -47,7 +47,7 @@ export function SparkPanel({ person, bond, available, base, authoredVisit, mealS
           {rules.edition.areas.find(area => area.id === lot.farm)?.name ?? lot.farm} · G{lot.grade} · {freeLot(lot)} free
         </option>)}
       </select></label>
-      <button disabled={!available || !meal || !!home.activeDate || !!home.activeStory || (authoredVisit && !!play.active)} type="button"
+      <button disabled={!available || !meal || !!home.activeDate || !!home.activeStory} type="button"
         onClick={() => { if (meal) void send(authoredVisit && mealScene ?
           { kind: 'start-home-story', phase, actor: person.id, meal: meal.id, scene: mealScene } :
           { kind: 'spark-visit', phase, actor: person.id, meal: meal.id, base }) }}>Share meal</button>
@@ -111,7 +111,7 @@ export function DateNights({ seasonStart }: { seasonStart: number }) {
           <Link to={personHref(booking.actor)}>Profile</Link>
           {place && area && <Link to={areaHref(area, place.id)}>{place.name}</Link>}
           {!booking.result && booking.day >= play.home.turn.day && active !== key &&
-            <button type="button" disabled={pending || !!reason || !!run || (!!story && !!play.active)} onClick={() => void send(story ?
+            <button type="button" disabled={pending || !!reason || !!run} onClick={() => void send(story ?
               { kind: 'start-home-story', actor: booking.actor, day: booking.day, scene: story.invitation.id, phase: regionalPhaseKey(play.home.turn) } :
               { kind: 'start-date', actor: booking.actor, day: booking.day, phase: regionalPhaseKey(play.home.turn) })}>Attend date</button>}
           {booking.result && !opened && <button type="button" onClick={() => setReplay(replay === key ? '' : key)}>Replay date</button>}
