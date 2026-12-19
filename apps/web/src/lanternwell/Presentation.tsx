@@ -1,0 +1,67 @@
+import { useEffect, useState, type ReactNode } from 'react'
+import type { LanternwellAsset, LanternwellPresentation } from '@farm/domain'
+import { readLanternwellAsset } from './art-load'
+
+export const placePlate = (presentation: LanternwellPresentation | undefined, place: string | undefined) =>
+  presentation?.places.find(binding => binding.place === place)?.plate
+
+export const chapterVisual = (presentation: LanternwellPresentation | undefined, chapter: string, node: string) =>
+  presentation?.scenes.find(binding => binding.chapter === chapter && binding.node === node)
+
+function usePicture(asset?: LanternwellAsset) {
+  const [picture, setPicture] = useState<{ source: string; url: string }>()
+  const sha256 = asset?.sha256
+  const bytes = asset?.bytes
+  useEffect(() => {
+    if (!sha256 || !bytes) return
+    let live = true
+    let url: string | undefined
+    void readLanternwellAsset({ sha256, bytes }).then(data => {
+      if (!live) return
+      url = URL.createObjectURL(new Blob([new Uint8Array(data)], { type: 'image/webp' }))
+      setPicture({ source: sha256, url })
+    }).catch(() => { /* The labelled scene can render behind the optional picture. */ })
+    return () => {
+      live = false
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [sha256, bytes])
+  return picture?.source === sha256 ? picture?.url : undefined
+}
+
+export function StandardPicture({ presentation, asset, fallback, className, consumer }: {
+  presentation?: LanternwellPresentation; asset?: string; fallback?: ReactNode; className?: string; consumer: string
+}) {
+  const file = presentation && asset && Object.hasOwn(presentation.assets, asset) ? presentation.assets[asset] : undefined
+  const url = usePicture(file)
+  const [failed, setFailed] = useState('')
+  return url && failed !== url ? <img key={url} alt="" className={className} src={url} data-lw-asset={asset}
+    data-lw-consumer={consumer} onError={() => setFailed(url)} /> : fallback ?? null
+}
+
+export function StandardPortrait({ presentation, actor, expression, replacement, consumer }: {
+  presentation?: LanternwellPresentation; actor: string; expression?: string; replacement?: string; consumer: string
+}) {
+  if (!presentation) return null
+  const portrait = presentation.portraits.find(binding => binding.actor === actor)
+  const overlay = expression && portrait && Object.hasOwn(portrait.expressions, expression) ? portrait.expressions[expression] : undefined
+  if (!portrait && !replacement) return null
+  return <div className="lw-standard-portrait" aria-hidden="true">
+    {replacement ? <StandardPicture presentation={presentation} asset={replacement} consumer={consumer}
+      fallback={<PortraitLayers presentation={presentation} base={portrait?.base} consumer={consumer} />} /> :
+      <PortraitLayers presentation={presentation} base={portrait?.base} expression={overlay} consumer={consumer} />}
+  </div>
+}
+
+function PortraitLayers({ presentation, base, expression, consumer }: {
+  presentation: LanternwellPresentation; base?: string; expression?: string; consumer: string
+}) {
+  const file = base && Object.hasOwn(presentation.assets, base) ? presentation.assets[base] : undefined
+  const url = usePicture(file)
+  const [failed, setFailed] = useState('')
+  return url && url !== failed ? <>
+    <img key={url} alt="" src={url} data-lw-asset={base} data-lw-consumer={consumer} onError={() => setFailed(url)} />
+    <StandardPicture presentation={presentation} asset={expression} className="lw-expression"
+      consumer={consumer + '-expression'} />
+  </> : <span className="lw-schematic-person" data-lw-fallback={consumer} />
+}

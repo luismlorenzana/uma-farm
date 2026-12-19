@@ -1,5 +1,5 @@
 // Read the foundation registers; the story repo remains the source of truth.
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, realpath, rename, rm, writeFile } from 'node:fs/promises'
 import { createHash, randomUUID } from 'node:crypto'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -10,6 +10,9 @@ import { createRehearsal, parseCampaign } from '../../packages/domain/src/lanter
 
 import { canonicalLanternwell, lanternwellBookPath, LANTERNWELL_COMMAND_VERSION, LANTERNWELL_RELEASE_FILE,
   LANTERNWELL_REHEARSAL_RELEASE_FILE, parseLanternwellBook, parseLanternwellManifest } from '../../packages/domain/src/lanternwell/release.ts'
+
+import { isLanternwellWebp, lanternwellAssetPath } from '../../packages/domain/src/lanternwell/presentation.ts'
+import { standardFile } from './tier-release.mjs'
 
 const repo = fileURLToPath(new URL('../../', import.meta.url))
 const output = resolve(repo, 'content/lanternwell')
@@ -56,6 +59,7 @@ async function prepare() {
   const { values } = parseArgs({ options: {
     draft: { type: 'boolean' }, rehearsal: { type: 'boolean' }, source: { type: 'string' },
     registers: { type: 'string' }, scripts: { type: 'string' }, profile: { type: 'string' }, out: { type: 'string' },
+    'standard-assets': { type: 'string' },
   } })
   const book = resolve(values.source ?? resolve(repo, '../uma-story-authoring/content/farm/newworld'))
   if (values.rehearsal && (values.draft || values.scripts)) {
@@ -90,7 +94,29 @@ async function prepare() {
   const manifest = parseLanternwellManifest({ version: 1, kind: source, profile: values.profile ?? source,
     commands: LANTERNWELL_COMMAND_VERSION, release, bytes: Buffer.byteLength(text) })
   const payload = lanternwellBookPath(release)
+  const art = Object.values(campaign.presentation?.assets ?? {})
+  if (art.length && !values['standard-assets']) throw new Error('Use --standard-assets for a campaign with standard presentation.')
+  const stagedAssets = new Map()
+  if (art.length) {
+    const root = await realpath(resolve(values['standard-assets']))
+    for (const asset of art) {
+      const path = lanternwellAssetPath(asset.sha256)
+      const bytes = await standardFile(root, path)
+      if (bytes.length !== asset.bytes || !isLanternwellWebp(bytes) || createHash('sha256').update(bytes).digest('hex') !== asset.sha256) {
+        throw new Error('Invalid standard asset: ' + path)
+      }
+      stagedAssets.set(path, bytes)
+    }
+  }
   await mkdir(directory, { recursive: true })
+  for (const [path, bytes] of stagedAssets) {
+    const existing = await readFile(resolve(directory, path)).catch(error => {
+      if (error.code !== 'ENOENT') throw error
+      return null
+    })
+    if (existing && !existing.equals(bytes)) throw new Error('Existing Lanternwell asset differs from ' + path)
+    if (!existing) await replaceFile(directory, path, bytes)
+  }
   const prior = await readFile(resolve(directory, payload), 'utf8').catch(error => {
     if (error.code !== 'ENOENT') throw error
     return null

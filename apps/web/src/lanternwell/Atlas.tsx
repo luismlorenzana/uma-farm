@@ -3,6 +3,8 @@ import { Link, useSearchParams } from 'react-router'
 import type { LanternwellArea, LanternwellCatalog, LanternwellPlace } from '@farm/domain'
 import { areaHref, chapterFilter, cityGroups, isHomeArea, peopleFilter, tabHref, type CatalogIndex, type MapTab, type PlaceGroup } from './model'
 
+import { useLanternwellGame } from './GameContext'
+import { placePlate, StandardPicture } from './Presentation'
 import { PlacePlay } from './PlacePlay'
 
 export type RenderMode = 'balanced' | 'saver'
@@ -181,10 +183,13 @@ function Overview({ tab, catalog, mode }: { tab: MapTab; catalog: LanternwellCat
 }
 
 function LocationStage({ area, place, tone, mode }: { area: LanternwellArea; place: LanternwellPlace; tone: string; mode: RenderMode }) {
+  const presentation = useLanternwellGame()?.rules.edition.campaign?.presentation
   const enclosed = ['base', 'cafe', 'club', 'home', 'office', 'room', 'shop', 'tower', 'venue', 'work'].includes(place.kind)
   return <div className="lw-location-stage" data-interior={enclosed} data-hollow={area.kind === 'hollow'}>
     <AtlasCanvas count={1} tone={tone} mode={mode} />
-    <div className="lw-location-facade" aria-hidden="true"><i /><i /><i /></div>
+    <StandardPicture presentation={presentation} asset={placePlate(presentation, place.id)} className="lw-venue-plate"
+      consumer={'place-' + place.id}
+      fallback={<div className="lw-location-facade" aria-hidden="true" data-lw-fallback="venue"><i /><i /><i /></div>} />
     <div className="lw-stage-title"><small>{placeType(place)}</small><h1>{place.name}</h1></div>
   </div>
 }

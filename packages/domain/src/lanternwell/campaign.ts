@@ -1,5 +1,6 @@
 import { parseLanternwellCatalog, type LanternwellCatalog, type LanternwellChapter } from './catalog'
 import { ELEMENTS, STYLES, type Element, type EnemySpec, type Style } from './hollow'
+import { parseLanternwellPresentation, type LanternwellPresentation } from './presentation'
 import type { HomeGrade } from './home'
 import { BOND_RANKS, type BondRank, type HomeDateScript, type HomePerks } from './social'
 
@@ -20,7 +21,7 @@ export interface ChapterScript {
 }
 
 export interface LanternwellEdition extends LanternwellCatalog {
-  campaign?: { version: 1; scripts: ChapterScript[]; dates?: HomeDateScript[]; perks?: HomePerks[] }
+  campaign?: { version: 1; scripts: ChapterScript[]; dates?: HomeDateScript[]; perks?: HomePerks[]; presentation?: LanternwellPresentation }
 }
 
 export function homeWell(catalog: LanternwellCatalog) {
@@ -249,7 +250,9 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
   for (const entries of [dates, perks]) {
     if (entries && new Set(entries.map(entry => entry.actor)).size !== entries.length) bad('duplicate Home actor binding')
   }
-  return { version: 1, scripts, ...(dates && { dates }), ...(perks && { perks }) }
+  const presentation = input.presentation === undefined ? undefined :
+    parseLanternwellPresentation(input.presentation, catalog, scripts, dates ?? [])
+  return { version: 1, scripts, ...(dates && { dates }), ...(perks && { perks }), ...(presentation && { presentation }) }
 }
 
 export function parseLanternwellEdition(value: unknown): LanternwellEdition {

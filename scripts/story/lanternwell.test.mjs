@@ -9,10 +9,12 @@ import { fileURLToPath } from 'node:url'
 
 const cli = fileURLToPath(new URL('./lanternwell.mjs', import.meta.url))
 const readback = fileURLToPath(new URL('./lanternwell-readback.mjs', import.meta.url))
+const publisher = fileURLToPath(new URL('./lanternwell-publish.mjs', import.meta.url))
 const resolver = new URL('./register-resolver.mjs', import.meta.url).href
 const run = (...args) => spawnSync(process.execPath, [
   '--no-warnings', '--experimental-strip-types', '--import', resolver, cli, ...args,
 ], { encoding: 'utf8' })
+const digest = bytes => createHash('sha256').update(bytes).digest('hex')
 const json = async file => JSON.parse(await readFile(file, 'utf8'))
 const write = (file, data) => writeFile(file, JSON.stringify(data))
 
@@ -114,6 +116,95 @@ test('compiles a reproducible candidate, retains the prior book, and refuses an 
   assert.equal(receipt.retention.kind, 'compatible')
   assert.match(verify('absent').stderr, /expected previous pointer/)
   assert.deepEqual(await readFile(join(served, 'release.json')), priorBytes)
+  await t.test('stages approved standard artifacts, then selects only with both preconditions', async () => {
+    const standard = join(root, 'standard')
+    const store = join(root, 'fixture-store')
+    await Promise.all([mkdir(standard), mkdir(store)])
+    const webp = Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAUAAAAfQzN51t/+BiOh/AAA=', 'base64')
+    const sha256 = digest(webp)
+    const assetName = 'asset.' + sha256 + '.webp'
+    await writeFile(join(standard, assetName), webp)
+    const authored = await json(scripts)
+    authored.presentation = {
+      version: 1, assets: { 'reed-regular': { sha256, bytes: webp.length } },
+      portraits: [{ actor: 'reed', base: 'reed-regular' }],
+    }
+    await write(scripts, authored)
+    const candidate = run(...flags, '--scripts', scripts, '--standard-assets', standard)
+    assert.equal(candidate.status, 0, candidate.stderr)
+    const manifest = await json(pointer)
+    const candidateName = 'book.' + manifest.release + '.json'
+    const stagedReview = verify(expected)
+    assert.equal(stagedReview.status, 0, stagedReview.stderr)
+    assert.equal(JSON.parse(stagedReview.stdout).candidate.standardAssets, 1)
+
+    const storeFile = path => join(store, path + '.fixture')
+    const seed = (path, bytes, generation) => write(storeFile(path), { generation, bytes: bytes.toString('base64') })
+    const contents = async path => Buffer.from((await json(storeFile(path))).bytes, 'base64')
+    const rehearsalBytes = await readFile(join(served, 'rehearsal.json'))
+    await Promise.all([seed('release.json', priorBytes, '7'), seed('book.' + prior.release + '.json', retained, '1'),
+      seed('rehearsal.json', rehearsalBytes, '3')])
+    const storyFile = join(root, 'story-receipt.json')
+    const artFile = join(root, 'art-receipt.json')
+    const story = { version: 1, status: 'approved', kind: 'lanternwell-story', receipt: 'fixture-story',
+      release: manifest.release, foundation: 'fixture-foundation', ranker: 'fixture-ranker', sourceDigests: [digest('invented')],
+      chapters: ['arrival', 'return'], dates: ['reed'] }
+    const art = { version: 1, status: 'approved', kind: 'lanternwell-standard-art', receipt: 'fixture-art', release: manifest.release,
+      assets: [{ id: 'reed-regular', sha256, format: 'standard', sourceSha256: digest('invented-swatch-source') }] }
+    const publish = ({ select = false, generation = '7', previous = expected } = {}) => spawnSync(process.execPath, [
+      '--no-warnings', '--experimental-strip-types', '--import', resolver, publisher, '--candidate', output,
+      '--fixture-store', store, '--story-receipt', storyFile, '--art-receipt', artFile,
+      '--expected-generation', generation, '--expected-previous', previous, ...(select ? ['--select'] : []),
+    ], { encoding: 'utf8' })
+
+    await write(storyFile, {})
+    await write(artFile, art)
+    assert.match(publish().stderr, /approved scoped Story receipt/)
+    await write(storyFile, { ...story, chapters: ['arrival'] })
+    assert.match(publish().stderr, /exact chapter and date scope/)
+    await write(storyFile, story)
+    await write(artFile, {})
+    assert.match(publish().stderr, /approved standard Art receipt/)
+    await write(artFile, { ...art, assets: [] })
+    assert.match(publish().stderr, /exact release asset set/)
+    await write(artFile, art)
+    assert.match(publish({ generation: '8' }).stderr, /generation changed/)
+    assert.match(publish({ previous: 'absent' }).stderr, /expected previous pointer/)
+    await writeFile(join(output, assetName), Buffer.alloc(webp.length))
+    assert.match(publish().stderr, /Standard asset missing or invalid/)
+    await assert.rejects(readFile(storeFile(candidateName)), { code: 'ENOENT' })
+    await writeFile(join(output, assetName), webp)
+
+    const stage = publish()
+    assert.equal(stage.status, 0, stage.stderr)
+    const receipt = JSON.parse(stage.stdout)
+    assert.equal(receipt.mode, 'staged')
+    assert.equal(receipt.candidate.standardAssets, 1)
+    assert.equal(receipt.retention.kind, 'compatible')
+    assert.equal(receipt.previousArchive, expected)
+    assert.deepEqual(await contents('release.json'), priorBytes)
+    assert.deepEqual(await contents('pointer.' + receipt.previousArchive + '.json'), priorBytes)
+    assert.deepEqual(await contents('pointer.' + receipt.rehearsalArchive + '.json'), rehearsalBytes)
+    assert.deepEqual(await contents('rehearsal.json'), rehearsalBytes)
+    assert.equal(digest(await contents('book.' + rehearsalIndex.release + '.json')), rehearsalIndex.release)
+    assert.deepEqual(await contents(assetName), webp)
+    assert.equal(digest(await contents(candidateName)), manifest.release)
+    assert.equal((await json(storeFile(assetName))).generation, '1')
+    assert.equal(publish().status, 0)
+    assert.equal((await json(storeFile(assetName))).generation, '1')
+
+    const selected = publish({ select: true })
+    assert.equal(selected.status, 0, selected.stderr)
+    const published = JSON.parse(selected.stdout)
+    assert.equal(published.mode, 'selected')
+    assert.equal(published.selection.generation, '8')
+    assert.equal(published.selection.pointerSha256, digest(await contents('release.json')))
+    assert.equal(JSON.parse(await contents('release.json')).release, manifest.release)
+    assert.deepEqual(await contents('book.' + prior.release + '.json'), retained)
+    assert.match(publish({ select: true }).stderr, /generation changed/)
+    assert.equal((await json(storeFile('release.json'))).generation, '8')
+    t.diagnostic('Fixture publication confirmed ' + manifest.release + ', generation 7 → 8, one standard asset and both retained archives.')
+  })
   t.diagnostic('Fixture pins for command semantics v2, manifest v1: rehearsal ' + rehearsalIndex.release +
     ', accepted ' + prior.release + ', add-only ' + successor.release)
 })

@@ -6,6 +6,7 @@ import { activeNode, beginHollow, canFullBloom, chapterAccess, chapterPrerequisi
 import { useLanternwellGame, type GameContextValue } from './GameContext'
 import { areaHref, chapterHref, chapterTitle, tabHref, type CatalogIndex } from './model'
 
+import { chapterVisual, placePlate, StandardPicture, StandardPortrait } from './Presentation'
 import { FrontPrepare } from './FrontPrepare'
 
 function destination(game: GameContextValue, placeId: string, index: CatalogIndex) {
@@ -64,6 +65,9 @@ function Hollow({ node, run, game }: {
   const [targetId, selectTarget] = useState('')
   if (!fight) return null
   const { rules, send, pending } = game
+  const presentation = rules.edition.campaign?.presentation
+  const visual = presentation?.fronts.find(binding => binding.chapter === run.chapter && binding.node === node.id)
+  const stage = chapterVisual(presentation, run.chapter, node.id)?.plate ?? placePlate(presentation, node.place)
   const standing = fight.fighters.filter(fighter => fighter.health > 0)
   const ready = standing.filter(fighter => !fighter.acted)
   const enemies = fight.enemies.filter(foe => foe.health > 0)
@@ -81,6 +85,8 @@ function Hollow({ node, run, game }: {
       <strong>{rules.places.get(node.place)?.name ?? 'Hollow'}</strong>
       <span>Round {fight.round} · {fight.focus} Focus</span>
     </div>
+    {presentation && <StandardPicture presentation={presentation} asset={stage} className="lw-encounter-plate"
+      consumer={'front-' + node.id} fallback={<span className="lw-schematic-plate" data-lw-fallback="arena" />} />}
     <div className="lw-hollow-lantern"><strong>Keeper's lantern</strong>
       <meter aria-label="Lantern light" value={fight.lantern.health} max={fight.input.lantern} />
       <span>{fight.lantern.health}/{fight.input.lantern} light · {fight.lantern.ward} Guard</span></div>
@@ -88,6 +94,8 @@ function Hollow({ node, run, game }: {
       <div className="lw-game-grid" aria-label="Fighters">{fight.fighters.map(fighter => <button key={fighter.id} type="button"
         className="lw-game-card" disabled={fighter.acted || !fighter.health || pending} aria-pressed={actor?.id === fighter.id}
         onClick={() => selectActor(fighter.id)}>
+        <StandardPortrait presentation={presentation} actor={fighter.id} replacement={visual?.fighters[fighter.id]}
+          consumer={'fighter-' + fighter.id} />
         <strong>{name(fighter.id)}</strong><span>{fighter.health}/{fighter.hp} HP · {fighter.ward} Guard</span>
         <small>{!fighter.health ? (fight.input.preparation ? 'Guttered' : 'Down') : fighter.acted ? 'Acted' : fighter.element ?? fighter.style}</small>
       </button>)}</div>
@@ -95,6 +103,8 @@ function Hollow({ node, run, game }: {
         const intent = hollowIntent(fight, enemy)
         return <button key={enemy.id} type="button" className="lw-game-card" disabled={!enemy.health || pending}
           aria-pressed={target === enemy.id} onClick={() => selectTarget(enemy.id)}>
+          {presentation && <StandardPicture presentation={presentation} asset={visual?.foes[enemy.id]} className="lw-foe-portrait"
+            consumer={'foe-' + enemy.id} fallback={<span className="lw-schematic-person" data-lw-fallback={'foe-' + enemy.id} />} />}
           <strong>{enemy.name}</strong><span>{enemy.health} HP · {enemy.barrier} Shield · Weak to {fight.input.preparation && enemy.element ? OPPOSED_ELEMENT[enemy.element] : enemy.weak}</span>
           <small>{!enemy.health ? 'Defeated' : intent ? enemy.power + ' damage → ' + name(intent) : enemy.dazzled ? 'Dazzled · misses action' : 'Broken · misses action'}</small>
         </button>
@@ -193,7 +203,17 @@ function Scene({ node, run, game }: { node: Extract<ChapterNode, { kind: 'scene'
     return () => window.clearTimeout(timer)
   }, [auto, pending, send, node.id, run.line])
   const line = node.lines[run.line]
+  const presentation = game.rules.edition.campaign?.presentation
+  const visual = chapterVisual(presentation, run.chapter, node.id)
+  const actor = line?.speaker ?? visual?.actor
   return <div className="lw-dialogue">
+    {presentation && <div className="lw-scene-visuals">
+      <StandardPicture presentation={presentation} asset={visual?.plate ?? placePlate(presentation, run.entry.place)}
+        className="lw-scene-plate" consumer={'scene-' + node.id}
+        fallback={<span className="lw-schematic-plate" data-lw-fallback={'scene-' + node.id} />} />
+      {actor && <StandardPortrait presentation={presentation} actor={actor}
+        expression={visual?.actor === actor ? visual?.expression : undefined} consumer={'scene-' + node.id + '-portrait'} />}
+    </div>}
     {line?.speaker && <strong>{game.rules.people.get(line.speaker)?.name}</strong>}
     <p>{line?.text}</p>
     <div className="lw-action-row">
@@ -223,7 +243,11 @@ function RoutePlayer({ run, game, index }: { run: ChapterRun; game: GameContextV
         <FrontPrepare key={node.id} node={node} front={upcoming} run={run} game={game} /> :
         <FrontBrief key={node.id} node={node} front={upcoming} run={run} game={game} />)}
     {run.battle && node.kind === 'encounter' && <Hollow key={node.id} node={node} run={run} game={game} />}
-    {node.kind === 'ending' && <section className="lw-dialogue"><h2>Chapter result</h2><p>{node.text}</p>
+    {node.kind === 'ending' && <section className="lw-dialogue">
+      <StandardPicture presentation={game.rules.edition.campaign?.presentation}
+        asset={chapterVisual(game.rules.edition.campaign?.presentation, run.chapter, node.id)?.plate}
+        className="lw-scene-plate" consumer={'scene-' + node.id} />
+      <h2>Chapter result</h2><p>{node.text}</p>
       <div className="lw-action-row"><button type="button" className="lw-primary" disabled={pending}
         onClick={() => void send({ kind: 'finish', node: node.id }).then(ok => { if (ok && returnTo) navigate(returnTo) })}>
         {returnTo ? 'Record result and return' : 'Record result'}</button></div></section>}
