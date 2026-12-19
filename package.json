@@ -16,6 +16,7 @@
     "stories:import-pack": "node scripts/story/import-pack.mjs",
     "lanternwell:prepare": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --import ./scripts/story/register-resolver.mjs scripts/story/lanternwell.mjs",
     "lanternwell:readback": "node --no-warnings --experimental-strip-types --import ./scripts/story/register-resolver.mjs scripts/story/lanternwell-readback.mjs",
+    "lanternwell:publish": "node --no-warnings --experimental-strip-types --import ./scripts/story/register-resolver.mjs scripts/story/lanternwell-publish.mjs",
     "story:release": "node --no-warnings scripts/story/release.mjs",
     "story:publish": "bash scripts/story/publish.sh",
     "story:duos": "node --no-warnings scripts/story/duos.mjs",

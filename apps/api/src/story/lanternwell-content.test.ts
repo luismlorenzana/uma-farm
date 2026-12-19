@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 import { createHash } from 'node:crypto'
-import { canonicalLanternwell, lanternwellBookPath, verifyLanternwellReadback } from '@farm/domain'
+import { canonicalLanternwell, lanternwellAssetPath, lanternwellBookPath, verifyLanternwellReadback } from '@farm/domain'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -45,7 +45,8 @@ it('serves the installed rehearsal and verifies candidate and retained books thr
   const source = lanternwellCatalogs({
     read: async path => {
       const fixture = documents.get(path)
-      return fixture === undefined ? null : Buffer.from(typeof fixture === 'string' ? fixture : JSON.stringify(fixture))
+      return fixture instanceof Uint8Array ? fixture : fixture === undefined ? null :
+        Buffer.from(typeof fixture === 'string' ? fixture : JSON.stringify(fixture))
     },
   }, 'private')
   class InstalledLanternwell {}
@@ -104,8 +105,26 @@ it('serves the installed rehearsal and verifies candidate and retained books thr
     expect(corrupt.status).toBe(502)
     expect(await corrupt.json()).toMatchObject({ message: 'Lanternwell archive checksum mismatch.' })
 
-    const pack = (kind: 'accepted' | 'rehearsal', profile: string, text: string) => {
-      const data = { ...JSON.parse(book) as object, source: kind }
+    const webp = Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAUAAAAfQzN51t/+BiOh/AAA=', 'base64')
+    const imageSha = createHash('sha256').update(webp).digest('hex')
+    const image = lanternwellAssetPath(imageSha)
+    documents.set('lanternwell/' + image, webp)
+    expect((await get(image)).status).toBe(401)
+    expect((await get(image, 'other-token')).status).toBe(403)
+    const illustrated = await get(image, 'owner-token')
+    expect(illustrated.status).toBe(200)
+    expect(illustrated.headers.get('cache-control')).toBe('private, max-age=31536000, immutable')
+    expect(illustrated.headers.get('content-type')).toBe('image/webp')
+    expect(Buffer.from(await illustrated.arrayBuffer())).toEqual(webp)
+    expect((await get('private.webp', 'owner-token')).status).toBe(404)
+
+    const pack = (kind: 'accepted' | 'rehearsal', profile: string, text: string, withArt = false) => {
+      const data = JSON.parse(book)
+      data.source = kind
+      if (withArt) data.campaign.presentation = { version: 1,
+        assets: { 'well-plate': { sha256: imageSha, bytes: webp.length } },
+        places: [{ place: 'well', plate: 'well-plate' }], portraits: [], dates: [], scenes: [], fronts: [],
+      }
       const canonical = canonicalLanternwell(JSON.parse(canonicalLanternwell(data).replace('The door opens.', text)))
       const hash = createHash('sha256').update(canonical).digest('hex')
       const index = { version: 1, kind, profile, release: hash, commands: 2, bytes: Buffer.byteLength(canonical) }
@@ -113,7 +132,7 @@ it('serves the installed rehearsal and verifies candidate and retained books thr
       return index
     }
     const prior = pack('accepted', 'accepted', 'An earlier chapter.')
-    const candidate = pack('accepted', 'review', 'A later chapter.')
+    const candidate = pack('accepted', 'review', 'A later chapter.', true)
     const practice = pack('rehearsal', 'rehearsal', 'An invented rehearsal.')
     documents.set('lanternwell/release.json', prior)
     documents.set('lanternwell/rehearsal-release.json', practice)
@@ -128,7 +147,7 @@ it('serves the installed rehearsal and verifies candidate and retained books thr
     const previousSha = sha256((await read('release.json'))!)
     const report = await verifyLanternwellReadback({ read, sha256, decode }, candidate, previousSha)
     expect(report).toMatchObject({
-      candidate: { release: candidate.release, commands: 2, playableChapters: 1 },
+      candidate: { release: candidate.release, commands: 2, playableChapters: 1, standardAssets: 1 },
       previous: { release: prior.release, pointerSha256: previousSha },
       rehearsal: { release: practice.release, playableChapters: 1 },
       retention: { kind: 'separate-profile' },
@@ -138,6 +157,11 @@ it('serves the installed rehearsal and verifies candidate and retained books thr
     await expect(verifyLanternwellReadback({
       read: path => read(path, 'other-token'), sha256, decode,
     }, candidate, previousSha)).rejects.toThrow('403')
+
+    documents.set('lanternwell/' + image, Buffer.alloc(webp.length))
+    expect((await get(image, 'owner-token')).status).toBe(502)
+    await expect(verifyLanternwellReadback({ read, sha256, decode }, candidate, previousSha)).rejects.toThrow('502')
+    documents.set('lanternwell/' + image, webp)
 
     const race = async (path: string) => {
       const bytes = await read(path)

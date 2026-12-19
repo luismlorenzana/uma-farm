@@ -1,3 +1,4 @@
+import { isLanternwellWebp, lanternwellAssetPath } from './presentation'
 import { LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE } from './catalog'
 import { createRehearsal, parseLanternwellEdition, type LanternwellEdition } from './campaign'
 import { canonicalLanternwell, lanternwellBookPath, lanternwellCompatibility, LANTERNWELL_COMMAND_VERSION,
@@ -17,7 +18,7 @@ interface BookCheck {
   edition: LanternwellEdition
 }
 
-async function readPointer(source: LanternwellReadbackSource, kind: 'accepted' | 'rehearsal'): Promise<Pointer | null> {
+export async function readLanternwellPointer(source: LanternwellReadbackSource, kind: 'accepted' | 'rehearsal'): Promise<Pointer | null> {
   const paths = kind === 'accepted' ? [LANTERNWELL_RELEASE_FILE, LANTERNWELL_FILE] :
     [LANTERNWELL_REHEARSAL_RELEASE_FILE, LANTERNWELL_REHEARSAL_FILE]
   for (const path of paths) {
@@ -35,10 +36,17 @@ async function checkBook(source: LanternwellReadbackSource, manifest: Lanternwel
     throw new Error('Lanternwell archive checksum mismatch: ' + path)
   }
   const { kind, profile, release, commands } = manifest
-  return { identity: { kind, profile, release, commands }, edition: parseLanternwellBook(source.decode(bytes), kind) }
+  const edition = parseLanternwellBook(source.decode(bytes), kind)
+  for (const [id, asset] of Object.entries(edition.campaign?.presentation?.assets ?? {})) {
+    const data = await source.read(lanternwellAssetPath(asset.sha256))
+    if (!data || data.length !== asset.bytes || !isLanternwellWebp(data) || await source.sha256(data) !== asset.sha256) {
+      throw new Error('Lanternwell standard asset failed readback: ' + id)
+    }
+  }
+  return { identity: { kind, profile, release, commands }, edition }
 }
 
-async function checkPointer(source: LanternwellReadbackSource, pointer: Pointer, kind: 'accepted' | 'rehearsal'): Promise<BookCheck> {
+export async function checkLanternwellPointer(source: LanternwellReadbackSource, pointer: Pointer, kind: 'accepted' | 'rehearsal'): Promise<BookCheck> {
   if (pointer.path === LANTERNWELL_RELEASE_FILE || pointer.path === LANTERNWELL_REHEARSAL_RELEASE_FILE) {
     const manifest = parseLanternwellManifest(JSON.parse(source.decode(pointer.bytes)))
     if (manifest.kind !== kind) throw new Error('Unexpected Lanternwell pointer kind: ' + pointer.path)
@@ -58,6 +66,7 @@ async function checkPointer(source: LanternwellReadbackSource, pointer: Pointer,
 
 const describe = ({ edition, identity }: BookCheck) => ({
   ...identity, playableChapters: edition.campaign?.scripts.length ?? 0, dateRoutes: edition.campaign?.dates?.length ?? 0,
+  standardAssets: Object.keys(edition.campaign?.presentation?.assets ?? {}).length,
 })
 
 /** Review the candidate's immutable bytes alongside the existing owner reader. This never selects a release. */
@@ -70,16 +79,16 @@ export async function verifyLanternwellReadback(source: LanternwellReadbackSourc
   if (manifest.kind !== 'accepted' || manifest.commands !== LANTERNWELL_COMMAND_VERSION) {
     throw new Error('The Lanternwell candidate must use the current Accepted Story contract.')
   }
-  const previous = await readPointer(source, 'accepted')
+  const previous = await readLanternwellPointer(source, 'accepted')
   if ((previous?.sha256 ?? null) !== expectedPrevious) throw new Error('Selected Lanternwell pointer differs from the expected previous pointer.')
-  const rehearsal = await readPointer(source, 'rehearsal')
+  const rehearsal = await readLanternwellPointer(source, 'rehearsal')
   if (!rehearsal) throw new Error('The Lanternwell rehearsal pointer is missing.')
   const [checked, prior, practice] = await Promise.all([
     checkBook(source, manifest),
-    previous ? checkPointer(source, previous, 'accepted') : undefined,
-    checkPointer(source, rehearsal, 'rehearsal'),
+    previous ? checkLanternwellPointer(source, previous, 'accepted') : undefined,
+    checkLanternwellPointer(source, rehearsal, 'rehearsal'),
   ])
-  const after = await readPointer(source, 'accepted')
+  const after = await readLanternwellPointer(source, 'accepted')
   if (after?.path !== previous?.path || after?.sha256 !== previous?.sha256) {
     throw new Error('Selected Lanternwell pointer changed during readback.')
   }

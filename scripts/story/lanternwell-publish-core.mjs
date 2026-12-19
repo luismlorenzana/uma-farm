@@ -1,0 +1,143 @@
+// Stage approved private artifacts, verify readback, and only then perform an explicitly requested selection.
+import { createHash } from 'node:crypto'
+import { canonicalLanternwell, LANTERNWELL_COMMAND_VERSION, LANTERNWELL_RELEASE_FILE, lanternwellBookPath,
+  parseLanternwellBook, parseLanternwellManifest } from '../../packages/domain/src/lanternwell/release.ts'
+import { isLanternwellWebp, lanternwellAssetPath } from '../../packages/domain/src/lanternwell/presentation.ts'
+import { checkLanternwellPointer, readLanternwellPointer, verifyLanternwellReadback } from '../../packages/domain/src/lanternwell/readback.ts'
+
+const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
+const decode = bytes => new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+const encoded = value => Buffer.from(JSON.stringify(value))
+const source = read => ({ read, sha256, decode })
+const assert = (condition, message) => { if (!condition) throw new Error(message) }
+const sorted = values => [...values].sort()
+const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b))
+const receiptId = value => typeof value === 'string' && /^[a-zA-Z0-9._:/-]{1,160}$/.test(value)
+const generationId = value => typeof value === 'string' && /^(0|[1-9][0-9]*)$/.test(value)
+const digestId = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
+
+function scopes(manifest, book, story, art) {
+  assert(story?.version === 1 && story.kind === 'lanternwell-story' && story.status === 'approved' &&
+    story.release === manifest.release && receiptId(story.receipt) && receiptId(story.foundation) &&
+    receiptId(story.ranker) && Array.isArray(story.sourceDigests) && story.sourceDigests.length > 0 &&
+    story.sourceDigests.every(digestId), 'An approved scoped Story receipt for this exact Lanternwell book is required.')
+  assert(art?.version === 1 && art.kind === 'lanternwell-standard-art' && art.status === 'approved' &&
+    art.release === manifest.release && receiptId(art.receipt) && Array.isArray(art.assets),
+  'An approved standard Art receipt for this exact Lanternwell book is required.')
+  const { scripts, dates = [], presentation } = book.campaign
+  assert(Array.isArray(story.chapters) && same(story.chapters, scripts.map(script => script.chapter)) &&
+    Array.isArray(story.dates) && same(story.dates, dates.map(date => date.actor)), 'Story receipt does not cover the exact chapter and date scope.')
+  const perks = new Set(book.campaign.perks?.map(row => row.actor))
+  assert(dates.every(date => perks.has(date.actor)), 'An approved Lanternwell date needs all four bond perk lines.')
+  assert(presentation, 'The selected book needs approved standard presentation.')
+  const portraits = new Set(presentation.portraits.map(row => row.actor))
+  const subjects = new Set([...dates.map(date => date.actor), ...scripts.flatMap(script => script.nodes.flatMap(node =>
+    node.kind === 'encounter' ? node.fighters.map(fighter => fighter.id) : []))])
+  for (const actor of subjects) assert(portraits.has(actor), 'Required standard regular base missing for ' + actor)
+  const approvals = new Map()
+  for (const entry of art.assets) {
+    assert(entry && typeof entry.id === 'string' && digestId(entry.sourceSha256) && digestId(entry.sha256) &&
+      entry.format === 'standard' && !approvals.has(entry.id), 'Invalid or duplicate standard Art approval.')
+    approvals.set(entry.id, entry.sha256)
+  }
+  assert(approvals.size === Object.keys(presentation.assets).length &&
+    Object.entries(presentation.assets).every(([id, asset]) => approvals.get(id) === asset.sha256),
+  'Standard Art receipt does not cover the exact release asset set.')
+  return presentation
+}
+
+async function immutable(store, path, bytes) {
+  let existing = await store.get(path)
+  if (!existing) {
+    try { await store.put(path, bytes, '0', true) }
+    catch (error) {
+      existing = await store.get(path)
+      if (!existing) throw error
+    }
+  }
+  const saved = existing ?? await store.get(path)
+  assert(saved && Buffer.from(saved.bytes).equals(bytes), 'Immutable Lanternwell object differs: ' + path)
+}
+
+async function keepPointer(store, live, kind) {
+  const pointer = await readLanternwellPointer(live, kind)
+  if (!pointer) return
+  const { identity, edition } = await checkLanternwellPointer(live, pointer, kind)
+  if (edition.campaign) {
+    const book = Buffer.from(canonicalLanternwell(edition))
+    await immutable(store, lanternwellBookPath(identity.release), book)
+    if (pointer.path === 'catalog.json' || pointer.path === 'rehearsal.json') {
+      const pinned = encoded(parseLanternwellManifest({ ...identity, version: 1, bytes: book.length }))
+      await immutable(store, 'pointer.' + sha256(pinned) + '.json', pinned)
+    }
+  }
+  await immutable(store, 'pointer.' + pointer.sha256 + '.json', Buffer.from(pointer.bytes))
+  return pointer.sha256
+}
+
+const sameManifest = (a, b) => canonicalLanternwell(a) === canonicalLanternwell(b)
+const pointerGeneration = async store => (await store.get(LANTERNWELL_RELEASE_FILE))?.generation ?? '0'
+
+export async function publishLanternwell({ manifest: input, files, story, art, store, readPublished,
+  expectedPrevious, expectedGeneration, select = false }) {
+  assert(generationId(expectedGeneration), 'An exact expected selection generation is required.')
+  const manifest = parseLanternwellManifest(input)
+  assert(manifest.kind === 'accepted' && manifest.commands === LANTERNWELL_COMMAND_VERSION,
+    'Only a current Accepted Story candidate can be published.')
+  const bookPath = lanternwellBookPath(manifest.release)
+  const bookBytes = await files(bookPath)
+  assert(bookBytes && bookBytes.length === manifest.bytes && sha256(bookBytes) === manifest.release,
+    'The candidate book does not match its pin.')
+  const book = parseLanternwellBook(decode(bookBytes), 'accepted')
+  const presentation = scopes(manifest, book, story, art)
+  const staged = new Map([[bookPath, Buffer.from(bookBytes)]])
+  for (const asset of Object.values(presentation.assets)) {
+    const path = lanternwellAssetPath(asset.sha256)
+    const bytes = await files(path)
+    assert(bytes && bytes.length === asset.bytes && isLanternwellWebp(bytes) && sha256(bytes) === asset.sha256,
+      'Standard asset missing or invalid: ' + path)
+    staged.set(path, Buffer.from(bytes))
+  }
+
+  const live = source(async name => (await store.get(name))?.bytes ?? null)
+  assert(await pointerGeneration(store) === expectedGeneration, 'Selected Lanternwell generation changed.')
+  const planned = await verifyLanternwellReadback(source(async name => staged.get(name) ?? await live.read(name)), manifest, expectedPrevious)
+
+  const previousArchive = await keepPointer(store, live, 'accepted')
+  const rehearsalArchive = await keepPointer(store, live, 'rehearsal')
+  assert((previousArchive ?? null) === expectedPrevious && rehearsalArchive === planned.rehearsal.pointerSha256,
+    'Lanternwell selected or rehearsal pointer changed before archiving.')
+  for (const [path, bytes] of staged) await immutable(store, path, bytes)
+  const next = encoded(manifest)
+  const archive = sha256(next)
+  await immutable(store, 'pointer.' + archive + '.json', next)
+  const published = source(readPublished)
+  const advertised = await readLanternwellPointer(published, 'accepted')
+  const checked = await verifyLanternwellReadback(published, manifest, advertised?.sha256 ?? null)
+  assert(checked.previous?.path === planned.previous?.path &&
+    checked.previous?.release === planned.previous?.release &&
+    checked.previous?.commands === planned.previous?.commands && checked.previous?.profile === planned.previous?.profile &&
+    checked.rehearsal.release === planned.rehearsal.release && checked.rehearsal.commands === planned.rehearsal.commands,
+  'Authenticated Lanternwell reader differs from the selected or rehearsal storage pointer.')
+  // The previously read hash guards legacy selection. The conditional write below guards the versioned pointer atomically.
+  const before = await readLanternwellPointer(live, 'accepted')
+  const practice = await readLanternwellPointer(live, 'rehearsal')
+  assert((before?.sha256 ?? null) === expectedPrevious && practice?.sha256 === rehearsalArchive &&
+    await pointerGeneration(store) === expectedGeneration, 'Lanternwell selection or rehearsal changed during publication.')
+
+  let selection
+  if (select) {
+    await store.put(LANTERNWELL_RELEASE_FILE, next, expectedGeneration, false)
+    const selected = await store.get(LANTERNWELL_RELEASE_FILE)
+    assert(selected && sha256(selected.bytes) === archive, 'Selected Lanternwell storage readback differs.')
+    const pointer = await readLanternwellPointer(published, 'accepted')
+    assert(pointer?.path === LANTERNWELL_RELEASE_FILE && sameManifest(parseLanternwellManifest(JSON.parse(decode(pointer.bytes))), manifest),
+      'Authenticated Lanternwell selected readback differs.')
+    const confirmation = await verifyLanternwellReadback(published, manifest, pointer.sha256)
+    assert(confirmation.rehearsal.release === planned.rehearsal.release, 'Lanternwell rehearsal changed during selection.')
+    selection = { generation: selected.generation, pointerSha256: archive }
+  }
+  return { mode: select ? 'selected' : 'staged', candidate: checked.candidate, previous: planned.previous,
+    rehearsal: planned.rehearsal, retention: checked.retention, archive, previousArchive, rehearsalArchive, selection,
+    approvals: { story: story.receipt, art: art.receipt, foundation: story.foundation, ranker: story.ranker } }
+}

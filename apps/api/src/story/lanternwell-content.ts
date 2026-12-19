@@ -3,10 +3,10 @@ import { resolve } from 'node:path'
 import { BadGatewayException } from '@nestjs/common'
 import { BucketFileSource, DirectoryFileSource, PrivatePackModule, type FileSource } from '@luismlorenzana/uma-server/content'
 import { LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE, LANTERNWELL_RELEASE_FILE, LANTERNWELL_REHEARSAL_RELEASE_FILE,
-  LANTERNWELL_BOOK_PATH, lanternwellBookPath, parseLanternwellBook, parseLanternwellEdition, parseLanternwellManifest } from '@farm/domain'
+  LANTERNWELL_BOOK_PATH, LANTERNWELL_ASSET_PATH, isLanternwellWebp, lanternwellAssetPath, lanternwellBookPath, parseLanternwellBook, parseLanternwellEdition, parseLanternwellManifest } from '@farm/domain'
 
 const allow = [LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE, LANTERNWELL_RELEASE_FILE,
-  LANTERNWELL_REHEARSAL_RELEASE_FILE, LANTERNWELL_BOOK_PATH]
+  LANTERNWELL_REHEARSAL_RELEASE_FILE, LANTERNWELL_BOOK_PATH, LANTERNWELL_ASSET_PATH]
 
 /** Every route, including the immutable archive, is served behind the Farm owner guard. */
 export function lanternwellCatalogs(source: FileSource, mode: 'private' | 'development'): FileSource {
@@ -19,6 +19,11 @@ export function lanternwellCatalogs(source: FileSource, mode: 'private' | 'devel
       const bytes = await read(path)
       if (!bytes) return null
       try {
+        if (LANTERNWELL_ASSET_PATH.test(path)) {
+          const hash = createHash('sha256').update(bytes).digest('hex')
+          if (lanternwellAssetPath(hash) !== path || !isLanternwellWebp(bytes)) throw new Error('Lanternwell standard asset failed verification.')
+          return bytes
+        }
         const text = Buffer.from(bytes).toString('utf8')
         if (LANTERNWELL_BOOK_PATH.test(path)) {
           const hash = createHash('sha256').update(bytes).digest('hex')
