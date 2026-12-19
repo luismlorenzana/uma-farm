@@ -51,6 +51,12 @@ Bind her first Bloom or the selected Adventure chapter with its full prerequisit
 
 The standard Art receipt needs the heroine's regular base and expressions for the date invitation and its outcomes, the approved date scene and venue plate where required, the public entrance and Hollow arena with their anchors, the heroine Bloom figure or portrait, and the encounter's approved foes, pact forms and effects. Each entry records the exact hash, the consumer, and the available approved fallback. Keep the previous book and the rehearsal available through readback. [LW3 acceptance and rollout](../handoff/tasks/lanternwell-authored-cutover.md)
 
+## Review readback
+
+Run `pnpm lanternwell:readback --candidate <private-candidate-dir> --served <private-release-snapshot> --expected-previous <absent|sha256>` against the staged candidate and a private snapshot of the currently served objects. Supply the SHA-256 of the exact selected pointer bytes from that snapshot. Use `absent` only when both accepted pointer paths are absent. The check reads the candidate by its immutable address, verifies the previous selected payload and rehearsal, and reads the selected pointer again to catch a change during readback. A deployed rehearsal projection is normalized to the same pinned book the game can reopen. A versioned rehearsal is verified from its archive.
+
+The local receipt lists pins, playable chapter and date counts, and the compatibility verdict. The API fixture runs the same readback against the owner-guarded endpoints, including a wrong prior pointer, a missing prior archive, a changed pointer and a rejected token. For live selection, record the expected GCS generation and use it as the publication precondition. Repeat owner-authenticated readback on the uploaded archive before advancing the pointer. Review readback has no publishing action. [Authored cutover gates](../handoff/tasks/lanternwell-authored-cutover.md)
+
 ## Installed acceptance route
 
 1. Open **Menu → Lanternwell → Rehearsal** or the accepted candidate. Use **Use latest** at idle for an older rehearsal profile.
