@@ -2,6 +2,7 @@ import { parseLanternwellCatalog, type LanternwellCatalog, type LanternwellChapt
 import { ELEMENTS, STYLES, type Element, type EnemySpec, type Style } from './hollow'
 import { parseLanternwellPresentation, type LanternwellPresentation } from './presentation'
 import type { HomeGrade } from './home'
+import { parseHomeStories, type HomeStory } from './home-story'
 import { BOND_RANKS, type BondRank, type HomeDateScript, type HomePerks } from './social'
 
 interface LanternwellLine { speaker?: string; text: string }
@@ -21,7 +22,7 @@ export interface ChapterScript {
 }
 
 export interface LanternwellEdition extends LanternwellCatalog {
-  campaign?: { version: 1; scripts: ChapterScript[]; dates?: HomeDateScript[]; perks?: HomePerks[]; presentation?: LanternwellPresentation }
+  campaign?: { version: 1; scripts: ChapterScript[]; dates?: HomeDateScript[]; perks?: HomePerks[]; presentation?: LanternwellPresentation; homeStories?: HomeStory[] }
 }
 
 export function homeWell(catalog: LanternwellCatalog) {
@@ -252,7 +253,9 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
   }
   const presentation = input.presentation === undefined ? undefined :
     parseLanternwellPresentation(input.presentation, catalog, scripts, dates ?? [])
-  return { version: 1, scripts, ...(dates && { dates }), ...(perks && { perks }), ...(presentation && { presentation }) }
+  const homeStories = input.homeStories === undefined ? undefined : parseHomeStories(input.homeStories, catalog, dates ?? [])
+  return { version: 1, scripts, ...(dates && { dates }), ...(perks && { perks }), ...(presentation && { presentation }),
+    ...(homeStories && { homeStories }) }
 }
 
 export function parseLanternwellEdition(value: unknown): LanternwellEdition {

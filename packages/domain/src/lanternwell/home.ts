@@ -1,7 +1,8 @@
 import { REGION_TOWN_ORDER, finishRegionalPhase, regionalPhaseKey, spendRegionalActions, startRegionalTurn,
   townInPlay, type RegionalTurn } from '../region/turn'
-import type { LanternwellCatalog } from './catalog'
+import type { LanternwellCatalog, LanternwellPerson } from './catalog'
 import type { DateBooking } from './social'
+import type { HomeStoryReceipt, HomeStoryRun } from './home-story-play'
 
 export type Material = 'ore' | 'iron' | 'greens' | 'ration'
 export type HomeGrade = 1 | 2
@@ -30,6 +31,9 @@ export interface LanternwellHome {
   orders: Record<string, BaseOrder>
   dates?: Record<string, DateBooking>
   activeDate?: string
+  activeStory?: HomeStoryRun
+  storyLog?: HomeStoryReceipt[]
+  homeParticipants?: string[]
 }
 
 export const EMPTY_BOND: HomeBond = { trust: 0, romance: 0, spouse: 0 }
@@ -140,6 +144,14 @@ export function visitHome(catalog: LanternwellCatalog, home: LanternwellHome, ph
   if (!atBase && !night && person.quarter !== activeQuarter(catalog, home.turn)) throw new Error('Visit her during her quarter pass.')
   if (night && current.trust === 0) throw new Error('Meet her during the day first.')
   if (current.visited === regionalPhaseKey(home.turn)) throw new Error('You already met this phase.')
+  const bond = homeVisitBond(person, current, home.turn, phase, visit)
+  const turn = spendRegionalActions(home.turn, phase, 1)
+  return { ...home, turn, bonds: { ...home.bonds, [actor]: bond } }
+}
+
+export function homeVisitBond(person: LanternwellPerson, current: HomeBond, turn: RegionalTurn,
+  phase: string, visit: HomeVisit): HomeBond {
+  const night = turn.phase === 'night'
   if (visit !== 'talk' && person.romance !== true) throw new Error('This resident has a friendship route.')
   const bond = { ...current, visited: phase }
   switch (visit) {
@@ -157,16 +169,16 @@ export function visitHome(catalog: LanternwellCatalog, home: LanternwellHome, ph
       break
     case 'propose':
       if (current.romance < 5 || current.wedding !== undefined || current.spouse > 0) throw new Error('A proposal opens at Romance 5.')
-      bond.wedding = home.turn.day + 2
+      bond.wedding = turn.day + 2
       break
     case 'vows':
-      if (!night || current.wedding === undefined || current.wedding > home.turn.day) throw new Error('Share vows on or after the booked night.')
+      if (!night || current.wedding === undefined || current.wedding > turn.day) throw new Error('Share vows on or after the booked night.')
       bond.spouse = 1
       delete bond.wedding
       break
     default: throw new Error('Unknown visit.')
   }
-  return { ...home, turn: spendRegionalActions(home.turn, phase, 1), bonds: { ...home.bonds, [actor]: bond } }
+  return bond
 }
 
 export function bondBonus(bond: HomeBond) {

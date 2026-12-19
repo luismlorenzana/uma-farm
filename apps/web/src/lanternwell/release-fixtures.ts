@@ -71,3 +71,33 @@ export function homeRoadEdition() {
     ],
   } })
 }
+
+export function homeStoryEdition(withStories = true) {
+  const book = homeRoadEdition()
+  book.places.push({ id: 'cafe', kind: 'cafe', area: 'lantern-house', name: 'Candle Cafe' })
+  Object.assign(book.chapters[0]!, { kind: 'bloom', battles: 1 })
+  const scene = (id: string, ...lines: string[]) => ({ id, place: 'cafe', lines })
+  return parseLanternwellEdition({ ...book, campaign: { ...book.campaign, version: 1,
+    dates: [{ ...book.campaign!.dates![0], place: 'cafe' }],
+    scripts: [{ chapter: 'first-light', entry: 'well', start: 'camp', nodes: [
+      { id: 'camp', kind: 'camp', next: 'front' },
+      { id: 'front', kind: 'encounter', place: 'breach', next: 'ending', seats: 1, rationGrade: 1,
+        fighters: [{ id: 'reed', style: 'blade', element: 'flame' }],
+        enemies: [{ id: 'shard', name: 'Window Shard', weak: 'shot', element: 'frost', hp: 9, shield: 1, power: 3 }] },
+      { id: 'ending', kind: 'ending', text: 'The keeper carries a lamp back to the Well.' },
+    ] }],
+    ...(withStories && { homeStories: [{
+      actor: 'reed', first: scene('reed-intro', 'Do you know whose lamp this was?', 'Let me show you the mark.'),
+      visits: [scene('reed-repeat-1', 'The glass is ready.'), scene('reed-repeat-2', 'Bring it here when the street is quiet.')],
+      courtship: scene('reed-courtship', 'Would you walk back here with me?'),
+      participation: { invite: scene('reed-house-invite', 'I will bring the lamp by.'), gathering: scene('reed-house-visit', 'Leave it on the table.', 'The lamp has a home.') },
+      date: { invitation: scene('reed-date-invitation', 'I saved the corner table.', 'Stay awhile?'),
+        stay: scene('reed-date-stay', 'We stayed until the lamp went out.', 'See you tomorrow.'),
+        decline: scene('reed-date-decline', 'Of course. Goodnight.', 'The table will be here.'),
+        nextDay: { stay: scene('reed-next-stay', 'Last night was lovely.'), decline: scene('reed-next-decline', 'Good morning. The lamp is ready.') } },
+    }, {
+      actor: 'fern', first: scene('fern-intro', 'The basket is mine.'), visits: [scene('fern-repeat', 'I finished the basket.')],
+      participation: { invite: scene('fern-house-invite', 'I will come to the House.'), gathering: scene('fern-house-visit', 'Here is my basket.') },
+    }] }),
+  } })
+}

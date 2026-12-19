@@ -4,12 +4,12 @@ import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
-import { parseLanternwellEdition, regionalPhaseKey, type LanternwellCommand } from '@farm/domain'
+import { LANTERNWELL_HOME_STORY_COMMAND_VERSION, lotId, parseLanternwellEdition, regionalPhaseKey, type LanternwellCommand } from '@farm/domain'
 import { readLanternwellAsset } from './art-load'
 import { Workspace } from './Lanternwell'
 import { GameProvider } from './GameContext'
-import { prepareProfile, readProfile, settleProfile, type ProfileView } from './profile'
-import { fixture, homeRoadEdition } from './release-fixtures'
+import { adoptProfile, prepareProfile, readProfile, settleProfile, type ProfileView } from './profile'
+import { fixture, homeRoadEdition, homeStoryEdition } from './release-fixtures'
 
 vi.mock('./art-load', () => ({ readLanternwellAsset: vi.fn() }))
 
@@ -282,3 +282,185 @@ it('uses exact standard visuals from the pinned Home date and solo Bloom and ret
   expect(settled.play.journal['first-light']?.entry.returnTo).toBe(well)
   expect(settled.rules.scripts.has('second-light')).toBe(false)
 })
+
+async function selectValue(label: string, value: string) {
+  const select = [...host.querySelectorAll('label')].find(node => node.firstChild?.textContent === label)?.querySelector('select')
+  if (!select || ![...select.options].some(option => option.value === value)) throw new Error('Missing stock option ' + label + ' / ' + value)
+  await act(async () => {
+    select.value = value
+    select.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+}
+
+it('takes a fresh resident through authored Home scenes, date and household to a frozen solo Hollow return', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  const book = homeStoryEdition()
+  const { choice, manifest } = await fixture(book, 'accepted', LANTERNWELL_HOME_STORY_COMMAND_VERSION)
+  const alternate = structuredClone(book)
+  alternate.campaign!.homeStories![0]!.first.lines[1] = 'A later edition changed this line.'
+  const { choice: advertised } = await fixture(alternate, 'accepted', LANTERNWELL_HOME_STORY_COMMAND_VERSION)
+  const owner = 'lanternwell-authored-home-to-hollow'
+  const initial = await prepareProfile(owner, choice, offline)
+  const read = () => readProfile(initial.ref, offline)
+  const open = async (path: string) => mount(await read(), path)
+  const home = '/lanternwell/home'
+  const work = home + '?service=work'
+  const visits = home + '?service=visits'
+  const calendar = home + '?service=calendar'
+  const person = '/lanternwell/people/reed'
+  const well = home + '/lantern-house/well'
+  const bloom = '/lanternwell/chapters/first-light'
+  const iron = lotId('plot-0', 'iron', 1)
+  const ration = lotId('plot-0', 'ration', 1)
+  const choose = (text: string) => click(() => button(text))
+  const go = (href: string) => click(() => link(href))
+  const scene = async (label: string) => { await choose(label); await choose('Finish scene') }
+  const enterVisit = async () => { await open(visits); await go(person) }
+  const finishDayPasses = async () => {
+    for (let pass = 1; pass < 5; pass++) {
+      await choose('Run crew shift')
+      await choose('Finish pass')
+    }
+  }
+
+  await mount(initial, work)
+  await choose('Plant greens')
+  await go(visits)
+  await go(person)
+  await choose('Introduce yourself')
+  await choose('Continue scene')
+  const meeting = await read()
+  expect(meeting.play.home.activeStory).toMatchObject({ scene: 'reed-intro', line: 1 })
+  expect(meeting.play.home.turn.spent).toBe(2)
+  expect(meeting.play.home.bonds.reed).toBeUndefined()
+  await expect(settleProfile(meeting, { kind: 'home-advance', phase: regionalPhaseKey(meeting.play.home.turn) })).rejects
+    .toThrow('Finish the open Home scene')
+  expect((await adoptProfile(meeting, advertised)).kind).toBe('busy')
+  const reopened = await prepareProfile(owner, advertised, offline)
+  expect(reopened.pin.release).toBe(manifest.release)
+  await mount(reopened, visits)
+  await click(() => [...host.querySelectorAll('a')].find(node => node.textContent === 'Continue visit'))
+  expect(host.querySelector('[aria-label="Introduce yourself"]')?.textContent).toContain('Let me show you the mark.')
+  await choose('Finish scene')
+  expect((await read()).play.home.bonds.reed?.trust).toBe(1)
+
+  await open(work)
+  await choose('Run crew shift')
+  await choose('Smelt iron')
+  await enterVisit()
+  await scene('Visit')
+  await open(work)
+  await choose('Finish pass')
+  await finishDayPasses()
+  await enterVisit()
+  await scene('Visit')
+  expect((await read()).play.home.bonds.reed).toMatchObject({ trust: 3, spark: 30 })
+
+  await open(work)
+  await choose('Start next day')
+  await choose('Harvest greens')
+  await enterVisit()
+  await scene('Ask to court')
+  await choose('Book date night')
+  await open(work)
+  await choose('Run crew shift')
+  await selectValue('Source lot', lotId('plot-0', 'greens', 1))
+  await choose('Cook ration')
+  await choose('Cook ration')
+  await enterVisit()
+  await scene('Share meal')
+  const fed = await read()
+  expect(fed.play.home.lots[ration]?.quantity).toBe(1)
+  expect(fed.play.home.bonds.reed).toMatchObject({ trust: 4, spark: 50, romance: 1 })
+
+  await open(calendar)
+  await choose('Finish pass')
+  await finishDayPasses()
+  await choose('Attend date')
+  await choose('Continue scene')
+  const paused = await read()
+  expect(paused.play.home.activeStory).toMatchObject({ scene: 'reed-date-invitation', line: 1, day: 2 })
+  expect(paused.play.home.turn.spent).toBe(1)
+  await open(calendar)
+  expect(host.querySelector('[aria-label="Date invitation"]')?.textContent).toContain('Stay awhile?')
+  await choose('Stay')
+  await open(calendar)
+  expect(host.querySelector('[aria-label="Stay"]')?.textContent).toContain('We stayed until the lamp went out.')
+  await choose('Continue scene')
+  await choose('Finish scene')
+  const afterDate = await read()
+  expect(afterDate.play.home.dates?.['reed:2']?.result).toBe('accepted')
+  expect(afterDate.play.home.bonds.reed).toMatchObject({ romance: 2, spark: 100 })
+  expect(afterDate.play.home.turn.spent).toBe(1)
+  await choose('Replay date')
+  expect(host.textContent).toContain('We stayed until the lamp went out.')
+  expect((await read()).revision).toBe(afterDate.revision)
+
+  await choose('Start next day')
+  await enterVisit()
+  await scene('Next-day visit')
+  expect((await read()).play.home.storyLog?.filter(entry => entry.event === 'followup')).toMatchObject([{ scene: 'reed-next-stay', day: 2 }])
+  await open(work)
+  await choose('Run crew shift')
+  await enterVisit()
+  await scene('Invite to Lantern House')
+  expect((await read()).play.home.homeParticipants).toEqual(['reed'])
+  await open(work)
+  await choose('Finish pass')
+  await finishDayPasses()
+  await open(visits)
+  expect(host.querySelector('[aria-label="Lantern House participants"] a')?.textContent).toBe('Reed')
+  await go(person)
+  await choose('House visit')
+  await choose('Continue scene')
+  const pausedHouse = await read()
+  expect(pausedHouse.play.home.activeStory).toMatchObject({ scene: 'reed-house-visit', line: 1 })
+  await choose('Book date night')
+  const rebooked = await read()
+  expect(rebooked.play.home.activeStory).toEqual(pausedHouse.play.home.activeStory)
+  expect(rebooked.play.home.dates?.['reed:8']).toMatchObject({ actor: 'reed', day: 8 })
+  expect(rebooked.play.home.turn).toEqual(pausedHouse.play.home.turn)
+  await open(well)
+  await go(bloom)
+  await choose('Start chapter')
+  const beforeFront = await read()
+  await selectValue('Fit equipment', iron)
+  await selectValue('Pack ration', ration)
+  await choose('Enter the Hollow')
+  const deployed = await read()
+  const frozen = deployed.play.active?.battle?.input
+  expect(frozen?.fighters).toEqual([{ id: 'reed', style: 'blade', element: 'flame', hp: 16, guard: 2, power: 4 }])
+  expect(frozen?.preparation).toEqual({ spark: { reed: 25 }, gear: { reed: ['blade'] },
+    fitting: { actor: 'reed', gear: 'blade', lot: iron, grade: 1 }, ration: { lot: ration, grade: 1 } })
+  expect(deployed.play.home.bonds.reed?.spark).toBe(75)
+  expect(deployed.play.home.lots[iron]?.quantity).toBe(0)
+  expect(deployed.play.home.lots[ration]?.quantity).toBe(0)
+  await open(bloom)
+  expect((await read()).play.active?.battle?.input).toEqual(frozen)
+  await choose('Light the lantern')
+  const lit = await read()
+  expect(lit.play.home.activeStory).toMatchObject({ scene: 'reed-house-visit', line: 1 })
+  await click(() => [...host.querySelectorAll('a')].find(node => node.textContent === 'Continue visit'))
+  expect(host.querySelector('[aria-label="House visit"]')?.textContent).toContain('The lamp has a home.')
+  await choose('Finish scene')
+  const homeSettled = await read()
+  expect(homeSettled.play.home.bonds.reed).toMatchObject({ spark: 85, romance: 2 })
+  expect(homeSettled.play.active?.battle).toEqual(lit.play.active?.battle)
+  await click(() => [...host.querySelectorAll('a')].find(node => node.textContent === 'Continue chapter'))
+  for (let move = 0; move < 6 && !button('Continue after victory'); move++) {
+    const kindle = button('Kindle \u00b7 Reed')
+    const technique = button('Technique \u00b7 1 Focus')
+    await click(() => kindle && !kindle.disabled ? kindle : technique && !technique.disabled ? technique : button('Strike'))
+  }
+  await choose('Continue after victory')
+  await choose('Record result and return')
+  const result = await read()
+  expect(host.querySelector('[data-path]')?.getAttribute('data-path')).toBe(well)
+  expect(result.play.journal['first-light']?.entry.returnTo).toBe(well)
+  expect(result.play.home.turn).toEqual(beforeFront.play.home.turn)
+  expect(result.play.home.dates).toEqual(beforeFront.play.home.dates)
+  expect(result.play.home.storyLog).toEqual(homeSettled.play.home.storyLog)
+  expect(result.play.home.storyLog?.length).toBe((beforeFront.play.home.storyLog?.length ?? 0) + 1)
+}, 30_000)

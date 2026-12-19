@@ -28,7 +28,7 @@ async function main() {
   const payload = lanternwellBookPath(manifest.release)
   const local = await standardFile(staged, payload)
   const decoder = new TextDecoder('utf-8', { fatal: true })
-  const book = parseLanternwellBook(decoder.decode(local), 'accepted')
+  const book = parseLanternwellBook(decoder.decode(local), 'accepted', manifest.commands)
   const assets = new Set(Object.values(book.campaign?.presentation?.assets ?? {}).map(asset => lanternwellAssetPath(asset.sha256)))
   const source = { sha256, decode: bytes => decoder.decode(bytes), async read(path) {
     const bytes = await optional(served, path)

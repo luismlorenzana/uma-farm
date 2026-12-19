@@ -1,3 +1,4 @@
+import { homeStoryScenes } from './home-story'
 import { isLanternwellWebp, lanternwellAssetPath } from './presentation'
 import { LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE } from './catalog'
 import { createRehearsal, parseLanternwellEdition, type LanternwellEdition } from './campaign'
@@ -36,7 +37,7 @@ async function checkBook(source: LanternwellReadbackSource, manifest: Lanternwel
     throw new Error('Lanternwell archive checksum mismatch: ' + path)
   }
   const { kind, profile, release, commands } = manifest
-  const edition = parseLanternwellBook(source.decode(bytes), kind)
+  const edition = parseLanternwellBook(source.decode(bytes), kind, commands)
   for (const [id, asset] of Object.entries(edition.campaign?.presentation?.assets ?? {})) {
     const data = await source.read(lanternwellAssetPath(asset.sha256))
     if (!data || data.length !== asset.bytes || !isLanternwellWebp(data) || await source.sha256(data) !== asset.sha256) {
@@ -66,6 +67,7 @@ export async function checkLanternwellPointer(source: LanternwellReadbackSource,
 
 const describe = ({ edition, identity }: BookCheck) => ({
   ...identity, playableChapters: edition.campaign?.scripts.length ?? 0, dateRoutes: edition.campaign?.dates?.length ?? 0,
+  homeScenes: edition.campaign?.homeStories?.flatMap(homeStoryScenes).length ?? 0,
   standardAssets: Object.keys(edition.campaign?.presentation?.assets ?? {}).length,
 })
 
@@ -76,7 +78,7 @@ export async function verifyLanternwellReadback(source: LanternwellReadbackSourc
     throw new Error('Expected previous pointer must be absent or a SHA-256 digest.')
   }
   const manifest = parseLanternwellManifest(candidate)
-  if (manifest.kind !== 'accepted' || manifest.commands !== LANTERNWELL_COMMAND_VERSION) {
+  if (manifest.kind !== 'accepted' || manifest.commands < LANTERNWELL_COMMAND_VERSION) {
     throw new Error('The Lanternwell candidate must use the current Accepted Story contract.')
   }
   const previous = await readLanternwellPointer(source, 'accepted')

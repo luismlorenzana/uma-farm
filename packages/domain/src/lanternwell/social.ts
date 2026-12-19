@@ -4,6 +4,7 @@ import { bondBonus, EMPTY_BOND, takeHomeLot, visitHome, type HomeBond, type Lant
 
 export const MAX_SPARK = 100
 export const FRONT_SPARK = 25
+export const talkSpark = (bond: HomeBond, meal: boolean) => Math.min(MAX_SPARK, (bond.spark ?? 0) + (meal ? 20 : 10))
 export const BOND_RANKS = ['early', 'middle', 'romance', 'top'] as const
 export type BondRank = typeof BOND_RANKS[number]
 
@@ -83,7 +84,7 @@ export function settleHomeSocial(edition: LanternwellEdition, home: LanternwellH
     if (home.activeDate) throw new Error('Finish the open date first.')
     const stocked = command.meal ? takeHomeLot(home, command.meal, 'ration') : home
     const next = visitHome(edition, stocked, command.phase, command.actor, 'talk', !!command.base)
-    const spark = Math.min(MAX_SPARK, (bond.spark ?? 0) + (command.meal ? 20 : 10))
+    const spark = talkSpark(bond, !!command.meal)
     return { ...next, bonds: { ...next.bonds, [command.actor]: { ...next.bonds[command.actor]!, spark } } }
   }
 
