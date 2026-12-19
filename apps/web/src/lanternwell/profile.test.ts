@@ -3,7 +3,7 @@ import Dexie from 'dexie'
 import { expect, it, vi } from 'vitest'
 import { activeNode, regionalPhaseKey, type LanternwellCommand } from '@farm/domain'
 import { legacyBook } from './book'
-import { adoptProfile, importLegacyProfile, prepareProfile, profileRef, readProfile, settleProfile,
+import { adoptProfile, importLegacyProfile, listCheckpoints, listProfiles, prepareProfile, profileRef, readProfile, restoreCheckpoint, settleProfile,
   StaleLanternwell } from './profile'
 import { edition, fixture, foundation } from './release-fixtures'
 
@@ -89,6 +89,35 @@ it('resumes an old choice and frozen fight, settles one receipt, then adopts an 
   expect(updated.play).toEqual(view.play)
   expect(updated.pin).toEqual(candidate.book.pin)
   expect(updated.rules.scripts.has('second-light')).toBe(true)
+
+  const [checkpoint] = await listCheckpoints(view.ref.owner)
+  expect(checkpoint).toMatchObject({ release: first.book.pin.release, revision: view.revision })
+  await expect(restoreCheckpoint('another-owner', checkpoint!.id, offline)).rejects.toThrow('unavailable')
+  const disk = raw()
+  await disk.open()
+  try {
+    await disk.table('pinnedBooks').delete(JSON.stringify([view.ref.owner, first.book.pin.release, first.book.pin.commands]))
+  } finally { disk.close() }
+  await expect(restoreCheckpoint(view.ref.owner, checkpoint!.id, offline)).rejects.toThrow('Offline')
+  expect(await listProfiles(view.ref.owner)).toHaveLength(1)
+  const archive = vi.fn(async () => first.book)
+  const [a, b] = await Promise.all([
+    restoreCheckpoint(view.ref.owner, checkpoint!.id, archive),
+    restoreCheckpoint(view.ref.owner, checkpoint!.id, archive),
+  ])
+  expect(archive).toHaveBeenCalledWith(first.book.pin, 'accepted')
+  expect(a).toEqual(b)
+  expect(a.ref.id).not.toBe(updated.ref.id)
+  expect(a.pin).toEqual(first.book.pin)
+  expect(a.play).toEqual(view.play)
+  expect(a.rules.scripts.has('second-light')).toBe(false)
+  expect(await listProfiles(view.ref.owner)).toContainEqual({
+    ...a.ref, release: a.pin.release,
+  })
+  await settleProfile(a, { kind: 'travel', place: 'station' })
+  expect((await restoreCheckpoint(view.ref.owner, checkpoint!.id, offline)).revision).toBe(a.revision + 1)
+  expect((await readProfile(updated.ref, offline)).revision).toBe(updated.revision)
+  expect(await listCheckpoints(view.ref.owner)).toEqual([checkpoint])
 })
 
 it('keeps an incompatible profile on its pin and recovers the exact prior archive after cache loss', async () => {
