@@ -37,9 +37,9 @@ story bucket. [Tier release staging](../tier-releases.md#build-and-readback)
 
 ### Lanternwell
 
-The lazy Lanternwell route uses the existing owner sign-in and landscape stage. The owner-guarded /api/lanternwell/catalog.json serves the accepted book with its validated script dependency closure. The separate /api/lanternwell/rehearsal.json serves a projection of the foundation register from the existing private Farm bucket. Generated rehearsal scenes and encounters run against that projection. The installed app offers the accepted playable book when available and otherwise offers the rehearsal. Deployment keeps development drafts out of both owner-facing paths. The API issues content and never applies a game command.
+The lazy Lanternwell route uses the existing owner sign-in and landscape stage. Its Menu entry lists Accepted Story and Rehearsal separately. The owner-guarded reader serves validated versioned manifests and immutable books from the private Farm bucket and still reads the deployed catalog and rehearsal projections.
 
-Lanternwell keeps an account- and edition-scoped command journal in its own IndexedDB database. Transactions compare the expected command revision before appending. The device reconstructs Home, Road and the active fight from the pinned edition and committed commands. The last opened catalog supports a warm offline start. A profile with saved play keeps its pinned catalog when the advertised book changes. The Valley maintains its separate save and cloud lifecycle. [Installed playthrough](../handoff/tasks/lanternwell-system-foundation.md#installed-playthrough)
+Lanternwell stores account-scoped profiles in its own IndexedDB database. A profile records its exact book and command version. A transaction compares the release pin and command revision before appending. The device can reconstruct a paused chapter and its frozen fight from the verified book cached locally or fetched by its immutable archive address. Compatible updates become available between chapters. [Reader and save contract](lanternwell-release-contract.md)
 
 ### Private splash delivery
 

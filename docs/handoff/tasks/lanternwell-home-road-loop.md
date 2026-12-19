@@ -1,6 +1,6 @@
 # LW2 · Lanternwell Home, Road and Spark
 
-Turn Lanternwell’s shipped rehearsal loop into the game’s full playable Home-to-Road contract on LW1’s versioned interface. Own the player navigation, calendar, relationships, and combat preparation. [Coordination plan](../../three-game-rollout.md) · [LW1](lanternwell-release-boundary.md) · [Systems and navigation](../../design/lanternwell-systems.md)
+Turn Lanternwell’s shipped rehearsal loop into the game’s full playable Home-to-Road contract on LW1’s versioned interface. Own the player navigation, calendar, relationships, and combat preparation. [Coordination plan](../../three-game-rollout.md) · [LW1 reader and save contract](../../technical/lanternwell-release-contract.md) · [Systems and navigation](../../design/lanternwell-systems.md)
 
 ## Build
 

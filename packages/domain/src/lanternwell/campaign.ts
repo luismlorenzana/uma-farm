@@ -156,8 +156,8 @@ function parseNode(value: unknown): ChapterNode {
 function validateScript(catalog: LanternwellCatalog, chapter: LanternwellChapter, script: ChapterScript) {
   const entry = catalog.places.find(p => p.id === script.entry)
   const city = chapterCity(catalog, chapter)
-  if (!entry || entry.area !== (city ?? 'lantern-house')) bad('entry is outside the chapter context')
-  if (chapter.battles && !city && entry?.kind !== 'well') bad('Hollow chapters must start at the well or on the Road')
+  if (!entry || entry.area !== (city ?? 'lantern-house')) bad(chapter.id + ' → ' + script.entry + ': entry is outside the chapter context')
+  if (chapter.battles && !city && entry?.kind !== 'well') bad(chapter.id + ' → ' + script.entry + ': Hollow chapters must start at the well or on the Road')
   const declared = new Set(chapter.cast === 'any' ? catalog.people.map(person => person.id) : participants(chapter))
   const nodes = new Map(script.nodes.map(node => [node.id, node]))
   if (nodes.size !== script.nodes.length) bad('duplicate node')
@@ -166,19 +166,24 @@ function validateScript(catalog: LanternwellCatalog, chapter: LanternwellChapter
   function visit(next: string): number {
     const memo = outcomes.get(next)
     if (memo !== undefined) return memo
-    if (active.has(next)) bad('chapter node cycle')
-    const node = nodes.get(next) ?? bad('unknown chapter node')
+    if (active.has(next)) bad(chapter.id + ' → ' + next + ': chapter node cycle')
+    const node = nodes.get(next) ?? bad(chapter.id + ' → ' + next + ': unknown chapter node')
     active.add(next)
     let battles = 0
-    if (node.kind === 'scene' && node.lines.some(line => line.speaker &&
-      !declared.has(line.speaker) && !(chapter.cast === 'any' && catalog.people.some(person => person.id === line.speaker)))) bad('undeclared speaker')
+    if (node.kind === 'camp' && nodes.get(node.next)?.kind !== 'encounter') {
+      bad(chapter.id + '/' + node.id + ' → ' + node.next + ': camp needs an encounter')
+    }
+    const speaker = node.kind === 'scene' && node.lines.find(line => line.speaker && !declared.has(line.speaker))?.speaker
+    if (speaker) bad(chapter.id + '/' + node.id + ' → ' + speaker + ': undeclared speaker')
     if (node.kind === 'encounter') {
       const place = catalog.places.find(p => p.id === node.place)
       const mirror = catalog.areas.find(area => area.id === place?.area)
       if (mirror?.kind !== 'hollow' || mirror.city !== city ||
-        (catalog.areas.some(area => area.id === chapter.area && area.kind === 'hollow') && mirror.id !== chapter.area)) bad('encounter is outside its Hollow')
+        (catalog.areas.some(area => area.id === chapter.area && area.kind === 'hollow') && mirror.id !== chapter.area)) bad(chapter.id + '/' + node.id + ' → ' + node.place + ': encounter is outside its Hollow')
       const fighters = new Set(node.fighters.map(fighter => fighter.id))
-      if (fighters.size !== node.fighters.length || node.fighters.some(fighter => !declared.has(fighter.id))) bad('illegal front fighters')
+      const outsider = node.fighters.find(fighter => !declared.has(fighter.id))
+      if (outsider) bad(chapter.id + '/' + node.id + ' → ' + outsider.id + ': illegal front fighter')
+      if (fighters.size !== node.fighters.length) bad(chapter.id + '/' + node.id + ': duplicate front fighter')
       if ((chapter.kind === 'bloom' || chapter.kind === 'reckoning') && (fighters.size !== 1 || !fighters.has(chapter.leads[0] ?? ''))) bad('personal front must use its lead')
       if (new Set(node.enemies.map(enemy => enemy.id)).size !== node.enemies.length) bad('duplicate enemy')
       battles = 1
@@ -203,14 +208,16 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
   const scripts = array(input.scripts, 1, graph.size).map(value => {
     const row = obj(value)
     const script = { chapter: id(row.chapter), entry: id(row.entry), start: id(row.start), nodes: array(row.nodes, 1, 180).map(parseNode) }
-    const chapter = graph.get(script.chapter) ?? bad('script chapter not in foundation')
+    const chapter = graph.get(script.chapter) ?? bad('script chapter not in foundation: ' + script.chapter)
     validateScript(catalog, chapter, script)
     return script
   })
   const published = new Set(scripts.map(script => script.chapter))
   if (published.size !== scripts.length) bad('duplicate chapter script')
   for (const chapter of catalog.chapters) {
-    if (published.has(chapter.id) && chapter.needs.some(need => !published.has(need))) bad('release excludes a prerequisite script')
+    if (!published.has(chapter.id)) continue
+    const missing = chapter.needs.find(need => !published.has(need))
+    if (missing) bad('release excludes a prerequisite script: ' + chapter.id + ' → ' + missing)
   }
   return { version: 1, scripts }
 }

@@ -1,0 +1,77 @@
+import { parseLanternwellEdition, playableScripts, type LanternwellEdition } from './campaign'
+
+export const LANTERNWELL_RELEASE_FILE = 'release.json'
+export const LANTERNWELL_REHEARSAL_RELEASE_FILE = 'rehearsal-release.json'
+export const LANTERNWELL_BOOK_PATH = /^book\.[a-f0-9]{64}\.json$/
+export const LANTERNWELL_COMMAND_VERSION = 1
+
+export type LanternwellKind = LanternwellEdition['source']
+export interface LanternwellScope { kind: LanternwellKind; profile: string }
+export interface LanternwellPin { release: string; commands: number }
+export interface LanternwellManifest extends LanternwellScope, LanternwellPin {
+  version: 1
+  bytes: number
+}
+
+const digest = /^[a-f0-9]{64}$/
+export const lanternwellBookPath = (release: string) => 'book.' + release + '.json'
+
+// Keep object key ordering identical to the deployed v1 journal address.
+export function canonicalLanternwell(value: unknown): string {
+  return JSON.stringify(value, (_key, item: unknown) => {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) return item
+    const record = item as Record<string, unknown>
+    return Object.fromEntries(Object.keys(record).sort().map(key => [key, record[key]]))
+  })
+}
+
+export function parseLanternwellPin(value: unknown): LanternwellPin {
+  const pin = value as Partial<LanternwellPin> | null
+  if (typeof pin?.release !== 'string' || !digest.test(pin.release)) throw new Error('Invalid Lanternwell release digest.')
+  if (pin.commands !== LANTERNWELL_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
+  return { release: pin.release, commands: pin.commands }
+}
+
+export function parseLanternwellManifest(value: unknown): LanternwellManifest {
+  const row = value as Partial<LanternwellManifest> | null
+  if (row?.version !== 1) throw new Error('Unsupported Lanternwell release manifest.')
+  const pin = parseLanternwellPin(row)
+  if (row.kind !== 'accepted' && row.kind !== 'rehearsal' && row.kind !== 'draft') throw new Error('Invalid Lanternwell release kind.')
+  if (typeof row.profile !== 'string' || row.profile.length > 64 || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.profile)) {
+    throw new Error('Invalid Lanternwell release profile.')
+  }
+  if (typeof row.bytes !== 'number' || !Number.isSafeInteger(row.bytes) || row.bytes < 1) throw new Error('Invalid Lanternwell release byte count.')
+  return { version: 1, kind: row.kind, profile: row.profile, bytes: row.bytes, ...pin }
+}
+
+export function parseLanternwellBook(text: string, kind?: LanternwellKind): LanternwellEdition {
+  const edition = parseLanternwellEdition(JSON.parse(text))
+  if (kind && edition.source !== kind) throw new Error('Lanternwell book and profile kinds disagree.')
+  if (!edition.campaign) throw new Error('Lanternwell release has no playable campaign.')
+  if (canonicalLanternwell(edition) !== text) throw new Error('Lanternwell book differs from its canonical projection.')
+  return edition
+}
+
+type Compatibility = { kind: 'compatible' } | { kind: 'incompatible'; reason: string }
+
+/** The first supported upgrade preserves every published key and its definition. */
+export function lanternwellCompatibility(previous: LanternwellEdition, candidate: LanternwellEdition): Compatibility {
+  if (previous.source !== candidate.source) return { kind: 'incompatible', reason: 'Edition kind changed.' }
+  const groups = [
+    ['area', previous.areas, candidate.areas], ['place', previous.places, candidate.places],
+    ['actor', previous.people, candidate.people], ['team', previous.teams, candidate.teams],
+    ['chapter', previous.chapters, candidate.chapters],
+    ['script', [...playableScripts(previous).values()], [...playableScripts(candidate).values()]],
+  ] as const
+  const identify = (entry: typeof groups[number][1][number]) =>
+    'id' in entry ? entry.id : 'chapter' in entry ? entry.chapter : entry.number
+  for (const [group, before, after] of groups) {
+    const definitions = new Map<string | number, string>()
+    for (const entry of after) definitions.set(identify(entry), canonicalLanternwell(entry))
+    for (const entry of before) {
+      const id = identify(entry)
+      if (definitions.get(id) !== canonicalLanternwell(entry)) return { kind: 'incompatible', reason: group + ' ' + id + ' changed.' }
+    }
+  }
+  return { kind: 'compatible' }
+}

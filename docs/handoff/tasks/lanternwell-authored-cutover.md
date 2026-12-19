@@ -1,6 +1,6 @@
 # LW3 · Lanternwell authored Story and Art cutover
 
-Deliver the first approved Lanternwell release through the runtime and profile boundary in LW1. Start with W131 and NB2 Part S once Story supplies the accepted handoff. Own staging, presentation bindings, readback, and the final release receipt. [Coordination plan](../../three-game-rollout.md) · [LW1](lanternwell-release-boundary.md) · [LW2](lanternwell-home-road-loop.md)
+Deliver the first approved Lanternwell release through the runtime and profile boundary in LW1. Start with W131 and NB2 Part S once Story supplies the accepted handoff. Own staging, presentation bindings, readback, and the final release receipt. [Coordination plan](../../three-game-rollout.md) · [LW1 reader and save contract](../../technical/lanternwell-release-contract.md) · [LW2](lanternwell-home-road-loop.md)
 
 ## Build and stage
 

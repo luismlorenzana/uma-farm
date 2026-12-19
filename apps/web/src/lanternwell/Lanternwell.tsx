@@ -1,14 +1,16 @@
 import { useAuth } from '@luismlorenzana/uma-kit/auth'
 import { BootGates } from '@luismlorenzana/uma-kit/places'
 import { KitStage } from '@luismlorenzana/uma-kit/ui'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Navigate, useLocation, useParams } from 'react-router'
 import type { LanternwellCatalog } from '@farm/domain'
 import { signInEnabled } from '../app/firebase-config'
 import { Upright } from '../app/Upright'
 import { Atlas, StopList, type RenderMode } from './Atlas'
-import { ChapterBoard, People, useCatalog } from './Directories'
-import { loadLanternwellProfile } from './delivery'
+import { ChapterBoard, People } from './Directories'
+import type { ReleaseChoice } from './book'
+import { loadLanternwellSelection, readLanternwellArchive, type LanternwellSelection } from './delivery'
+import { adoptProfile, prepareProfile, profileRef, readProfile, type ProfileListing, type ProfileView } from './profile'
 import { GameProvider, useLanternwellGame } from './GameContext'
 import { HomeClock, HomeLinks, HomeService, homeService } from './HomePlay'
 import { chapterHref, TABS, indexCatalog, tabHref, type Tab } from './model'
@@ -40,7 +42,10 @@ function readMode(): RenderMode {
   try { return localStorage.getItem(RENDER_KEY) === 'saver' ? 'saver' : 'balanced' } catch { return 'balanced' }
 }
 
-function LanternwellMenu({ mode, changeMode }: { mode: RenderMode; changeMode: (mode: RenderMode) => void }) {
+function LanternwellMenu({ mode, changeMode, chooseProfile }: {
+  mode: RenderMode; changeMode: (mode: RenderMode) => void; chooseProfile: () => void
+}) {
+  const game = useLanternwellGame()
   return <>
     <header className="lw-title"><h1>Menu</h1></header>
     <fieldset className="lw-options">
@@ -55,11 +60,12 @@ function LanternwellMenu({ mode, changeMode }: { mode: RenderMode; changeMode: (
       { id: 'calendar', name: 'Home calendar', to: homeService('calendar') },
       { id: 'account', name: 'Farm account', to: '/account' },
     ]} />
+    <div className="lw-chapter-meta lw-profile-actions"><button type="button" disabled={game?.pending} onClick={chooseProfile}>Choose profile</button></div>
     <p className="lw-note">Lanternwell progress is saved on this device.</p>
   </>
 }
 
-function Workspace({ catalog }: { catalog: LanternwellCatalog }) {
+function Workspace({ catalog, chooseProfile }: { catalog: LanternwellCatalog; chooseProfile: () => void }) {
   const game = useLanternwellGame()
   const parts = (useParams()['*'] ?? '').split('/').filter(Boolean)
   const first = parts[0] as Tab | undefined
@@ -94,7 +100,7 @@ function Workspace({ catalog }: { catalog: LanternwellCatalog }) {
         aria-current={item === tab ? 'page' : undefined}><span aria-hidden="true">{marks[item]}</span>{labels[item]}</Link>)}
     </nav>
     <div className="lw-frame">
-      <div className="lw-top"><span>Lanternwell</span><span>{catalog.source === 'accepted' ? 'Story' : 'Rehearsal'}</span>{game?.play.active && <Link to={chapterHref(game.play.active.chapter)}>Continue</Link>}</div>
+      <div className="lw-top"><span>Lanternwell</span><span>{editionLabel(catalog.source)}</span>{game?.play.active && <Link to={chapterHref(game.play.active.chapter)}>Continue</Link>}</div>
       <main className="lw-content" ref={content}>
         {invalidChild ? <div className="lw-empty"><h1>Page unavailable</h1><Link to={tabHref(tab)}>Back to {labels[tab]}</Link></div> : <>
           {service ? <HomeService service={service} farm={params.get('farm') ?? undefined} /> : <>
@@ -104,23 +110,102 @@ function Workspace({ catalog }: { catalog: LanternwellCatalog }) {
           </>}
           {tab === 'chapters' && <ChapterBoard catalog={catalog} index={index} selected={area} here={trail.current.nearby} />}
           {tab === 'people' && <People catalog={catalog} index={index} selected={area} />}
-          {tab === 'menu' && <LanternwellMenu mode={mode} changeMode={changeMode} />}
+          {tab === 'menu' && <LanternwellMenu mode={mode} changeMode={changeMode} chooseProfile={chooseProfile} />}
         </>}
       </main>
     </div>
   </div>
 }
 
+const editionLabel = (kind: LanternwellCatalog['source']) =>
+  kind === 'accepted' ? 'Accepted Story' : kind === 'rehearsal' ? 'Rehearsal' : 'Development Draft'
+
 function Preview({ owner }: { owner: string }) {
-  const load = useCallback(() => loadLanternwellProfile(owner), [owner])
-  const { catalog, error, loaded, retry } = useCatalog(load)
-  if (catalog) return <GameProvider owner={owner} edition={catalog}><Workspace catalog={catalog} /></GameProvider>
-  return <main className="lw-shell"><div className="lw-empty lw-gate">
+  const [view, setView] = useState<ProfileView>()
+  const [selection, setSelection] = useState<LanternwellSelection>()
+  const [error, setError] = useState('')
+  const [loaded, setLoaded] = useState(false)
+  const [opening, setOpening] = useState(false)
+  const [attempt, setAttempt] = useState(0)
+
+  useEffect(() => {
+    let live = true
+    void loadLanternwellSelection(owner).then(result => {
+      if (live) setSelection(result)
+    }, reason => {
+      if (live) setError(reason instanceof Error ? reason.message : 'Lanternwell could not load.')
+    }).finally(() => { if (live) setLoaded(true) })
+    return () => { live = false }
+  }, [owner, attempt])
+
+  function retry() {
+    setError('')
+    setSelection(undefined)
+    setLoaded(false)
+    setAttempt(value => value + 1)
+  }
+
+  function chooseProfile() {
+    setView(undefined)
+    retry()
+  }
+
+  async function open(saved?: ProfileListing, choice?: ReleaseChoice) {
+    setError('')
+    setOpening(true)
+    try {
+      if (!saved && choice) {
+        setView(await prepareProfile(owner, choice, readLanternwellArchive))
+      } else if (saved) {
+        const profile = await readProfile(saved, readLanternwellArchive)
+        if (!choice) setView(profile)
+        else {
+          const update = await adoptProfile(profile, choice)
+          if ('view' in update) setView(update.view)
+          else setError(update.reason)
+        }
+      }
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'This Lanternwell profile could not open.')
+    } finally {
+      setOpening(false)
+    }
+  }
+
+  if (view) return <GameProvider view={view} changeView={setView} chooseProfile={chooseProfile}>
+    <Workspace catalog={view.rules.edition} chooseProfile={chooseProfile} />
+  </GameProvider>
+  const choices = new Map(selection?.choices.map(choice => [profileRef(owner, choice).id, choice]))
+  const rows = new Map<string, ProfileListing | undefined>(selection?.profiles.map(profile => [profile.id, profile]))
+  for (const id of choices.keys()) if (!rows.has(id)) rows.set(id, undefined)
+
+  return <main className="lw-shell"><div className="lw-empty lw-gate lw-profiles">
     <h1>Lanternwell</h1>
-    <p role="status">{!loaded ? 'Loading the world…' : error ? 'The world could not load.' : 'Lanternwell is unavailable.'}</p>
-    {loaded && <div className="lw-chapter-meta"><button type="button" onClick={retry}>Try again</button><Link to="/">Return to your farm</Link></div>}
+    {!loaded && <p role="status">Loading profiles…</p>}
+    {loaded && !rows.size && !error && <p>Lanternwell is unavailable.</p>}
+    {error && <p role="alert">{error}</p>}
+    {selection?.warnings.map(warning => <p key={warning} role="status">{warning}</p>)}
+    {[...rows].map(([id, saved]) => {
+      const choice = choices.get(id)
+      const scope = saved ?? choice!
+      const label = editionLabel(scope.kind)
+      return <section key={id} className="lw-profile">
+        <h2>{label}{scope.profile !== scope.kind && <small>{scope.profile}</small>}</h2>
+        <div className="lw-chapter-meta">
+          <button type="button" disabled={opening} onClick={() => void open(saved, saved ? undefined : choice)}
+            aria-label={(saved ? 'Continue ' : 'Start ') + label + ' ' + scope.profile}>{saved ? 'Continue' : 'Start'}</button>
+          {saved && choice && saved.release !== choice.book.pin.release && <button type="button" disabled={opening}
+            onClick={() => void open(saved, choice)} aria-label={'Update ' + label + ' ' + scope.profile}>Use latest</button>}
+        </div>
+      </section>
+    })}
+    <div className="lw-chapter-meta lw-profile-actions">
+      {loaded && <button type="button" disabled={opening} onClick={retry}>Try again</button>}
+      <Link to="/">Return to your farm</Link>
+    </div>
   </div></main>
 }
+
 
 export default function Lanternwell() {
   const auth = useAuth()

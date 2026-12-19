@@ -80,3 +80,9 @@
   .lw-content { padding-inline: 9px; }
   .lw-map-split { gap: 8px; }
 }
+
+.lw-profiles { width: min(100%, 530px); max-height: 100%; overflow-y: auto; }
+.lw-profile { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 8px; padding: 8px; border: 1px solid var(--lw-rule); border-radius: 7px; }
+.lw-profile small { display: block; color: var(--lw-muted); overflow-wrap: anywhere; }
+.lw-profile .lw-chapter-meta { margin: 0; }
+.lw-profile-actions { margin-top: 10px; }

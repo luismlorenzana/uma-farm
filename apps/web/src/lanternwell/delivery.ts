@@ -1,14 +1,16 @@
 import { idToken } from '@luismlorenzana/uma-kit/auth'
-import { createRehearsal, LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE, makeLanternwellRules,
-  parseLanternwellEdition, type LanternwellEdition } from '@farm/domain'
+import { LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE, LANTERNWELL_RELEASE_FILE, LANTERNWELL_REHEARSAL_RELEASE_FILE,
+  lanternwellBookPath, parseLanternwellManifest, parseLanternwellPin, type LanternwellKind, type LanternwellPin } from '@farm/domain'
 import { FIREBASE } from '../app/firebase-config'
-import { cachedBook, keepBook, profileId, readProfile } from './profile'
-
-let request: Promise<LanternwellEdition | null> | undefined
+import { legacyBook, verifyBook, type ReleaseChoice } from './book'
+import { cachedLegacyChoice, importLegacyProfile, listProfiles, type ProfileListing } from './profile'
 
 class CatalogError extends Error {
-  constructor(readonly status: number) { super('Lanternwell could not load.') }
+  constructor(readonly status: number, message: string) { super(message) }
 }
+
+const refused = (error: unknown) => error instanceof CatalogError && (error.status === 401 || error.status === 403)
+const visible = (kind: LanternwellKind) => kind !== 'draft' || import.meta.env.DEV
 
 async function read(file: string, token: string | null) {
   const response = await fetch('/api/lanternwell/' + file, {
@@ -16,46 +18,82 @@ async function read(file: string, token: string | null) {
     cache: 'no-store', signal: AbortSignal.timeout?.(12_000),
   })
   if (response.status === 404) return null
-  if (!response.ok) throw new CatalogError(response.status)
-  const edition = parseLanternwellEdition(await response.json())
-  if (file === LANTERNWELL_REHEARSAL_FILE) return edition.source === 'rehearsal' ? edition : null
-  return edition.source === 'accepted' || (import.meta.env.DEV && edition.source === 'draft') ? edition : null
-}
-
-async function readActiveBook() {
-  const token = await idToken(FIREBASE)
-  const accepted = await read(LANTERNWELL_FILE, token)
-  if (accepted?.campaign || accepted?.source === 'draft') return accepted
-  return await read(LANTERNWELL_REHEARSAL_FILE, token) ?? accepted
-}
-
-export function loadLanternwell() {
-  request ??= readActiveBook().finally(() => { request = undefined })
-  return request
-}
-
-export async function loadLanternwellProfile(owner: string) {
-  const saved = await cachedBook(owner).catch(() => undefined)
-  let cached: LanternwellEdition | undefined
-  try { cached = saved ? parseLanternwellEdition(saved) : undefined } catch { /* The current pack can still load. */ }
-  let uploaded: LanternwellEdition | null
-  try { uploaded = await loadLanternwell() }
-  catch (error) {
-    if (!cached || (error instanceof CatalogError && (error.status === 401 || error.status === 403))) throw error
-    return cached
+  if (!response.ok) {
+    const body = response.status === 502 ? await response.json().catch(() => null) as { message?: unknown } | null : null
+    const message = typeof body?.message === 'string' ? body.message : 'Lanternwell content could not load.'
+    throw new CatalogError(response.status, message)
   }
-  if (!uploaded) return null
-  if ((uploaded.source === 'draft' || uploaded.source === 'rehearsal') && !uploaded.campaign) {
-    uploaded = { ...uploaded, campaign: { version: 1, scripts: [...createRehearsal(uploaded).values()] } }
-  }
-  if (cached) {
-    const cachedId = await profileId(owner, cached)
-    const newId = await profileId(owner, uploaded)
-    if (cachedId !== newId) {
-      const previous = await readProfile(cachedId, makeLanternwellRules(cached))
-      if (previous.revision > 0) return cached
+  return response
+}
+
+async function readBook(pin: LanternwellPin, kind: LanternwellKind, token: string | null, bytes?: number) {
+  parseLanternwellPin(pin)
+  const response = await read(lanternwellBookPath(pin.release), token)
+  if (!response) throw new Error('The recorded Lanternwell release is missing (' + pin.release.slice(0, 12) + ').')
+  const text = new TextDecoder('utf-8', { fatal: true }).decode(await response.arrayBuffer())
+  return verifyBook(pin, text, kind, bytes)
+}
+
+export async function readLanternwellArchive(pin: LanternwellPin, kind: LanternwellKind) {
+  return readBook(pin, kind, await idToken(FIREBASE))
+}
+
+async function current(kind: 'accepted' | 'rehearsal', token: string | null): Promise<ReleaseChoice | undefined> {
+  const accepted = kind === 'accepted'
+  const index = await read(accepted ? LANTERNWELL_RELEASE_FILE : LANTERNWELL_REHEARSAL_RELEASE_FILE, token)
+  if (index) {
+    const manifest = parseLanternwellManifest(await index.json())
+    if (manifest.kind !== kind && !(accepted && visible(manifest.kind) && manifest.kind === 'draft')) {
+      throw new Error('Lanternwell release is listed under the wrong edition.')
     }
+    return { kind: manifest.kind, profile: manifest.profile,
+      book: await readBook(manifest, manifest.kind, token, manifest.bytes) }
   }
-  await keepBook(owner, uploaded).catch(() => undefined)
-  return uploaded
+  // The deployed catalog and rehearsal URLs keep their original wire format.
+  const legacy = await read(accepted ? LANTERNWELL_FILE : LANTERNWELL_REHEARSAL_FILE, token)
+  if (!legacy) return
+  const choice = await legacyBook(await legacy.json())
+  if (choice && (choice.kind === kind || (accepted && choice.kind === 'draft' && visible(choice.kind)))) return choice
+}
+
+export interface LanternwellSelection {
+  choices: ReleaseChoice[]
+  profiles: ProfileListing[]
+  warnings: string[]
+}
+
+export async function loadLanternwellSelection(owner: string): Promise<LanternwellSelection> {
+  const warnings: string[] = []
+  const warn = (error: unknown) => warnings.push(error instanceof Error ? error.message : 'Lanternwell content could not load.')
+  const choices: ReleaseChoice[] = []
+  try {
+    const token = await idToken(FIREBASE)
+    const advertised = await Promise.allSettled([current('accepted', token), current('rehearsal', token)])
+    for (const result of advertised) {
+      if (result.status === 'rejected') {
+        if (refused(result.reason)) throw result.reason
+        warn(result.reason)
+      } else if (result.value) choices.push(result.value)
+    }
+  } catch (error) {
+    if (refused(error)) throw error
+    warn(error)
+  }
+
+  // Import the old pinned book before considering a newer advertised digest for its default profile.
+  let legacy: ReleaseChoice | undefined
+  let legacyFailed = false
+  try {
+    legacy = await cachedLegacyChoice(owner)
+    if (legacy && visible(legacy.kind)) await importLegacyProfile(owner, legacy)
+  } catch (error) {
+    legacyFailed = true
+    warn(error)
+  }
+  for (const choice of choices) {
+    if (legacyFailed && legacy?.kind === choice.kind && legacy.profile === choice.profile) continue
+    try { await importLegacyProfile(owner, choice) } catch (error) { warn(error) }
+  }
+
+  return { choices, profiles: (await listProfiles(owner)).filter(ref => visible(ref.kind)), warnings: [...new Set(warnings)] }
 }

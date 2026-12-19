@@ -5,7 +5,7 @@ import { beginHollow, hollowStep, type HollowAction, type HollowInput, type Holl
 import { advanceHome, bondBonus, EMPTY_BOND, farmWork, lotId, newLanternwellHome, reserveHomeLot, setCrewJob, takeHomeLot,
   visitHome, type CrewJob, type FarmJob, type LanternwellHome, type HomeVisit } from './home'
 
-export const LANTERNWELL_SAVE_VERSION = 1
+export const LANTERNWELL_SAVE_VERSION = 2
 
 interface Checkpoint {
   surface: 'home' | 'road'

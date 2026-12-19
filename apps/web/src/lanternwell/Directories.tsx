@@ -1,6 +1,6 @@
-import { useEffect, useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
-import { chapterAccess, type LanternwellCatalog, type LanternwellChapter, type LanternwellEdition } from '@farm/domain'
+import { chapterAccess, type LanternwellCatalog, type LanternwellChapter } from '@farm/domain'
 import { StopList } from './Atlas'
 import { areaHref, chapterFilter, chapterHref, chapterStatus, chapterTitle, filterChapters,
   peopleFilter, personHref, tabHref, type CatalogIndex } from './model'
@@ -193,17 +193,4 @@ export function People({ catalog, index, selected }: BoardProps) {
       {people.length > PAGE_SIZE && pager.controls}
     </>}
   </>
-}
-
-export function useCatalog(load: () => Promise<LanternwellEdition | null>) {
-  const [attempt, setAttempt] = useState(0)
-  const [state, setState] = useState<{ catalog?: LanternwellEdition; error?: boolean; loaded?: boolean }>({})
-  useEffect(() => {
-    let active = true
-    void load().then(catalog => {
-      if (active) setState({ loaded: true, catalog: catalog ?? undefined })
-    }, () => { if (active) setState({ loaded: true, error: true }) })
-    return () => { active = false }
-  }, [attempt, load])
-  return { ...state, retry: () => { setState({}); setAttempt(previous => previous + 1) } }
 }
