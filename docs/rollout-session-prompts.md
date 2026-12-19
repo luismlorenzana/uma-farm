@@ -1,18 +1,6 @@
 # Uma Farm rollout session prompts
 
-Paste one prompt per fresh session in `uma-farm`. Start LW1 first. The other two sessions can prepare their independent work while the architecture interface is under review. [Shared rollout](three-game-rollout.md).
-
-## LW1 · Versioned Lanternwell release and save boundary
-
-```text
-You are the implementation owner for LW1 in uma-farm. Work from current main in an isolated worktree and follow AGENTS.md. Read docs/three-game-ledger.md, docs/three-game-rollout.md and docs/handoff/tasks/lanternwell-release-boundary.md before editing. Use the packet as your scope and acceptance criteria.
-
-Start now. Trace the existing Lanternwell entry, release selection and journal before changing the runtime. Implement a validated and versioned release model, per-profile release binding, safe resume and an explicit, compatible advance at an idle boundary. Prove that unrelated catalog updates, missing assets, and interrupted or repeated commands leave Valley and existing Lanternwell profiles available. Publish the reviewed reader and persistence contract for LW2 and LW3.
-
-Read the packet’s source references and coordinate shared-file work at the named interface. Continue work that your packet can verify with invented fixtures while any Story or Art handback is pending. Follow the repository’s release and review rules. Use automated checks and CI for implementation proof. Keep installed-device acceptance as an owner handoff and skip local playtesting. Use approved Story and Art receipts for private inputs, following the repository’s owner-private rules.
-
-Complete the implementation and authorized PR delivery. Report the PR, tests, preserved compatibility cases and any exact Story or Art handback still needed. For any staged release, report the candidate and retained versions, receipt, and remaining promotion gate.
-```
+Paste one prompt per fresh session in `uma-farm`. LW2 and LW3 use the [Lanternwell reader and save contract](technical/lanternwell-release-contract.md). [Shared rollout](three-game-rollout.md).
 
 ## LW2 · Lanternwell Home and Road play loop
 

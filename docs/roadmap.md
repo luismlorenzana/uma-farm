@@ -29,8 +29,8 @@ Keeper bonds power the light, Farm goods improve their charms, and lost things o
 
 The first integrated build covers the full Home and Road shell, all five city maps and bases, Chapters and People,
 1–5 fighter Hollow encounters, and the shared rendering and authoring contracts. Use complete city fixtures and the
-whole chapter catalogue in review. Stage approved story and art by playable route, then finish all four acts and the
-edition switch. [Build plan](design/lanternwell-build.md) · [Game systems](design/lanternwell-systems.md) · [City packages](design/lanternwell-road-cities.md) · [Implementation packet](handoff/tasks/lanternwell-system-foundation.md) · [Valley open checks](handoff/README.md#open-packets)
+whole chapter catalogue in review. Finish the Home and Road play loop, stage approved story and art by playable route,
+then finish all four acts. [Build plan](design/lanternwell-build.md) · [Game systems](design/lanternwell-systems.md) · [City packages](design/lanternwell-road-cities.md) · [Implementation packet](handoff/tasks/lanternwell-system-foundation.md) · [Valley open checks](handoff/README.md#open-packets)
 
 ## The phases
 

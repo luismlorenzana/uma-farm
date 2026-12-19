@@ -73,8 +73,12 @@ const oneOf = <T extends string>(value: unknown, options: readonly T[], part: st
   options.includes(value as T) ? value as T : invalid(part)
 const keys = (value: unknown, part: string): string[] => list(value, part).map(item => key(item, part))
 const unique = <T, K>(rows: readonly T[], identify: (item: T) => K, part: string): Map<K, T> => {
-  const index = new Map(rows.map(item => [identify(item), item]))
-  if (index.size !== rows.length) invalid(part)
+  const index = new Map<K, T>()
+  for (const item of rows) {
+    const id = identify(item)
+    if (index.has(id)) invalid(part + ' ' + String(id))
+    index.set(id, item)
+  }
   return index
 }
 
@@ -121,9 +125,9 @@ function validateGraph(chapters: Map<string, LanternwellChapter>) {
   for (const c of chapters.values()) {
     pending.set(c.id, c.needs.length)
     if (c.needs.length === 0) next.push(c.id)
-    if (new Set(c.needs).size !== c.needs.length) invalid('duplicate prerequisite')
+    if (new Set(c.needs).size !== c.needs.length) invalid('duplicate prerequisite in ' + c.id)
     for (const need of c.needs) {
-      if (!chapters.has(need)) invalid('unknown prerequisite')
+      if (!chapters.has(need)) invalid('unknown prerequisite ' + c.id + ' → ' + need)
       const group = dependents.get(need) ?? []
       group.push(c.id)
       dependents.set(need, group)
@@ -136,7 +140,7 @@ function validateGraph(chapters: Map<string, LanternwellChapter>) {
       if (left === 0) next.push(dependent)
     }
   }
-  if (next.length !== chapters.size) invalid('cyclic prerequisites')
+  if (next.length !== chapters.size) invalid('cyclic prerequisites: ' + [...pending].filter(([, count]) => count > 0).map(([id]) => id).join(', '))
 }
 
 /** Verify the projected wire format and copy only fields the game uses. */
@@ -155,20 +159,24 @@ export function parseLanternwellCatalog(value: unknown): LanternwellCatalog {
   const teamIndex = unique(teams, t => t.number, 'duplicate team')
   const chapterIndex = unique(chapters, c => c.id, 'duplicate chapter')
   unique(chapters, c => c.order, 'duplicate chapter order')
-  for (const a of areas) if (a.city && (a.kind !== 'hollow' || areaIndex.get(a.city)?.kind !== 'city')) invalid('mirror city')
+  for (const a of areas) if (a.city && (a.kind !== 'hollow' || areaIndex.get(a.city)?.kind !== 'city')) invalid('mirror city ' + a.id + ' → ' + a.city)
   for (const area of areas) {
-    if (area.farm && (area.kind !== 'quarter' || placeIndex.get(area.farm)?.kind !== 'farm')) invalid('quarter farm')
+    if (area.farm && (area.kind !== 'quarter' || placeIndex.get(area.farm)?.kind !== 'farm')) invalid('quarter farm ' + area.id + ' → ' + area.farm)
   }
-  for (const p of places) if (!areaIndex.has(p.area)) invalid('unknown place area')
+  for (const p of places) if (!areaIndex.has(p.area)) invalid('unknown place area ' + p.id + ' → ' + p.area)
   for (const p of people) {
-    if (areaIndex.get(p.quarter)?.kind !== 'quarter' || !teamIndex.has(p.team)) invalid('person assignment')
+    if (areaIndex.get(p.quarter)?.kind !== 'quarter') invalid('person quarter ' + p.id + ' → ' + p.quarter)
+    if (!teamIndex.has(p.team)) invalid('person team ' + p.id + ' → ' + p.team)
   }
   for (const t of teams) {
-    if (areaIndex.get(t.city)?.kind !== 'city' || personIndex.get(t.leader)?.team !== t.number) invalid('team assignment')
+    if (areaIndex.get(t.city)?.kind !== 'city') invalid('team city ' + t.number + ' → ' + t.city)
+    if (personIndex.get(t.leader)?.team !== t.number) invalid('team leader ' + t.number + ' → ' + t.leader)
   }
   for (const c of chapters) {
-    if ((c.area && !areaIndex.has(c.area)) || (c.team && !teamIndex.has(c.team))) invalid('chapter assignment')
-    if ([...c.leads, ...(c.cast === 'any' ? [] : c.cast)].some(id => !personIndex.has(id))) invalid('unknown chapter actor')
+    if (c.area && !areaIndex.has(c.area)) invalid('chapter area ' + c.id + ' → ' + c.area)
+    if (c.team && !teamIndex.has(c.team)) invalid('chapter team ' + c.id + ' → ' + c.team)
+    const actor = [...c.leads, ...(c.cast === 'any' ? [] : c.cast)].find(id => !personIndex.has(id))
+    if (actor) invalid('unknown chapter actor ' + c.id + ' → ' + actor)
   }
   validateGraph(chapterIndex)
   return { version: LANTERNWELL_VERSION, source, areas, places, people, teams, chapters }

@@ -1,61 +1,165 @@
 import Dexie, { type Table } from 'dexie'
-import { LANTERNWELL_SAVE_VERSION, newLanternwellPlay, reduceLanternwell,
-  type LanternwellCommand, type LanternwellEdition, type LanternwellPlay, type LanternwellRules } from '@farm/domain'
+import { canonicalLanternwell, lanternwellCompatibility, LANTERNWELL_SAVE_VERSION, makeLanternwellRules, newLanternwellPlay,
+  parseLanternwellPin, reduceLanternwell, type LanternwellCommand, type LanternwellEdition, type LanternwellPin,
+  type LanternwellPlay, type LanternwellRules, type LanternwellScope } from '@farm/domain'
+import { legacyBook, verifyBook, type ReleaseChoice, type VerifiedBook } from './book'
 
-interface JournalRow { id: string; version: number; commands: LanternwellCommand[] }
-interface BookRow { id: string; edition: LanternwellEdition }
+const LEGACY_VERSION = 1
+
+interface LegacyRow { id: string; version: number; commands: LanternwellCommand[] }
+interface LegacyBook { id: string; edition: LanternwellEdition }
+export interface ProfileRef extends LanternwellScope { id: string; owner: string }
+export interface ProfileListing extends ProfileRef { release?: string }
+interface ProfileRow extends LegacyRow, ProfileRef { pin: LanternwellPin }
+interface BookRow { id: string; text: string }
+
+export interface ProfileView {
+  ref: ProfileRef
+  pin: LanternwellPin
+  revision: number
+  play: LanternwellPlay
+  rules: LanternwellRules
+}
+
+export type ReadArchive = (pin: LanternwellPin, kind: LanternwellScope['kind']) => Promise<VerifiedBook>
 
 const database = new Dexie('uma-farm-lanternwell')
 database.version(1).stores({ journals: 'id', books: 'id' })
-const journals: Table<JournalRow, string> = database.table('journals')
-const books: Table<BookRow, string> = database.table('books')
+database.version(2).stores({ profiles: 'id,owner', pinnedBooks: 'id' })
+const journals: Table<LegacyRow, string> = database.table('journals')
+const books: Table<LegacyBook, string> = database.table('books')
+const profiles: Table<ProfileRow, string> = database.table('profiles')
+const pinnedBooks: Table<BookRow, string> = database.table('pinnedBooks')
 
-export async function profileId(owner: string, edition: LanternwellEdition) {
-  const canonical = JSON.stringify(edition, (_key, value: unknown) => {
-    if (!value || typeof value !== 'object' || Array.isArray(value)) return value
-    const record = value as Record<string, unknown>
-    return Object.fromEntries(Object.keys(record).sort().map(key => [key, record[key]]))
+export function profileRef(owner: string, { kind, profile }: LanternwellScope): ProfileRef {
+  return { id: JSON.stringify([owner, 'lanternwell', kind, profile]), owner, kind, profile }
+}
+
+const legacyId = (owner: string, pin: LanternwellPin) => JSON.stringify([owner, pin.release])
+const bookId = (owner: string, pin: LanternwellPin) => JSON.stringify([owner, pin.release, pin.commands])
+const samePin = (a: LanternwellPin, b: LanternwellPin) => a.release === b.release && a.commands === b.commands
+
+export async function listProfiles(owner: string): Promise<ProfileListing[]> {
+  return (await profiles.where('owner').equals(owner).toArray()).map(row => ({ ...profileRef(owner, row), release: row.pin?.release }))
+}
+
+export async function cachedLegacyChoice(owner: string) {
+  const cached = await books.get(owner)
+  return cached && legacyBook(cached.edition)
+}
+
+function assertJournal(row: LegacyRow, version: number) {
+  if (row.version > version) throw new Error('This Lanternwell save is from a newer build.')
+  if (row.version !== version || !Array.isArray(row.commands)) throw new Error('This Lanternwell save could not be read.')
+}
+
+function replay(row: ProfileRow, book: VerifiedBook): ProfileView {
+  const rules = makeLanternwellRules(book.edition)
+  const play = row.commands.reduce((state, command) => reduceLanternwell(rules, state, command), newLanternwellPlay(rules))
+  return { ref: profileRef(row.owner, row), pin: row.pin, revision: row.commands.length, rules, play }
+}
+
+function keepBook(owner: string, book: VerifiedBook) {
+  return pinnedBooks.put({ id: bookId(owner, book.pin), text: book.text })
+}
+
+/** Copy legacy commands only after proving the exact book replays them. Both original v1 rows stay in place. */
+export async function importLegacyProfile(owner: string, choice: ReleaseChoice) {
+  if (choice.profile !== choice.kind) return
+  const ref = profileRef(owner, choice)
+  await database.transaction('rw', profiles, pinnedBooks, journals, async () => {
+    if (await profiles.get(ref.id)) return
+    const legacy = await journals.get(legacyId(owner, choice.book.pin))
+    if (!legacy) return
+    assertJournal(legacy, LEGACY_VERSION)
+    const row = { ...ref, pin: choice.book.pin, version: LANTERNWELL_SAVE_VERSION, commands: legacy.commands }
+    replay(row, choice.book)
+    await keepBook(owner, choice.book)
+    await profiles.add(row)
   })
-  const encoded = new TextEncoder().encode(canonical)
-  const hash = await crypto.subtle.digest('SHA-256', encoded)
-  return JSON.stringify([owner, Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('')])
 }
 
-export async function cachedBook(owner: string) { return (await books.get(owner))?.edition }
-
-export async function keepBook(owner: string, edition: LanternwellEdition) {
-  await books.put({ id: owner, edition })
-}
-
-export async function readProfile(id: string, rules: LanternwellRules) {
-  const row = await journals.get(id)
-  assertVersion(row)
-  const commands = row?.commands ?? []
-  return {
-    revision: commands.length,
-    play: commands.reduce((play, command) => reduceLanternwell(rules, play, command), newLanternwellPlay(rules)),
+export async function readProfile(ref: ProfileRef, archive: ReadArchive): Promise<ProfileView> {
+  const row = await profiles.get(ref.id)
+  if (!row) throw new Error('This Lanternwell profile is unavailable.')
+  assertJournal(row, LANTERNWELL_SAVE_VERSION)
+  const pin = parseLanternwellPin(row.pin)
+  const cached = await pinnedBooks.get(bookId(ref.owner, pin))
+  let book: VerifiedBook | undefined
+  if (cached) {
+    try { book = await verifyBook(pin, cached.text, ref.kind) } catch { /* Recover the same release from the archive. */ }
   }
+  if (!book) {
+    book = await archive(pin, ref.kind)
+    if (!samePin(pin, book.pin)) throw new Error('The archived Lanternwell book differs from this save.')
+    await keepBook(ref.owner, book)
+  }
+  return replay(row, book)
 }
 
-function assertVersion(row?: JournalRow) {
-  if (!row) return
-  if (row.version > LANTERNWELL_SAVE_VERSION) throw new Error('This Lanternwell save is from a newer build.')
-  if (row.version !== LANTERNWELL_SAVE_VERSION || !Array.isArray(row.commands)) throw new Error('This Lanternwell save could not be read.')
+/** Open a selected release for a fresh profile, or load an existing profile on its own pin. */
+export async function prepareProfile(owner: string, choice: ReleaseChoice, archive: ReadArchive) {
+  const previous = await cachedLegacyChoice(owner).catch(() => undefined)
+  if (previous?.kind === choice.kind && previous.profile === choice.profile) await importLegacyProfile(owner, previous)
+  await importLegacyProfile(owner, choice)
+  const ref = profileRef(owner, choice)
+  await database.transaction('rw', profiles, pinnedBooks, async () => {
+    if (await profiles.get(ref.id)) return
+    await keepBook(owner, choice.book)
+    await profiles.add({ ...ref, pin: choice.book.pin, version: LANTERNWELL_SAVE_VERSION, commands: [] })
+  })
+  return readProfile(ref, archive)
 }
 
 export class StaleLanternwell extends Error {
-  constructor() { super('Another tab advanced this Lanternwell save. It has been refreshed.') }
+  constructor() { super('Another tab changed this Lanternwell save. It has been refreshed.') }
 }
 
-export async function commitProfile(id: string, revision: number, command: LanternwellCommand,
-  play: LanternwellPlay, rules: LanternwellRules) {
-  const next = reduceLanternwell(rules, play, command)
-  await database.transaction('rw', journals, async () => {
-    const row = await journals.get(id)
-    assertVersion(row)
-    const commands = row?.commands ?? []
-    if (commands.length !== revision) throw new StaleLanternwell()
-    await journals.put({ id, version: LANTERNWELL_SAVE_VERSION, commands: [...commands, command] })
+async function checkedRow(view: ProfileView) {
+  const row = await profiles.get(view.ref.id)
+  if (!row) throw new StaleLanternwell()
+  assertJournal(row, LANTERNWELL_SAVE_VERSION)
+  if (row.commands.length !== view.revision || !samePin(row.pin, view.pin)) throw new StaleLanternwell()
+  return row
+}
+
+/** Settle one command for the loaded revision and book in a single local transaction. */
+export async function settleProfile(view: ProfileView, command: LanternwellCommand): Promise<ProfileView> {
+  const play = reduceLanternwell(view.rules, view.play, command)
+  await database.transaction('rw', profiles, async () => {
+    const row = await checkedRow(view)
+    await profiles.put({ ...row, commands: [...row.commands, command] })
   })
-  return { play: next, revision: revision + 1 }
+  return { ...view, play, revision: view.revision + 1 }
+}
+
+export type Adoption =
+  | { kind: 'current' | 'adopted'; view: ProfileView }
+  | { kind: 'busy' | 'incompatible'; reason: string }
+
+export async function adoptProfile(view: ProfileView, candidate: ReleaseChoice): Promise<Adoption> {
+  if (profileRef(view.ref.owner, candidate).id !== view.ref.id || view.pin.commands !== candidate.book.pin.commands) {
+    return { kind: 'incompatible', reason: 'This release belongs to a different profile or game build.' }
+  }
+  if (samePin(view.pin, candidate.book.pin)) return { kind: 'current', view }
+  if (view.play.active) return { kind: 'busy', reason: 'Finish the active chapter before updating.' }
+  const verdict = lanternwellCompatibility(view.rules.edition, candidate.book.edition)
+  if (verdict.kind === 'incompatible') return verdict
+
+  return database.transaction('rw', profiles, pinnedBooks, async () => {
+    const row = await checkedRow(view)
+    const next = { ...row, pin: candidate.book.pin }
+    let adopted: ProfileView
+    try {
+      adopted = replay(next, candidate.book)
+    } catch {
+      return { kind: 'incompatible', reason: 'Saved actions could not replay on this release.' }
+    }
+    if (canonicalLanternwell(adopted.play) !== canonicalLanternwell(view.play)) {
+      return { kind: 'incompatible', reason: 'Saved progress would change on this release.' }
+    }
+    await keepBook(row.owner, candidate.book)
+    await profiles.put(next)
+    return { kind: 'adopted', view: adopted }
+  })
 }

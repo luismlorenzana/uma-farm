@@ -1,7 +1,7 @@
-import { makeLanternwellRules, type LanternwellCommand, type LanternwellEdition,
-  type LanternwellPlay, type LanternwellRules } from '@farm/domain'
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { commitProfile, profileId, readProfile, StaleLanternwell } from './profile'
+import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
+import type { LanternwellCommand, LanternwellPlay, LanternwellRules } from '@farm/domain'
+import { readLanternwellArchive } from './delivery'
+import { readProfile, settleProfile, StaleLanternwell, type ProfileView } from './profile'
 
 export interface GameContextValue {
   play: LanternwellPlay
@@ -13,38 +13,33 @@ export interface GameContextValue {
 const GameContext = createContext<GameContextValue | null>(null)
 export const useLanternwellGame = () => useContext(GameContext)
 
-type SaveView = Awaited<ReturnType<typeof readProfile>> & { id: string }
-
-export function GameProvider({ owner, edition, children }: { owner: string; edition: LanternwellEdition; children: ReactNode }) {
-  const rules = useMemo(() => makeLanternwellRules(edition), [edition])
-  const [view, setView] = useState<SaveView>()
+export function GameProvider({ view, changeView, chooseProfile, children }: {
+  view: ProfileView
+  changeView: (view: ProfileView) => void
+  chooseProfile: () => void
+  children: ReactNode
+}) {
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
+  const [blocked, setBlocked] = useState(false)
   const writing = useRef(false)
-  const [attempt, setAttempt] = useState(0)
-  useEffect(() => {
-    let active = true
-    void (async () => {
-      const id = await profileId(owner, edition)
-      const saved = await readProfile(id, rules)
-      if (active) setView({ id, ...saved })
-    })().catch(reason => { if (active) setError(reason instanceof Error ? reason.message : 'The Lanternwell save could not load.') })
-    return () => { active = false }
-  }, [owner, edition, rules, attempt])
 
   async function send(command: LanternwellCommand) {
-    if (!view || writing.current) return false
+    if (blocked || writing.current) return false
     writing.current = true
     setPending(true)
     setError('')
     try {
-      const saved = await commitProfile(view.id, view.revision, command, view.play, rules)
-      setView({ ...saved, id: view.id })
+      changeView(await settleProfile(view, command))
       return true
     } catch (reason) {
       if (reason instanceof StaleLanternwell) {
-        try { setView({ ...await readProfile(view.id, rules), id: view.id }) }
-        catch { setView(undefined) }
+        try { changeView(await readProfile(view.ref, readLanternwellArchive)) }
+        catch (failure) {
+          setBlocked(true)
+          setError(failure instanceof Error ? failure.message : 'The Lanternwell save could not load.')
+          return false
+        }
       }
       setError(reason instanceof Error ? reason.message : 'Your last action could not be saved.')
       return false
@@ -54,13 +49,10 @@ export function GameProvider({ owner, edition, children }: { owner: string; edit
     }
   }
 
-  return <GameContext.Provider value={view ? { play: view.play, rules, pending, send } : null}>
-    {!view && <div className="lw-status" role={error ? 'alert' : 'status'}>
-      <span>{error || 'Opening your Lanternwell save…'}</span>
-      {error && <button type="button" onClick={() => { setError(''); setAttempt(previous => previous + 1) }}>Try again</button>}
-    </div>}
-    {view && error && <div className="lw-status" role="alert"><span>{error}</span>
-      <button type="button" onClick={() => setError('')}>Dismiss</button></div>}
-    {children}
+  return <GameContext.Provider value={blocked ? null : { play: view.play, rules: view.rules, pending, send }}>
+    {error && <div className="lw-status" role="alert"><span>{error}</span>
+      {blocked ? <button type="button" onClick={chooseProfile}>Choose profile</button> :
+        <button type="button" onClick={() => setError('')}>Dismiss</button>}</div>}
+    {!blocked && children}
   </GameContext.Provider>
 }

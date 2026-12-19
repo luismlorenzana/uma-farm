@@ -1,41 +1,60 @@
+import 'fake-indexeddb/auto'
 import { afterEach, expect, it, vi } from 'vitest'
-import { loadLanternwell } from './delivery'
+import { lanternwellBookPath } from '@farm/domain'
+import { loadLanternwellSelection, readLanternwellArchive } from './delivery'
+import { edition, fixture, foundation } from './release-fixtures'
 
-vi.mock('@luismlorenzana/uma-kit/auth', async importOriginal => ({
-  ...await importOriginal<typeof import('@luismlorenzana/uma-kit/auth')>(),
-  idToken: async () => 'owner-token',
-}))
-
-const foundation = { version: 1, areas: [], places: [], people: [], teams: [], chapters: [] }
-
+vi.mock('@luismlorenzana/uma-kit/auth', () => ({ idToken: async () => 'owner-token', firebaseEnabled: () => true }))
 afterEach(() => vi.unstubAllGlobals())
 
-it('opens the installed rehearsal when there is no accepted playable book', async () => {
-  const fetch = vi.fn().mockResolvedValueOnce(new Response(null, { status: 404 }))
-    .mockResolvedValueOnce(Response.json({ ...foundation, source: 'rehearsal' }))
-  vi.stubGlobal('fetch', fetch)
-  expect(await loadLanternwell()).toMatchObject({ source: 'rehearsal' })
-  expect(fetch.mock.calls.map(call => call[0])).toEqual(['/api/lanternwell/catalog.json', '/api/lanternwell/rehearsal.json'])
-  expect(fetch.mock.calls[1]![1].headers).toEqual({ Authorization: 'Bearer owner-token' })
+function transport(paths: Map<string, () => Response>) {
+  const get = vi.fn(async (url: string) => paths.get(url.replace('/api/lanternwell/', ''))?.() ?? new Response(null, { status: 404 }))
+  vi.stubGlobal('fetch', get)
+  return get
+}
+
+it('offers the accepted release and deployed-format rehearsal independently using the owner token', async () => {
+  const first = await fixture()
+  const next = await fixture(edition(true))
+  const paths = new Map([
+    ['release.json', () => Response.json(first.manifest)],
+    [lanternwellBookPath(first.manifest.release), () => new Response(first.text)],
+    [lanternwellBookPath(next.manifest.release), () => new Response(next.text)],
+    ['rehearsal.json', () => Response.json(foundation('rehearsal'))],
+  ])
+  const fetch = transport(paths)
+  const initial = await loadLanternwellSelection('reader-a')
+  expect(initial.choices.map(choice => choice.kind)).toEqual(['accepted', 'rehearsal'])
+  expect(initial.choices[0]?.book.pin.release).toBe(first.manifest.release)
+  expect(fetch.mock.calls.some(call => call[0] === '/api/lanternwell/rehearsal.json')).toBe(true)
+  expect(fetch).toHaveBeenCalledWith('/api/lanternwell/release.json',
+    expect.objectContaining({ headers: { Authorization: 'Bearer owner-token' }, cache: 'no-store' }))
+
+  paths.set('release.json', () => Response.json(next.manifest))
+  const selected = await loadLanternwellSelection('reader-a')
+  expect(selected.choices[0]?.book.pin.release).toBe(next.manifest.release)
+  const retained = await readLanternwellArchive(first.manifest, 'accepted')
+  expect(retained.pin.release).toBe(first.manifest.release)
+  expect(retained.edition.chapters).toHaveLength(1)
 })
 
-it('prefers an accepted playable book when available', async () => {
-  const fetch = vi.fn().mockResolvedValueOnce(Response.json({
-    ...foundation, source: 'accepted',
-    areas: [{ id: 'lantern-house', name: 'Lantern House', kind: 'house' }],
-    places: [{ id: 'well', name: 'Well', kind: 'well', area: 'lantern-house' }],
-    chapters: [{ id: 'end', order: 1, act: 4, kind: 'ending', cast: 'any', leads: [], needs: [], battles: 0 }],
-    campaign: { version: 1, scripts: [{ chapter: 'end', entry: 'well', start: 'finish',
-      nodes: [{ id: 'finish', kind: 'ending', text: 'The road is quiet.' }] }] },
-  }))
-  vi.stubGlobal('fetch', fetch)
-  expect(await loadLanternwell()).toMatchObject({ source: 'accepted' })
-  expect(fetch).toHaveBeenCalledTimes(1)
+it('refuses corrupt and missing payloads while displaying the independently verified rehearsal', async () => {
+  const pack = await fixture()
+  const route = lanternwellBookPath(pack.manifest.release)
+  const paths = new Map([
+    ['release.json', () => Response.json(pack.manifest)],
+    [route, () => new Response(pack.text.replace('Reed', 'Seed'))],
+    ['rehearsal.json', () => Response.json(foundation('rehearsal'))],
+  ])
+  transport(paths)
+  const read = await loadLanternwellSelection('reader-b')
+  expect(read.choices.map(choice => choice.kind)).toEqual(['rehearsal'])
+  expect(read.warnings).toEqual(['Lanternwell book checksum mismatch.'])
+  paths.delete(route)
+  await expect(readLanternwellArchive(pack.manifest, 'accepted')).rejects.toThrow('recorded Lanternwell release is missing')
 })
 
-it('does not try another release when owner sign-in is rejected', async () => {
-  const fetch = vi.fn().mockResolvedValueOnce(new Response(null, { status: 403 }))
-  vi.stubGlobal('fetch', fetch)
-  await expect(loadLanternwell()).rejects.toMatchObject({ status: 403 })
-  expect(fetch).toHaveBeenCalledTimes(1)
+it('refuses the selection when the owner guard rejects a request', async () => {
+  transport(new Map([['release.json', () => new Response(null, { status: 403 })]]))
+  await expect(loadLanternwellSelection('reader-c')).rejects.toMatchObject({ status: 403 })
 })
