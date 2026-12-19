@@ -47,3 +47,6 @@
 .lw-top a { color: var(--lw-accent); display: inline-flex; align-items: center; min-height: 44px; }
 @media (max-width: 710px) { .lw-hollow { padding: 8px; } .lw-hollow-front .lw-game-grid { grid-template-columns: 1fr; } }
 .lw-status { position: absolute; z-index: 2; right: max(14px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); left: max(82px, env(safe-area-inset-left)); }
+
+.lw-prep-fighter input { margin-right: 7px; accent-color: var(--lw-accent); }
+.lw-prep-fighter > span:first-child { min-height: 44px; display: flex; align-items: center; }

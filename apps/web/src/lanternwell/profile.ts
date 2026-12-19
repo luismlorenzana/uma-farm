@@ -1,5 +1,5 @@
 import Dexie, { type Table } from 'dexie'
-import { canonicalLanternwell, lanternwellCompatibility, LANTERNWELL_SAVE_VERSION, makeLanternwellRules, newLanternwellPlay,
+import { canonicalLanternwell, lanternwellCompatibility, LANTERNWELL_COMMAND_VERSION, LANTERNWELL_LEGACY_COMMAND_VERSION, LANTERNWELL_SAVE_VERSION, makeLanternwellRules, newLanternwellPlay,
   parseLanternwellPin, reduceLanternwell, type LanternwellCommand, type LanternwellEdition, type LanternwellPin,
   type LanternwellPlay, type LanternwellRules, type LanternwellScope } from '@farm/domain'
 import { legacyBook, verifyBook, type ReleaseChoice, type VerifiedBook } from './book'
@@ -9,7 +9,7 @@ const LEGACY_VERSION = 1
 interface LegacyRow { id: string; version: number; commands: LanternwellCommand[] }
 interface LegacyBook { id: string; edition: LanternwellEdition }
 export interface ProfileRef extends LanternwellScope { id: string; owner: string; restoredFrom?: string }
-export interface ProfileListing extends ProfileRef { release?: string }
+export interface ProfileListing extends ProfileRef { release?: string; commands?: number }
 export interface CheckpointListing extends LanternwellScope { id: string; release: string; revision: number }
 interface ProfileRow extends LegacyRow, ProfileRef { pin: LanternwellPin }
 interface BookRow { id: string; text: string }
@@ -47,7 +47,7 @@ const bookId = (owner: string, pin: LanternwellPin) => JSON.stringify([owner, pi
 const samePin = (a: LanternwellPin, b: LanternwellPin) => a.release === b.release && a.commands === b.commands
 
 export async function listProfiles(owner: string): Promise<ProfileListing[]> {
-  return (await profiles.where('owner').equals(owner).toArray()).map(row => ({ ...refOf(row), release: row.pin?.release }))
+  return (await profiles.where('owner').equals(owner).toArray()).map(row => ({ ...refOf(row), release: row.pin?.release, commands: row.pin?.commands }))
 }
 
 export async function listCheckpoints(owner: string): Promise<CheckpointListing[]> {
@@ -67,7 +67,7 @@ function assertJournal(row: LegacyRow, version: number) {
 }
 
 function replay(row: ProfileRow, book: VerifiedBook): ProfileView {
-  const rules = makeLanternwellRules(book.edition)
+  const rules = makeLanternwellRules(book.edition, row.pin.commands)
   const play = row.commands.reduce((state, command) => reduceLanternwell(rules, state, command), newLanternwellPlay(rules))
   return { ref: refOf(row), pin: row.pin, revision: row.commands.length, rules, play }
 }
@@ -85,9 +85,10 @@ export async function importLegacyProfile(owner: string, choice: ReleaseChoice) 
     const legacy = await journals.get(legacyId(owner, choice.book.pin))
     if (!legacy) return
     assertJournal(legacy, LEGACY_VERSION)
-    const row = { ...ref, pin: choice.book.pin, version: LANTERNWELL_SAVE_VERSION, commands: legacy.commands }
-    replay(row, choice.book)
-    await keepBook(owner, choice.book)
+    const legacyBook = { ...choice.book, pin: { ...choice.book.pin, commands: LANTERNWELL_LEGACY_COMMAND_VERSION } }
+    const row = { ...ref, pin: legacyBook.pin, version: LANTERNWELL_SAVE_VERSION, commands: legacy.commands }
+    replay(row, legacyBook)
+    await keepBook(owner, legacyBook)
     await profiles.add(row)
   })
 }
@@ -173,11 +174,13 @@ export type Adoption =
   | { kind: 'busy' | 'incompatible'; reason: string }
 
 export async function adoptProfile(view: ProfileView, candidate: ReleaseChoice): Promise<Adoption> {
-  if (profileRef(view.ref.owner, candidate).id !== view.ref.id || view.pin.commands !== candidate.book.pin.commands) {
+  const upgradesCommands = view.pin.commands === LANTERNWELL_LEGACY_COMMAND_VERSION &&
+    candidate.book.pin.commands === LANTERNWELL_COMMAND_VERSION
+  if (profileRef(view.ref.owner, candidate).id !== view.ref.id || (!upgradesCommands && view.pin.commands !== candidate.book.pin.commands)) {
     return { kind: 'incompatible', reason: 'This release belongs to a different profile or game build.' }
   }
   if (samePin(view.pin, candidate.book.pin)) return { kind: 'current', view }
-  if (view.play.active) return { kind: 'busy', reason: 'Finish the active chapter before updating.' }
+  if (view.play.active || view.play.home.activeDate) return { kind: 'busy', reason: 'Finish the active chapter or date before updating.' }
   const verdict = lanternwellCompatibility(view.rules.edition, candidate.book.edition)
   if (verdict.kind === 'incompatible') return verdict
 

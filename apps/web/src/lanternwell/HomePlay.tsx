@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { activeQuarter, bondBonus, dateOf, EMPTY_BOND, freeLot, regionalActionsLeft, regionalPhaseKey, REGION_BUDGETS,
-  SEASON_NAMES, type CrewJob, type FarmJob, type LanternwellPerson, type HomeVisit } from '@farm/domain'
+  SEASON_NAMES, LANTERNWELL_COMMAND_VERSION, type CrewJob, type FarmJob, type LanternwellPerson, type HomeVisit } from '@farm/domain'
 import { useLanternwellGame } from './GameContext'
+import { calendarHref, DateNights, SparkPanel } from './SocialPlay'
 import { areaHref, personHref, tabHref } from './model'
 
 const homeUrl = tabHref('home')
@@ -25,7 +26,7 @@ export function HomeClock({ controls = false }: { controls?: boolean }) {
     <div><strong>{SEASON_NAMES[date.season]} {date.day}, Year {date.year}</strong>
       <span>{quarter ? quarter.name + ' · ' : ''}{phases[turn.phase]}</span>
       <span>{left} / {REGION_BUDGETS[turn.budget][turn.phase]} {turn.phase === 'night' ? 'visits' : 'actions'} left</span></div>
-    {controls && <button type="button" disabled={pending} onClick={() => void send({ kind: 'home-advance', phase: regionalPhaseKey(turn) })}>{finish}</button>}
+    {controls && <button type="button" disabled={pending || !!play.home.activeDate} onClick={() => void send({ kind: 'home-advance', phase: regionalPhaseKey(turn) })}>{finish}</button>}
   </div>
 }
 
@@ -58,12 +59,14 @@ function Calendar() {
     <div className="lw-month" aria-label="Calendar days">
       {Array.from({ length: 30 }, (_, index) => {
         const day = first + index
+        const dates = Object.values(play.home.dates ?? {}).filter(booking => booking.day === day)
         const vows = Object.values(play.home.bonds).filter(bond => bond.wedding === day).length
         return <div key={day} aria-current={day === turn.day ? 'date' : undefined}>
-          <span>{index + 1}</span>{vows > 0 && <small>{vows} {vows === 1 ? 'wedding' : 'weddings'}</small>}
+          <span>{index + 1}</span>{dates.length > 0 && <small>Date night</small>}{vows > 0 && <small>{vows} {vows === 1 ? 'wedding' : 'weddings'}</small>}
         </div>
       })}
     </div>
+    <DateNights seasonStart={first} />
     <h2 className="lw-subhead">Today's passes</h2>
     <div className="lw-action-row">{rules.edition.areas.filter(area => area.kind === 'quarter').map(area => (
       <Link key={area.id} to={areaHref(area)}>{area.name}{play.home.farms[area.id]?.shift === turn.day ? ' ✓' : ''}</Link>
@@ -153,22 +156,27 @@ export function ResidentVisit({ person }: { person: LanternwellPerson }) {
   const city = rules.teams.get(person.team)?.city
   const base = !local && city && Object.hasOwn(play.road.opened, city) ? city : undefined
   const available = (local || !!base) && !!regionalActionsLeft(home.turn) && !pending && bond.visited !== phase
+  const currentRules = rules.commandVersion === LANTERNWELL_COMMAND_VERSION
   const bonus = bondBonus(bond)
   const actions: { visit: HomeVisit; label: string; available: boolean }[] = [{ visit: 'talk', label: night ? 'Spend a night visit' : 'Visit', available: true }]
   if (person.romance && bond.trust >= 3) {
     if (!bond.romance) actions.push({ visit: 'court', label: 'Ask to court', available: true })
-    else if (bond.romance < 10) actions.push({ visit: 'date', label: 'Go on a date', available: true })
+    else if (!currentRules && bond.romance < 10) actions.push({ visit: 'date', label: 'Go on a date', available: true })
     if (bond.romance >= 5 && !bond.spouse && bond.wedding === undefined) actions.push({ visit: 'propose', label: 'Book wedding', available: true })
     if (bond.wedding !== undefined) actions.push({ visit: 'vows', label: 'Share vows', available: night && home.turn.day >= bond.wedding })
   }
   return <section className="lw-game-card">
     <strong>{person.romance ? 'Relationship' : 'Friendship route'}</strong>
     <span>Friendship {bond.trust}{bond.romance > 0 && ' · Romance ' + bond.romance}{bond.spouse > 0 && ' · Spouse ' + bond.spouse}</span>
-    <span>Next front · +{bonus.hp} HP · +{bonus.guard} opening Guard</span>
+    {!currentRules && <span>Next front · +{bonus.hp} HP · +{bonus.guard} opening Guard</span>}
     {bond.wedding !== undefined && <span>Wedding booked for {SEASON_NAMES[dateOf(bond.wedding).season]} {dateOf(bond.wedding).day}</span>}
     {base && <span>Visit booked at the {rules.edition.areas.find(a => a.id === base)?.name} base.</span>}
-    <div className="lw-action-row">{actions.map(action => <button key={action.visit} type="button" disabled={!available || !action.available}
-      onClick={() => void send({ kind: 'visit', actor: person.id, phase, visit: action.visit, base })}>{action.label}</button>)}</div>
+    <div className="lw-action-row">{actions.map(action => <button key={action.visit} type="button"
+      disabled={!available || !action.available || !!home.activeDate}
+      onClick={() => void send(currentRules && action.visit === 'talk' ?
+        { kind: 'spark-visit', actor: person.id, phase, base } :
+        { kind: 'visit', actor: person.id, phase, visit: action.visit, base })}>{action.label}</button>)}</div>
+    {currentRules && <SparkPanel person={person} bond={bond} available={available} base={base} />}
   </section>
 }
 
@@ -182,6 +190,7 @@ function Visits() {
   const followups = Object.values(play.journal).filter(result => result.followup && !result.visited)
   return <>
     <HomeClock controls />
+    {play.home.activeDate && <Link className="lw-inline" to={calendarHref}>Continue date</Link>}
     {followups.length > 0 && <section className="lw-game-grid" aria-label="Earned Home stories">
       {followups.map(result => {
         const actor = rules.people.get(result.followup!)

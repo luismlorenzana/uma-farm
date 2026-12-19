@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
-import { chapterAccess, type LanternwellCatalog, type LanternwellChapter } from '@farm/domain'
+import { chapterAccess, lanternwellReturnPath, type LanternwellCatalog, type LanternwellChapter } from '@farm/domain'
 import { StopList } from './Atlas'
 import { areaHref, chapterFilter, chapterHref, chapterStatus, chapterTitle, filterChapters,
   peopleFilter, personHref, tabHref, type CatalogIndex } from './model'
@@ -48,6 +48,7 @@ interface BoardProps {
 
 function useFilters() {
   const [search, setSearch] = useSearchParams()
+  const { state } = useLocation()
   return {
     search,
     set(key: string, value: string) {
@@ -55,7 +56,7 @@ function useFilters() {
       next.delete('page')
       if (value) next.set(key, value)
       else next.delete(key)
-      setSearch(next, { replace: true })
+      setSearch(next, { replace: true, state })
     },
   }
 }
@@ -95,7 +96,8 @@ function ChapterBrief({ chapter, index }: { chapter: LanternwellChapter; index: 
 export function ChapterBoard({ catalog, index, selected, here }: BoardProps & { here?: string }) {
   const { search, set } = useFilters()
   const game = useLanternwellGame()
-  const { search: suffix } = useLocation()
+  const { pathname, search: suffix, state } = useLocation()
+  const from = lanternwellReturnPath((state as { from?: unknown } | null)?.from) ?? pathname + suffix
   const chapter = selected ? index.chapters.get(selected) : undefined
   if (chapter) return <ChapterBrief chapter={chapter} index={index} />
   if (selected) return <div className="lw-empty"><h1>Chapter unavailable</h1><Link to={tabHref('chapters') + suffix}>Back to chapters</Link></div>
@@ -141,7 +143,7 @@ export function ChapterBoard({ catalog, index, selected, here }: BoardProps & { 
     </div>
     {chapters.length === 0 ? <p className="lw-note">No chapters match.</p> : <>
       <div className="lw-two"><StopList name="Chapter results" stops={chapters.slice(pager.start, pager.start + PAGE_SIZE).map(chapter => ({
-        id: chapter.id, name: chapterTitle(chapter, index), to: chapterHref(chapter.id, suffix),
+        id: chapter.id, name: chapterTitle(chapter, index), to: chapterHref(chapter.id, suffix), state: { from },
         detail: 'Act ' + ACTS[chapter.act - 1] + ' · ' + status(chapter),
       }))} /></div>
       {chapters.length > PAGE_SIZE && pager.controls}
@@ -152,7 +154,7 @@ export function ChapterBoard({ catalog, index, selected, here }: BoardProps & { 
 export function People({ catalog, index, selected }: BoardProps) {
   const { search, set } = useFilters()
   const game = useLanternwellGame()
-  const { search: suffix } = useLocation()
+  const { pathname, search: suffix } = useLocation()
   const person = selected ? index.people.get(selected) : undefined
   const quarter = person && index.areas.get(person.quarter)
   const team = person && index.teams.get(person.team)
@@ -162,7 +164,7 @@ export function People({ catalog, index, selected }: BoardProps) {
     <header className="lw-title"><h1>{person.name}</h1><p>{quarter.name} · Team {person.team}</p></header>
     {game && <ResidentVisit person={person} />}
     <StopList name="Person links" stops={[
-      { id: 'personal', name: 'Personal chapters', to: chapterFilter('person', person.id) },
+      { id: 'personal', name: 'Personal chapters', to: chapterFilter('person', person.id), state: { from: pathname + suffix } },
       { id: 'home', name: quarter.name, to: areaHref(quarter) },
       ...(city ? [{ id: 'road', name: city.name, to: areaHref(city) }] : []),
       { id: 'team', name: 'Team ' + person.team, to: peopleFilter('team', person.team) },

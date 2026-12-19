@@ -67,6 +67,7 @@ test('compiles a reproducible candidate, retains the prior book, and refuses an 
   const pointer = join(output, 'release.json')
   const prior = await json(pointer)
   assert.equal(prior.kind, 'accepted')
+  assert.equal(prior.commands, 2)
   assert.equal(prior.profile, 'accepted')
   const file = join(output, 'book.' + prior.release + '.json')
   const retained = await readFile(file)
@@ -85,6 +86,6 @@ test('compiles a reproducible candidate, retains the prior book, and refuses an 
   assert.notEqual(successor.release, prior.release)
   assert.equal(successor.profile, prior.profile)
   assert.deepEqual(await readFile(file), retained)
-  t.diagnostic('Fixture pins v1 commands/manifest: rehearsal ' + rehearsalIndex.release +
+  t.diagnostic('Fixture pins for command semantics v2, manifest v1: rehearsal ' + rehearsalIndex.release +
     ', accepted ' + prior.release + ', add-only ' + successor.release)
 })

@@ -3,7 +3,8 @@ import { parseLanternwellEdition, playableScripts, type LanternwellEdition } fro
 export const LANTERNWELL_RELEASE_FILE = 'release.json'
 export const LANTERNWELL_REHEARSAL_RELEASE_FILE = 'rehearsal-release.json'
 export const LANTERNWELL_BOOK_PATH = /^book\.[a-f0-9]{64}\.json$/
-export const LANTERNWELL_COMMAND_VERSION = 1
+export const LANTERNWELL_LEGACY_COMMAND_VERSION = 1
+export const LANTERNWELL_COMMAND_VERSION = 2
 
 export type LanternwellKind = LanternwellEdition['source']
 export interface LanternwellScope { kind: LanternwellKind; profile: string }
@@ -28,7 +29,7 @@ export function canonicalLanternwell(value: unknown): string {
 export function parseLanternwellPin(value: unknown): LanternwellPin {
   const pin = value as Partial<LanternwellPin> | null
   if (typeof pin?.release !== 'string' || !digest.test(pin.release)) throw new Error('Invalid Lanternwell release digest.')
-  if (pin.commands !== LANTERNWELL_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
+  if (pin.commands !== LANTERNWELL_LEGACY_COMMAND_VERSION && pin.commands !== LANTERNWELL_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
   return { release: pin.release, commands: pin.commands }
 }
 
@@ -62,9 +63,11 @@ export function lanternwellCompatibility(previous: LanternwellEdition, candidate
     ['actor', previous.people, candidate.people], ['team', previous.teams, candidate.teams],
     ['chapter', previous.chapters, candidate.chapters],
     ['script', [...playableScripts(previous).values()], [...playableScripts(candidate).values()]],
+    ['date', previous.campaign?.dates ?? [], candidate.campaign?.dates ?? []],
+    ['perk', previous.campaign?.perks ?? [], candidate.campaign?.perks ?? []],
   ] as const
   const identify = (entry: typeof groups[number][1][number]) =>
-    'id' in entry ? entry.id : 'chapter' in entry ? entry.chapter : entry.number
+    'id' in entry ? entry.id : 'chapter' in entry ? entry.chapter : 'actor' in entry ? entry.actor : entry.number
   for (const [group, before, after] of groups) {
     const definitions = new Map<string | number, string>()
     for (const entry of after) definitions.set(identify(entry), canonicalLanternwell(entry))

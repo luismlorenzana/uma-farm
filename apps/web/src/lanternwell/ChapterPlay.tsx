@@ -1,9 +1,12 @@
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router'
-import { activeNode, beginHollow, chapterAccess, fighterPreview, freeLot, hollowIntent, hollowStep,
+import { Link, useLocation, useNavigate } from 'react-router'
+import { activeNode, beginHollow, canFullBloom, chapterAccess, chapterPrerequisites, fighterPreview, freeLot, hollowIntent, hollowStep,
+  lanternwellReturnPath, LANTERNWELL_COMMAND_VERSION, OPPOSED_ELEMENT,
   type ChapterNode, type ChapterReceipt, type ChapterRun, type LanternwellChapter } from '@farm/domain'
 import { useLanternwellGame, type GameContextValue } from './GameContext'
-import { areaHref, chapterFilter, chapterHref, type CatalogIndex } from './model'
+import { areaHref, chapterHref, chapterTitle, tabHref, type CatalogIndex } from './model'
+
+import { FrontPrepare } from './FrontPrepare'
 
 function destination(game: GameContextValue, placeId: string, index: CatalogIndex) {
   const place = game.rules.places.get(placeId)
@@ -65,10 +68,12 @@ function Hollow({ node, run, game }: {
   const ready = standing.filter(fighter => !fighter.acted)
   const enemies = fight.enemies.filter(foe => foe.health > 0)
   const actor = ready.find(fighter => fighter.id === actorId) ?? ready[0]
-  const target = [...enemies, ...standing, { id: 'lantern' }].find(unit => unit.id === targetId)?.id ?? enemies[0]?.id ?? 'lantern'
+  const guttered = fight.input.preparation ? fight.fighters.filter(fighter => fighter.health === 0) : []
+  const target = [...enemies, ...standing, ...guttered, { id: 'lantern' }].find(unit => unit.id === targetId)?.id ?? enemies[0]?.id ?? 'lantern'
   const enemyTarget = enemies.some(enemy => enemy.id === target)
+  const allyTarget = target === 'lantern' || standing.some(fighter => fighter.id === target)
   const name = (id: string) => id === 'lantern' ? 'Lantern' : rules.people.get(id)?.name ?? 'Fighter'
-  const action = (kind: 'strike' | 'technique' | 'guard' | 'ration') => {
+  const action = (kind: 'strike' | 'technique' | 'guard' | 'ration' | 'rekindle' | 'duo-bloom') => {
     if (actor) void send({ kind: 'fight', node: node.id, action: { kind, actor: actor.id, target } })
   }
   return <section className="lw-hollow" aria-label="Hollow battlefield">
@@ -84,14 +89,14 @@ function Hollow({ node, run, game }: {
         className="lw-game-card" disabled={fighter.acted || !fighter.health || pending} aria-pressed={actor?.id === fighter.id}
         onClick={() => selectActor(fighter.id)}>
         <strong>{name(fighter.id)}</strong><span>{fighter.health}/{fighter.hp} HP · {fighter.ward} Guard</span>
-        <small>{!fighter.health ? 'Down' : fighter.acted ? 'Acted' : fighter.style}</small>
+        <small>{!fighter.health ? (fight.input.preparation ? 'Guttered' : 'Down') : fighter.acted ? 'Acted' : fighter.element ?? fighter.style}</small>
       </button>)}</div>
       <div className="lw-game-grid" aria-label="Enemies">{fight.enemies.map(enemy => {
         const intent = hollowIntent(fight, enemy)
         return <button key={enemy.id} type="button" className="lw-game-card" disabled={!enemy.health || pending}
           aria-pressed={target === enemy.id} onClick={() => selectTarget(enemy.id)}>
-          <strong>{enemy.name}</strong><span>{enemy.health} HP · {enemy.barrier} Shield · Weak to {enemy.weak}</span>
-          <small>{!enemy.health ? 'Defeated' : intent ? enemy.power + ' damage → ' + name(intent) : 'Broken · misses action'}</small>
+          <strong>{enemy.name}</strong><span>{enemy.health} HP · {enemy.barrier} Shield · Weak to {fight.input.preparation && enemy.element ? OPPOSED_ELEMENT[enemy.element] : enemy.weak}</span>
+          <small>{!enemy.health ? 'Defeated' : intent ? enemy.power + ' damage → ' + name(intent) : enemy.dazzled ? 'Dazzled · misses action' : 'Broken · misses action'}</small>
         </button>
       })}</div>
     </div>
@@ -108,11 +113,28 @@ function Hollow({ node, run, game }: {
                 {enemies.map(enemy => <option key={enemy.id} value={enemy.id}>{enemy.name}</option>)}
                 <option value="lantern">Keeper's lantern</option>
                 {standing.map(fighter => <option key={fighter.id} value={fighter.id}>{name(fighter.id)}</option>)}
+                {guttered.map(fighter => <option key={fighter.id} value={fighter.id}>{name(fighter.id)} · Guttered</option>)}
               </select></label>
               <button type="button" disabled={!actor || pending || !enemyTarget} onClick={() => action('strike')}>Strike</button>
               <button type="button" disabled={!actor || pending || !enemyTarget || fight.focus < 1} onClick={() => action('technique')}>Technique · 1 Focus</button>
-              <button type="button" disabled={!actor || pending || enemyTarget} onClick={() => action('guard')}>Guard</button>
-              <button type="button" disabled={!actor || pending || enemyTarget || target === 'lantern' || !fight.ration} onClick={() => action('ration')}>Use ration</button>
+              <button type="button" disabled={!actor || pending || !allyTarget} onClick={() => action('guard')}>Guard</button>
+              <button type="button" disabled={!actor || pending || !allyTarget || target === 'lantern' || !fight.ration} onClick={() => action('ration')}>Use ration</button>
+              {fight.relay && <>
+                <button type="button" disabled={pending} onClick={() => void send({
+                  kind: 'fight', node: node.id, action: { kind: 'kindle', actor: fight.relay! },
+                })}>Kindle · {name(fight.relay)}</button>
+                {standing.filter(ally => ally.acted && ally.id !== fight.relay).map(ally => <button type="button"
+                  disabled={pending} key={ally.id} onClick={() => void send({
+                    kind: 'fight', node: node.id, action: { kind: 'pass-light', actor: fight.relay!, target: ally.id },
+                  })}>Pass light to {name(ally.id)}</button>)}
+              </>}
+              {actor?.duo && !actor.duoUsed && <button type="button" disabled={pending || fight.focus < 2 || !enemyTarget}
+                onClick={() => action('duo-bloom')}>Duo Bloom · 2 Focus</button>}
+              {actor && canFullBloom(fight) && <button type="button" disabled={pending} onClick={() => void send({
+                kind: 'fight', node: node.id, action: { kind: 'full-bloom', actor: actor.id },
+              })}>Full Bloom · 2 Focus</button>}
+              {guttered.length > 0 && <button type="button" disabled={!actor || pending || fight.focus < 1 || allyTarget || enemyTarget}
+                onClick={() => action('rekindle')}>Rekindle · 1 Focus</button>}
             </>}
     </div>
   </section>
@@ -134,13 +156,28 @@ function SceneLog({ game, chapter, seen, choices }: {
   </details>
 }
 
+function FrontReplay({ front, index }: { front: ChapterReceipt['fronts'][number]; index: number }) {
+  const [step, setStep] = useState(0)
+  const result = front.actions.slice(0, step).reduce(hollowStep, beginHollow(front.input))
+  return <details className="lw-log">
+    <summary>Replay front {index + 1}</summary>
+    <p>{result.last} · Round {result.round} · {result.lantern.health} light</p>
+    <div className="lw-action-row">
+      <button type="button" disabled={step === 0} onClick={() => setStep(step - 1)}>Previous move</button>
+      <button type="button" disabled={step === front.actions.length} onClick={() => setStep(step + 1)}>Next move</button>
+      <span>{step}/{front.actions.length}</span>
+    </div>
+  </details>
+}
+
 function Journal({ receipt, game }: { receipt: ChapterReceipt; game: GameContextValue }) {
   return <section className="lw-game-card">
     <strong>Journal · Completed</strong>
     <p>{receipt.ending}</p>
     {receipt.fronts.length > 0 && <div>{receipt.fronts.map((front, i) => {
       const result = front.actions.reduce(hollowStep, beginHollow(front.input))
-      return <p key={i}>Front {i + 1} · {result.round} {result.round === 1 ? 'round' : 'rounds'} · {result.lantern.health} light held</p>
+      return <div key={i}><p>Front {i + 1} · {result.round} {result.round === 1 ? 'round' : 'rounds'} · {result.lantern.health} light held</p>
+        <FrontReplay front={front} index={i} /></div>
     })}</div>}
     {receipt.followup && <span>{receipt.visited ? 'Home delivery recorded' : 'Lost thing ready for a Home visit'}</span>}
     <SceneLog game={game} chapter={receipt.chapter} seen={receipt.seen} choices={receipt.choices} />
@@ -171,6 +208,7 @@ function RoutePlayer({ run, game, index }: { run: ChapterRun; game: GameContextV
   const navigate = useNavigate()
   const node = activeNode(game.rules, run)
   const entry = destination(game, run.entry.place, index)
+  const returnTo = lanternwellReturnPath(run.entry.returnTo) ?? entry?.href
   const { pending, send } = game
   if (!node) return <p className="lw-note">The saved chapter step is unavailable.</p>
   const upcoming = node.kind === 'camp' ? game.rules.scripts.get(run.chapter)?.nodes.find(step => step.id === node.next) : node
@@ -181,19 +219,22 @@ function RoutePlayer({ run, game, index }: { run: ChapterRun; game: GameContextV
         onClick={() => void send({ kind: 'choose', node: node.id, option: option.id })}>{option.label}</button>)}
     </div></section>}
     {!run.battle && (node.kind === 'camp' || node.kind === 'encounter') && upcoming?.kind === 'encounter' &&
-      <FrontBrief key={node.id} node={node} front={upcoming} run={run} game={game} />}
+      (game.rules.commandVersion === LANTERNWELL_COMMAND_VERSION ?
+        <FrontPrepare key={node.id} node={node} front={upcoming} run={run} game={game} /> :
+        <FrontBrief key={node.id} node={node} front={upcoming} run={run} game={game} />)}
     {run.battle && node.kind === 'encounter' && <Hollow key={node.id} node={node} run={run} game={game} />}
     {node.kind === 'ending' && <section className="lw-dialogue"><h2>Chapter result</h2><p>{node.text}</p>
       <div className="lw-action-row"><button type="button" className="lw-primary" disabled={pending}
-        onClick={() => void send({ kind: 'finish', node: node.id }).then(ok => { if (ok && entry) navigate(entry.href) })}>
-        {entry ? 'Record result and return' : 'Record result'}</button></div></section>}
+        onClick={() => void send({ kind: 'finish', node: node.id }).then(ok => { if (ok && returnTo) navigate(returnTo) })}>
+        {returnTo ? 'Record result and return' : 'Record result'}</button></div></section>}
     <SceneLog game={game} chapter={run.chapter} seen={run.seen} choices={run.choices} />
-    {entry && <div className="lw-action-row"><Link to={entry.href}>Pause at {entry.place.name}</Link></div>}
+    {returnTo && <div className="lw-action-row"><Link to={returnTo}>Pause and return</Link></div>}
   </>
 }
 
 export function PlayChapter({ chapter, index }: { chapter: LanternwellChapter; index: CatalogIndex }) {
   const game = useLanternwellGame()
+  const location = useLocation()
   if (!game) return null
   const { rules, play, send, pending } = game
   const status = chapterAccess(rules, play, chapter)
@@ -204,13 +245,20 @@ export function PlayChapter({ chapter, index }: { chapter: LanternwellChapter; i
   return <>
     <div className="lw-action-row">
       {status === 'Ready here' && <button type="button" className="lw-primary" disabled={pending}
-        onClick={() => void send({ kind: 'start', chapter: chapter.id })}>Start chapter</button>}
+        onClick={() => void send(rules.commandVersion === LANTERNWELL_COMMAND_VERSION ?
+          { kind: 'open-route', chapter: chapter.id,
+            returnTo: lanternwellReturnPath((location.state as { from?: unknown } | null)?.from) ??
+              (location.search ? tabHref('chapters') + location.search : undefined) } :
+          { kind: 'start', chapter: chapter.id })}>Start chapter</button>}
       {status === 'Travel required' && entry && <button type="button" disabled={pending}
         onClick={() => void send({ kind: 'travel', place: entry.place.id })}>Travel to {entry.place.name}</button>}
       {entry && <Link to={entry.href}>Open {entry.place.name}</Link>}
       {status === 'Other chapter active' && play.active && <Link to={chapterHref(play.active.chapter)}>Continue active chapter</Link>}
     </div>
     {status === 'Planned' && <p className="lw-note">This chapter awaits a released script.</p>}
-    {status === 'Needs chapters' && entry && <Link className="lw-inline" to={chapterFilter('area', entry.place.area)}>Other chapters here</Link>}
+        {status === 'Needs chapters' && <div className="lw-action-row">{chapterPrerequisites(play, chapter).map(id => {
+      const prerequisite = index.chapters.get(id)
+      return prerequisite && <Link key={id} to={chapterHref(id)}>Required · {chapterTitle(prerequisite, index)}</Link>
+    })}</div>}
   </>
 }

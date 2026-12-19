@@ -1,5 +1,7 @@
 import { parseLanternwellCatalog, type LanternwellCatalog, type LanternwellChapter } from './catalog'
-import { STYLES, type EnemySpec, type Style } from './hollow'
+import { ELEMENTS, STYLES, type Element, type EnemySpec, type Style } from './hollow'
+import type { HomeGrade } from './home'
+import { BOND_RANKS, type BondRank, type HomeDateScript, type HomePerks } from './social'
 
 interface LanternwellLine { speaker?: string; text: string }
 export type Stance = 'guard' | 'focus'
@@ -7,7 +9,7 @@ export type ChapterNode =
   | { id: string; kind: 'scene'; lines: LanternwellLine[]; next: string }
   | { id: string; kind: 'choice'; prompt: string; options: { id: string; label: string; stance: Stance; next: string }[] }
   | { id: string; kind: 'camp'; next: string }
-  | { id: string; kind: 'encounter'; place: string; fighters: { id: string; style: Style }[]; enemies: EnemySpec[]; next: string }
+  | { id: string; kind: 'encounter'; place: string; fighters: { id: string; style: Style; element?: Element }[]; enemies: EnemySpec[]; next: string; seats?: number; rationGrade?: HomeGrade }
   | { id: string; kind: 'ending'; text: string }
 
 export interface ChapterScript {
@@ -18,7 +20,7 @@ export interface ChapterScript {
 }
 
 export interface LanternwellEdition extends LanternwellCatalog {
-  campaign?: { version: 1; scripts: ChapterScript[] }
+  campaign?: { version: 1; scripts: ChapterScript[]; dates?: HomeDateScript[]; perks?: HomePerks[] }
 }
 
 export function homeWell(catalog: LanternwellCatalog) {
@@ -124,6 +126,8 @@ const range = (value: unknown, lo: number, hi: number): number =>
   typeof value === 'number' && Number.isInteger(value) && value >= lo && value <= hi ? value : bad('invalid encounter value')
 const style = (value: unknown): Style => STYLES.find(kind => kind === value) ?? bad('invalid attack style')
 
+const element = (value: unknown): Element => ELEMENTS.find(kind => kind === value) ?? bad('invalid Bloom element')
+
 function parseNode(value: unknown): ChapterNode {
   const row = obj(value)
   const key = id(row.id)
@@ -139,14 +143,17 @@ function parseNode(value: unknown): ChapterNode {
     }) }
     case 'camp': return { id: key, kind: row.kind, next: id(row.next) }
     case 'encounter': return { id: key, kind: row.kind, next: id(row.next), place: id(row.place),
+      ...(row.seats === undefined ? {} : { seats: range(row.seats, 1, 5) }),
+      ...(row.rationGrade === undefined ? {} : { rationGrade: range(row.rationGrade, 1, 2) as HomeGrade }),
       fighters: array(row.fighters, 1, 5).map(value => {
         const fighter = obj(value)
-        return { id: id(fighter.id), style: style(fighter.style) }
+        return { id: id(fighter.id), style: style(fighter.style), ...(fighter.element === undefined ? {} : { element: element(fighter.element) }) }
       }),
       enemies: array(row.enemies, 1, 5).map(value => {
         const enemy = obj(value)
         return { id: id(enemy.id), name: text(enemy.name), weak: style(enemy.weak), hp: range(enemy.hp, 1, 60),
-          shield: range(enemy.shield, 1, 4), power: range(enemy.power, 1, 10) }
+          shield: range(enemy.shield, 1, 4), power: range(enemy.power, 1, 10),
+          ...(enemy.element === undefined ? {} : { element: element(enemy.element) }) }
       }) }
     case 'ending': return { id: key, kind: row.kind, text: text(row.text) }
     default: return bad('unknown chapter node')
@@ -183,6 +190,7 @@ function validateScript(catalog: LanternwellCatalog, chapter: LanternwellChapter
       const fighters = new Set(node.fighters.map(fighter => fighter.id))
       const outsider = node.fighters.find(fighter => !declared.has(fighter.id))
       if (outsider) bad(chapter.id + '/' + node.id + ' → ' + outsider.id + ': illegal front fighter')
+      if (node.seats !== undefined && node.seats > fighters.size) bad(chapter.id + '/' + node.id + ': not enough eligible fighters')
       if (fighters.size !== node.fighters.length) bad(chapter.id + '/' + node.id + ': duplicate front fighter')
       if ((chapter.kind === 'bloom' || chapter.kind === 'reckoning') && (fighters.size !== 1 || !fighters.has(chapter.leads[0] ?? ''))) bad('personal front must use its lead')
       if (new Set(node.enemies.map(enemy => enemy.id)).size !== node.enemies.length) bad('duplicate enemy')
@@ -219,7 +227,29 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
     const missing = chapter.needs.find(need => !published.has(need))
     if (missing) bad('release excludes a prerequisite script: ' + chapter.id + ' → ' + missing)
   }
-  return { version: 1, scripts }
+  const dates = input.dates === undefined ? undefined : array(input.dates, 0, catalog.people.length).map(value => {
+    const row = obj(value)
+    const actor = id(row.actor)
+    const place = id(row.place)
+    if (!catalog.people.some(person => person.id === actor && person.romance)) bad('date actor ' + actor)
+    const area = catalog.places.find(entry => entry.id === place)?.area
+    if (!catalog.areas.some(entry => entry.id === area && (entry.kind === 'house' || entry.kind === 'quarter'))) {
+      bad('date ' + actor + ' → ' + place + ': Home venue required')
+    }
+    return { actor, place, minRomance: range(row.minRomance, 1, 10), invitation: text(row.invitation),
+      accept: text(row.accept), decline: text(row.decline) }
+  })
+  const perks = input.perks === undefined ? undefined : array(input.perks, 0, catalog.people.length).map(value => {
+    const row = obj(value)
+    const actor = id(row.actor)
+    if (!catalog.people.some(person => person.id === actor)) bad('perk actor ' + actor)
+    const lines = obj(row.lines)
+    return { actor, lines: Object.fromEntries(BOND_RANKS.map(rank => [rank, text(lines[rank])])) as Record<BondRank, string> }
+  })
+  for (const entries of [dates, perks]) {
+    if (entries && new Set(entries.map(entry => entry.actor)).size !== entries.length) bad('duplicate Home actor binding')
+  }
+  return { version: 1, scripts, ...(dates && { dates }), ...(perks && { perks }) }
 }
 
 export function parseLanternwellEdition(value: unknown): LanternwellEdition {

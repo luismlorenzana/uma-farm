@@ -112,7 +112,7 @@ it('resumes an old choice and frozen fight, settles one receipt, then adopts an 
   expect(a.play).toEqual(view.play)
   expect(a.rules.scripts.has('second-light')).toBe(false)
   expect(await listProfiles(view.ref.owner)).toContainEqual({
-    ...a.ref, release: a.pin.release,
+    ...a.ref, release: a.pin.release, commands: a.pin.commands,
   })
   await settleProfile(a, { kind: 'travel', place: 'station' })
   expect((await restoreCheckpoint(view.ref.owner, checkpoint!.id, offline)).revision).toBe(a.revision + 1)

@@ -1,6 +1,7 @@
 import { REGION_TOWN_ORDER, finishRegionalPhase, regionalPhaseKey, spendRegionalActions, startRegionalTurn,
   townInPlay, type RegionalTurn } from '../region/turn'
 import type { LanternwellCatalog } from './catalog'
+import type { DateBooking } from './social'
 
 export type Material = 'ore' | 'iron' | 'greens' | 'ration'
 export type HomeGrade = 1 | 2
@@ -16,7 +17,7 @@ export interface HomeLot {
   reserved: number
 }
 
-export interface HomeBond { trust: number; romance: number; spouse: number; wedding?: number; visited?: string }
+export interface HomeBond { trust: number; romance: number; spouse: number; spark?: number; wedding?: number; visited?: string }
 interface Crop { planted: number; tended: boolean }
 interface HomeFarm { crew: CrewJob; shift: number; crop?: Crop }
 export interface BaseOrder { city: string; farm: string; day: number }
@@ -27,6 +28,8 @@ export interface LanternwellHome {
   lots: Record<string, HomeLot>
   bonds: Record<string, HomeBond>
   orders: Record<string, BaseOrder>
+  dates?: Record<string, DateBooking>
+  activeDate?: string
 }
 
 export const EMPTY_BOND: HomeBond = { trust: 0, romance: 0, spouse: 0 }

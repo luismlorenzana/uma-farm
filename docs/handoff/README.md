@@ -12,7 +12,7 @@ The five towns share profession definitions and each farm has its own stock, bui
 
 ## Three-game rollout
 
-[LW2 · Home and Road play loop](tasks/lanternwell-home-road-loop.md) builds on the [Lanternwell reader and save contract](../technical/lanternwell-release-contract.md). [LW3 · Accepted Story and Art cutover](tasks/lanternwell-authored-cutover.md) advances when the slice and art receipt are accepted. [Shared rollout](../three-game-rollout.md) · [Session prompts](../rollout-session-prompts.md)
+The [Lanternwell reader, save contract and Home-to-Road acceptance route](../technical/lanternwell-release-contract.md) are available for rehearsal. [LW3 · Accepted Story and Art cutover](tasks/lanternwell-authored-cutover.md) advances when the slice and art receipt are accepted. [Shared rollout](../three-game-rollout.md) · [Session prompts](../rollout-session-prompts.md)
 
 ## Open packets
 

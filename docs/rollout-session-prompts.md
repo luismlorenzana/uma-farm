@@ -1,18 +1,6 @@
 # Uma Farm rollout session prompts
 
-Paste one prompt per fresh session in `uma-farm`. LW2 and LW3 use the [Lanternwell reader and save contract](technical/lanternwell-release-contract.md). [Shared rollout](three-game-rollout.md).
-
-## LW2 · Lanternwell Home and Road play loop
-
-```text
-You are the implementation owner for LW2 in uma-farm. Work from current main in an isolated worktree and follow AGENTS.md. Read docs/three-game-ledger.md, docs/three-game-rollout.md and docs/handoff/tasks/lanternwell-home-road-loop.md before editing. Use the packet as your scope and acceptance criteria.
-
-Start fixture design and focused tests now. Integrate with the reviewed LW1 reader and save contract when available. Wire the Home Calendar, eligible weekly and sister-pair routes, the Road chapter menu and encounter resume through their normal entry points. Capture exact-grade Home supplies and eligible bond contributions when the encounter opens, and reconcile outcomes once. Prove that a complete Road chapter, any restart and any replay preserve the Home clock.
-
-Read the packet’s source references and coordinate shared-file work at the named interface. Continue work that your packet can verify with invented fixtures while any Story or Art handback is pending. Follow the repository’s release and review rules. Use automated checks and CI for implementation proof. Keep installed-device acceptance as an owner handoff and skip local playtesting. Use approved Story and Art receipts for private inputs, following the repository’s owner-private rules.
-
-Complete the implementation and authorized PR delivery. Report the PR, tests, preserved compatibility cases and any exact Story or Art handback still needed. For any staged release, report the candidate and retained versions, receipt, and remaining promotion gate.
-```
+Paste one prompt per fresh session in `uma-farm`. LW3 uses the [Lanternwell reader and save contract](technical/lanternwell-release-contract.md). [Shared rollout](three-game-rollout.md).
 
 ## LW3 · Lanternwell accepted Story and standard art cutover
 

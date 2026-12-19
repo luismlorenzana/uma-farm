@@ -1,4 +1,4 @@
-import { canonicalLanternwell, createRehearsal, LANTERNWELL_COMMAND_VERSION, parseLanternwellBook, parseLanternwellEdition,
+import { canonicalLanternwell, createRehearsal, LANTERNWELL_LEGACY_COMMAND_VERSION, parseLanternwellBook, parseLanternwellEdition,
   parseLanternwellPin, type LanternwellEdition, type LanternwellPin, type LanternwellScope } from '@farm/domain'
 
 export interface VerifiedBook {
@@ -33,6 +33,6 @@ export async function legacyBook(value: unknown): Promise<ReleaseChoice | undefi
   }
   if (!edition.campaign) return
   const text = canonicalLanternwell(edition)
-  const pin = { release: await digest(new TextEncoder().encode(text)), commands: LANTERNWELL_COMMAND_VERSION }
+  const pin = { release: await digest(new TextEncoder().encode(text)), commands: LANTERNWELL_LEGACY_COMMAND_VERSION }
   return { kind: edition.source, profile: edition.source, book: await verifyBook(pin, text, edition.source) }
 }
