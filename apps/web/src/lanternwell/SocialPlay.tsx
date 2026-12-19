@@ -1,0 +1,106 @@
+import { useState } from 'react'
+import { Link } from 'react-router'
+import { BOND_RANKS, bondReadiness, dateBookingReason, dateKey, dateOf, dateStartReason, freeLot, homeDateScript,
+  regionalPhaseKey, SEASON_NAMES, type HomeBond, type LanternwellPerson } from '@farm/domain'
+import { useLanternwellGame } from './GameContext'
+import { areaHref, personHref, tabHref } from './model'
+
+export const calendarHref = tabHref('home') + '?service=calendar'
+
+function dateLabel(day: number) {
+  const date = dateOf(day)
+  return SEASON_NAMES[date.season] + ' ' + date.day + ', Year ' + date.year
+}
+
+export function SparkPanel({ person, bond, available, base }: {
+  person: LanternwellPerson; bond: HomeBond; available: boolean; base?: string
+}) {
+  const game = useLanternwellGame()
+  const [day, setDay] = useState<number>()
+  const [mealId, setMealId] = useState('')
+  if (!game) return null
+  const { play, rules, send, pending } = game
+  const home = play.home
+  const phase = regionalPhaseKey(home.turn)
+  const ready = bondReadiness(bond)
+  const perks = rules.edition.campaign?.perks?.find(item => item.actor === person.id)?.lines
+  const ranks = ready.rank ? BOND_RANKS.slice(0, BOND_RANKS.indexOf(ready.rank) + 1) : []
+  const rations = Object.values(home.lots).filter(lot => lot.item === 'ration' && freeLot(lot) > 0)
+  const meal = rations.find(lot => lot.id === mealId) ?? rations[0]
+  const nights = Array.from({ length: 7 }, (_, index) => home.turn.day + index)
+  const free = nights.filter(night => !dateBookingReason(rules.edition, home, person.id, night))
+  const date = day && free.includes(day) ? day : free[0]
+  const booking = Object.values(home.dates ?? {}).find(row => row.actor === person.id && row.day >= home.turn.day && !row.result)
+  return <>
+    <span>Spark {ready.spark}/100 · {ready.rank ? ready.rank + ' bond' : 'New bond'} · {ready.cost ? 'Ready for the Hollow' : 'Base readiness'}</span>
+    {ready.cost > 0 && <span>Next front · +{ready.hp} HP · +{ready.guard} Guard{ready.rank === 'top' && ' · Duo Bloom'}</span>}
+    {perks && ranks.length > 0 && <details className="lw-log"><summary>Bond perks</summary>
+      {ranks.map(rank => <p key={rank}>{perks[rank]}</p>)}</details>}
+    {rations.length > 0 && <div className="lw-action-row">
+      <label className="lw-field">Meal lot<select value={meal?.id} onChange={event => setMealId(event.target.value)}>
+        {rations.map(lot => <option key={lot.id} value={lot.id}>
+          {rules.edition.areas.find(area => area.id === lot.farm)?.name ?? lot.farm} · G{lot.grade} · {freeLot(lot)} free
+        </option>)}
+      </select></label>
+      <button disabled={!available || !meal || !!home.activeDate} type="button"
+        onClick={() => { if (meal) void send({ kind: 'spark-visit', phase, actor: person.id, meal: meal.id, base }) }}>Share meal</button>
+    </div>}
+    {booking && <Link className="lw-inline" to={calendarHref}>Date booked · {dateLabel(booking.day)}</Link>}
+    {person.romance && date !== undefined && <div className="lw-action-row">
+      <label className="lw-field">Date night<select value={date} onChange={event => setDay(Number(event.target.value))}>
+        {free.map(night => <option key={night} value={night}>{dateLabel(night)}</option>)}
+      </select></label>
+      <button type="button" disabled={pending}
+        onClick={() => void send({ kind: 'book-date', actor: person.id, day: date, phase })}>Book date night</button>
+    </div>}
+    {person.romance && bond.romance > 0 && !booking && !free.length &&
+      <span>{dateBookingReason(rules.edition, home, person.id, home.turn.day + 1)}</span>}
+  </>
+}
+
+export function DateNights({ seasonStart }: { seasonStart: number }) {
+  const game = useLanternwellGame()
+  const [replay, setReplay] = useState('')
+  if (!game) return null
+  const { play, rules, pending, send } = game
+  const entries = Object.values(play.home.dates ?? {})
+  if (!entries.length) return null
+  const active = play.home.activeDate
+  const upcoming = entries.filter(row => !row.result && row.day >= play.home.turn.day).sort((a, b) => a.day - b.day)
+  const history = entries.filter(row => (row.result || row.day < play.home.turn.day) && row.day >= seasonStart && row.day < seasonStart + 30)
+    .sort((a, b) => b.day - a.day)
+  return <section className="lw-board-section" aria-label="Date nights">
+    <h2>Date nights</h2>
+    <div className="lw-game-grid">{[...upcoming, ...history].map(booking => {
+      const key = dateKey(booking.actor, booking.day)
+      const person = rules.people.get(booking.actor)
+      const script = homeDateScript(rules.edition, booking.actor)
+      const place = rules.places.get(booking.place)
+      const area = place && rules.edition.areas.find(row => row.id === place.area)
+      const reason = dateStartReason(play.home, booking)
+      return <article key={key} className="lw-game-card">
+        <strong>{person?.name} · {dateLabel(booking.day)}</strong>
+        <span>{booking.result === 'accepted' ? 'Date shared' : booking.result === 'declined' ? 'Declined' :
+          booking.day < play.home.turn.day ? 'Missed' : 'Booked'}</span>
+        <div className="lw-action-row">
+          <Link to={personHref(booking.actor)}>Profile</Link>
+          {place && area && <Link to={areaHref(area, place.id)}>{place.name}</Link>}
+          {!booking.result && booking.day >= play.home.turn.day && active !== key &&
+            <button type="button" disabled={pending || !!reason} onClick={() => void send({
+              kind: 'start-date', actor: booking.actor, day: booking.day, phase: regionalPhaseKey(play.home.turn),
+            })}>Attend date</button>}
+          {booking.result && <button type="button" onClick={() => setReplay(replay === key ? '' : key)}>Replay date</button>}
+        </div>
+        {active === key && script && <div className="lw-dialogue">
+          <p>{script.invitation}</p>
+          <div className="lw-action-row">{(['accept', 'decline'] as const).map(answer => <button key={answer} type="button"
+            disabled={pending} onClick={() => { void send({ kind: 'answer-date', actor: booking.actor, day: booking.day, answer })
+              .then(ok => { if (ok) setReplay(key) }) }}>{answer === 'accept' ? 'Yes' : 'Not tonight'}</button>)}</div>
+        </div>}
+        {replay === key && script && booking.result && <div className="lw-dialogue">
+          <p>{script.invitation}</p><p>{booking.result === 'accepted' ? script.accept : script.decline}</p>
+        </div>}
+      </article>
+    })}</div>
+  </section>
+}

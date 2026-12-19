@@ -1,9 +1,11 @@
 import { regionalPhaseKey } from '../region/turn'
 import { chapterCity, playableScripts, type ChapterNode, type ChapterScript, type LanternwellEdition, type Stance } from './campaign'
 import type { LanternwellChapter } from './catalog'
+import { LANTERNWELL_COMMAND_VERSION, LANTERNWELL_LEGACY_COMMAND_VERSION } from './release'
+import { bondReadiness, settleHomeSocial, type HomeSocialCommand } from './social'
 import { beginHollow, hollowStep, type HollowAction, type HollowInput, type HollowState } from './hollow'
 import { advanceHome, bondBonus, EMPTY_BOND, farmWork, lotId, newLanternwellHome, reserveHomeLot, setCrewJob, takeHomeLot,
-  visitHome, type CrewJob, type FarmJob, type LanternwellHome, type HomeVisit } from './home'
+  visitHome, type CrewJob, type FarmJob, type HomeGrade, type LanternwellHome, type HomeVisit } from './home'
 
 export const LANTERNWELL_SAVE_VERSION = 2
 
@@ -12,6 +14,7 @@ interface Checkpoint {
   place: string
   phase: string
   spent: number
+  returnTo?: string
 }
 interface FrontRecord { input: HollowInput; actions: HollowAction[] }
 export interface ChapterRun {
@@ -47,6 +50,9 @@ export interface LanternwellPlay {
 }
 
 export type LanternwellCommand =
+  | HomeSocialCommand
+  | { kind: 'open-route'; chapter: string; returnTo?: string }
+  | { kind: 'enter-front'; node: string; fighters: string[]; fitting?: FrontFitting; ration?: FrontRation }
   | { kind: 'home-advance'; phase: string }
   | { kind: 'work'; phase: string; farm: string; job: FarmJob; lot?: string }
   | { kind: 'crew'; farm: string; job: CrewJob }
@@ -62,8 +68,12 @@ export type LanternwellCommand =
   | { kind: 'deploy'; node: string; ration?: string }
   | { kind: 'fight'; node: string; action: HollowAction }
 
-export function makeLanternwellRules(edition: LanternwellEdition) {
-  return { edition, scripts: playableScripts(edition), chapters: new Map(edition.chapters.map(chapter => [chapter.id, chapter])),
+interface FrontFitting { actor: string; lot: string; gear: 'blade' | 'charm' }
+interface FrontRation { lot: string; grade: HomeGrade }
+type Encounter = Extract<ChapterNode, { kind: 'encounter' }>
+
+export function makeLanternwellRules(edition: LanternwellEdition, commandVersion = LANTERNWELL_LEGACY_COMMAND_VERSION) {
+  return { edition, commandVersion, scripts: playableScripts(edition), chapters: new Map(edition.chapters.map(chapter => [chapter.id, chapter])),
     places: new Map(edition.places.map(place => [place.id, place])), people: new Map(edition.people.map(person => [person.id, person])),
     cities: new Set(edition.areas.filter(area => area.kind === 'city').map(area => area.id)),
     teams: new Map(edition.teams.map(team => [team.number, team])) }
@@ -73,6 +83,14 @@ export type LanternwellRules = ReturnType<typeof makeLanternwellRules>
 
 export function newLanternwellPlay(rules: LanternwellRules): LanternwellPlay {
   return { home: newLanternwellHome(rules.edition), road: { opened: {}, delivered: {} }, journal: {}, fittings: 1, gear: {} }
+}
+
+const lwReturnPath = /^\/lanternwell\/(home|road|chapters|people)(?:\/[a-z0-9-]+){0,2}(?:\?[a-zA-Z0-9%+&=._~-]*)?$/
+export const lanternwellReturnPath = (value: unknown) =>
+  typeof value === 'string' && value.length <= 768 && lwReturnPath.test(value) ? value : undefined
+
+export function chapterPrerequisites(play: LanternwellPlay, chapter: LanternwellChapter) {
+  return chapter.needs.filter(need => !Object.hasOwn(play.journal, need))
 }
 
 export type ChapterAccess = 'Planned' | 'Needs chapters' | 'Travel required' | 'Ready here' | 'Continue' | 'Other chapter active' | 'Completed'
@@ -89,7 +107,7 @@ export function chapterAccess(rules: LanternwellRules, play: LanternwellPlay, ch
   if (play.active?.chapter === chapter.id) return 'Continue'
   const script = rules.scripts.get(chapter.id)
   if (!script) return 'Planned'
-  if (chapter.needs.some(need => !Object.hasOwn(play.journal, need))) return 'Needs chapters'
+  if (chapterPrerequisites(play, chapter).length > 0) return 'Needs chapters'
   if (play.active) return 'Other chapter active'
   return atEntrance(rules, play, chapter, script) ? 'Ready here' : 'Travel required'
 }
@@ -102,13 +120,13 @@ function go(run: ChapterRun, node: string): ChapterRun {
   return { ...run, node, line: 0, seen: [...run.seen, node], battle: undefined }
 }
 
-function beginChapter(play: LanternwellPlay, rules: LanternwellRules, id: string): LanternwellPlay {
+function beginChapter(play: LanternwellPlay, rules: LanternwellRules, id: string, returnTo?: string): LanternwellPlay {
   const chapter = rules.chapters.get(id)
   const script = rules.scripts.get(id)
   if (!chapter || !script || chapterAccess(rules, play, chapter) !== 'Ready here') throw new Error('This chapter cannot start here.')
   const surface = chapterCity(rules.edition, chapter) ? 'road' : 'home'
   const entry: Checkpoint = { surface, place: surface === 'road' ? play.road.stop ?? script.entry : script.entry,
-    phase: regionalPhaseKey(play.home.turn), spent: play.home.turn.spent }
+    phase: regionalPhaseKey(play.home.turn), spent: play.home.turn.spent, ...(returnTo && { returnTo }) }
   return { ...play, active: { chapter: id, node: script.start, line: 0, entry, seen: [script.start], choices: {}, stance: 'guard', fronts: [] } }
 }
 
@@ -118,6 +136,68 @@ export function fighterPreview(play: LanternwellPlay, node: Extract<ChapterNode,
     const gear = Object.hasOwn(play.gear, fighter.id) ? play.gear[fighter.id] : undefined
     return { ...fighter, hp: 14 + bonus.hp, power: 3 + (gear?.blade ? 1 : 0), guard: bonus.guard + (gear?.charm ? 1 : 0) }
   })
+}
+
+export function frontReadiness(play: LanternwellPlay, front: Encounter) {
+  return front.fighters.map(fighter => ({
+    ...fighter, ...bondReadiness(Object.hasOwn(play.home.bonds, fighter.id) ? play.home.bonds[fighter.id]! : EMPTY_BOND),
+  }))
+}
+
+export const frontSeats = (front: Encounter) => front.seats ?? front.fighters.length
+
+function requireCurrentRules(rules: LanternwellRules) {
+  if (rules.commandVersion !== LANTERNWELL_COMMAND_VERSION) throw new Error('This command requires current Lanternwell rules.')
+}
+
+function openFront(play: LanternwellPlay, run: ChapterRun, front: Encounter,
+  command: Extract<LanternwellCommand, { kind: 'enter-front' }>): LanternwellPlay {
+  const selected = new Set(command.fighters)
+  const readiness = frontReadiness(play, front).filter(fighter => selected.has(fighter.id))
+  if (command.fighters.length !== frontSeats(front) || selected.size !== command.fighters.length || readiness.length !== selected.size) {
+    throw new Error('Choose eligible fighters for every seat.')
+  }
+  let home = play.home
+  let gear = play.gear
+  let fittings = play.fittings
+  const preparation: NonNullable<HollowInput['preparation']> = { spark: {}, gear: {} }
+  if (command.fitting) {
+    const fitting = command.fitting
+    const grade = fitting.gear === 'blade' ? 1 : 2
+    if ((fitting.gear !== 'blade' && fitting.gear !== 'charm') || !selected.has(fitting.actor) ||
+      fittings < 1 || gear[fitting.actor]?.[fitting.gear]) throw new Error('Choose a deployed fighter and an available fitting.')
+    home = takeHomeLot(home, fitting.lot, 'iron', grade)
+    gear = { ...gear, [fitting.actor]: { ...gear[fitting.actor], [fitting.gear]: true } }
+    fittings--
+    preparation.fitting = { ...fitting, grade }
+  }
+  if (command.ration) {
+    const { lot, grade } = command.ration
+    if ((grade !== 1 && grade !== 2) || (front.rationGrade !== undefined && grade !== front.rationGrade)) {
+      throw new Error('This ration needs the specified grade.')
+    }
+    home = takeHomeLot(home, lot, 'ration', grade)
+    preparation.ration = { lot, grade }
+  }
+  const fighters = readiness.map(fighter => {
+    const owned = Object.hasOwn(gear, fighter.id) ? gear[fighter.id] : undefined
+    const equipped: ('blade' | 'charm')[] = []
+    if (owned?.blade) equipped.push('blade')
+    if (owned?.charm) equipped.push('charm')
+    preparation.gear[fighter.id] = equipped
+    preparation.spark[fighter.id] = fighter.cost
+    if (fighter.cost) {
+      const bond = home.bonds[fighter.id]!
+      home = { ...home, bonds: { ...home.bonds, [fighter.id]: { ...bond, spark: fighter.spark - fighter.cost } } }
+    }
+    return { id: fighter.id, style: fighter.style, ...(fighter.element && { element: fighter.element }),
+      ...(fighter.cost && fighter.rank === 'top' && { duo: true as const }), hp: 14 + fighter.hp,
+      power: 3 + (owned?.blade ? 1 : 0), guard: fighter.guard + (owned?.charm ? 1 : 0) }
+  })
+  const input: HollowInput = { fighters, enemies: front.enemies, ration: !!preparation.ration, preparation,
+    lantern: run.stance === 'guard' ? 15 : 12, focus: run.stance === 'focus' ? 2 : 1 }
+  const active = run.node === front.id ? run : go(run, front.id)
+  return { ...play, home, gear, fittings, active: { ...active, battle: { input, actions: [], state: beginHollow(input) } } }
 }
 
 function settleOrders(play: LanternwellPlay, home: LanternwellHome): LanternwellPlay {
@@ -171,6 +251,12 @@ function advanceChapter(rules: LanternwellRules, play: LanternwellPlay, command:
       const active = node.kind === 'camp' ? go(run, front.id) : run
       return { ...play, home, active: { ...active, battle: { input, actions: [], state: beginHollow(input) } } }
     }
+    case 'enter-front': {
+      requireCurrentRules(rules)
+      const front = node.kind === 'camp' ? rules.scripts.get(run.chapter)?.nodes.find(step => step.id === node.next) : node
+      if (front?.kind !== 'encounter' || run.battle) break
+      return openFront(play, run, front, command)
+    }
     case 'fight': {
       if (node.kind !== 'encounter' || !run.battle) break
       const battle = { ...run.battle, state: hollowStep(run.battle.state, command.action), actions: [...run.battle.actions, command.action] }
@@ -200,7 +286,18 @@ function advanceChapter(rules: LanternwellRules, play: LanternwellPlay, command:
 export function reduceLanternwell(rules: LanternwellRules, play: LanternwellPlay, command: LanternwellCommand): LanternwellPlay {
   if (!command || typeof command !== 'object') throw new Error('Invalid saved command.')
   switch (command.kind) {
-    case 'home-advance': return settleOrders(play, advanceHome(rules.edition, play.home, command.phase))
+    case 'home-advance':
+      if (play.home.activeDate) throw new Error('Finish the open date first.')
+      return settleOrders(play, advanceHome(rules.edition, play.home, command.phase))
+    case 'book-date': case 'start-date': case 'answer-date': case 'spark-visit': {
+      requireCurrentRules(rules)
+      if (command.kind === 'spark-visit' && command.base) {
+        const person = rules.people.get(command.actor)
+        const city = person && rules.teams.get(person.team)?.city
+        if (city !== command.base || !Object.hasOwn(play.road.opened, city)) throw new Error('This base cannot host the visit.')
+      }
+      return { ...play, home: settleHomeSocial(rules.edition, play.home, command) }
+    }
     case 'work': return { ...play, home: farmWork(rules.edition, play.home, command.phase, command.farm, command.job, command.lot) }
     case 'crew': return { ...play, home: setCrewJob(play.home, command.farm, command.job) }
     case 'reserve': return { ...play, home: reserveHomeLot(play.home, command.lot, command.count) }
@@ -230,7 +327,10 @@ export function reduceLanternwell(rules: LanternwellRules, play: LanternwellPlay
       return { ...play, road: { ...play.road, stop: place.id } }
     }
     case 'start': return beginChapter(play, rules, command.chapter)
-    case 'next': case 'skip': case 'choose': case 'craft': case 'deploy': case 'fight': case 'retry': case 'advance-front': case 'finish':
+    case 'open-route':
+      requireCurrentRules(rules)
+      return beginChapter(play, rules, command.chapter, lanternwellReturnPath(command.returnTo))
+    case 'next': case 'skip': case 'choose': case 'craft': case 'deploy': case 'enter-front': case 'fight': case 'retry': case 'advance-front': case 'finish':
       return advanceChapter(rules, play, command)
     default: throw new Error('Unknown saved action.')
   }

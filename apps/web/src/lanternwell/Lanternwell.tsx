@@ -12,6 +12,7 @@ import type { ReleaseChoice } from './book'
 import { loadLanternwellSelection, readLanternwellArchive, type LanternwellSelection } from './delivery'
 import { adoptProfile, prepareProfile, profileRef, readProfile, restoreCheckpoint, type ProfileListing, type ProfileView } from './profile'
 import { GameProvider, useLanternwellGame } from './GameContext'
+import { calendarHref } from './SocialPlay'
 import { HomeClock, HomeLinks, HomeService, homeService } from './HomePlay'
 import { chapterHref, TABS, indexCatalog, tabHref, type Tab } from './model'
 import './lanternwell.css'
@@ -58,6 +59,7 @@ function LanternwellMenu({ mode, changeMode, chooseProfile }: {
     <StopList name="Farm links" stops={[
       { id: 'valley', name: 'Return to your farm', to: '/' },
       { id: 'calendar', name: 'Home calendar', to: homeService('calendar') },
+      { id: 'journal', name: 'Journal', to: tabHref('chapters') + '?view=journal' },
       { id: 'account', name: 'Farm account', to: '/account' },
     ]} />
     <div className="lw-chapter-meta lw-profile-actions"><button type="button" disabled={game?.pending} onClick={chooseProfile}>Choose profile</button></div>
@@ -65,7 +67,7 @@ function LanternwellMenu({ mode, changeMode, chooseProfile }: {
   </>
 }
 
-function Workspace({ catalog, chooseProfile }: { catalog: LanternwellCatalog; chooseProfile: () => void }) {
+export function Workspace({ catalog, chooseProfile }: { catalog: LanternwellCatalog; chooseProfile: () => void }) {
   const game = useLanternwellGame()
   const parts = (useParams()['*'] ?? '').split('/').filter(Boolean)
   const first = parts[0] as Tab | undefined
@@ -100,7 +102,8 @@ function Workspace({ catalog, chooseProfile }: { catalog: LanternwellCatalog; ch
         aria-current={item === tab ? 'page' : undefined}><span aria-hidden="true">{marks[item]}</span>{labels[item]}</Link>)}
     </nav>
     <div className="lw-frame">
-      <div className="lw-top"><span>Lanternwell</span><span>{editionLabel(catalog.source)}</span>{game?.play.active && <Link to={chapterHref(game.play.active.chapter)}>Continue</Link>}</div>
+      <div className="lw-top"><span>Lanternwell</span><span>{editionLabel(catalog.source)}</span>{game?.play.active && <Link to={chapterHref(game.play.active.chapter)}>Continue chapter</Link>}
+        {game?.play.home.activeDate && <Link to={calendarHref}>Continue date</Link>}</div>
       <main className="lw-content" ref={content}>
         {invalidChild ? <div className="lw-empty"><h1>Page unavailable</h1><Link to={tabHref(tab)}>Back to {labels[tab]}</Link></div> : <>
           {service ? <HomeService service={service} farm={params.get('farm') ?? undefined} /> : <>
@@ -192,7 +195,7 @@ function Preview({ owner }: { owner: string }) {
         <div className="lw-chapter-meta">
           <button type="button" disabled={opening} onClick={() => void open(() => saved ? readProfile(saved, readLanternwellArchive) : prepareProfile(owner, choice!, readLanternwellArchive))}
             aria-label={(saved ? 'Continue ' : 'Start ') + label + ' ' + scope.profile}>{saved ? 'Continue' : 'Start'}</button>
-          {saved && choice && saved.release !== choice.book.pin.release && <button type="button" disabled={opening}
+          {saved && choice && (saved.release !== choice.book.pin.release || saved.commands !== choice.book.pin.commands) && <button type="button" disabled={opening}
             onClick={() => void updateProfile(saved, choice)} aria-label={'Update ' + label + ' ' + scope.profile}>Use latest</button>}
         </div>
       </section>

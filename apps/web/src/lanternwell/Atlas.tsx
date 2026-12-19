@@ -6,7 +6,7 @@ import { areaHref, chapterFilter, cityGroups, isHomeArea, peopleFilter, tabHref,
 import { PlacePlay } from './PlacePlay'
 
 export type RenderMode = 'balanced' | 'saver'
-interface Stop { id: string; name: string; to: string; detail?: string }
+interface Stop { id: string; name: string; to: string; detail?: string; state?: { from: string } }
 interface MapPanel { stops: Stop[]; tone: string; network?: boolean; mode: RenderMode; name: string }
 
 const POINTS = [
@@ -132,7 +132,7 @@ function AtlasMap({ stops, tone, mode, network, name }: MapPanel) {
 
 export function StopList({ stops, name, numbered = false }: { stops: Stop[]; name: string; numbered?: boolean }) {
   return <nav aria-label={name} className="lw-directory">
-    {stops.map((stop, i) => <Link key={stop.id} to={stop.to}>
+    {stops.map((stop, i) => <Link key={stop.id} to={stop.to} state={stop.state}>
       {numbered && i < POINTS.length && <span className="lw-list-key" aria-hidden="true">{i + 1}</span>}
       <span>{stop.name}{stop.detail && <small>{stop.detail}</small>}</span><span aria-hidden="true">›</span>
     </Link>)}

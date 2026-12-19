@@ -1,5 +1,5 @@
 import { idToken } from '@luismlorenzana/uma-kit/auth'
-import { LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE, LANTERNWELL_RELEASE_FILE, LANTERNWELL_REHEARSAL_RELEASE_FILE,
+import { LANTERNWELL_COMMAND_VERSION, LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE, LANTERNWELL_RELEASE_FILE, LANTERNWELL_REHEARSAL_RELEASE_FILE,
   lanternwellBookPath, parseLanternwellManifest, parseLanternwellPin, type LanternwellKind, type LanternwellPin } from '@farm/domain'
 import { FIREBASE } from '../app/firebase-config'
 import { legacyBook, verifyBook, type ReleaseChoice } from './book'
@@ -29,13 +29,20 @@ async function read(file: string, token: string | null) {
 async function readBook(pin: LanternwellPin, kind: LanternwellKind, token: string | null, bytes?: number) {
   parseLanternwellPin(pin)
   const response = await read(lanternwellBookPath(pin.release), token)
-  if (!response) throw new Error('The recorded Lanternwell release is missing (' + pin.release.slice(0, 12) + ').')
+  if (!response) throw new CatalogError(404, 'The recorded Lanternwell release is missing (' + pin.release.slice(0, 12) + ').')
   const text = new TextDecoder('utf-8', { fatal: true }).decode(await response.arrayBuffer())
   return verifyBook(pin, text, kind, bytes)
 }
 
 export async function readLanternwellArchive(pin: LanternwellPin, kind: LanternwellKind) {
-  return readBook(pin, kind, await idToken(FIREBASE))
+  const token = await idToken(FIREBASE)
+  try { return await readBook(pin, kind, token) } catch (error) {
+    if (!(error instanceof CatalogError) || error.status !== 404) throw error
+    const prior = await read(kind === 'rehearsal' ? LANTERNWELL_REHEARSAL_FILE : LANTERNWELL_FILE, token)
+    const legacy = prior && await legacyBook(await prior.json())
+    if (!legacy || legacy.kind !== kind || legacy.book.pin.release !== pin.release) throw error
+    return verifyBook(pin, legacy.book.text, kind)
+  }
 }
 
 async function current(kind: 'accepted' | 'rehearsal', token: string | null): Promise<ReleaseChoice | undefined> {
@@ -53,7 +60,9 @@ async function current(kind: 'accepted' | 'rehearsal', token: string | null): Pr
   const legacy = await read(accepted ? LANTERNWELL_FILE : LANTERNWELL_REHEARSAL_FILE, token)
   if (!legacy) return
   const choice = await legacyBook(await legacy.json())
-  if (choice && (choice.kind === kind || (accepted && choice.kind === 'draft' && visible(choice.kind)))) return choice
+  if (!choice || (choice.kind !== kind && (!accepted || choice.kind !== 'draft' || !visible(choice.kind)))) return
+  if (choice.kind === 'accepted') return choice
+  return { ...choice, book: { ...choice.book, pin: { ...choice.book.pin, commands: LANTERNWELL_COMMAND_VERSION } } }
 }
 
 export interface LanternwellSelection {
