@@ -39,7 +39,7 @@ story bucket. [Tier release staging](../tier-releases.md#build-and-readback)
 
 The lazy Lanternwell route uses the existing owner sign-in and landscape stage. Its Menu entry lists Accepted Story and Rehearsal separately. The owner-guarded reader serves validated versioned manifests and immutable books from the private Farm bucket and still reads the deployed catalog and rehearsal projections.
 
-Lanternwell stores account-scoped profiles in its own IndexedDB database. A profile records its exact book and command version. A transaction compares the release pin and command revision before appending. The device can reconstruct a paused chapter and its frozen fight from the verified book cached locally or fetched by its immutable archive address. Compatible updates become available between chapters. [Reader and save contract](lanternwell-release-contract.md)
+Lanternwell stores account-scoped profiles in its own IndexedDB database. A profile records its exact book and command version. A transaction compares the release pin and command revision before appending. The device can reconstruct a paused chapter and its frozen fight from the verified book cached locally or fetched by its immutable archive address. Compatible updates become available between chapters and archive the previous journal in the same transaction. The profile picker can open that checkpoint as a separate profile. [Reader and save contract](lanternwell-release-contract.md)
 
 ### Private splash delivery
 

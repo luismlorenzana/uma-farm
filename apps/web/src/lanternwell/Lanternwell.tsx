@@ -10,7 +10,7 @@ import { Atlas, StopList, type RenderMode } from './Atlas'
 import { ChapterBoard, People } from './Directories'
 import type { ReleaseChoice } from './book'
 import { loadLanternwellSelection, readLanternwellArchive, type LanternwellSelection } from './delivery'
-import { adoptProfile, prepareProfile, profileRef, readProfile, type ProfileListing, type ProfileView } from './profile'
+import { adoptProfile, prepareProfile, profileRef, readProfile, restoreCheckpoint, type ProfileListing, type ProfileView } from './profile'
 import { GameProvider, useLanternwellGame } from './GameContext'
 import { HomeClock, HomeLinks, HomeService, homeService } from './HomePlay'
 import { chapterHref, TABS, indexCatalog, tabHref, type Tab } from './model'
@@ -150,26 +150,24 @@ function Preview({ owner }: { owner: string }) {
     retry()
   }
 
-  async function open(saved?: ProfileListing, choice?: ReleaseChoice) {
+  async function open(load: () => Promise<ProfileView>) {
     setError('')
     setOpening(true)
     try {
-      if (!saved && choice) {
-        setView(await prepareProfile(owner, choice, readLanternwellArchive))
-      } else if (saved) {
-        const profile = await readProfile(saved, readLanternwellArchive)
-        if (!choice) setView(profile)
-        else {
-          const update = await adoptProfile(profile, choice)
-          if ('view' in update) setView(update.view)
-          else setError(update.reason)
-        }
-      }
+      setView(await load())
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'This Lanternwell profile could not open.')
     } finally {
       setOpening(false)
     }
+  }
+
+  function updateProfile(saved: ProfileListing, choice: ReleaseChoice) {
+    return open(async () => {
+      const update = await adoptProfile(await readProfile(saved, readLanternwellArchive), choice)
+      if (!('view' in update)) throw new Error(update.reason)
+      return update.view
+    })
   }
 
   if (view) return <GameProvider view={view} changeView={setView} chooseProfile={chooseProfile}>
@@ -190,15 +188,20 @@ function Preview({ owner }: { owner: string }) {
       const scope = saved ?? choice!
       const label = editionLabel(scope.kind)
       return <section key={id} className="lw-profile">
-        <h2>{label}{scope.profile !== scope.kind && <small>{scope.profile}</small>}</h2>
+        <h2>{label}{scope.profile !== scope.kind && <small>{scope.profile}</small>}{saved?.restoredFrom && <small>Restored · {saved.release?.slice(0, 8)}</small>}</h2>
         <div className="lw-chapter-meta">
-          <button type="button" disabled={opening} onClick={() => void open(saved, saved ? undefined : choice)}
+          <button type="button" disabled={opening} onClick={() => void open(() => saved ? readProfile(saved, readLanternwellArchive) : prepareProfile(owner, choice!, readLanternwellArchive))}
             aria-label={(saved ? 'Continue ' : 'Start ') + label + ' ' + scope.profile}>{saved ? 'Continue' : 'Start'}</button>
           {saved && choice && saved.release !== choice.book.pin.release && <button type="button" disabled={opening}
-            onClick={() => void open(saved, choice)} aria-label={'Update ' + label + ' ' + scope.profile}>Use latest</button>}
+            onClick={() => void updateProfile(saved, choice)} aria-label={'Update ' + label + ' ' + scope.profile}>Use latest</button>}
         </div>
       </section>
     })}
+    {selection?.checkpoints.map(checkpoint => <section key={checkpoint.id} className="lw-profile">
+      <h2>{editionLabel(checkpoint.kind)} <small>{checkpoint.profile === checkpoint.kind ? '' : checkpoint.profile + ' · '}{checkpoint.release.slice(0, 8)}</small></h2>
+      <div className="lw-chapter-meta"><button type="button" disabled={opening}
+        onClick={() => void open(() => restoreCheckpoint(owner, checkpoint.id, readLanternwellArchive))}>Resume checkpoint</button></div>
+    </section>)}
     <div className="lw-chapter-meta lw-profile-actions">
       {loaded && <button type="button" disabled={opening} onClick={retry}>Try again</button>}
       <Link to="/">Return to your farm</Link>

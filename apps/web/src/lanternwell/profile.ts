@@ -8,8 +8,9 @@ const LEGACY_VERSION = 1
 
 interface LegacyRow { id: string; version: number; commands: LanternwellCommand[] }
 interface LegacyBook { id: string; edition: LanternwellEdition }
-export interface ProfileRef extends LanternwellScope { id: string; owner: string }
+export interface ProfileRef extends LanternwellScope { id: string; owner: string; restoredFrom?: string }
 export interface ProfileListing extends ProfileRef { release?: string }
+export interface CheckpointListing extends LanternwellScope { id: string; release: string; revision: number }
 interface ProfileRow extends LegacyRow, ProfileRef { pin: LanternwellPin }
 interface BookRow { id: string; text: string }
 
@@ -26,13 +27,19 @@ export type ReadArchive = (pin: LanternwellPin, kind: LanternwellScope['kind']) 
 const database = new Dexie('uma-farm-lanternwell')
 database.version(1).stores({ journals: 'id', books: 'id' })
 database.version(2).stores({ profiles: 'id,owner', pinnedBooks: 'id' })
+database.version(3).stores({ checkpoints: 'id,owner' })
 const journals: Table<LegacyRow, string> = database.table('journals')
 const books: Table<LegacyBook, string> = database.table('books')
 const profiles: Table<ProfileRow, string> = database.table('profiles')
 const pinnedBooks: Table<BookRow, string> = database.table('pinnedBooks')
+const checkpoints: Table<ProfileRow, string> = database.table('checkpoints')
 
 export function profileRef(owner: string, { kind, profile }: LanternwellScope): ProfileRef {
   return { id: JSON.stringify([owner, 'lanternwell', kind, profile]), owner, kind, profile }
+}
+
+function refOf({ id, owner, kind, profile, restoredFrom }: ProfileRow): ProfileRef {
+  return { id, owner, kind, profile, ...(restoredFrom && { restoredFrom }) }
 }
 
 const legacyId = (owner: string, pin: LanternwellPin) => JSON.stringify([owner, pin.release])
@@ -40,7 +47,13 @@ const bookId = (owner: string, pin: LanternwellPin) => JSON.stringify([owner, pi
 const samePin = (a: LanternwellPin, b: LanternwellPin) => a.release === b.release && a.commands === b.commands
 
 export async function listProfiles(owner: string): Promise<ProfileListing[]> {
-  return (await profiles.where('owner').equals(owner).toArray()).map(row => ({ ...profileRef(owner, row), release: row.pin?.release }))
+  return (await profiles.where('owner').equals(owner).toArray()).map(row => ({ ...refOf(row), release: row.pin?.release }))
+}
+
+export async function listCheckpoints(owner: string): Promise<CheckpointListing[]> {
+  return (await checkpoints.where('owner').equals(owner).toArray()).map(row => ({
+    id: row.id, kind: row.kind, profile: row.profile, release: row.pin.release, revision: row.commands.length,
+  }))
 }
 
 export async function cachedLegacyChoice(owner: string) {
@@ -56,7 +69,7 @@ function assertJournal(row: LegacyRow, version: number) {
 function replay(row: ProfileRow, book: VerifiedBook): ProfileView {
   const rules = makeLanternwellRules(book.edition)
   const play = row.commands.reduce((state, command) => reduceLanternwell(rules, state, command), newLanternwellPlay(rules))
-  return { ref: profileRef(row.owner, row), pin: row.pin, revision: row.commands.length, rules, play }
+  return { ref: refOf(row), pin: row.pin, revision: row.commands.length, rules, play }
 }
 
 function keepBook(owner: string, book: VerifiedBook) {
@@ -81,20 +94,42 @@ export async function importLegacyProfile(owner: string, choice: ReleaseChoice) 
 
 export async function readProfile(ref: ProfileRef, archive: ReadArchive): Promise<ProfileView> {
   const row = await profiles.get(ref.id)
-  if (!row) throw new Error('This Lanternwell profile is unavailable.')
+  if (!row || row.owner !== ref.owner) throw new Error('This Lanternwell profile is unavailable.')
+  return readPinnedRow(row, archive)
+}
+
+async function readPinnedRow(row: ProfileRow, archive: ReadArchive): Promise<ProfileView> {
   assertJournal(row, LANTERNWELL_SAVE_VERSION)
   const pin = parseLanternwellPin(row.pin)
-  const cached = await pinnedBooks.get(bookId(ref.owner, pin))
+  const cached = await pinnedBooks.get(bookId(row.owner, pin))
   let book: VerifiedBook | undefined
   if (cached) {
-    try { book = await verifyBook(pin, cached.text, ref.kind) } catch { /* Recover the same release from the archive. */ }
+    try { book = await verifyBook(pin, cached.text, row.kind) } catch { /* Recover the same release from the archive. */ }
   }
   if (!book) {
-    book = await archive(pin, ref.kind)
+    book = await archive(pin, row.kind)
     if (!samePin(pin, book.pin)) throw new Error('The archived Lanternwell book differs from this save.')
-    await keepBook(ref.owner, book)
+    await keepBook(row.owner, book)
   }
   return replay(row, book)
+}
+
+/** Continue the archived pin in its own profile, leaving both the archive and newer save intact. */
+export async function restoreCheckpoint(owner: string, checkpointId: string, archive: ReadArchive): Promise<ProfileView> {
+  const checkpoint = await checkpoints.get(checkpointId)
+  if (!checkpoint || checkpoint.owner !== owner) throw new Error('This Lanternwell checkpoint is unavailable.')
+  const id = JSON.stringify([owner, 'lanternwell', 'checkpoint', checkpointId])
+  const restored = await profiles.get(id)
+  if (restored) return readPinnedRow(restored, archive)
+
+  const previous = await readPinnedRow(checkpoint, archive)
+  const fork = { ...checkpoint, id, restoredFrom: checkpointId }
+  const existing = await database.transaction('rw', profiles, async () => {
+    const current = await profiles.get(id)
+    if (current) return current
+    await profiles.add(fork)
+  })
+  return existing ? readPinnedRow(existing, archive) : { ...previous, ref: refOf(fork) }
 }
 
 /** Open a selected release for a fresh profile, or load an existing profile on its own pin. */
@@ -146,7 +181,7 @@ export async function adoptProfile(view: ProfileView, candidate: ReleaseChoice):
   const verdict = lanternwellCompatibility(view.rules.edition, candidate.book.edition)
   if (verdict.kind === 'incompatible') return verdict
 
-  return database.transaction('rw', profiles, pinnedBooks, async () => {
+  return database.transaction('rw', profiles, pinnedBooks, checkpoints, async () => {
     const row = await checkedRow(view)
     const next = { ...row, pin: candidate.book.pin }
     let adopted: ProfileView
@@ -158,6 +193,8 @@ export async function adoptProfile(view: ProfileView, candidate: ReleaseChoice):
     if (canonicalLanternwell(adopted.play) !== canonicalLanternwell(view.play)) {
       return { kind: 'incompatible', reason: 'Saved progress would change on this release.' }
     }
+    const id = JSON.stringify([row.id, row.pin.release, row.pin.commands, row.commands.length])
+    await checkpoints.add({ ...row, id })
     await keepBook(row.owner, candidate.book)
     await profiles.put(next)
     return { kind: 'adopted', view: adopted }

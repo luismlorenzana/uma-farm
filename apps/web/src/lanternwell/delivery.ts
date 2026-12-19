@@ -3,7 +3,7 @@ import { LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE, LANTERNWELL_RELEASE_FILE,
   lanternwellBookPath, parseLanternwellManifest, parseLanternwellPin, type LanternwellKind, type LanternwellPin } from '@farm/domain'
 import { FIREBASE } from '../app/firebase-config'
 import { legacyBook, verifyBook, type ReleaseChoice } from './book'
-import { cachedLegacyChoice, importLegacyProfile, listProfiles, type ProfileListing } from './profile'
+import { cachedLegacyChoice, importLegacyProfile, listCheckpoints, listProfiles, type CheckpointListing, type ProfileListing } from './profile'
 
 class CatalogError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
@@ -59,6 +59,7 @@ async function current(kind: 'accepted' | 'rehearsal', token: string | null): Pr
 export interface LanternwellSelection {
   choices: ReleaseChoice[]
   profiles: ProfileListing[]
+  checkpoints: CheckpointListing[]
   warnings: string[]
 }
 
@@ -95,5 +96,7 @@ export async function loadLanternwellSelection(owner: string): Promise<Lanternwe
     try { await importLegacyProfile(owner, choice) } catch (error) { warn(error) }
   }
 
-  return { choices, profiles: (await listProfiles(owner)).filter(ref => visible(ref.kind)), warnings: [...new Set(warnings)] }
+  const [profiles, checkpoints] = await Promise.all([listProfiles(owner), listCheckpoints(owner)])
+  return { choices, profiles: profiles.filter(row => visible(row.kind)), checkpoints: checkpoints.filter(row => visible(row.kind)),
+    warnings: [...new Set(warnings)] }
 }
