@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 import { createHash } from 'node:crypto'
-import { canonicalLanternwell, lanternwellBookPath } from '@farm/domain'
+import { canonicalLanternwell, lanternwellBookPath, verifyLanternwellReadback } from '@farm/domain'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -35,7 +35,7 @@ it('keeps development drafts off the signed-in release paths', async () => {
   }
 })
 
-it('serves the installed rehearsal to the owner while rejecting drafts and unlisted objects', async () => {
+it('serves the installed rehearsal and verifies candidate and retained books through the owner reader', async () => {
   const owner = 'owner@example.com'
   const documents = new Map<string, unknown>([
     ['lanternwell/catalog.json', manifest('draft')],
@@ -103,6 +103,51 @@ it('serves the installed rehearsal to the owner while rejecting drafts and unlis
     const corrupt = await get(file, 'owner-token')
     expect(corrupt.status).toBe(502)
     expect(await corrupt.json()).toMatchObject({ message: 'Lanternwell archive checksum mismatch.' })
+
+    const pack = (kind: 'accepted' | 'rehearsal', profile: string, text: string) => {
+      const data = { ...JSON.parse(book) as object, source: kind }
+      const canonical = canonicalLanternwell(JSON.parse(canonicalLanternwell(data).replace('The door opens.', text)))
+      const hash = createHash('sha256').update(canonical).digest('hex')
+      const index = { version: 1, kind, profile, release: hash, commands: 2, bytes: Buffer.byteLength(canonical) }
+      documents.set('lanternwell/' + lanternwellBookPath(hash), canonical)
+      return index
+    }
+    const prior = pack('accepted', 'accepted', 'An earlier chapter.')
+    const candidate = pack('accepted', 'review', 'A later chapter.')
+    const practice = pack('rehearsal', 'rehearsal', 'An invented rehearsal.')
+    documents.set('lanternwell/release.json', prior)
+    documents.set('lanternwell/rehearsal-release.json', practice)
+    const sha256 = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex')
+    const decode = (bytes: Uint8Array) => new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+    const read = async (path: string, token = 'owner-token') => {
+      const response = await get(path, token)
+      if (response.status === 404) return null
+      if (!response.ok) throw new Error('Owner reader returned ' + response.status)
+      return new Uint8Array(await response.arrayBuffer())
+    }
+    const previousSha = sha256((await read('release.json'))!)
+    const report = await verifyLanternwellReadback({ read, sha256, decode }, candidate, previousSha)
+    expect(report).toMatchObject({
+      candidate: { release: candidate.release, commands: 2, playableChapters: 1 },
+      previous: { release: prior.release, pointerSha256: previousSha },
+      rehearsal: { release: practice.release, playableChapters: 1 },
+      retention: { kind: 'separate-profile' },
+    })
+    expect(await (await get('release.json', 'owner-token')).json()).toEqual(prior)
+    await expect(verifyLanternwellReadback({ read, sha256, decode }, candidate, null)).rejects.toThrow('expected previous')
+    await expect(verifyLanternwellReadback({
+      read: path => read(path, 'other-token'), sha256, decode,
+    }, candidate, previousSha)).rejects.toThrow('403')
+
+    const race = async (path: string) => {
+      const bytes = await read(path)
+      if (path === lanternwellBookPath(candidate.release)) documents.set('lanternwell/release.json', candidate)
+      return bytes
+    }
+    await expect(verifyLanternwellReadback({ read: race, sha256, decode }, candidate, previousSha)).rejects.toThrow('changed during readback')
+    documents.set('lanternwell/release.json', prior)
+    documents.delete('lanternwell/' + lanternwellBookPath(prior.release))
+    await expect(verifyLanternwellReadback({ read, sha256, decode }, candidate, previousSha)).rejects.toThrow('archive missing')
 
     documents.set('lanternwell/rehearsal.json', manifest('accepted'))
     expect((await get('rehearsal.json', 'owner-token')).status).toBe(404)

@@ -8,6 +8,14 @@ Deliver the first approved Lanternwell release through the runtime and profile b
 - Bind approved regular bases, expressions, standard splashes and city or venue assets to stable game IDs. Record exact asset/source hashes, scene or place consumer, and the fallback. Use the established Farm master and standard art pipeline. A missing optional asset can use an explicit schematic or portrait fallback. Missing required assets or content block only their dependent candidate group.
 - Exercise the compiler, manifest payload verifier and selected/retained reader with invented packs while Story and Art are pending. Build reproducible candidate output, compare authored and rehearsal routing, and verify the prior archive before a selection. Keep real source, owner approvals and generated payloads in approved private paths.
 
+## Review candidate
+
+Use the one-heroine Home date and solo first Bloom as the minimum authored dependency group. The supplemental Silverbank chapter can follow as a separate append-only candidate once its chapter row and Art have approval. Keep the five-city directory in both. Validate the pinned foundation and scoped Story group in private staging. Run the [compiler and review readback](../../technical/lanternwell-release-contract.md#review-readback) before any selection.
+
+The Story receipt must identify the accepted Home booking and both decision outcomes, the four perk lines, the well entry, the exact Hollow fight and the return. It also binds the compiled projection to the approved source digests. The standard Art receipt needs the actor's exact approved regular identity and any approved expression, venue, illustration or Bloom artwork the candidate displays. It can record a standard portrait or labelled schematic for the optional artwork consumers. Treat the Silverbank station, breach, opponent, and return vignette as its own Art scope.
+
+Keep the existing rehearsal available. Verify the prior Accepted Story pointer or its absence and record the publication generation condition. Selection follows the scoped Story acceptance, approved standard Art receipt, and authenticated candidate and retained readback.
+
 ## Acceptance and rollout
 
 - Produce one readback receipt listing the Story and Ranker pins, accepted chapter closure, standard art coverage, incompatible save cases, candidate release, expected prior pointer, and rollback archive.

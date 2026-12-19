@@ -8,6 +8,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const cli = fileURLToPath(new URL('./lanternwell.mjs', import.meta.url))
+const readback = fileURLToPath(new URL('./lanternwell-readback.mjs', import.meta.url))
 const resolver = new URL('./register-resolver.mjs', import.meta.url).href
 const run = (...args) => spawnSync(process.execPath, [
   '--no-warnings', '--experimental-strip-types', '--import', resolver, cli, ...args,
@@ -44,7 +45,7 @@ test('compiles a reproducible candidate, retains the prior book, and refuses an 
     { id: 'return', order: 2, act: 1, kind: 'ending', needs: ['arrival'], battles: 0, ...cast },
   ] }
   for (const [name, data] of Object.entries({
-    world, places: { places }, plan, heroines: { heroines: [{ key: 'reed', name: 'Reed', quarter: 'quarter-0', team: 1 }] },
+    world, places: { places }, plan, heroines: { heroines: [{ key: 'reed', name: 'Reed', quarter: 'quarter-0', team: 1, romanceFloor: 'route' }] },
     teams: { teams: [{ number: 1, leader: 'reed', city: 'city-0' }] },
   })) await write(join(registers, name + '.json'), data)
 
@@ -65,7 +66,8 @@ test('compiles a reproducible candidate, retains the prior book, and refuses an 
   const first = await compile([arrival])
   assert.equal(first.status, 0, first.stderr)
   const pointer = join(output, 'release.json')
-  const prior = await json(pointer)
+  const priorBytes = await readFile(pointer)
+  const prior = JSON.parse(priorBytes)
   assert.equal(prior.kind, 'accepted')
   assert.equal(prior.commands, 2)
   assert.equal(prior.profile, 'accepted')
@@ -80,12 +82,38 @@ test('compiles a reproducible candidate, retains the prior book, and refuses an 
   assert.notEqual(incomplete.status, 0)
   assert.match(incomplete.stderr, /release excludes a prerequisite script: return .* arrival/)
   assert.deepEqual(await json(pointer), prior)
-  const next = await compile([arrival, returnHome])
+  await write(scripts, { version: 1, scripts: [arrival, returnHome],
+    dates: [{ actor: 'reed', place: 'well', minRomance: 1, invitation: 'Will you wait with me?',
+      accept: 'We saw the lights.', decline: 'We said goodnight.' }],
+    perks: [{ actor: 'reed', lines: { early: 'Here I am.', middle: 'Try the next lamp.', romance: 'Take my hand.', top: 'Homeward.' } }],
+  })
+  const next = run(...flags, '--scripts', scripts)
   assert.equal(next.status, 0, next.stderr)
   const successor = await json(pointer)
   assert.notEqual(successor.release, prior.release)
   assert.equal(successor.profile, prior.profile)
   assert.deepEqual(await readFile(file), retained)
+  const served = join(root, 'served')
+  await mkdir(served)
+  await writeFile(join(served, 'release.json'), priorBytes)
+  await writeFile(join(served, 'book.' + prior.release + '.json'), retained)
+  await writeFile(join(served, 'rehearsal.json'), await readFile(join(output, 'rehearsal.json')))
+  const expected = createHash('sha256').update(priorBytes).digest('hex')
+  const verify = previous => spawnSync(process.execPath, [
+    '--no-warnings', '--experimental-strip-types', '--import', resolver, readback, '--candidate', output,
+    '--served', served, '--expected-previous', previous,
+  ], { encoding: 'utf8' })
+  const read = verify(expected)
+  assert.equal(read.status, 0, read.stderr)
+  const receipt = JSON.parse(read.stdout)
+  assert.equal(receipt.candidate.release, successor.release)
+  assert.equal(receipt.candidate.playableChapters, 2)
+  assert.equal(receipt.candidate.dateRoutes, 1)
+  assert.equal(receipt.previous.release, prior.release)
+  assert.equal(receipt.rehearsal.release, rehearsalIndex.release)
+  assert.equal(receipt.retention.kind, 'compatible')
+  assert.match(verify('absent').stderr, /expected previous pointer/)
+  assert.deepEqual(await readFile(join(served, 'release.json')), priorBytes)
   t.diagnostic('Fixture pins for command semantics v2, manifest v1: rehearsal ' + rehearsalIndex.release +
     ', accepted ' + prior.release + ', add-only ' + successor.release)
 })
