@@ -57,7 +57,7 @@ export function SparkPanel({ person, bond, available, base, authoredVisit, mealS
       <label className="lw-field">Date night<select value={date} onChange={event => setDay(Number(event.target.value))}>
         {free.map(night => <option key={night} value={night}>{dateLabel(night)}</option>)}
       </select></label>
-      <button type="button" disabled={pending || !!home.activeStory}
+      <button type="button" disabled={pending}
         onClick={() => void send({ kind: 'book-date', actor: person.id, day: date, phase })}>Book date night</button>
     </div>}
     {person.romance && bond.romance > 0 && !booking && !free.length &&

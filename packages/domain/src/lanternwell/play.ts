@@ -297,7 +297,7 @@ export function reduceLanternwell(rules: LanternwellRules, play: LanternwellPlay
       if (play.home.activeDate) throw new Error('Finish the open date first.')
       return settleOrders(play, advanceHome(rules.edition, play.home, command.phase))
     case 'book-date': case 'start-date': case 'answer-date': case 'spark-visit': {
-      if (play.home.activeStory) throw new Error('Finish the open Home scene first.')
+      if (play.home.activeStory && command.kind !== 'book-date') throw new Error('Finish the open Home scene first.')
       requireCurrentRules(rules)
       if (command.kind === 'spark-visit' && command.base) {
         const person = rules.people.get(command.actor)
