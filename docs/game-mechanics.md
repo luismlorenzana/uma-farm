@@ -13,6 +13,8 @@ In the Valley Library, a resident’s Profile offers Wardrobe when her edition h
 
 When an edition’s older expression or walking artwork is retired, a scene can draw a verified Neutral crop of the same resident and outfit. A seasonal portrait or the native silhouette covers an unavailable crop. Field and room movement keeps using the same routes with the native figure while a walking atlas is unavailable. Current profile images, approved splashes and scene timing stay available through their own bindings.
 
+A retired standard splash leaves its cue and scene steps in place. The story plays on the ordinary venue or stage with the current portrait. The cue still records its Library reveal, and an earned tile or full-size Gallery entry can open on the resident’s portrait when its illustration is retired. A saved Duo visit uses the same beats and participants with its available approved art or the native scene.
+
 An accepted Lanternwell book can open a saved Home introduction. Authored choices stay with their scene, and postponing courtship leaves the romance rank in place. A chapter can run while the Home scene is paused.
 
 ## Lanternwell

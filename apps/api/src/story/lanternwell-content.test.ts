@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 import { createHash } from 'node:crypto'
-import { canonicalLanternwell, lanternwellAssetPath, lanternwellBookPath, verifyLanternwellReadback } from '@farm/domain'
+import { canonicalLanternwell, lanternwellAssetPath, lanternwellBookPath, SPLASH_RETIREMENT_FILE, verifyLanternwellReadback } from '@farm/domain'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -17,6 +17,7 @@ const manifest = (source: string) => ({
 
 it('reads a retained story and current neutral without requesting the retired Lanternwell bytes', async () => {
   const old = 'a'.repeat(64)
+  const splash = 'c'.repeat(64)
   const current = Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAUAAAAfQzN51t/+BiOh/AAA=', 'base64')
   const neutral = createHash('sha256').update(current).digest('hex')
   const book = canonicalLanternwell({
@@ -35,12 +36,18 @@ it('reads a retained story and current neutral without requesting the retired La
       version: 1, scope: 'lanternwell', pins: [pin], retired: [old],
       portraits: [{ actor: 'reed', outfit: 'spring', sha256: neutral, bytes: current.length, sourceSha256: 'b'.repeat(64) }],
     }))
+    if (path === 'regional/' + SPLASH_RETIREMENT_FILE) return Buffer.from(JSON.stringify({
+      version: 1, kind: 'farm-standard-splash-retirement', valley: [], valleyMasters: [],
+      lanternwell: [splash], lanternwellBooks: [pin], sourceDigests: [], sourceKeys: [],
+    }))
     if (path === 'lanternwell/' + lanternwellAssetPath(neutral)) return current
     if (path === 'lanternwell/' + lanternwellBookPath(pin)) return Buffer.from(book)
     return null
   } }, 'private')
   expect(await source.read(lanternwellAssetPath(old))).toBeNull()
   expect(requested).not.toContain('lanternwell/' + lanternwellAssetPath(old))
+  expect(await source.read(lanternwellAssetPath(splash))).toBeNull()
+  expect(requested).not.toContain('lanternwell/' + lanternwellAssetPath(splash))
   expect(await source.read(lanternwellAssetPath(neutral))).toEqual(current)
   expect(await source.read(lanternwellBookPath(pin))).toEqual(Buffer.from(book))
 })
@@ -191,6 +198,19 @@ it('serves the installed rehearsal and verifies candidate and retained books thr
     documents.set('lanternwell/' + image, Buffer.alloc(webp.length))
     expect((await get(image, 'owner-token')).status).toBe(502)
     await expect(verifyLanternwellReadback({ read, sha256, decode }, candidate, previousSha)).rejects.toThrow('502')
+    documents.set('lanternwell/' + image, webp)
+
+    const previousArt = pack('accepted', 'accepted', 'An earlier painted chapter.', true)
+    const nextWithNativeVenue = pack('accepted', 'review', 'A fresh venue.')
+    documents.set('lanternwell/release.json', previousArt)
+    documents.delete('lanternwell/' + image)
+    const paintedPointer = sha256((await read('release.json'))!)
+    const retiredAssets = (release: string) => release === previousArt.release ? new Set([imageSha]) : new Set<string>()
+    await expect(verifyLanternwellReadback({ read, sha256, decode, retiredAssets }, nextWithNativeVenue, paintedPointer))
+      .resolves.toMatchObject({ previous: { release: previousArt.release }, candidate: { release: nextWithNativeVenue.release } })
+    await expect(verifyLanternwellReadback({ read, sha256, decode, retiredAssets }, previousArt, paintedPointer))
+      .rejects.toThrow('standard asset failed readback')
+    documents.set('lanternwell/release.json', prior)
     documents.set('lanternwell/' + image, webp)
 
     const race = async (path: string) => {

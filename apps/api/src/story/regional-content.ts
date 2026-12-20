@@ -2,7 +2,8 @@ import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { DirectoryFileSource, BucketFileSource, PrivatePackModule, type FileSource } from '@luismlorenzana/uma-server/content'
 import { acceptsTierBuild, DERIVED_NEUTRAL_PATH, DERIVED_VISUALS_FILE, derivedNeutralPath, isTierPath, nightRetirementPath, outingRetirementPath,
-  parseDerivedVisuals, parseFarmPlates, parseNightRetirement, parseTierRelease, tierFiles, TIER_POINTER, validateTierIndexes,
+  parseDerivedVisuals, parseFarmPlates, parseNightRetirement, parseStandardSplashRetirement, parseTierRelease,
+  SPLASH_RETIREMENT_FILE, tierFiles, TIER_POINTER, validateTierIndexes,
   type RetainedEdition, type TierFile, type TierRelease } from '@farm/domain'
 
 const json = (bytes: Uint8Array) => JSON.parse(Buffer.from(bytes).toString('utf8')) as unknown
@@ -22,6 +23,7 @@ export class RegionalContent {
     proof: Promise<ReadonlySet<string>>
   }
   private derived?: { fingerprint: string; read: ReturnType<RegionalContent['openDerived']> }
+  private splash?: { fingerprint: string; read: ReturnType<RegionalContent['openSplash']> }
   constructor(private readonly source: FileSource | null, private readonly build: string, private readonly now = Date.now) {}
   get enabled(): boolean { return this.source !== null }
 
@@ -51,9 +53,40 @@ export class RegionalContent {
       masterFiles.set(row.path, file)
     }
     const fingerprint = digest(raw)
-    const [detached, derived] = await Promise.all([this.detachedFor(fingerprint, release, files), this.derivedFor(fingerprint, release)])
-    return { raw, release, files, master, masterFiles, derived,
-      detached: new Set([...detached, ...(derived?.detached ?? [])]), version: manifest.version, createdAt: manifest.createdAt }
+    const [detached, derived, splash] = await Promise.all([
+      this.detachedFor(fingerprint, release, files), this.derivedFor(fingerprint, release), this.splashFor(fingerprint, release),
+    ])
+    const baseProjection = derived && json(derived.raw) as { retired: readonly string[] } | undefined
+    const projection = splash?.paths.size ? { ...derived, raw: encoded({
+      ...(baseProjection ?? { version: 1, scope: 'valley', pins: splash.masters, portraits: [] }),
+      retired: [...new Set([...(baseProjection?.retired ?? []), ...splash.hashes])],
+    }) } : derived
+    return { raw, release, files, master, masterFiles, derived: projection,
+      detached: new Set([...detached, ...(derived?.detached ?? []), ...(splash?.paths ?? [])]), version: manifest.version, createdAt: manifest.createdAt }
+  }
+
+  private async openSplash(release: TierRelease, raw: Uint8Array) {
+    const restriction = parseStandardSplashRetirement(json(raw))
+    const scopes = [release, ...(await Promise.all((release.retained ?? []).map(ref => this.snapshot(ref)))).map(row => row.release)]
+    const masters = [...new Set(scopes.map(row => row.master.sha256))]
+    const files = scopes.flatMap(row => row.files).filter(file =>
+      /^master\/object\.[a-f0-9]{64}\.(?:webp|png)$/.test(file.path) && restriction.valley.has(file.sha256))
+    const paths = new Set(files.map(file => file.path))
+    const hashes = new Set(files.map(file => file.sha256))
+    if ([...restriction.valleyMasters].every(pin => masters.includes(pin)) && hashes.size !== restriction.valley.size) {
+      throw new Error('The Farm splash retirement does not match the verified Valley editions.')
+    }
+    return { paths, hashes, masters }
+  }
+
+  private async splashFor(fingerprint: string, release: TierRelease) {
+    if (this.splash?.fingerprint === fingerprint) return this.splash.read
+    const raw = await this.source?.read(SPLASH_RETIREMENT_FILE)
+    if (!raw) return
+    const read = this.openSplash(release, raw)
+    this.splash = { fingerprint, read }
+    void read.catch(() => { if (this.splash?.read === read) this.splash = undefined })
+    return read
   }
 
   private async openDerived(fingerprint: string, release: TierRelease, raw: Uint8Array) {
@@ -164,7 +197,7 @@ export class RegionalContent {
     if (path === TIER_POINTER) return current.raw
     if (path === DERIVED_VISUALS_FILE) return current.derived?.raw ?? null
     if (DERIVED_NEUTRAL_PATH.test(path)) {
-      const file = current.derived?.neutral.get(path)
+      const file = current.derived?.neutral?.get(path)
       return file ? this.verified(file) : null
     }
     if (current.detached.has(path)) return null

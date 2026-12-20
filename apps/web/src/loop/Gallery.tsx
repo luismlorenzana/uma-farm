@@ -9,7 +9,8 @@ import { useLeave, withParam } from '@luismlorenzana/uma-kit/shell'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation } from 'react-router'
-import { useIllustrationsState, usePicture } from '../dialogue/illustrations'
+import { useIllustrationsState, usePicture, useRetiredIllustration } from '../dialogue/illustrations'
+import { HerPicture } from '../dialogue/Avatar'
 import { usePrivateSplash, usePrivateSplashPreview } from '../dialogue/private-splashes'
 import { useMaster } from '../master/master'
 import { useLoopSave } from '../save/game'
@@ -53,26 +54,28 @@ export default function Gallery({ id }: { id: string }) {
           {tiles.map(({ scene, unlocked }) => (
             <li key={scene.id}>
               {unlocked
-                ? <button type="button" onClick={() => setOpen(scene.id)} className="block w-full text-left" data-tile={scene.id} data-unlocked aria-label={scene.title}><Tile scene={scene} /></button>
+                ? <button type="button" onClick={() => setOpen(scene.id)} className="block w-full text-left" data-tile={scene.id} data-unlocked aria-label={scene.title}><Tile scene={scene} owner={id} /></button>
                 : <div data-tile={scene.id} data-locked><Locked title={fromLibrary ? 'Locked illustration' : scene.title} /></div>}
             </li>
           ))}
         </ul>
       )}
-      {shown >= 0 && <Viewer scenes={seen} at={shown} onAt={(i) => setOpen(seen[i]!.id)} onClose={fromLibrary ? close : () => setOpen(null)} />}
+      {shown >= 0 && <Viewer scenes={seen} at={shown} owner={id} onAt={(i) => setOpen(seen[i]!.id)} onClose={fromLibrary ? close : () => setOpen(null)} />}
     </div>,
     document.body,
   )
 }
 
 /** A seen one's tile: its picture at 16:9, its title under it. */
-function Tile({ scene }: { scene: Illustration }) {
+function Tile({ scene, owner }: { scene: Illustration; owner: string }) {
   const { url: standard } = usePicture(scene.thumbnail?.path ?? null)
-  const { ref, url } = usePrivateSplashPreview(scene.sha256)
+  const retired = useRetiredIllustration()
+  const { ref, url } = usePrivateSplashPreview(retired(scene.path) ? null : scene.sha256)
   return (
     <>
       <span ref={ref} className="block aspect-[16/9] overflow-hidden rounded-lg bg-white/8 shadow-2 ring-1 ring-white/10">
-        {(url ?? standard) && <img src={url ?? standard ?? undefined} alt="" draggable={false} className="size-full object-cover select-none" />}
+        {(url ?? standard) ? <img src={url ?? standard ?? undefined} alt="" draggable={false} className="size-full object-cover select-none" />
+          : retired(scene.thumbnail?.path ?? scene.path) && <span className="mx-auto block h-full max-w-[56%]" data-gallery-fallback><HerPicture id={owner} /></span>}
       </span>
       <span className="mt-1.5 line-clamp-2 block text-[13px] leading-snug font-semibold">{scene.title}</span>
     </>
@@ -107,10 +110,11 @@ function Locked({ title }: { title: string }) {
 }
 
 /** One seen illustration full screen: the whole picture on black, its title at the foot, ‹ › to the others. */
-function Viewer({ scenes, at, onAt, onClose }: { scenes: readonly Illustration[]; at: number; onAt: (i: number) => void; onClose: () => void }) {
+function Viewer({ scenes, at, owner, onAt, onClose }: { scenes: readonly Illustration[]; at: number; owner: string; onAt: (i: number) => void; onClose: () => void }) {
   const scene = scenes[at]!
   const { url: standard } = usePicture(scene.path)
-  const alternate = usePrivateSplash(scene.sha256)
+  const retired = useRetiredIllustration()(scene.path)
+  const alternate = usePrivateSplash(retired ? null : scene.sha256)
   const url = alternate.loading ? null : alternate.url ?? standard
   const prev = at > 0 ? () => onAt(at - 1) : null
   const next = at < scenes.length - 1 ? () => onAt(at + 1) : null
@@ -135,7 +139,10 @@ function Viewer({ scenes, at, onAt, onClose }: { scenes: readonly Illustration[]
   return (
     <div className="fixed inset-0 z-[61] bg-black" role="dialog" aria-modal="true" aria-label={scene.title} data-viewer={scene.id}
       onPointerDown={(e) => { from.current = e.clientX }} onPointerUp={(e) => swipe(e.clientX)} onPointerCancel={() => { from.current = null }}>
-      {url && <img key={url} src={url} alt={scene.title} draggable={false} className="absolute inset-0 size-full object-contain select-none" style={{ animation: 'portrait-face-in 300ms ease-out both' }} />}
+      {url ? <img key={url} src={url} alt={scene.title} draggable={false} className="absolute inset-0 size-full object-contain select-none" style={{ animation: 'portrait-face-in 300ms ease-out both' }} />
+        : retired && <div className="absolute inset-0 grid place-items-center bg-[#141018]" data-gallery-fallback aria-hidden>
+          <div className="w-[min(65vh,64vw)] overflow-hidden rounded-lg"><HerPicture id={owner} /></div>
+        </div>}
       <div className="pt-safe pr-safe absolute inset-x-0 top-0 flex justify-end p-2" style={{ background: 'linear-gradient(to bottom, rgb(0 0 0 / 0.5), transparent)' }}>
         <button type="button" onClick={onClose} aria-label="Back to the gallery" className="grid size-11 place-items-center rounded-full bg-black/40 text-[18px] text-white" data-action="close-viewer">✕</button>
       </div>

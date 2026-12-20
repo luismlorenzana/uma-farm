@@ -3,7 +3,8 @@ import { resolve } from 'node:path'
 import { BadGatewayException } from '@nestjs/common'
 import { BucketFileSource, DirectoryFileSource, PrivatePackModule, type FileSource } from '@luismlorenzana/uma-server/content'
 import { DERIVED_VISUALS_FILE, LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE, LANTERNWELL_RELEASE_FILE, LANTERNWELL_REHEARSAL_RELEASE_FILE,
-  LANTERNWELL_BOOK_PATH, LANTERNWELL_ASSET_PATH, isLanternwellWebp, lanternwellAssetPath, lanternwellBookPath, parseDerivedVisuals, parseLanternwellBook, parseLanternwellEdition, parseLanternwellManifest } from '@farm/domain'
+  LANTERNWELL_BOOK_PATH, LANTERNWELL_ASSET_PATH, isLanternwellWebp, lanternwellAssetPath, lanternwellBookPath,
+  parseDerivedVisuals, parseLanternwellBook, parseLanternwellEdition, parseLanternwellManifest, parseStandardSplashRetirement, SPLASH_RETIREMENT_FILE } from '@farm/domain'
 
 const allow = [LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE, LANTERNWELL_RELEASE_FILE,
   LANTERNWELL_REHEARSAL_RELEASE_FILE, LANTERNWELL_BOOK_PATH, LANTERNWELL_ASSET_PATH, DERIVED_VISUALS_FILE]
@@ -14,8 +15,19 @@ export function lanternwellCatalogs(source: FileSource, mode: 'private' | 'devel
   const permitted = (kind: string, expected: string) => kind === expected ||
     (kind === 'draft' && expected === 'accepted' && mode === 'development')
   async function readDerived() {
-    const bytes = await read(DERIVED_VISUALS_FILE)
-    return bytes ? { bytes, visual: parseDerivedVisuals(JSON.parse(Buffer.from(bytes).toString('utf8')), 'lanternwell') } : null
+    const [bytes, restriction] = await Promise.all([
+      read(DERIVED_VISUALS_FILE),
+      mode === 'private' ? source.read('regional/' + SPLASH_RETIREMENT_FILE) : source.read(SPLASH_RETIREMENT_FILE),
+    ])
+    const splash = restriction && parseStandardSplashRetirement(JSON.parse(Buffer.from(restriction).toString('utf8')))
+    const selection = bytes ? JSON.parse(Buffer.from(bytes).toString('utf8')) : null
+    if (splash && splash.lanternwell.size) {
+      const body = { ...(selection ?? { version: 1, scope: 'lanternwell', portraits: [] }),
+        pins: [...new Set([...(selection?.pins ?? []), ...splash.lanternwellBooks])],
+        retired: [...new Set([...(selection?.retired ?? []), ...splash.lanternwell])] }
+      return { bytes: Buffer.from(JSON.stringify(body)), visual: parseDerivedVisuals(body, 'lanternwell') }
+    }
+    return bytes ? { bytes, visual: parseDerivedVisuals(selection, 'lanternwell') } : null
   }
   let cached: { until: number; selection: ReturnType<typeof readDerived> } | undefined
   const derived = () => {

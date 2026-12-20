@@ -51,6 +51,14 @@ for (const scene of ILLS.scenes) {
 const ART = { artUrl: vi.fn(async (path: string) => `blob:${path}`), hold: () => () => undefined }
 const save = (): SaveV4 => useGame.getState().save as SaveV4
 
+function retirePictures(...scenes: (typeof ILLS.scenes)[number][]) {
+  const view = fixture.view!
+  const files = scenes.flatMap(scene => [scene, ...(scene.thumbnail ? [scene.thumbnail] : [])])
+    .map((image, index) => ({ path: image.path, bytes: 1, sha256: (index + 1).toString(16).padStart(64, '0') }))
+  fixture.view = { ...view, manifest: { ...view.manifest, files: [...view.manifest.files, ...files] },
+    derived: { scope: 'valley', pins: new Set(), portraits: new Map(), retired: new Set(files.map(file => file.sha256)) } }
+}
+
 /** A named farm on day 21, the stand-in's three home and their arrivals played; 9000001 at `love`. */
 function farm(love: Partial<Love> = {}, more: Partial<SaveV4> = {}): SaveV4 {
   const fresh = readScene({ ...newSave('u1', AT), farmer: { name: 'Robin' }, calendar: { day: DAY } }, 'scene:1:open')
@@ -143,7 +151,7 @@ describe('duo night fallbacks', () => {
     expect(save().gallery).toEqual({})
   }, 15_000)
 
-  it('falls back from a broken shared splash and a missing counterpart to solo art during a replay', async () => {
+  it.each([false, true])('keeps the saved Duo replay and valid alternatives when one shared splash is unavailable (%s retired)', async retired => {
     const couch = duoNightSceneId(TWO, 'couch')
     const recline = duoNightSceneId(TWO, 'recline')
     const rival = duoNightSceneId(ONE, 'recline')
@@ -152,6 +160,7 @@ describe('duo night fallbacks', () => {
     const first = syntheticIllustrations(Number(ONE), [couch, recline, reciprocalKiss, ...NIGHT_ART])
     const second = syntheticIllustrations(Number(TWO), [rival, kiss])
     const shared = first.scenes.find(scene => scene.id === recline)!
+    if (retired) retirePictures(shared)
     const counterpart = second.scenes[0]!
     counterpart.path = shared.path
     counterpart.sha256 = shared.sha256
@@ -176,7 +185,8 @@ describe('duo night fallbacks', () => {
     expect(load).not.toHaveBeenCalledWith(missingHalf.path)
     await tapUntil(`[data-visit-speaker="${ONE}"][data-visit-beat="bedside"]`)
     await find('[data-illustration-picture="date-look-spring"]')
-    expect(load).toHaveBeenCalledWith(shared.path)
+    if (retired) expect(load).not.toHaveBeenCalledWith(shared.path)
+    else expect(load).toHaveBeenCalledWith(shared.path)
     await until(() => NIGHT_ART.every(id => save().gallery[ONE]?.includes(id)))
     expect(save().gallery[ONE]).not.toContain(recline)
     expect(save().gallery[ONE]).not.toContain(couch)
@@ -273,7 +283,12 @@ describe('her big moments, full screen', () => {
     expect(save().gallery).toEqual({})
   })
 
-  it('her confession shows the question’s picture, then her yes’s; both join her gallery', async () => {
+  it.each([false, true])('records both confession reveals and the same choice with the normal stage (%s retired)', async retired => {
+    const pictures = ILLS.scenes.filter(scene => scene.id === 'confession' || scene.id === 'confession-yes')
+    if (retired) {
+      ART.artUrl.mockClear()
+      retirePictures(...pictures)
+    }
     useGame.setState({ uid: 'u1', status: 'ready', save: farm({ stage: 'confession', level: 10, points: 0, last: DAY - 1 }) })
     await render(<HeartsPage />, `/hearts?event=${ONE}`)
     await until(() => $('[data-event-title]')?.textContent === 'The Overlook · Her confession')
@@ -295,19 +310,23 @@ describe('her big moments, full screen', () => {
     await until(() => $('[data-play-result]') !== null)
     await click($('[data-action="play-done"]'))
     // The question: her line before the answer, over its picture.
-    await until(() => up() === 'confession')
-    expect($('[data-art-box] [data-line]')?.dataset.line).toBe('Robin, I like you. More than a friend. I wanted you to know.')
-    expect($('[data-stage-bust]')).toBeNull()
+    const question = 'Robin, I like you. More than a friend. I wanted you to know.'
+    const answer = 'Then let’s walk back together. Slowly.'
+    await until(() => retired ? $('[data-line]')?.dataset.line === question : up() === 'confession')
+    expect($(retired ? '[data-line]' : '[data-art-box] [data-line]')?.dataset.line).toBe(question)
+    if (retired) expect($('[data-stage-bust]')).not.toBeNull()
+    else expect($('[data-stage-bust]')).toBeNull()
     await click($('[data-action="skip"]'))
-    expect($('[data-art-box] [data-choice]')).not.toBeNull()
-    expect(up()).toBe('confession')
+    expect($(retired ? '[data-choice]' : '[data-art-box] [data-choice]')).not.toBeNull()
+    expect(up()).toBe(retired ? null : 'confession')
     await click($('[data-option="0"]'))
-    await until(() => up() === 'confession-yes')
-    expect($('[data-art-box] [data-line]')?.dataset.line).toBe('Then let’s walk back together. Slowly.')
+    await until(() => retired ? $('[data-line]')?.dataset.line === answer : up() === 'confession-yes')
+    expect($(retired ? '[data-line]' : '[data-art-box] [data-line]')?.dataset.line).toBe(answer)
     await tapUntil('[data-level-up]')
     await until(() => $('[data-illustration]') === null)
     expect(save().love[ONE]).toMatchObject({ stage: 'romance', level: 0 })
     expect(save().gallery[ONE]).toEqual(['confession', 'confession-yes'])
+    if (retired) for (const scene of pictures) expect(ART.artUrl).not.toHaveBeenCalledWith(scene.path)
   })
 
   it('plays the wedding and wedding night on the regular Wedding art', async () => {
@@ -381,6 +400,16 @@ describe('her big moments, full screen', () => {
 describe('her gallery', () => {
   const visible = ['meeting', 'beach', 'confession', 'confession-yes', 'wedding']
   beforeEach(() => { ART.artUrl.mockClear() })
+  it('opens an earned Library illustration by its old ID with the normal portrait when both files retire', async () => {
+    const meeting = ILLS.scenes.find(scene => scene.id === 'meeting')!
+    retirePictures(meeting)
+    useGame.setState({ uid: 'u1', status: 'ready', save: farm({}, { gallery: { [ONE]: ['meeting'] } }) })
+    await render(<LibraryPage />, `/library?uma=${ONE}&page=scenes&group=art&gallery=${ONE}&art=meeting`)
+    await find('[data-viewer="meeting"] [data-gallery-fallback]')
+    expect(save().gallery[ONE]).toEqual(['meeting'])
+    expect(ART.artUrl).not.toHaveBeenCalledWith(meeting.path)
+    expect(ART.artUrl).not.toHaveBeenCalledWith(meeting.thumbnail!.path)
+  })
   it('her profile counts it; the gallery shows the seen ones as pictures and the rest locked with their titles; a tap opens one full screen', async () => {
     useGame.setState({ uid: 'u1', status: 'ready', save: { ...farm(), gallery: { [ONE]: ['confession', 'meeting'] } } })
     await render(<HeartsPage />, `/hearts?uma=${ONE}`)

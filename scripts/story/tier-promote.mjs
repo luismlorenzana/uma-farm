@@ -5,6 +5,7 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { realGcloud } from './ship.mjs'
 import { standardFile } from './tier-release.mjs'
+import { parseStandardSplashRetirement, SPLASH_RETIREMENT_FILE, usesRetiredSplash } from '../../packages/domain/src/story/splash-retirement.ts'
 
 const { parseTierRelease, TIER_COMPATIBILITY, TIER_POINTER, tierFiles, validateTierIndexes } = await import('../../packages/domain/src/region/tier-release.ts')
 const { checkTierAddition } = await import('../../packages/domain/src/region/tier.ts')
@@ -67,6 +68,13 @@ async function main() {
   const active = describe(TIER_POINTER)
   if ((String(active?.generation ?? '0')) !== generation) throw new Error('The active Farm release changed.')
   const current = active ? parseTierRelease(JSON.parse(cmd(['storage', 'cat', PREFIX + TIER_POINTER + '#' + generation]))) : null
+  const splash = describe(SPLASH_RETIREMENT_FILE)
+  if (splash) {
+    const policy = parseStandardSplashRetirement(JSON.parse(cmd(['storage', 'cat', PREFIX + SPLASH_RETIREMENT_FILE + '#' + splash.generation])))
+    const master = json(await standardFile(root, release.master.path))
+    if ([...files, ...master.files.map(file => ({ ...file, sourceSha256: file.sourceSha256 ?? file.wardrobeSourceSha256 }))]
+      .some(file => usesRetiredSplash(policy, 'valley', file))) throw new Error('A new Valley release cannot publish an exact retired normal splash.')
+  }
   if (current) {
     const previous = Buffer.from(cmd(['storage', 'cat', PREFIX + current.roster.path]), 'utf8')
     if (sum(previous) !== current.roster.sha256) throw new Error('The active roster differs from its published digest.')
@@ -95,6 +103,7 @@ async function main() {
     }
     const published = Buffer.from(JSON.stringify(next.pointer))
     await writeFile(activeFile, published)
+    if (describe(SPLASH_RETIREMENT_FILE)?.generation !== splash?.generation) throw new Error('Farm splash retirement changed during promotion.')
     cmd(['storage', 'cp', '--if-generation-match=' + generation, '--cache-control=private,no-store',
       '--content-type=application/json', activeFile, PREFIX + TIER_POINTER])
     if (md5At(describe(TIER_POINTER) ?? {}) !== sum(published, 'md5', 'base64')) throw new Error('The active pointer failed readback.')

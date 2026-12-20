@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { expect, it } from 'vitest'
-import { DERIVED_VISUALS_FILE, nightRetirementPath, outingRetirementPath, storyFilePath, TIER_COMPATIBILITY, type TierRelease } from '@farm/domain'
+import { DERIVED_VISUALS_FILE, nightRetirementPath, outingRetirementPath, SPLASH_RETIREMENT_FILE, storyFilePath, TIER_COMPATIBILITY, type TierRelease } from '@farm/domain'
 import { RegionalContent } from './regional-content'
 
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
@@ -48,6 +48,7 @@ it('serves only promoted regional story and master objects, including when an ol
   const unreleased = place('editions/snapshot', { ...pointer, hidden: true })
   const plate = place('master/plate', { invented: 'full-body pose' }, 'png')
   const retiredAtlas = place('master/object', { invented: 'old walking atlas' }, 'webp')
+  const retiredSplash = place('master/object', { invented: 'old scene plate' }, 'webp')
   const neutral = place('master/neutral', { invented: 'verified neutral' }, 'webp')
   const selected = place('master/plates', { version: 1, plates: [
     { ...members[0], outfit: 'pajamas', sha256: plate.sha256 },
@@ -58,8 +59,8 @@ it('serves only promoted regional story and master objects, including when an ol
     compatibility: TIER_COMPATIBILITY,
     roster: place('roster/selection', { version: 1, ranker: { revision: 2, sha256: 'a'.repeat(64) }, tiers: ['T1'], members }),
     master: place('master/index', { version: 'bbcdefabcdef', createdAt: '2026-12-03T00:00:00Z', files: [{ ...oldArt, path: 'art/invented.png' }] }),
-    files: [...Object.values(entries), oldArt, plate, retiredAtlas],
-    splashHashes: [oldArt.sha256], retained: [archived],
+    files: [...Object.values(entries), oldArt, plate, retiredAtlas, retiredSplash],
+    splashHashes: [oldArt.sha256, retiredSplash.sha256], retained: [archived],
   }
   files.set('active.json', Buffer.from(JSON.stringify(next)))
   const cold = new RegionalContent({ read: async path => { requests.push(path); return files.get(path) ?? null } }, 'development')
@@ -116,6 +117,19 @@ it('serves only promoted regional story and master objects, including when an ol
   expect(requests).not.toContain(retiredAtlas.path)
   expect(await detached.read(neutral.path)).toEqual(files.get(neutral.path))
   expect(await detached.read(archived.path)).toEqual(files.get(archived.path))
+  files.set(SPLASH_RETIREMENT_FILE, Buffer.from(JSON.stringify({ version: 1, kind: 'farm-standard-splash-retirement',
+    valley: [retiredSplash.sha256], valleyMasters: [master.sha256, next.master.sha256], lanternwell: [],
+    lanternwellBooks: [], sourceDigests: [], sourceKeys: [],
+  })))
+  files.delete(retiredSplash.path)
+  now += 5000
+  expect(await detached.detachedStandardVisuals()).toBe(4)
+  expect(JSON.parse(Buffer.from((await detached.read(DERIVED_VISUALS_FILE))!).toString()).retired)
+    .toEqual([retiredAtlas.sha256, retiredSplash.sha256])
+  expect(await detached.standardSplashAllowed(retiredSplash.sha256)).toBe(false)
+  expect(await detached.read(retiredSplash.path)).toBeNull()
+  expect(requests).not.toContain(retiredSplash.path)
+  expect(await detached.read(neutral.path)).toEqual(files.get(neutral.path))
 
   files.set('active.json', Buffer.from(JSON.stringify(pointer)))
   files.set(asset.path, Buffer.from('wrong bytes'))
