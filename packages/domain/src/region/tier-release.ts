@@ -90,6 +90,21 @@ export const tierFiles = (release: TierRelease): TierFile[] => [release.roster, 
 
 export type FarmPlates = ReadonlyMap<string, ReadonlyMap<FarmBaseOutfit, TierFile>>
 
+/** Offer today's approved Garden Party plate to an archived roster with the same resident identity. */
+export function withCurrentOutingPlates(archivedRoster: TierRoster, archived: FarmPlates | undefined, activeRoster: TierRoster, current: FarmPlates): FarmPlates {
+  const identities = new Map(activeTierMembers(activeRoster).map(member => [member.storyId, member.rankerId]))
+  const result = new Map(archived)
+  for (const { storyId, rankerId } of activeTierMembers(archivedRoster)) {
+    if (identities.get(storyId) !== rankerId) continue
+    const gardenParty = current.get(storyId)?.get('garden-party')
+    if (!gardenParty) continue
+    const plates = new Map(result.get(storyId))
+    plates.set('garden-party', gardenParty)
+    result.set(storyId, plates)
+  }
+  return result
+}
+
 /** A plate is an approved full-body PNG. Its release never supplies a portrait crop or a face layer. */
 export function parseFarmPlates(raw: unknown, release: TierRelease, roster: TierRoster): FarmPlates {
   const catalog = (raw ?? {}) as { version?: unknown; plates?: unknown }

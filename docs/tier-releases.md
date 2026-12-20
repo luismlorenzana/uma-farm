@@ -57,6 +57,10 @@ or packing receipts.
 
 Use the existing morning cutover and retained editions for deployed saves. The compiler projects seasonal profile crops, removes retired numbered night wardrobes and superseded bases and splashes from the new index, and keeps every object referenced by surviving metadata. Verify coverage and the active and retained references through the [retirement packet](handoff/tasks/farm-base-art-runtime-retirement.md).
 
+The Valley renderer opens the save's original edition, then resolves historical Kimono and Dinner outfits to Garden Party. A retained resident can use the active Garden Party plate when her saved Story ID and Ranker ID match the active selection. Her seasonal portrait or silhouette remains available if the optional plate is missing. Date, replay and gallery receipts keep their original IDs. A compatible artwork resolver can show the resident's Garden Party painting, her regular fallback or the scene without a painting.
+
+The signed outing detachment is bound to the current active pointer digest and verifies the archived indexes. It excludes retired base, face, scene and preview objects only when no surviving descriptor aliases the same physical file. It can be applied alongside the numbered-night proof.
+
 
 ### Approved full-body plates
 

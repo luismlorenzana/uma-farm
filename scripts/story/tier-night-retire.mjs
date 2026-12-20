@@ -6,8 +6,9 @@ import { fileURLToPath } from 'node:url'
 import { realGcloud } from './ship.mjs'
 
 const { parseTierRelease, tierFiles, validateTierIndexes } = await import('../../packages/domain/src/region/tier-release.ts')
-const { nightRetirementPath, parseNightRetirement } = await import('../../packages/domain/src/region/tier-night-retirement.ts')
-const { withoutNumberedNightPortraits, withoutNumberedNightScenes, withoutStandaloneNightWalking } = await import('../../packages/domain/src/story/farm-base-art.ts')
+const { nightRetirementPath, outingRetirementPath, parseNightRetirement } = await import('../../packages/domain/src/region/tier-night-retirement.ts')
+const { withoutNumberedNightPortraits, withoutNumberedNightScenes, withoutRetiredOutingPortraits, withoutRetiredOutingScenes,
+  withoutStandaloneNightWalking } = await import('../../packages/domain/src/story/farm-base-art.ts')
 const sha = bytes => createHash('sha256').update(bytes).digest('hex')
 const encode = value => Buffer.from(JSON.stringify(value) + '\n')
 const hex = /^[a-f0-9]{64}$/
@@ -46,9 +47,25 @@ async function parallel(items, count, run) {
 
 /** All live logical paths are a veto, including aliases of the same content-addressed PNG or WebP. */
 export async function planNightDetachment(releases, readFile) {
+  return planDetachment(releases, readFile, [
+    ['dialoguePortraits', withoutNumberedNightPortraits],
+    ['illustrations', withoutNumberedNightScenes],
+    ['characterSprites', withoutStandaloneNightWalking],
+  ])
+}
+
+export async function planOutingDetachment(releases, readFile) {
+  return planDetachment(releases, readFile, [
+    ['dialoguePortraits', withoutRetiredOutingPortraits],
+    ['illustrations', withoutRetiredOutingScenes],
+  ])
+}
+
+async function planDetachment(releases, readFile, families) {
   const allowed = new Map(releases.flatMap(tierFiles).map(file => [file.path, file]))
   const required = new Map()
   const possible = new Map()
+  const references = new Map()
   const jsonByDigest = new Map()
   const json = file => {
     if (!file || privatePath.test(file.path)) throw new Error('Expected a standard Valley metadata file.')
@@ -62,14 +79,10 @@ export async function planNightDetachment(releases, readFile) {
     const projected = new Map()
     if (manifest.art) {
       const index = await json(allowed.get(logicalObject(logical.get(manifest.art))))
-      for (const [family, projection] of [
-        ['dialoguePortraits', withoutNumberedNightPortraits],
-        ['illustrations', withoutNumberedNightScenes],
-        ['characterSprites', withoutStandaloneNightWalking],
-      ]) {
-        for (const path of Object.values(index[family] ?? {})) {
+      for (const [family, projection] of families) {
+        for (const [actor, path] of Object.entries(index[family] ?? {})) {
           if (projected.has(path)) throw new Error('A Valley descriptor is shared by renderer families.')
-          projected.set(path, projection)
+          projected.set(path, { actor, family, projection })
         }
       }
     }
@@ -77,11 +90,17 @@ export async function planNightDetachment(releases, readFile) {
     const docs = [...logical.values()].filter(file => file.path.endsWith('.json'))
     await parallel(docs, 24, async file => {
       const raw = await json(allowed.get(logicalObject(file)))
-      const project = projected.get(file.path)
-      const surviving = collectStrings(project ? project(raw) : raw, new Set())
+        const binding = projected.get(file.path)
+        const surviving = collectStrings(binding ? binding.projection(raw) : raw, new Set())
       for (const value of surviving) stillRead.add(value)
-      if (project) for (const value of collectStrings(raw, new Set())) {
-        if (picture.test(value) && logical.has(value) && !surviving.has(value)) retired.add(value)
+        if (binding) for (const value of collectStrings(raw, new Set())) {
+          const replaced = logical.get(value)
+          if (!picture.test(value) || !replaced || surviving.has(value)) continue
+          retired.add(value)
+          const key = logicalObject(replaced)
+          const uses = references.get(key) ?? []
+          uses.push({ master: master.sha256, actor: binding.actor, family: binding.family, logical: value })
+          references.set(key, uses)
       }
     })
     for (const file of logical.values()) {
@@ -101,7 +120,7 @@ export async function planNightDetachment(releases, readFile) {
     const uses = required.get(file.path)
     return uses ? [{ ...file, uses }] : []
   })
-  return { files, allowed, held: heldFiles.length, heldFiles }
+  return { files, allowed, held: heldFiles.length, heldFiles, references }
 }
 
 function remote(token) {
@@ -126,7 +145,7 @@ function remote(token) {
     let pageToken
     do {
       const { items = [], nextPageToken } = await (await ask('/storage/v1/b/' + bucket + '/o',
-        { prefix: 'regional/master/object.', fields: 'nextPageToken,items(name,generation,size)',
+        { prefix: 'regional/master/object.', fields: 'nextPageToken,items(name,generation,size,md5Hash,crc32c)',
           maxResults: '1000', ...(pageToken ? { pageToken } : {}) })).json()
       for (const item of items) seen.set(item.name.slice('regional/'.length), item)
       pageToken = nextPageToken
@@ -143,7 +162,9 @@ async function main() {
   }))
   const outOption = argv.get('--out'), generation = argv.get('--expect-generation'), build = argv.get('--build')
   const apply = argv.has('--apply'), retire = argv.has('--retire'), expected = argv.get('--expect-sidecar')
-  if (!outOption || !digits.test(generation ?? '') || ((apply || retire) && (!/^[a-f0-9]{40}$/.test(build ?? '') || !hex.test(expected ?? '')))) {
+  const scope = argv.get('--scope') ?? 'night'
+  if (!['night', 'outings'].includes(scope) || !outOption || !digits.test(generation ?? '') ||
+      ((apply || retire) && (!/^[a-f0-9]{40}$/.test(build ?? '') || !hex.test(expected ?? '')))) {
     throw new Error('Use --out=<ignored-content> --expect-generation=<generation>. For --apply or --retire include --build and --expect-sidecar.')
   }
   const out = resolve(outOption)
@@ -169,20 +190,31 @@ async function main() {
   for (const release of releases) {
     validateTierIndexes(release, await verify(release.roster), await verify(release.story))
   }
-  const plan = await planNightDetachment(releases, verify)
+  const outings = scope === 'outings'
+  const plan = await (outings ? planOutingDetachment : planNightDetachment)(releases, verify)
+  if (!plan.files.length) {
+    const report = { scope, fingerprint, generation, optional: 0, held: plan.held }
+    await writeFile(resolve(out, scope + '-detachment.json'), encode({ ...report, eligible: [], heldFiles: plan.heldFiles }))
+    console.log(JSON.stringify(report))
+    return
+  }
   const sidecar = { version: 1, activeSha256: fingerprint, files: plan.files }
   parseNightRetirement(sidecar, fingerprint, plan.allowed)
-  const bytes = encode(sidecar), sidecarSha256 = sha(bytes), key = nightRetirementPath(fingerprint)
+  const bytes = encode(sidecar), sidecarSha256 = sha(bytes)
+  const key = (outings ? outingRetirementPath : nightRetirementPath)(fingerprint)
+  const otherKey = (outings ? nightRetirementPath : outingRetirementPath)(fingerprint)
   const observed = await cloud.media()
   const eligible = plan.files.flatMap(file => {
     const meta = observed.get(file.path)
     if (!meta) return []
     if (Number(meta.size) !== file.bytes || !digits.test(meta.generation)) throw new Error('An obsolete standard object differs from its retained envelope.')
-    return [{ ...file, generation: meta.generation }]
+    return [{ ...file, generation: meta.generation, md5Hash: meta.md5Hash, crc32c: meta.crc32c,
+      ...(outings && { bindings: plan.references.get(file.path) }) }]
   })
-  const report = { fingerprint, generation, sidecarSha256, optional: plan.files.length, held: plan.held, live: eligible.length,
+  const report = { scope, fingerprint, generation, sidecarSha256, optional: plan.files.length, held: plan.held, live: eligible.length,
     retained: releases.slice(1).map(row => row.roster.sha256) }
-  await writeFile(resolve(out, 'night-detachment.json'), encode({ ...report, sidecar, eligible, heldFiles: plan.heldFiles }))
+  await verifyActiveGeneration()
+  await writeFile(resolve(out, scope + '-detachment.json'), encode({ ...report, sidecar, eligible, heldFiles: plan.heldFiles }))
   console.log(JSON.stringify(report))
   if (!apply && !retire) return
   if (expected !== sidecarSha256) throw new Error('The exact Valley sidecar differs from its staged receipt.')
@@ -193,35 +225,38 @@ async function main() {
     if (health.build !== build || health.regional !== true) throw new Error('The exact archive-safe Farm reader is not deployed.')
     return health.retiredStandardVisuals
   }
-  const verifyGeneration = async () => {
+  async function verifyActiveGeneration() {
     if ((await cloud.metadata(activeKey))?.generation !== generation) throw new Error('The active Valley edition changed during retirement.')
   }
   await ready()
-  await verifyGeneration()
+  await verifyActiveGeneration()
   if (apply && !(await cloud.metadata(key))) await cloud.upload(key, bytes)
   if (sha(await cloud.read(key)) !== sidecarSha256) throw new Error('The published Valley sidecar differs from its staged bytes.')
+  const detached = new Set(plan.files.map(file => file.path))
+  if (await cloud.metadata(otherKey)) {
+    const other = parseNightRetirement(JSON.parse(await cloud.read(otherKey)), fingerprint, plan.allowed)
+    for (const path of other) detached.add(path)
+  }
   let cold = false
   for (let attempt = 0; attempt < 12; ++attempt) {
-    if (await ready() === plan.files.length) { cold = true; break }
+    if (await ready() === detached.size) { cold = true; break }
     await new Promise(done => setTimeout(done, 1500))
   }
   if (!cold) throw new Error('The hosted reader has not verified the cold Valley archives and this detachment.')
   if (retire) {
     for (let at = 0; at < eligible.length; at += 128) {
-      await verifyGeneration()
+      await verifyActiveGeneration()
       await parallel(eligible.slice(at, at + 128), 16, row => cloud.remove(row.path, row.generation))
     }
-    await verifyGeneration()
+    await verifyActiveGeneration()
     const remaining = await cloud.media()
     if (plan.files.some(file => remaining.has(file.path))) throw new Error('Some exact detached standard objects remain live.')
-    if (await ready() !== plan.files.length) throw new Error('The hosted archive check did not survive the retirement.')
-    await writeFile(resolve(out, 'night-retired-production.json'), encode({ ...report, removed: eligible.length, live: 0, hostedCold: true }))
+    if (await ready() !== detached.size) throw new Error('The hosted archive check did not survive the retirement.')
+    await writeFile(resolve(out, scope + '-retired-production.json'), encode({ ...report, removed: eligible.length, live: 0, hostedCold: true }))
   }
   console.log(JSON.stringify({ hostedCold: true, detached: plan.files.length, removed: retire ? eligible.length : 0 }))
 }
 
 if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
-  if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
   main().catch(error => { console.error(error.message); process.exitCode = 1 })
-}
 }

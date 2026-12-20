@@ -3,7 +3,7 @@
 // she's on a stage, through the content client (`client.dialoguePortraits`, checked against the release); each picture
 // then loads by its path, verified and cached on the device by its hash. An Uma the family doesn't hold has none, and her
 // bust falls back (`Bust.tsx`). No art, name or path of hers is in git. Loaded with the players.
-import { FARM_SEASONAL_OUTFITS, faceFor, withoutNumberedNightPortraits, type ArtOutfit } from '@farm/domain'
+import { currentFarmOutfit, FARM_SEASONAL_OUTFITS, faceFor, withoutNumberedNightPortraits, withoutRetiredOutingPortraits, type ArtOutfit } from '@farm/domain'
 import { dialoguePortraitFor, type DialoguePortraits } from '@luismlorenzana/uma-data'
 import type { ArtSource } from '@luismlorenzana/uma-kit/content'
 import { useEffect, useSyncExternalStore } from 'react'
@@ -44,7 +44,7 @@ function load(id: string, key: string): void {
   const from = source
   void from.portraitsOf(id).catch(() => null).then((found) => {
     if (from !== source) return
-    read.set(key, found && withoutNumberedNightPortraits(found))
+    read.set(key, found && withoutRetiredOutingPortraits(withoutNumberedNightPortraits(found)))
     changed()
   })
 }
@@ -87,9 +87,8 @@ export function setPortraitSource(next: PortraitSource | null): void {
  * the line's emote, else its nearest she has by the expressions' fallbacks, else neutral (the base alone). */
 export type PortraitPick = ReturnType<typeof dialoguePortraitFor>
 export function portraitPick(p: DialoguePortraits, outfit: ArtOutfit, emote: unknown, season: ArtOutfit = 'spring'): PortraitPick | null {
-  const outing = outfit === 'dinner' || outfit === 'kimono'
-  const requested = outing ? 'garden-party' : outfit
-  const selected = (p.bases[requested] ? requested : undefined) ?? (p.bases[season] ? season : undefined) ??
+  const requested = currentFarmOutfit(outfit)
+  const selected = (requested && p.bases[requested] ? requested : undefined) ?? (p.bases[season] ? season : undefined) ??
     FARM_SEASONAL_OUTFITS.find(key => p.bases[key])
   if (!selected) return null
   const base = dialoguePortraitFor(p, selected, 'neutral')

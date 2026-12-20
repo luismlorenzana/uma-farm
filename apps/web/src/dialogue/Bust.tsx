@@ -11,7 +11,7 @@
 //      picture (`Avatar.tsx`);
 //   3. a role no one plays: its lettered disc.
 // While her portraits load, the panel holds her place, so a pilot's bust never flashes blank. Loaded with the players.
-import { ART_NAMES, CAST, dateDayOf, dateOf, dressOf, faceFor, isCastId, isSister, sceneSpeaker, sisterOutfit, type CastId, type SceneLook } from '@farm/domain'
+import { ART_NAMES, CAST, currentFarmOutfit, dateDayOf, dateOf, dressOf, faceFor, isCastId, isSister, sceneSpeaker, sisterOutfit, type CastId, type SceneLook } from '@farm/domain'
 import { UmaBust } from '@luismlorenzana/uma-kit/album'
 import { useArtUrl, type ArtSource } from '@luismlorenzana/uma-kit/content'
 import { useReducedMotionSetting } from '@luismlorenzana/uma-kit/ui'
@@ -21,7 +21,7 @@ import { useGame } from '../save/game'
 import { whoIs } from '../story/people'
 import { useStory } from '../story/story'
 import { HerPicture } from './Avatar'
-import { BaseArtPlate, plateOutfit, useBaseArt } from './BaseArtPlate'
+import { BaseArtPlate, useBaseArt } from './BaseArtPlate'
 import { BLANK_BASE, BlankBust, blankTint, type BlankTint } from './blank'
 import { portraitArt, portraitPick, usePortraitsState, usePreload, type PortraitPick } from './portraits'
 
@@ -93,7 +93,7 @@ export function SceneBust({ who, name, emote = null, size }: { who: string; name
   if (id === null) return null
   if (isCastId(id)) return <RoleDisc id={id} size={Math.round(size * 0.74)} />
   const blank = <SceneBlank id={id} name={name} emote={emote} />
-  const outfit = plateOutfit(dressOf(look, id))
+  const outfit = currentFarmOutfit(dressOf(look, id))
   const plate = outfit && plates?.get(outfit)
   const portrait = pick ? <Portrait key={`${id}:${pick.base.path}`} pick={pick} art={portraitArt()} label={name} height="100%"
     fallback={look.resilientPortrait || plate ? blank : undefined} /> : blank

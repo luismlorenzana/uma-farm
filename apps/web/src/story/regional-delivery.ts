@@ -1,5 +1,5 @@
 import {
-  acceptsTierBuild, CAST_REVISION, parseFarmPlates, parseTierRelease, releasedStoryPack, tierStories, validateTierIndexes,
+  acceptsTierBuild, CAST_REVISION, parseFarmPlates, parseTierRelease, parseTierRoster, releasedStoryPack, tierStories, validateTierIndexes, withCurrentOutingPlates,
   type FarmPlates, type RegionTown, type StoryPack, type TierFile, type TierRelease, type TierRoster,
 } from '@farm/domain'
 import { parseReleaseManifest, verifyReleaseVersion } from '@luismlorenzana/uma-data'
@@ -19,6 +19,17 @@ const pointerCacheUrl = 'https://uma-kit.invalid/farm/regional-pointer'
 const read = async (file: TierFile) => {
   const path = 'regional/' + file.path
   return JSON.parse(new TextDecoder().decode(await CONTENT.pack(path, { ...file, path }))) as unknown
+}
+
+async function addCurrentOutingPlates(edition: RegionalEdition, active: TierRelease) {
+  if (!active.plates) return
+  try {
+    const [rosterJson, platesJson] = await Promise.all([read(active.roster), read(active.plates)])
+    const roster = parseTierRoster(rosterJson)
+    edition.plates = withCurrentOutingPlates(edition.roster, edition.plates, roster, parseFarmPlates(platesJson, active, roster))
+  } catch {
+    // Retained Story stays playable offline. The same-actor portrait is the optional plate's fallback.
+  }
 }
 
 async function open(release: TierRelease) {
@@ -96,6 +107,7 @@ export async function loadRegionalEdition(preferred?: string, unchanged?: string
   // Keep a verified copy of the outgoing pointer before replacing the device's active pointer.
   if (unchanged) await retainedEdition(active, unchanged)
   const opened = await open(release)
+  if (active && release !== active) await addCurrentOutingPlates(opened.edition, active)
   // An approved retained snapshot is cached by hash. The cached active pointer contains its reference.
   if (active) await remember(active)
   return opened

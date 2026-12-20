@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { expect, it } from 'vitest'
-import { nightRetirementPath, storyFilePath, TIER_COMPATIBILITY, type TierRelease } from '@farm/domain'
+import { nightRetirementPath, outingRetirementPath, storyFilePath, TIER_COMPATIBILITY, type TierRelease } from '@farm/domain'
 import { RegionalContent } from './regional-content'
 
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
@@ -78,7 +78,8 @@ it('serves only promoted regional story and master objects, including when an ol
   files.set(nightRetirementPath(fingerprint), Buffer.from(JSON.stringify({ version: 1, activeSha256: fingerprint, files: [asset] })))
   files.delete(asset.path)
   requests.length = 0
-  const detached = new RegionalContent({ read: async path => { requests.push(path); return files.get(path) ?? null } }, 'development')
+  let now = 0
+  const detached = new RegionalContent({ read: async path => { requests.push(path); return files.get(path) ?? null } }, 'development', () => now)
   expect(await detached.ready()).toBe(true)
   expect(await detached.detachedStandardVisuals()).toBe(1)
   expect(await detached.read(archived.path)).toEqual(files.get(archived.path))
@@ -87,6 +88,18 @@ it('serves only promoted regional story and master objects, including when an ol
   expect(await detached.read(asset.path)).toBeNull()
   expect(await detached.read(plate.path)).toEqual(files.get(plate.path))
   expect(requests).not.toContain(asset.path)
+
+  // The next cold check sees the new sidecar while keeping the old numbered-night projection.
+  files.set(outingRetirementPath(fingerprint), Buffer.from(JSON.stringify({ version: 1, activeSha256: fingerprint, files: [oldArt] })))
+  files.delete(oldArt.path)
+  now += 5000
+  expect(await detached.detachedStandardVisuals()).toBe(2)
+  expect(await detached.standardSplashAllowed(asset.sha256)).toBe(false)
+  expect(await detached.standardSplashAllowed(oldArt.sha256)).toBe(false)
+  expect(await detached.readMaster('files/art/invented.png', fallback)).toBeNull()
+  expect(await detached.read(archived.path)).toEqual(files.get(archived.path))
+  expect(await detached.read(selected.path)).toEqual(files.get(selected.path))
+  expect(requests).not.toContain(oldArt.path)
 
   files.set('active.json', Buffer.from(JSON.stringify(pointer)))
   files.set(asset.path, Buffer.from('wrong bytes'))

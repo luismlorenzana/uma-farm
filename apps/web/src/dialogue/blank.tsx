@@ -5,7 +5,7 @@
 // expression (224 × 224) laid over it at the base's face position, swapped line by line with the same fade. The blank
 // profile (her picture while she has no portraits, `blank-profile.tsx`) is the same head and shoulders in the season's
 // outfit. No art, name or colour of anyone's is in git. Loaded with the players.
-import type { ArtOutfit, Expression } from '@farm/domain'
+import { currentFarmOutfit, type ArtOutfit, type Expression, type FarmBaseOutfit } from '@farm/domain'
 import { useReducedMotionSetting } from '@luismlorenzana/uma-kit/ui'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { mix, SEASON_CLOTH, SKIN, type BlankTint } from './blank-profile'
@@ -24,14 +24,12 @@ const SKIN_SHADE = '#ead0bd'
 const INK = '#3a2c2a'
 
 /** Each outfit's colours: its main cloth and its trim. */
-const OUTFIT_COLOURS: Readonly<Record<ArtOutfit, { main: string; trim: string }>> = {
+const OUTFIT_COLOURS: Readonly<Record<FarmBaseOutfit, { main: string; trim: string }>> = {
   spring: SEASON_CLOTH.spring,
   summer: SEASON_CLOTH.summer,
   fall: SEASON_CLOTH.autumn,
   winter: SEASON_CLOTH.winter,
   swimsuit: { main: '#3bb7b1', trim: '#ffffff' },
-  kimono: { main: '#c94a3e', trim: '#f4dfae' },
-  dinner: { main: '#7a2d50', trim: '#f2e6d8' },
   wedding: { main: '#fdfbf6', trim: '#e2c77c' },
   'farm-work': { main: '#5f81b0', trim: '#f2e7c9' },
   'garden-party': { main: '#e3c7f0', trim: '#ffffff' },
@@ -44,7 +42,7 @@ const OUTFIT_COLOURS: Readonly<Record<ArtOutfit, { main: string; trim: string }>
 const TORSO = 'M30 700C30 590 90 520 190 492C215 486 235 478 262.5 478C290 478 310 486 335 492C435 520 495 590 495 700Z'
 
 /** What an outfit draws over the shoulders: its neckline, collar, ribbon or sash. */
-function outfitDetail(outfit: ArtOutfit, c: { main: string; trim: string }, ribbon: string): ReactNode {
+function outfitDetail(outfit: FarmBaseOutfit, c: { main: string; trim: string }, ribbon: string): ReactNode {
   switch (outfit) {
     case 'spring': return <>
       <path d="M205 490Q262.5 548 320 490Q300 524 262.5 528Q225 524 205 490Z" fill="#ffffff" />
@@ -63,17 +61,6 @@ function outfitDetail(outfit: ArtOutfit, c: { main: string; trim: string }, ribb
     case 'swimsuit': return <>
       <path d="M118 700L136 632Q262.5 602 389 632L407 700Z" fill={c.main} />
       <path d="M182 640L212 500M343 640L313 500" stroke={c.main} strokeWidth="10" strokeLinecap="round" />
-    </>
-    case 'kimono': return <>
-      <path d="M214 486L262.5 604L276 594L234 482Z" fill={c.trim} />
-      <path d="M311 486L250 616L263 624L327 490Z" fill={c.trim} />
-      <rect x="62" y="640" width="401" height="60" fill="#e8b84a" />
-      <path d="M62 652H463M62 688H463" stroke="#c99a30" strokeWidth="4" />
-      <circle cx="150" cy="560" r="10" fill={c.trim} opacity="0.7" /><circle cx="380" cy="585" r="12" fill={c.trim} opacity="0.7" />
-    </>
-    case 'dinner': return <>
-      <path d="M60 700C60 642 110 604 170 594Q216 562 262.5 592Q309 562 355 594C415 604 465 642 465 700Z" fill={c.main} />
-      <path d="M226 496Q262.5 522 299 496" stroke={c.trim} strokeWidth="5" strokeDasharray="1 9" strokeLinecap="round" fill="none" />
     </>
     case 'wedding': return <>
       <path d="M196 494Q262.5 556 329 494" stroke={c.trim} strokeWidth="5" fill="none" />
@@ -94,11 +81,12 @@ function outfitDetail(outfit: ArtOutfit, c: { main: string; trim: string }, ribb
 }
 
 /** The base: her silhouette in an outfit, with no face of its own (the face layer draws it). */
-export function BlankBase({ outfit, tint }: { outfit: ArtOutfit; tint: BlankTint }) {
+export function BlankBase({ outfit: requested, tint }: { outfit: ArtOutfit; tint: BlankTint }) {
+  const outfit = currentFarmOutfit(requested) ?? 'spring'
   const cloth = OUTFIT_COLOURS[outfit]
   const hairBack = mix(tint.hair, '#000000', 0.18)
   const innerEar = mix(tint.hair, '#ffd9df', 0.55)
-  const bare = outfit === 'swimsuit' || outfit === 'dinner'
+  const bare = outfit === 'swimsuit'
   return (
     <svg viewBox={`0 0 ${BLANK_BASE.width} ${BLANK_BASE.height}`} className="absolute inset-0 size-full" aria-hidden data-blank-base={outfit}>
       <ellipse cx="262.5" cy="400" rx="250" ry="330" fill="#fff4dc" opacity="0.16" />
@@ -118,7 +106,6 @@ export function BlankBase({ outfit, tint }: { outfit: ArtOutfit; tint: BlankTint
       <path d="M326 186Q340 172 352 184L344 200Q334 190 322 200Z" fill={tint.ribbon} />
       {outfit === 'wedding' && [[214, 176], [238, 164], [262.5, 160], [287, 164], [311, 176]].map(([x, y]) => <circle key={`${x}`} cx={x} cy={y} r="8" fill="#e2c77c" />)}
       {outfit === 'garden-party' && <><circle cx="196" cy="196" r="13" fill="#ffffff" /><circle cx="196" cy="196" r="5" fill="#f2c94c" /></>}
-      {outfit === 'kimono' && <><circle cx="200" cy="192" r="12" fill="#f4dfae" /><circle cx="212" cy="204" r="8" fill="#e8b84a" /></>}
     </svg>
   )
 }

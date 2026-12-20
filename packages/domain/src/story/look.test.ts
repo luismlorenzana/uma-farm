@@ -32,6 +32,8 @@ describe('outfits by context', () => {
   })
   it('the scene’s own outfit wins over every moment', () => {
     expect(sceneOutfit({ own: 'kimono', moments: ['wedding', 'work'] })).toBe('kimono')
+    expect(dressOf({ own: 'kimono', moments: ['wedding', 'work'], day: SPRING }, 'a')).toBe('garden-party')
+    expect(dressOf({ moments: ['dinner'], day: AUTUMN }, 'a')).toBe('garden-party')
     expect(dressOf({ own: 'season', moments: ['dinner'], day: AUTUMN }, 'a')).toBe('fall')
   })
   it('an outfit off the menu is ignored, and the moment’s plays', () => {
