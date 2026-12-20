@@ -1,11 +1,17 @@
 import type { TierFile } from '@farm/domain'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { CONTENT } from '../content/client'
 import { useMaster } from '../master/master'
 
 export function useBaseArt(id: string | null) {
   const master = useMaster()
-  return master.status === 'ready' && id ? master.view.plates?.get(id) : undefined
+  const plates = master.status === 'ready' && id ? master.view.plates?.get(id) : undefined
+  const retired = master.status === 'ready' ? master.view.derived?.retired : undefined
+  return useMemo(() => {
+    if (!plates || !retired?.size) return plates
+    const visible = new Map([...plates].filter(([, file]) => !retired.has(file.sha256)))
+    return visible.size ? visible : undefined
+  }, [plates, retired])
 }
 
 export function BaseArtPlate({ file, label, fallback, className }: {

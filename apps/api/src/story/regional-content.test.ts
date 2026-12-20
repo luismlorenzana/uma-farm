@@ -144,6 +144,17 @@ it('serves only promoted regional story and master objects, including when an ol
   expect(await detached.read(neutral.path)).toEqual(files.get(neutral.path))
   expect(await detached.read(archived.path)).toEqual(files.get(archived.path))
 
+  files.set('master/derived-visuals.' + fingerprint + '.json', Buffer.from(JSON.stringify({
+    ...updatedDerived, retired: [...updatedDerived.retired, plate.sha256],
+  })))
+  now += 5000
+  requests.length = 0
+  expect(await detached.detachedStandardVisuals()).toBe(6)
+  expect(await detached.read(plate.path)).toBeNull()
+  expect(requests).not.toContain(plate.path)
+  expect(await detached.read(selected.path)).toEqual(files.get(selected.path))
+  expect(await detached.read(archived.path)).toEqual(files.get(archived.path))
+
   files.set('active.json', Buffer.from(JSON.stringify(pointer)))
   files.set(asset.path, Buffer.from('wrong bytes'))
   await expect(store.read(asset.path)).rejects.toThrow('promoted digest')

@@ -97,7 +97,8 @@ export class RegionalContent {
       throw new Error('The derived visuals do not cover the opened Valley scopes.')
     }
     const detached = new Set(releases.flatMap(row => row.files).filter(file =>
-      /^master\/object\.[a-f0-9]{64}\.(?:webp|png)$/.test(file.path) && selection.retired.has(file.sha256)).map(file => file.path))
+      /^master\/(?:object\.[a-f0-9]{64}\.(?:webp|png)|plate\.[a-f0-9]{64}\.png)$/.test(file.path) &&
+      selection.retired.has(file.sha256)).map(file => file.path))
     const hashes = new Set([...detached].map(path => path.split('.')[1]))
     if (hashes.size !== selection.retired.size) throw new Error('A derived visual retirement is outside the verified Valley scopes.')
     const neutral = new Map<string, TierFile>()
@@ -232,7 +233,8 @@ export class RegionalContent {
   async standardSplashAllowed(hash: string): Promise<boolean> {
     if (!this.enabled) return true
     const current = await this.current()
-    if (current?.detached.has('master/object.' + hash + '.webp') || current?.detached.has('master/object.' + hash + '.png')) return false
+    if (current?.detached.has('master/object.' + hash + '.webp') || current?.detached.has('master/object.' + hash + '.png') ||
+      current?.detached.has('master/plate.' + hash + '.png')) return false
     if (current?.release.splashHashes.includes(hash)) return true
     for (const ref of current?.release.retained ?? []) {
       if ((await this.snapshot(ref)).splashes.has(hash)) return true
