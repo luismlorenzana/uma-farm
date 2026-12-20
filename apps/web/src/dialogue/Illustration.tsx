@@ -10,7 +10,7 @@
 import { illustrationCues, readCue, sceneFor, type IllustrationAsk, type Step } from '@farm/domain'
 import { useReducedMotionSetting } from '@luismlorenzana/uma-kit/ui'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { useIllustrationsState, useOptionalPicture, usePicture, usePreloadPictures } from './illustrations'
+import { useIllustrationsState, useOptionalPicture, usePicture, usePreloadPictures, useRetiredIllustration } from './illustrations'
 import { usePrivateSplash } from './private-splashes'
 
 /** Whether her illustration is up on the frame: `up` once its picture shows, `loading` while it loads (the dark ground,
@@ -44,6 +44,7 @@ export function ArtHost({ onSeen, children }: { onSeen?: (owner: string, scene: 
   const state = useIllustrationsState(cue && cue.ask ? cue.owner : null)
   const ills = state === 'loading' ? null : state
   const primary = ills && cue ? sceneFor(ills.scenes, cue.ask) : null
+  const retired = useRetiredIllustration()
   const optional = cue?.optional
   const fallbacks = ills && optional && cue?.ask ? optional.alternatives.flatMap(id => sceneFor(ills.scenes, readCue(id)) ?? []) : []
   const candidates = optional ? [...(!optional.skipPrimary && primary ? [primary] : []), ...fallbacks] : []
@@ -54,7 +55,7 @@ export function ArtHost({ onSeen, children }: { onSeen?: (owner: string, scene: 
   usePreloadPictures(optional ? [] : paths)
   const picture = usePicture(optional ? null : scene?.path ?? null)
   const privateScene = scene ?? candidates[0]
-  const privateSplash = usePrivateSplash(privateScene?.sha256 ?? null)
+  const privateSplash = usePrivateSplash(privateScene && !retired(privateScene.path) ? privateScene.sha256 : null)
   const url = privateSplash.url ?? (optional ? fallbackPicture?.url ?? null : picture.url)
   const mode: ArtMode = privateSplash.loading ? 'loading' : url ? 'up' : optional || !cue?.ask ? 'none'
     : state === 'loading' || (scene && !picture.failed) ? 'loading' : 'none'
@@ -62,13 +63,15 @@ export function ArtHost({ onSeen, children }: { onSeen?: (owner: string, scene: 
   // Shown: it joins her gallery for good.
   const owner = cue?.owner ?? null
   const revealed = privateSplash.url ? privateScene : scene
-  const shown = mode === 'up' && revealed ? revealed.id : null
+  const nativeCue = optional ? candidates.length > 0 && candidates.every(candidate => retired(candidate.path)) && candidates[0]
+    : primary && retired(primary.path) && primary
+  const seen = mode === 'up' && revealed ? revealed.id : nativeCue ? nativeCue.id : null
   useEffect(() => {
-    if (owner && shown) void onSeen?.(owner, shown).catch(() => undefined)
-  }, [owner, shown]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (owner && seen) void onSeen?.(owner, seen).catch(() => undefined)
+  }, [owner, seen]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <ArtContext.Provider value={value}>
-      <ArtLayer key={String(privateSplash.enabled)} active={mode !== 'none'} url={mode === 'up' ? url : null} label={mode === 'up' ? revealed?.title ?? null : null} id={shown} />
+      <ArtLayer key={String(privateSplash.enabled)} active={mode !== 'none'} url={mode === 'up' ? url : null} label={mode === 'up' ? revealed?.title ?? null : null} id={mode === 'up' ? seen : null} />
       {children}
     </ArtContext.Provider>
   )

@@ -63,6 +63,8 @@ The signed outing detachment is bound to the current active pointer digest and v
 
 A signed derived visual sidecar can cover the active regional pointer and its retained master digests. It lists exact old visual hashes and the separate neutral replacement files by resident and outfit. Readers verify the original packs first, then omit those hashes from dialogue, profile fallback and walking lookups. Keep portrait crops with current provenance, dedicated scene art, and any physical bytes still shared by an approved consumer.
 
+The signed standard splash policy names exact encoded full images and previews from the old wardrobe and Duo cohorts. The cold reader resolves those cues through the ordinary stage and retains reveal IDs. Publishing a new edition checks the exact retired game digests and named old standard sources. A fresh approved image for the same cue can enter normally.
+
 
 ### Approved full-body plates
 

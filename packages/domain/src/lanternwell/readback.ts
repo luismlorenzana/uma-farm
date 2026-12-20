@@ -10,6 +10,7 @@ export interface LanternwellReadbackSource {
   read(path: string): Promise<Uint8Array | null>
   sha256(value: Uint8Array | string): string | Promise<string>
   decode(bytes: Uint8Array): string
+  retiredAssets?(release: string): ReadonlySet<string>
 }
 
 interface Pointer { path: string; sha256: string; bytes: Uint8Array }
@@ -29,7 +30,7 @@ export async function readLanternwellPointer(source: LanternwellReadbackSource, 
   return null
 }
 
-async function checkBook(source: LanternwellReadbackSource, manifest: LanternwellManifest): Promise<BookCheck> {
+async function checkBook(source: LanternwellReadbackSource, manifest: LanternwellManifest, archived = false): Promise<BookCheck> {
   const path = lanternwellBookPath(manifest.release)
   const bytes = await source.read(path)
   if (!bytes) throw new Error('Lanternwell archive missing: ' + path)
@@ -38,7 +39,8 @@ async function checkBook(source: LanternwellReadbackSource, manifest: Lanternwel
   }
   const { kind, profile, release, commands } = manifest
   const edition = parseLanternwellBook(source.decode(bytes), kind, commands)
-  const assets = Object.entries(edition.campaign?.presentation?.assets ?? {})
+  const retired = archived ? source.retiredAssets?.(manifest.release) : undefined
+  const assets = Object.entries(edition.campaign?.presentation?.assets ?? {}).filter(([, file]) => !retired?.has(file.sha256))
   for (let i = 0; i < assets.length; i += 8) {
     await Promise.all(assets.slice(i, i + 8).map(async ([id, asset]) => {
       const data = await source.read(lanternwellAssetPath(asset.sha256))
@@ -54,7 +56,7 @@ export async function checkLanternwellPointer(source: LanternwellReadbackSource,
   if (pointer.path === LANTERNWELL_RELEASE_FILE || pointer.path === LANTERNWELL_REHEARSAL_RELEASE_FILE) {
     const manifest = parseLanternwellManifest(JSON.parse(source.decode(pointer.bytes)))
     if (manifest.kind !== kind) throw new Error('Unexpected Lanternwell pointer kind: ' + pointer.path)
-    return checkBook(source, manifest)
+    return checkBook(source, manifest, true)
   }
   let edition = parseLanternwellEdition(JSON.parse(source.decode(pointer.bytes)))
   if (edition.source !== kind) throw new Error('Unexpected Lanternwell legacy kind: ' + pointer.path)

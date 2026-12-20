@@ -10,7 +10,7 @@ import type { Illustrations } from '@luismlorenzana/uma-data'
 import type { ArtSource } from '@luismlorenzana/uma-kit/content'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import { CONTENT } from '../content/client'
-import { masterReady, useMaster } from '../master/master'
+import { masterReady, retiredMasterVisual, useMaster } from '../master/master'
 import { castArtIdentity, castArtKey } from './art-identity'
 
 /** Where illustrations come from: her manifest by character id (null when she has none), whether master data lists
@@ -92,9 +92,17 @@ export function setIllustrationSource(next: IllustrationSource | null): void {
   changed()
 }
 
+export function useRetiredIllustration() {
+  const master = useMaster()
+  const view = master.status === 'ready' ? master.view : null
+  return (path: string) => retiredMasterVisual(view, path)
+}
+
 /** A picture's URL once loaded (verified and cached by its hash), held while it's in use; `failed` when it can't load
  * (offline and not on the device yet). */
-export function usePicture(path: string | null): { url: string | null; failed: boolean } {
+export function usePicture(requested: string | null): { url: string | null; failed: boolean } {
+  const retired = useRetiredIllustration()
+  const path = requested && !retired(requested) ? requested : null
   const [state, setState] = useState<{ path: string | null; url: string | null; failed: boolean }>({ path: null, url: null, failed: false })
   useEffect(() => {
     if (!path) return
@@ -107,12 +115,13 @@ export function usePicture(path: string | null): { url: string | null; failed: b
       release()
     }
   }, [path])
-  return state.path === path && path ? { url: state.url, failed: state.failed } : { url: null, failed: false }
+  return state.path === path && path ? { url: state.url, failed: state.failed } : { url: null, failed: Boolean(requested && !path) }
 }
 
 /** Optional art leaves the portrait visible while each candidate loads and decodes. */
 export function useOptionalPicture(paths: readonly string[]): { path: string; url: string } | null {
-  const key = paths.join('|')
+  const retired = useRetiredIllustration()
+  const key = paths.filter(path => !retired(path)).join('|')
   const request = useMemo(() => ({ key }), [key])
   const [loaded, setLoaded] = useState<{ request: typeof request; path: string; url: string } | null>(null)
   useEffect(() => {
@@ -169,12 +178,14 @@ export function useOptionalPicture(paths: readonly string[]): { path: string; ur
 
 /** Loads and holds these pictures while a scene plays: its illustrations load as it starts. */
 export function usePreloadPictures(paths: readonly string[]): void {
-  const key = paths.join('|')
+  const retired = useRetiredIllustration()
+  const allowed = paths.filter(path => !retired(path))
+  const key = allowed.join('|')
   useEffect(() => {
-    if (paths.length === 0) return
+    if (allowed.length === 0) return
     const art = source.art
-    const releases = paths.map((path) => art.hold(path))
-    for (const path of paths) void art.artUrl(path).catch(() => undefined)
+    const releases = allowed.map((path) => art.hold(path))
+    for (const path of allowed) void art.artUrl(path).catch(() => undefined)
     return () => releases.forEach((release) => release())
   }, [key]) // eslint-disable-line react-hooks/exhaustive-deps
 }

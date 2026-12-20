@@ -3,8 +3,20 @@ import { test } from 'node:test'
 import { createHash } from 'node:crypto'
 import sharp from 'sharp'
 import { deriveNeutral } from './farm-derived-neutrals.mjs'
+import { parseStandardSplashRetirement, usesRetiredSplash } from '../../packages/domain/src/story/splash-retirement.ts'
 import { verifyWardrobeMaster } from './tier-wardrobe.mjs'
 import { planNightDetachment, planOutingDetachment } from './tier-night-retire.mjs'
+
+test('the splash policy blocks the exact old bytes and source keys while the same cue can use fresh approved media', () => {
+  const sourceKey = 'art/universes/farm-life/images/fixture-garden-party.1234.png'
+  const game = 'a'.repeat(64), source = 'b'.repeat(64), fresh = 'c'.repeat(64)
+  const policy = parseStandardSplashRetirement({ version: 1, kind: 'farm-standard-splash-retirement',
+    valley: [game], lanternwell: [], valleyMasters: [], lanternwellBooks: [], sourceDigests: [source], sourceKeys: [sourceKey] })
+  assert.equal(usesRetiredSplash(policy, 'valley', { sha256: game }), true)
+  assert.equal(usesRetiredSplash(policy, 'lanternwell', { sha256: fresh, sourceSha256: source }), true)
+  assert.equal(usesRetiredSplash(policy, 'lanternwell', { sha256: fresh, sourceKey }), true)
+  assert.equal(usesRetiredSplash(policy, 'valley', { sha256: fresh, path: 'art/illustrations/date-look-garden-party.webp' }), false)
+})
 
 test('a Farm Neutral proves the exact approved bytes and literal decoded crop', async () => {
   const source = await sharp({ create: { width: 1024, height: 1536, channels: 4, background: '#715426ff' } }).png().toBuffer()

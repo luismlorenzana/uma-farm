@@ -243,10 +243,10 @@ it.each([false, true])('resumes the pinned Home date and solo Bloom and returns 
   const { choice, manifest } = await fixture(soloPresentation(), 'accepted', 2)
   const { choice: successor } = await fixture(soloPresentation(true), 'accepted', 2)
   const neutral = swatch(swatches[6]!)
-  const oldRegular = swatch(swatches[0]!), oldFighter = swatch(swatches[5]!)
+  const oldRegular = swatch(swatches[0]!), oldFighter = swatch(swatches[5]!), oldScene = swatch(swatches[3]!)
   if (retired) {
     const policy = parseDerivedVisuals({ version: 1, scope: 'lanternwell', pins: [manifest.release],
-      retired: [oldRegular.sha256, oldFighter.sha256], portraits: ['spring', 'magical-transformation-var01'].map(outfit =>
+      retired: [oldRegular.sha256, oldFighter.sha256, oldScene.sha256], portraits: ['spring', 'magical-transformation-var01'].map(outfit =>
         ({ actor: 'reed', outfit, ...neutral, sourceSha256: 'a'.repeat(64) })) }, 'lanternwell')
     vi.mocked(loadLanternwellVisuals).mockImplementation(async release => policy.pins.has(release) ? policy : undefined)
   }
@@ -279,7 +279,7 @@ it.each([false, true])('resumes the pinned Home date and solo Bloom and returns 
   }
   await click(() => button('Attend date'))
   await mount(await readProfile(view.ref, offline), home + '?service=calendar')
-  await visibleAsset('date-invitation', 'opening')
+  await visibleAsset('date-invitation', retired ? 'cafe' : 'opening')
   await visibleAsset('date-invitation-portrait', 'night-dress')
   await visibleAsset('date-invitation-portrait-expression', 'smile')
   await click(() => button('Yes'))
@@ -293,7 +293,10 @@ it.each([false, true])('resumes the pinned Home date and solo Bloom and returns 
   await click(() => link(well))
   await click(() => link(bloom))
   await click(() => button('Start chapter'))
-  await visibleAsset('scene-opening', 'opening')
+  if (retired) {
+    expect(host.querySelector('[data-lw-fallback="scene-opening"]')).not.toBeNull()
+    expect(art).not.toHaveBeenCalledWith(oldScene)
+  } else await visibleAsset('scene-opening', 'opening')
   if (retired) await visibleAsset('scene-opening-portrait', regularly)
   else await visibleAsset('scene-opening-portrait-expression', 'smile')
   await click(() => button('Continue'))

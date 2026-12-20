@@ -7,6 +7,8 @@ import { FARM_ORIGIN, verifyLanternwellOperatorRuntime } from './lanternwell-ope
 import { publishLanternwell } from './lanternwell-publish-core.mjs'
 import { gcloudEnv } from './ship.mjs'
 import { standardFile } from './tier-release.mjs'
+import { DERIVED_VISUALS_FILE, parseDerivedVisuals } from '../../packages/domain/src/story/derived-visuals.ts'
+import { parseStandardSplashRetirement, SPLASH_RETIREMENT_FILE } from '../../packages/domain/src/story/splash-retirement.ts'
 
 const optionalFile = path => readFile(path).catch(error => {
   if (error.code === 'ENOENT') return null
@@ -153,7 +155,7 @@ async function main() {
     receipt: await load(values['derived-neutral-receipt']),
     readProof: path => standardFile(proofDir, path),
   } : undefined
-  let store, readPublished, confirmRuntime
+  let store, readPublished, confirmRuntime, retiredAssets, retiredVisuals, splashRetirement, confirmVisualPolicy
   if (values['fixture-store']) {
     const root = resolve(values['fixture-store'])
     await mkdir(root, { recursive: true })
@@ -170,6 +172,21 @@ async function main() {
       verifyLanternwellOperatorRuntime({ expectedBuild: values['deployed-build'], release: manifest.release })
     const access = storageToken()
     store = cloudStorage(values.bucket, access)
+    const pointers = ['lanternwell/' + DERIVED_VISUALS_FILE, 'regional/' + SPLASH_RETIREMENT_FILE]
+    const policies = await Promise.all(pointers.map(key => store.readObject(key)))
+    const derived = policies[0] && parseDerivedVisuals(JSON.parse(policies[0].bytes), 'lanternwell')
+    splashRetirement = policies[1] && parseStandardSplashRetirement(JSON.parse(policies[1].bytes))
+    retiredVisuals = derived?.retired
+    retiredAssets = release => new Set([
+      ...(derived?.pins.has(release) ? derived.retired : []),
+      ...(splashRetirement?.lanternwellBooks.has(release) ? splashRetirement.lanternwell : []),
+    ])
+    confirmVisualPolicy = async () => {
+      const latest = await Promise.all(pointers.map(key => store.readObject(key)))
+      if (latest.some((row, i) => row?.generation !== policies[i]?.generation)) {
+        throw new Error('Farm visual retirement changed during Lanternwell publication.')
+      }
+    }
     if (derivedNeutral) {
       const standard = cloudStorage('uma-platform-content', access)
       derivedNeutral.readIndex = async generation =>
@@ -184,7 +201,8 @@ async function main() {
       return new Uint8Array(await result.arrayBuffer())
     }
   }
-  const report = await publishLanternwell({ manifest, files, story, art, derivedNeutral, store, readPublished, confirmRuntime, select: values.select,
+  const report = await publishLanternwell({ manifest, files, story, art, derivedNeutral, store, readPublished, confirmRuntime,
+    retiredAssets, retiredVisuals, splashRetirement, confirmVisualPolicy, select: values.select,
     expectedPrevious: values['expected-previous'] === 'absent' ? null : values['expected-previous'],
     expectedGeneration: values['expected-generation'], storageOnly: values['storage-stage'],
   })

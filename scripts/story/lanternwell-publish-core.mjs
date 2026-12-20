@@ -7,11 +7,12 @@ import { verifyDerivedNeutrals } from './lanternwell-derived-neutral.mjs'
 import { dateScope } from '../../packages/domain/src/lanternwell/social.ts'
 import { isLanternwellWebp, lanternwellAssetPath } from '../../packages/domain/src/lanternwell/presentation.ts'
 import { checkLanternwellPointer, readLanternwellPointer, verifyLanternwellReadback } from '../../packages/domain/src/lanternwell/readback.ts'
+import { usesRetiredSplash } from '../../packages/domain/src/story/splash-retirement.ts'
 
 const sha256 = bytes => createHash('sha256').update(bytes).digest('hex')
 const decode = bytes => new TextDecoder('utf-8', { fatal: true }).decode(bytes)
 const encoded = value => Buffer.from(JSON.stringify(value))
-const source = read => ({ read, sha256, decode })
+const source = (read, retiredAssets) => ({ read, sha256, decode, retiredAssets })
 const assert = (condition, message) => { if (!condition) throw new Error(message) }
 const sorted = values => [...values].sort()
 const same = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b))
@@ -100,7 +101,8 @@ const sameManifest = (a, b) => canonicalLanternwell(a) === canonicalLanternwell(
 const pointerGeneration = async store => (await store.get(LANTERNWELL_RELEASE_FILE))?.generation ?? '0'
 
 export async function publishLanternwell({ manifest: input, files, story, art, store, readPublished,
-  expectedPrevious, expectedGeneration, select = false, storageOnly = false, derivedNeutral, confirmRuntime }) {
+  expectedPrevious, expectedGeneration, select = false, storageOnly = false, derivedNeutral, confirmRuntime, retiredAssets, retiredVisuals, splashRetirement,
+  confirmVisualPolicy }) {
   assert(!(select && storageOnly), 'Storage-only staging cannot select a Lanternwell release.')
   assert(generationId(expectedGeneration), 'An exact expected selection generation is required.')
   const manifest = parseLanternwellManifest(input)
@@ -119,17 +121,22 @@ export async function publishLanternwell({ manifest: input, files, story, art, s
     'Derived Lanternwell Neutral selection requires its exact live predecessor pointer.')
   const presentation = scopes(manifest, book, story, art, derived)
   const staged = new Map([[bookPath, Buffer.from(bookBytes)]])
+  if (splashRetirement) {
+    assert(![...art.assets, ...Object.values(presentation.assets)].some(file => usesRetiredSplash(splashRetirement, 'lanternwell', file)),
+      'A new Lanternwell release cannot publish an exact retired normal splash.')
+  }
   for (const asset of Object.values(presentation.assets)) {
     const path = lanternwellAssetPath(asset.sha256)
+    assert(!retiredVisuals?.has(asset.sha256), 'A new Lanternwell release cannot publish an exact retired visual.')
     const bytes = await files(path)
     assert(bytes && bytes.length === asset.bytes && isLanternwellWebp(bytes) && sha256(bytes) === asset.sha256,
       'Standard asset missing or invalid: ' + path)
     staged.set(path, Buffer.from(bytes))
   }
 
-  const live = source(async name => (await store.get(name))?.bytes ?? null)
+  const live = source(async name => (await store.get(name))?.bytes ?? null, retiredAssets)
   assert(await pointerGeneration(store) === expectedGeneration, 'Selected Lanternwell generation changed.')
-  const stagedReader = source(async name => staged.get(name) ?? await live.read(name))
+  const stagedReader = source(async name => staged.get(name) ?? await live.read(name), retiredAssets)
   const planned = await verifyLanternwellReadback(stagedReader, manifest, expectedPrevious)
   let derivedPredecessor
   if (predecessorPin) {
@@ -137,7 +144,7 @@ export async function publishLanternwell({ manifest: input, files, story, art, s
     if (predecessorPin !== expectedPrevious) {
       const bytes = await live.read('pointer.' + predecessorPin + '.json')
       assert(bytes && sha256(bytes) === predecessorPin, 'Derived Lanternwell Neutral predecessor archive is missing or changed.')
-      const archived = source(name => name === LANTERNWELL_RELEASE_FILE ? Promise.resolve(bytes) : stagedReader.read(name))
+      const archived = source(name => name === LANTERNWELL_RELEASE_FILE ? Promise.resolve(bytes) : stagedReader.read(name), retiredAssets)
       previous = await verifyLanternwellReadback(archived, manifest, predecessorPin)
     }
     assert(previous.retention.kind === 'compatible', 'Derived Lanternwell Neutral book is incompatible with its approved predecessor.')
@@ -149,6 +156,7 @@ export async function publishLanternwell({ manifest: input, files, story, art, s
   assert((previousArchive ?? null) === expectedPrevious && rehearsalArchive === planned.rehearsal.pointerSha256,
     'Lanternwell selected or rehearsal pointer changed before archiving.')
   const entries = [...staged]
+  await confirmVisualPolicy?.()
   for (let i = 0; i < entries.length; i += 8) {
     await Promise.all(entries.slice(i, i + 8).map(([path, bytes]) => immutable(store, path, bytes)))
   }
@@ -165,7 +173,7 @@ export async function publishLanternwell({ manifest: input, files, story, art, s
       rehearsal: checked.rehearsal, retention: checked.retention, archive, previousArchive, rehearsalArchive, approvals }
   }
   const operator = confirmRuntime ? await confirmRuntime() : undefined
-  const published = readPublished ? source(readPublished) : undefined
+  const published = readPublished ? source(readPublished, retiredAssets) : undefined
   const verified = await verifyLanternwellReadback(live, manifest, expectedPrevious)
   if (published) {
     const advertised = await readLanternwellPointer(published, 'accepted')
@@ -185,6 +193,7 @@ export async function publishLanternwell({ manifest: input, files, story, art, s
 
   let selection
   if (select) {
+    await confirmVisualPolicy?.()
     const generation = await store.put(LANTERNWELL_RELEASE_FILE, next, expectedGeneration, false)
     assert(generationId(generation) && generation !== '0', 'The written Lanternwell selection generation is unavailable.')
     try {
