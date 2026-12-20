@@ -33,3 +33,30 @@ export function isRetiredFarmIllustration({ id, outfit, moment }: { id: string; 
   if (isStandardNightSplash(id) || (id.startsWith('date-look-') && isFarmBaseOutfit(id.slice('date-look-'.length)))) return false
   return isLegacyNightCue(id) || isLegacyNightCue(moment)
 }
+
+
+const numberedNightOutfit = /^(?:pajamas-(?:0?[1-9]|10|playful)|wedding-anniversary(?:-(?:0?[1-9]|10))?)$/
+const numberedNightFace = /^look-(?:pajamas-(?:0?[1-9]|10|playful)|wedding-anniversary(?:-(?:0?[1-9]|10))?)-/
+const numberedNightCue = /(?:^|-)night-(?:pajamas|anniversary)(?:-|$)|(?:^|-)pajamas-(?:0?[1-9]|10|playful)(?:-|$)|(?:^|-)wedding-anniversary(?:-|$)/
+
+/** These projections run after the original art descriptor has been read and verified. */
+export function withoutNumberedNightPortraits<B, F, T extends { bases: Record<string, B>; faces: Record<string, F> }>(portraits: T): T {
+  return {
+    ...portraits,
+    bases: Object.fromEntries(Object.entries(portraits.bases).filter(([outfit]) => !numberedNightOutfit.test(outfit))),
+    faces: Object.fromEntries(Object.entries(portraits.faces).filter(([expression]) => !numberedNightFace.test(expression))),
+  }
+}
+
+export function withoutNumberedNightScenes<S extends { id: string; outfit?: string; moment: string }, T extends { scenes: readonly S[] }>(illustrations: T): T {
+  return {
+    ...illustrations,
+    scenes: illustrations.scenes.filter(scene => isStandardNightSplash(scene.id) || scene.id.startsWith('duo-') ||
+      !(numberedNightOutfit.test(scene.outfit ?? '') || numberedNightCue.test(scene.id) || numberedNightCue.test(scene.moment))),
+  }
+}
+
+export function withoutStandaloneNightWalking<V, T extends { variants: Record<string, V> }>(sprites: T): T {
+  const { pajamas: _, ...variants } = sprites.variants
+  return { ...sprites, variants }
+}

@@ -9,7 +9,7 @@ The farmer spends daytime actions on the regional passes, plans local Morning cr
 The phone migrates an existing farm at an unspent morning with its progress and date intact. A save from before v5
 opens the start-over card. Play with the phone held sideways. [Save versions](#save-versions) · [The frame](#the-frame-landscape)
 
-In the Valley Library, a resident’s Profile offers Wardrobe when her edition has approved full-body art. It starts on the current season when available. In a scene, an exact outfit plate can stand in when that outfit has no dialogue portrait.
+In the Valley Library, a resident’s Profile offers Wardrobe when her edition has approved full-body art. It starts on the current season when available. In a scene, an exact outfit plate can stand in when that outfit has no dialogue portrait. Earlier Valley editions use their recorded story. An old numbered night outfit resolves to the regular wardrobe or the neutral fallback.
 
 ## Lanternwell
 

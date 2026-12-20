@@ -247,3 +247,26 @@ describe('the art source', () => {
     expect(fixture.release).not.toHaveBeenCalled()
   })
 })
+
+
+it('cold-loads retained portrait metadata without requesting a retired numbered look', async () => {
+  const retained = syntheticDialoguePortraits(ID, ['spring', 'pajamas', 'pajamas-2', 'wedding-anniversary-1'], ['happy'])
+  const asked: string[] = []
+  setPortraitSource({
+    portraitsOf: async () => retained,
+    art: { artUrl: async path => { asked.push(path); return 'blob:' + path }, hold: () => () => undefined },
+  })
+  await act(async () => root.render(<SceneLookProvider value={{ day: 1, own: 'pajamas-2' }}>
+    <SceneBust who={String(ID)} name="Fixture resident" size={200} />
+  </SceneLookProvider>))
+  await settle()
+  expect($('[data-portrait]')?.dataset.portrait).toBe('spring')
+  expect(asked).toContain(retained.bases.spring!.path)
+  expect(asked).not.toContain(retained.bases['pajamas-2']!.path)
+  expect(asked).not.toContain(retained.bases['wedding-anniversary-1']!.path)
+  await act(async () => root.render(<SceneLookProvider value={{ day: 1, own: 'pajamas' }}>
+    <SceneBust who={String(ID)} name="Fixture resident" size={200} />
+  </SceneLookProvider>))
+  await settle()
+  expect(asked).toContain(retained.bases.pajamas!.path)
+})
