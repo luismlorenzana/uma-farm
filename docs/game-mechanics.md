@@ -9,7 +9,7 @@ The farmer spends daytime actions on the regional passes, plans local Morning cr
 The phone migrates an existing farm at an unspent morning with its progress and date intact. A save from before v5
 opens the start-over card. Play with the phone held sideways. [Save versions](#save-versions) · [The frame](#the-frame-landscape)
 
-In the Valley Library, a resident’s Profile offers Wardrobe when her edition has approved full-body art. It starts on the current season when available. In a scene, an exact outfit plate can stand in when that outfit has no dialogue portrait. Earlier Valley editions use their recorded story. An old numbered night outfit resolves to the regular wardrobe or the neutral fallback.
+In the Valley Library, a resident’s Profile offers Wardrobe when her edition has approved full-body art. It starts on the current season when available. In a scene, an exact outfit plate can stand in when that outfit has no dialogue portrait. Earlier Valley editions use their recorded story. Historical Kimono and Dinner outfits use Garden Party, with a same-resident current plate when available and a seasonal portrait or silhouette as fallback. An old numbered night outfit uses the regular wardrobe or neutral fallback.
 
 An accepted Lanternwell book can open a saved Home introduction. Authored choices stay with their scene, and postponing courtship leaves the romance rank in place. A chapter can run while the Home scene is paused.
 
@@ -5276,8 +5276,8 @@ shows her first in the art's order: spring.
 | — | The scene’s own `outfit`, when the story names one | Its own | Its art name, below |
 | 1 | A wedding (`wedding`) | `wedding` | `wedding` |
 | 2 | Its night (`wedding-night`) | `wedding-night` | `wedding` |
-| 3 | A dinner (`dinner`) | `dinner` | `dinner` |
-| 4 | A festival night, or New Year’s (`festival-night`, `new-year`) | `kimono` | `kimono` |
+| 3 | A dinner (`dinner`) | `dinner` | `garden-party` |
+| 4 | A festival night, or New Year’s (`festival-night`, `new-year`) | `kimono` | `garden-party` |
 | 5 | A picnic, a tea or the spring festival (`picnic`, `tea`, `spring-festival`) | `garden-party` | `garden-party` |
 | 6 | A night in, or a night she can’t sleep (`night-in`, `sleepless`) | `pajamas` | `pajamas` |
 | 7 | Her work (`work`) | `work` | `farm-work` |
@@ -5299,8 +5299,8 @@ A wedding’s guests wear the moment’s other outfit (`wedding` and `wedding-ni
 | `winter` | `winter` |
 | `work` | `farm-work` |
 | `garden-party` | `garden-party` |
-| `kimono` | `kimono` |
-| `dinner` | `dinner` |
+| `kimono` | `garden-party` |
+| `dinner` | `garden-party` |
 | `wedding` | `wedding` |
 | `wedding-night` | `wedding` |
 | `pajamas` | `pajamas` |
@@ -5501,14 +5501,14 @@ painting as the outing preview when that date is the first replay. The replay op
 - **Which, and when.** The story names one with a step in her route's events, `{ "illustration": "<her scene's id>" }`:
   up from there until the next such step (`none` takes it down) or the scene's end ([the story
   pack's steps](story-pack.md#steps)). A scene that names one plays only its own. Every other scene of hers plays **the
-  default mapping** below. The numbered bedside image takes priority for the night moments.
+  default mapping** below. An explicit Date 01 cue uses its regular approved Night scene when available.
 
 <!-- live:illustration-rules -->
 | The scene | Her illustration’s moment | Up |
 |---|---|---|
 | Her meeting scene (`arrival`) | `meeting` | Previous editions can use their meeting art. The ten-outfit edition plays on her portrait. |
 | A summer date at the shore: her heart event at the sea pier in summer, from Romance 1 on (her Romance and Spouse rungs and the proposal) | `beach` | The swimsuit date splash in the ten-outfit edition, where available, from start to end. |
-| Her confession (`confession`, and Ask her) | `confession`, then `confession-yes` | The same Kimono painting at the question and on Yes in the ten-outfit edition, when available. Not yet takes it down. |
+| Her confession (`confession`, and Ask her) | `confession`, then `confession-yes` | The same Garden Party painting at the question and on Yes when available. Not yet takes it down. |
 | The wedding (`wedding`) | `wedding` | The wedding outfit painting in the ten-outfit edition, where available, from start to end. |
 | The wedding night (`wedding-night`) | `wedding-night`, then `wedding-night-end` | The regular Wedding splash stays up when available. Both cues resolve to the same image. |
 | A night in’s evening scene (`a-night-in`) | `night-in` | The regular Spring splash from start to end |

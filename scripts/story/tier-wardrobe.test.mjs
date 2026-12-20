@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { verifyWardrobeMaster } from './tier-wardrobe.mjs'
-import { planNightDetachment } from './tier-night-retire.mjs'
+import { planNightDetachment, planOutingDetachment } from './tier-night-retire.mjs'
 
 const outfitNames = ['spring','summer','fall','winter','farm-work','garden-party','magical-transformation-var01',
   'magical-transformation-var02','swimsuit','wedding','pajamas']
@@ -65,4 +65,41 @@ test('an old numbered binding detaches only if its bytes have no surviving alias
   assert.deepEqual(result.files, [physical(old)])
   assert.equal(result.held, 1)
   assert.equal(JSON.stringify(record), before)
+})
+
+test('old outing bases, faces and previews can be removed from a cold retained manifest', async () => {
+  const file = (path, code) => ({ path, sha256: code.repeat(64), bytes: 1 })
+  const physical = row => ({ ...row, path: 'master/object.' + row.sha256 + row.path.slice(row.path.lastIndexOf('.')) })
+  const master = file('master/index.fixture.json', '1')
+  const index = file('art/art.fixture.json', '2')
+  const portrait = file('art/portraits.fixture.json', '3')
+  const illustrations = file('art/illustrations.fixture.json', '4')
+  const kimono = file('art/kimono.png', '5')
+  const dinner = file('art/dinner.webp', '6')
+  const dinnerFace = file('art/dinner-face.webp', '7')
+  const dinnerSplash = file('art/dinner-scene.webp', '8')
+  const dinnerPreview = file('art/dinner-preview.webp', '9')
+  const garden = file('art/garden.webp', 'a')
+  const night = file('art/night.webp', 'b')
+  const shared = file('art/dedicated-duo.webp', '8')
+  const logical = [index, portrait, illustrations, kimono, dinner, dinnerFace, dinnerSplash, dinnerPreview, garden, night, shared]
+  const docs = new Map([
+    [master.path, { art: index.path, files: logical }],
+    [physical(index).path, { dialoguePortraits: { fixture: portrait.path }, illustrations: { fixture: illustrations.path } }],
+    [physical(portrait).path, { bases: { kimono, dinner, 'garden-party': garden, pajamas: night }, faces: { 'look-dinner-happy': dinnerFace } }],
+    [physical(illustrations).path, { scenes: [
+      { id: 'date-look-dinner', outfit: 'dinner', ...dinnerSplash, thumbnail: dinnerPreview },
+      { id: 'duo-independent', outfit: 'dinner', ...shared },
+      { id: 'date-look-pajamas', outfit: 'pajamas', ...night },
+    ] }],
+  ])
+  const release = { master, story: file('story/index.fixture.json', 'c'), roster: file('roster/selection.fixture.json', 'd'),
+    files: logical.map(physical) }
+  const plan = await planOutingDetachment([release], async row => {
+    assert.ok(docs.has(row.path), 'cold planning does not read retired media')
+    return docs.get(row.path)
+  })
+  assert.deepEqual(plan.files, [kimono, dinner, dinnerFace, dinnerPreview].map(physical))
+  assert.deepEqual(plan.heldFiles.map(row => row.path), [physical(shared).path])
+  assert.equal(plan.references.get(physical(dinnerPreview).path)[0].actor, 'fixture')
 })

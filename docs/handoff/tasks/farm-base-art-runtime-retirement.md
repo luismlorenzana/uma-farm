@@ -37,3 +37,11 @@ The production readback for Valley generation `1797737494828270` verified all fi
 Cloud Storage reports those exact generations as soft-deleted under its existing 604,800-second recovery policy.
 The 2,456 shared standard dialogue portraits remain live. The ignored Farm receipt carries the exact paths,
 generations and sidecar digest. [Farm #203 production receipt](https://github.com/luismlorenzana/uma-farm/pull/203)
+
+## Signed Kimono and Dinner follow-up
+
+Use the current Garden Party outfit for historical Kimono and Dinner scene contexts. Keep the historical Story outfit and date IDs readable, including earned gallery receipts. Use the same resident's Garden Party presentation, seasonal portrait or silhouette. A retained Valley edition can read the current approved Garden Party plate for an exact Story and Ranker ID match.
+
+Run the existing signed retirement tool with `--scope=outings`, the exact active generation and an ignored output path. The planner verifies every retained edition and records physical object keys, SHA-256 and signed generation metadata. A surviving portrait, dedicated scene, current wardrobe or other descriptor alias vetoes removal of shared bytes. Publish the exact sidecar through `--apply` after the approved build is live. Use the normal production readiness and pointer readback before handing off the exact deletion list.
+
+Verify Lanternwell's current and retained book digests independently of Valley. The accepted ten-team book, W133 and Team 1 share 400 exact approved standard WebPs. The retained Rehearsal has no image bindings. These books require no retirement remap for Kimono or Dinner.

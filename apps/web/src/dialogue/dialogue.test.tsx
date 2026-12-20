@@ -97,9 +97,9 @@ describe('the blank bust', () => {
     await settle()
     await settle()
     const bust = $('[data-bust-art="blank"]')!
-    expect(bust.dataset.portrait).toBe('kimono')
+    expect(bust.dataset.portrait).toBe('garden-party')
     expect(bust.style.aspectRatio).toBe('525 / 700')
-    expect($('[data-blank-base="kimono"]')).not.toBeNull()
+    expect($('[data-blank-base="garden-party"]')).not.toBeNull()
     const face = $('[data-blank-face]')!
     expect(face.dataset.blankFace).toBe('happy')
     expect(face.style.left).toBe(`${(150 / 525) * 100}%`)

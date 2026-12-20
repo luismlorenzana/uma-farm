@@ -136,7 +136,7 @@ export const ILLUSTRATION_RULES: Readonly<Record<IllustratedScene, { scene: stri
   },
   confession: {
     scene: 'Her confession (`confession`, and Ask her)', moments: ['confession', 'confession-yes'],
-    where: 'The same Kimono painting at the question and on Yes in the ten-outfit edition, when available. Not yet takes it down.',
+    where: 'The same Garden Party painting at the question and on Yes when available. Not yet takes it down.',
   },
   wedding: { scene: 'The wedding (`wedding`)', moments: ['wedding'], where: 'The wedding outfit painting in the ten-outfit edition, where available, from start to end.' },
   'wedding-night': {

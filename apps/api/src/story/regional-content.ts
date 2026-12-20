@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { DirectoryFileSource, BucketFileSource, PrivatePackModule, type FileSource } from '@luismlorenzana/uma-server/content'
-import { acceptsTierBuild, isTierPath, nightRetirementPath, parseFarmPlates, parseNightRetirement, parseTierRelease, tierFiles, TIER_POINTER, validateTierIndexes, type RetainedEdition, type TierFile, type TierRelease } from '@farm/domain'
+import { acceptsTierBuild, isTierPath, nightRetirementPath, outingRetirementPath, parseFarmPlates, parseNightRetirement, parseTierRelease, tierFiles, TIER_POINTER, validateTierIndexes, type RetainedEdition, type TierFile, type TierRelease } from '@farm/domain'
 
 const json = (bytes: Uint8Array) => JSON.parse(Buffer.from(bytes).toString('utf8')) as unknown
 const encoded = (value: unknown) => Buffer.from(JSON.stringify(value))
@@ -13,7 +13,12 @@ const match = (stored: Uint8Array | null, file: TierFile): stored is Uint8Array 
 export class RegionalContent {
   private cached?: { until: number; read: ReturnType<RegionalContent['open']> }
   private readonly snapshots = new Map<string, ReturnType<RegionalContent['openSnapshot']>>()
-  private detachment?: { fingerprint: string; proof: Promise<ReadonlySet<string>> }
+  private detachment?: {
+    fingerprint: string
+    night?: Uint8Array
+    outing?: Uint8Array
+    proof: Promise<ReadonlySet<string>>
+  }
   constructor(private readonly source: FileSource | null, private readonly build: string, private readonly now = Date.now) {}
   get enabled(): boolean { return this.source !== null }
 
@@ -55,9 +60,14 @@ export class RegionalContent {
   }
 
   private async detachedFor(fingerprint: string, release: TierRelease, files: ReadonlyMap<string, TierFile>) {
-    if (this.detachment?.fingerprint === fingerprint) return this.detachment.proof
-    const raw = await this.source?.read(nightRetirementPath(fingerprint))
-    if (!raw) return new Set<string>()
+    const prior = this.detachment?.fingerprint === fingerprint ? this.detachment : undefined
+    if (prior?.night && prior.outing) return prior.proof
+    const [night, outing] = await Promise.all([
+      prior?.night ?? this.source?.read(nightRetirementPath(fingerprint)),
+      prior?.outing ?? this.source?.read(outingRetirementPath(fingerprint)),
+    ])
+    if (!night && !outing) return new Set<string>()
+    if (prior && (night ?? undefined) === prior.night && (outing ?? undefined) === prior.outing) return prior.proof
     const proof = (async () => {
       const allowed = new Map(files)
       for (const ref of release.retained ?? []) {
@@ -68,9 +78,11 @@ export class RegionalContent {
         validateTierIndexes(old, json(roster), json(story))
         for (const file of archived.files.values()) allowed.set(file.path, file)
       }
-      return parseNightRetirement(json(raw), fingerprint, allowed)
+      const retired = new Set(night ? parseNightRetirement(json(night), fingerprint, allowed) : [])
+      if (outing) for (const path of parseNightRetirement(json(outing), fingerprint, allowed)) retired.add(path)
+      return retired
     })()
-    this.detachment = { fingerprint, proof }
+    this.detachment = { fingerprint, night: night ?? undefined, outing: outing ?? undefined, proof }
     void proof.catch(() => { if (this.detachment?.proof === proof) this.detachment = undefined })
     return proof
   }
@@ -146,6 +158,7 @@ export class RegionalContent {
   async standardSplashAllowed(hash: string): Promise<boolean> {
     if (!this.enabled) return true
     const current = await this.current()
+    if (current?.detached.has('master/object.' + hash + '.webp') || current?.detached.has('master/object.' + hash + '.png')) return false
     if (current?.release.splashHashes.includes(hash)) return true
     for (const ref of current?.release.retained ?? []) {
       if ((await this.snapshot(ref)).splashes.has(hash)) return true
