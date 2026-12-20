@@ -86,13 +86,15 @@ export function setPortraitSource(next: PortraitSource | null): void {
 /** What a line shows of her portraits: the outfit's base (else her first in Farm Life's order: spring), and the face of
  * the line's emote, else its nearest she has by the expressions' fallbacks, else neutral (the base alone). */
 export type PortraitPick = ReturnType<typeof dialoguePortraitFor>
-export function portraitPick(p: DialoguePortraits, outfit: ArtOutfit, emote: unknown, season: ArtOutfit = 'spring'): PortraitPick | null {
+export function portraitPick(p: DialoguePortraits, outfit: ArtOutfit, emote: unknown, season: ArtOutfit = 'spring', allowed = (_path: string) => true): PortraitPick | null {
   const requested = currentFarmOutfit(outfit)
-  const selected = (requested && p.bases[requested] ? requested : undefined) ?? (p.bases[season] ? season : undefined) ??
-    FARM_SEASONAL_OUTFITS.find(key => p.bases[key])
+  const canRead = (key: string) => p.bases[key] && allowed(p.bases[key].path)
+  const selected = (requested && canRead(requested) ? requested : undefined) ?? (canRead(season) ? season : undefined) ??
+    FARM_SEASONAL_OUTFITS.find(canRead)
   if (!selected) return null
   const base = dialoguePortraitFor(p, selected, 'neutral')
-  const face = (expression: string) => p.faces[`look-${base.outfit}-${expression}`] ?? p.faces[expression]
+  const face = (expression: string) => [p.faces[`look-${base.outfit}-${expression}`], p.faces[expression]]
+    .find(value => value && allowed(value.path))
   const expression = faceFor(emote, (value) => face(value) !== undefined)
   return expression === 'neutral' ? base : { ...base, expression, face: face(expression) ?? null }
 }

@@ -5,7 +5,7 @@
 // and each outfit's character and variant (the story's placeholders read her default outfit from them, on demand), seen
 // through the story pack's cast once it loads (`setMasterLens`).
 // Copied in shape from uma-rpg's `master/master.ts` (30a322a), cut to the sets the farm reads.
-import { isRosterId, type FarmPlates, type TalentOutfit } from '@farm/domain'
+import { isRosterId, type DerivedVisuals, type FarmPlates, type TalentOutfit } from '@farm/domain'
 import type { ArtIndex, Character, Outfit, ReleaseManifest } from '@luismlorenzana/uma-data'
 import { outfitRowBase, type OutfitRowBase } from '@luismlorenzana/uma-kit/roster'
 import { useSyncExternalStore } from 'react'
@@ -28,6 +28,21 @@ export interface MasterView {
   colors?: ReadonlyMap<string, { main: string; sub: string }>
   art: ArtIndex | null
   plates?: FarmPlates
+  derived?: DerivedVisuals
+}
+
+const artHashes = new WeakMap<ReleaseManifest, ReadonlyMap<string, string>>()
+
+/** Only a scoped, retired content hash suppresses a normal Master Data file. */
+export function retiredMasterVisual(view: MasterView | null, path: string): boolean {
+  if (!view?.derived) return false
+  let files = artHashes.get(view.manifest)
+  if (!files) {
+    files = new Map(view.manifest.files.map(file => [file.path, file.sha256]))
+    artHashes.set(view.manifest, files)
+  }
+  const hash = files.get(path)
+  return Boolean(hash && view.derived.retired.has(hash))
 }
 
 export type MasterState =

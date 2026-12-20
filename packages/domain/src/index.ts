@@ -181,6 +181,7 @@ export * from './region/snapshot'
 export * from './region/tier'
 export * from './region/tier-release'
 export * from './region/tier-night-retirement'
+export * from './story/derived-visuals'
 export * from './region/tier-story'
 // The ring bench, the proposal and the wedding: the rings' bench at the Forge, her ring's grade and
 // a better ring, the proposal's ring, the wedding's place, reception and guests, and the smith's scene.

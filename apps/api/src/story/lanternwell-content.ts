@@ -2,23 +2,38 @@ import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { BadGatewayException } from '@nestjs/common'
 import { BucketFileSource, DirectoryFileSource, PrivatePackModule, type FileSource } from '@luismlorenzana/uma-server/content'
-import { LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE, LANTERNWELL_RELEASE_FILE, LANTERNWELL_REHEARSAL_RELEASE_FILE,
-  LANTERNWELL_BOOK_PATH, LANTERNWELL_ASSET_PATH, isLanternwellWebp, lanternwellAssetPath, lanternwellBookPath, parseLanternwellBook, parseLanternwellEdition, parseLanternwellManifest } from '@farm/domain'
+import { DERIVED_VISUALS_FILE, LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE, LANTERNWELL_RELEASE_FILE, LANTERNWELL_REHEARSAL_RELEASE_FILE,
+  LANTERNWELL_BOOK_PATH, LANTERNWELL_ASSET_PATH, isLanternwellWebp, lanternwellAssetPath, lanternwellBookPath, parseDerivedVisuals, parseLanternwellBook, parseLanternwellEdition, parseLanternwellManifest } from '@farm/domain'
 
 const allow = [LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE, LANTERNWELL_RELEASE_FILE,
-  LANTERNWELL_REHEARSAL_RELEASE_FILE, LANTERNWELL_BOOK_PATH, LANTERNWELL_ASSET_PATH]
+  LANTERNWELL_REHEARSAL_RELEASE_FILE, LANTERNWELL_BOOK_PATH, LANTERNWELL_ASSET_PATH, DERIVED_VISUALS_FILE]
 
 /** Every route, including the immutable archive, is served behind the Farm owner guard. */
 export function lanternwellCatalogs(source: FileSource, mode: 'private' | 'development'): FileSource {
   const read = (path: string) => source.read(mode === 'private' ? 'lanternwell/' + path : path)
   const permitted = (kind: string, expected: string) => kind === expected ||
     (kind === 'draft' && expected === 'accepted' && mode === 'development')
+  async function readDerived() {
+    const bytes = await read(DERIVED_VISUALS_FILE)
+    return bytes ? { bytes, visual: parseDerivedVisuals(JSON.parse(Buffer.from(bytes).toString('utf8')), 'lanternwell') } : null
+  }
+  let cached: { until: number; selection: ReturnType<typeof readDerived> } | undefined
+  const derived = () => {
+    if (!cached || cached.until <= Date.now()) {
+      const selection = readDerived()
+      cached = { until: Date.now() + 5000, selection }
+      void selection.catch(() => { if (cached?.selection === selection) cached = undefined })
+    }
+    return cached.selection
+  }
   return {
     async read(path) {
       if (!allow.some(entry => typeof entry === 'string' ? path === entry : entry.test(path))) return null
-      const bytes = await read(path)
-      if (!bytes) return null
       try {
+        if (path === DERIVED_VISUALS_FILE) return (await derived())?.bytes ?? null
+        if (LANTERNWELL_ASSET_PATH.test(path) && (await derived())?.visual.retired.has(path.slice(6, -5))) return null
+        const bytes = await read(path)
+        if (!bytes) return null
         if (LANTERNWELL_ASSET_PATH.test(path)) {
           const hash = createHash('sha256').update(bytes).digest('hex')
           if (lanternwellAssetPath(hash) !== path || !isLanternwellWebp(bytes)) throw new Error('Lanternwell standard asset failed verification.')
@@ -58,6 +73,7 @@ export function lanternwellSource(env: NodeJS.ProcessEnv = process.env, cwd = pr
   return { read: async () => null }
 }
 
-export const lanternwellContentModule = (source = lanternwellSource()) => PrivatePackModule.forRoot({
+export const LANTERNWELL_CONTENT = lanternwellSource()
+export const lanternwellContentModule = (source = LANTERNWELL_CONTENT) => PrivatePackModule.forRoot({
   route: 'lanternwell', source, allow,
 })

@@ -15,6 +15,36 @@ const manifest = (source: string) => ({
   version: 1, source, areas: [], places: [], people: [], teams: [], chapters: [], authorNotes: 'invented',
 })
 
+it('reads a retained story and current neutral without requesting the retired Lanternwell bytes', async () => {
+  const old = 'a'.repeat(64)
+  const current = Buffer.from('UklGRh4AAABXRUJQVlA4TBEAAAAvAUAAAAfQzN51t/+BiOh/AAA=', 'base64')
+  const neutral = createHash('sha256').update(current).digest('hex')
+  const book = canonicalLanternwell({
+    ...manifest('rehearsal'), authorNotes: undefined,
+    areas: [{ id: 'lantern-house', kind: 'house', name: 'House' }],
+    places: [{ id: 'well', kind: 'well', area: 'lantern-house', name: 'Well' }],
+    chapters: [{ id: 'opening', order: 1, act: 1, kind: 'free', leads: [], cast: 'any', needs: [], battles: 0 }],
+    campaign: { version: 1, scripts: [{ chapter: 'opening', start: 'end', entry: 'well',
+      nodes: [{ id: 'end', kind: 'ending', text: 'She waves.' }] }] },
+  })
+  const pin = createHash('sha256').update(book).digest('hex')
+  const requested: string[] = []
+  const source = lanternwellCatalogs({ read: async path => {
+    requested.push(path)
+    if (path === 'lanternwell/derived-visuals.json') return Buffer.from(JSON.stringify({
+      version: 1, scope: 'lanternwell', pins: [pin], retired: [old],
+      portraits: [{ actor: 'reed', outfit: 'spring', sha256: neutral, bytes: current.length, sourceSha256: 'b'.repeat(64) }],
+    }))
+    if (path === 'lanternwell/' + lanternwellAssetPath(neutral)) return current
+    if (path === 'lanternwell/' + lanternwellBookPath(pin)) return Buffer.from(book)
+    return null
+  } }, 'private')
+  expect(await source.read(lanternwellAssetPath(old))).toBeNull()
+  expect(requested).not.toContain('lanternwell/' + lanternwellAssetPath(old))
+  expect(await source.read(lanternwellAssetPath(neutral))).toEqual(current)
+  expect(await source.read(lanternwellBookPath(pin))).toEqual(Buffer.from(book))
+})
+
 it('keeps development drafts off the signed-in release paths', async () => {
   const directory = await mkdtemp(join(tmpdir(), 'farm-lanternwell-'))
   try {

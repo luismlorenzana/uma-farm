@@ -39,9 +39,13 @@ export type PictureSource =
 /** **The crop's seam:** the one place her picture's source is chosen. Her season's profile picture, else her first in
  * Farm Life's order that has one (`dialogueProfileFor`: spring first), shown whole; with none (a release made before
  * profiles, uma-data 1.9.0's P180), her season's base, cut in place from where its face sits. */
-export function pictureSource(p: DialoguePortraits, season: Season): PictureSource | null {
+export function pictureSource(p: DialoguePortraits, season: Season, allowed = (_path: string) => true): PictureSource | null {
   const wanted = ART_NAMES[season]
-  const outfit = p.bases[wanted] ? wanted : FARM_SEASONAL_OUTFITS.find(key => p.bases[key])
+  const canRead = (key: string) => {
+    const base = p.bases[key]
+    return base && allowed(base.profile?.path ?? base.path)
+  }
+  const outfit = canRead(wanted) ? wanted : FARM_SEASONAL_OUTFITS.find(canRead)
   if (!outfit) return null
   const base = p.bases[outfit]!
   if (base.profile) return { kind: 'profile', outfit, path: base.profile.path }

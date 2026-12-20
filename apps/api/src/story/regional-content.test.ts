@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { expect, it } from 'vitest'
-import { nightRetirementPath, outingRetirementPath, storyFilePath, TIER_COMPATIBILITY, type TierRelease } from '@farm/domain'
+import { DERIVED_VISUALS_FILE, nightRetirementPath, outingRetirementPath, storyFilePath, TIER_COMPATIBILITY, type TierRelease } from '@farm/domain'
 import { RegionalContent } from './regional-content'
 
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
@@ -47,6 +47,8 @@ it('serves only promoted regional story and master objects, including when an ol
   const archived = { ...place('editions/snapshot', pointer), edition: roster.sha256 }
   const unreleased = place('editions/snapshot', { ...pointer, hidden: true })
   const plate = place('master/plate', { invented: 'full-body pose' }, 'png')
+  const retiredAtlas = place('master/object', { invented: 'old walking atlas' }, 'webp')
+  const neutral = place('master/neutral', { invented: 'verified neutral' }, 'webp')
   const selected = place('master/plates', { version: 1, plates: [
     { ...members[0], outfit: 'pajamas', sha256: plate.sha256 },
   ] })
@@ -56,7 +58,7 @@ it('serves only promoted regional story and master objects, including when an ol
     compatibility: TIER_COMPATIBILITY,
     roster: place('roster/selection', { version: 1, ranker: { revision: 2, sha256: 'a'.repeat(64) }, tiers: ['T1'], members }),
     master: place('master/index', { version: 'bbcdefabcdef', createdAt: '2026-12-03T00:00:00Z', files: [{ ...oldArt, path: 'art/invented.png' }] }),
-    files: [...Object.values(entries), oldArt, plate],
+    files: [...Object.values(entries), oldArt, plate, retiredAtlas],
     splashHashes: [oldArt.sha256], retained: [archived],
   }
   files.set('active.json', Buffer.from(JSON.stringify(next)))
@@ -100,6 +102,20 @@ it('serves only promoted regional story and master objects, including when an ol
   expect(await detached.read(archived.path)).toEqual(files.get(archived.path))
   expect(await detached.read(selected.path)).toEqual(files.get(selected.path))
   expect(requests).not.toContain(oldArt.path)
+
+  const derived = Buffer.from(JSON.stringify({ version: 1, scope: 'valley', activeSha256: fingerprint,
+    pins: [next.master.sha256, master.sha256], retired: [retiredAtlas.sha256], portraits: [
+      { actor: members[0]!.storyId, outfit: 'spring', sha256: neutral.sha256, bytes: neutral.bytes, sourceSha256: plate.sha256 },
+    ] }))
+  files.set('master/derived-visuals.' + fingerprint + '.json', derived)
+  files.delete(retiredAtlas.path)
+  now += 5000
+  expect(await detached.detachedStandardVisuals()).toBe(3)
+  expect(await detached.read(DERIVED_VISUALS_FILE)).toEqual(derived)
+  expect(await detached.read(retiredAtlas.path)).toBeNull()
+  expect(requests).not.toContain(retiredAtlas.path)
+  expect(await detached.read(neutral.path)).toEqual(files.get(neutral.path))
+  expect(await detached.read(archived.path)).toEqual(files.get(archived.path))
 
   files.set('active.json', Buffer.from(JSON.stringify(pointer)))
   files.set(asset.path, Buffer.from('wrong bytes'))

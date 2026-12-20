@@ -61,6 +61,8 @@ The Valley renderer opens the save's original edition, then resolves historical 
 
 The signed outing detachment is bound to the current active pointer digest and verifies the archived indexes. It excludes retired base, face, scene and preview objects only when no surviving descriptor aliases the same physical file. It can be applied alongside the numbered-night proof.
 
+A signed derived visual sidecar can cover the active regional pointer and its retained master digests. It lists exact old visual hashes and the separate neutral replacement files by resident and outfit. Readers verify the original packs first, then omit those hashes from dialogue, profile fallback and walking lookups. Keep portrait crops with current provenance, dedicated scene art, and any physical bytes still shared by an approved consumer.
+
 
 ### Approved full-body plates
 

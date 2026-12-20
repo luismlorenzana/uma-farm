@@ -1,9 +1,10 @@
 import { idToken } from '@luismlorenzana/uma-kit/auth'
-import { LANTERNWELL_COMMAND_VERSION, LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE, LANTERNWELL_RELEASE_FILE, LANTERNWELL_REHEARSAL_RELEASE_FILE,
+import { DERIVED_VISUALS_FILE, LANTERNWELL_COMMAND_VERSION, LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE, LANTERNWELL_RELEASE_FILE, LANTERNWELL_REHEARSAL_RELEASE_FILE,
   lanternwellBookPath, parseLanternwellManifest, parseLanternwellPin, type LanternwellKind, type LanternwellPin } from '@farm/domain'
 import { FIREBASE } from '../app/firebase-config'
 import { legacyBook, verifyBook, type ReleaseChoice } from './book'
 import { cachedLegacyChoice, importLegacyProfile, listCheckpoints, listProfiles, type CheckpointListing, type ProfileListing } from './profile'
+import { loadDerivedVisuals } from '../content/derived-visuals'
 
 class CatalogError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
@@ -25,6 +26,9 @@ async function read(file: string, token: string | null) {
   }
   return response
 }
+
+export const loadLanternwellVisuals = (release: string) => loadDerivedVisuals('lanternwell', release, async () =>
+  (await read(DERIVED_VISUALS_FILE, await idToken(FIREBASE)))?.json())
 
 async function readBook(pin: LanternwellPin, kind: LanternwellKind, token: string | null, bytes?: number) {
   parseLanternwellPin(pin)

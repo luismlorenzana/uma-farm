@@ -2,7 +2,7 @@ import { ART_NAMES, withoutStandaloneNightWalking, type Season } from '@farm/dom
 import type { ArtIndex, CharacterSpriteVariant, ReleaseManifest } from '@luismlorenzana/uma-data'
 import { CONTENT } from '../content/client'
 import { castArtIdentity, castArtKey } from '../dialogue/art-identity'
-import { masterReady } from '../master/master'
+import { masterReady, retiredMasterVisual } from '../master/master'
 
 export type WalkingOutfit = 'spring' | 'farm-work'
 export interface WalkingArt { sprite: CharacterSpriteVariant; image: HTMLImageElement }
@@ -54,7 +54,8 @@ export function acquireWalkingArt(id: string, outfit: WalkingOutfit, season: Sea
     const client = await CONTENT.release()
     const original = await client.characterSprites(view.manifest, view.art, identity.characterId, identity.outfitId)
     const set = original && withoutStandaloneNightWalking(original)
-    const sprite = set?.variants[outfit === 'spring' ? ART_NAMES[season] : outfit] ?? set?.variants.spring
+    const sprite = [set?.variants[outfit === 'spring' ? ART_NAMES[season] : outfit], set?.variants.spring]
+      .find(candidate => candidate && !retiredMasterVisual(view, candidate.page.path))
     if (gone || !sprite) return null
     const hash = view.manifest.files.find(file => file.path === sprite.page.path)?.sha256
     if (!hash) return null
