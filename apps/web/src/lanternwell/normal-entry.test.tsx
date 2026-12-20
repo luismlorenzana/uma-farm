@@ -331,9 +331,13 @@ it.each([false, true])('takes a fresh resident through Home to the recorded solo
       { id: 'floodgate', kind: 'street', area: 'plot-0', name: 'Floodgate' })
     const legacy = campaign.homeStories![0]!.date!
     const at = (scene: typeof legacy.invitation) => ({ ...scene, id: 'farm-' + scene.id, place: 'glasshouse' })
+    const nextDay = at(legacy.nextDay!.stay)
     campaign.dates!.push({ ...campaign.dates![0]!, id: 'garden-night', label: 'Garden night', place: 'glasshouse', story: {
       invitation: at(legacy.invitation), stay: at(legacy.stay), decline: at(legacy.decline),
-      nextDay: { stay: at(legacy.nextDay!.stay), decline: at(legacy.nextDay!.decline) },
+      nextDay: { stay: { ...nextDay, choices: [
+        { id: 'tea', label: 'Share tea', scene: { ...nextDay, id: 'farm-next-tea', lines: ['A cup from the garden.'] } },
+        { id: 'walk', label: 'Take a walk', scene: { ...nextDay, id: 'farm-next-walk', lines: ['A path through the garden.'] } },
+      ] }, decline: at(legacy.nextDay!.decline) },
     } })
     const script = campaign.scripts[0]!
     script.sceneEntry = 'glasshouse'
@@ -464,9 +468,18 @@ it.each([false, true])('takes a fresh resident through Home to the recorded solo
 
   await choose('Start next day')
   await enterVisit()
-  await scene('Next-day visit')
+  if (named) {
+    await choose('Next-day visit')
+    await choose('Share tea')
+    await choose('Finish scene')
+    await open(calendar)
+    await choose('Replay date')
+    expect(host.textContent).toContain('We stayed until the lamp went out.')
+    expect(host.textContent).not.toContain('Last night was lovely.')
+    expect(host.textContent).not.toContain('A cup from the garden.')
+  } else await scene('Next-day visit')
   expect((await read()).play.home.storyLog?.filter(entry => entry.event === 'followup')).toMatchObject([
-    { scene: named ? 'farm-reed-next-stay' : 'reed-next-stay', day: 2 },
+    { scene: named ? 'farm-next-tea' : 'reed-next-stay', day: 2 },
   ])
   await open(work)
   await choose('Run crew shift')

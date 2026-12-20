@@ -125,7 +125,8 @@ export function DateNights({ seasonStart }: { seasonStart: number }) {
       const opened = run?.actor === booking.actor && run.day === booking.day &&
         (run.event === 'invitation' || run.event === 'stay' || run.event === 'decline') ? run : undefined
       const recorded = (play.home.storyLog ?? []).filter(entry => entry.actor === booking.actor && entry.day === booking.day &&
-        (entry.event === 'decision' || entry.event === 'invitation' || entry.event === 'stay' || entry.event === 'decline'))
+        (entry.event === 'invitation' || entry.event === 'stay' || entry.event === 'decline' ||
+          (entry.event === 'decision' && (entry.scene === story?.invitation.id || entry.scene === story?.stay.id || entry.scene === story?.decline.id))))
       return <article key={key} className="lw-game-card">
         <strong>{person?.name} · {dateLabel(booking.day)}</strong>
         {script?.label && <span>{script.label}</span>}

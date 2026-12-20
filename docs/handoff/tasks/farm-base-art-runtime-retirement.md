@@ -31,3 +31,9 @@ Build the sidecar for the exact active pointer with the Farm night-art retiremen
 against its existing fingerprint and check the surviving references before making objects optional. Confirm hosted
 readiness and the detached-object count before any generation-guarded removal. Then confirm absent object metadata,
 the same retained pins and cold hosted readiness again.
+
+The production readback for Valley generation `1797737494828270` verified all five retained edition pins. The
+8,068-generation numbered-night allowlist has zero live objects and zero available historical versions.
+Cloud Storage reports those exact generations as soft-deleted under its existing 604,800-second recovery policy.
+The 2,456 shared standard dialogue portraits remain live. The ignored Farm receipt carries the exact paths,
+generations and sidecar digest. [Farm #203 production receipt](https://github.com/luismlorenzana/uma-farm/pull/203)
