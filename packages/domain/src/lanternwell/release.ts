@@ -1,5 +1,5 @@
 import { parseLanternwellEdition, playableScripts, type LanternwellEdition } from './campaign'
-import { homeStoryScenes } from './home-story'
+import { homeDateScenes, homeStoryScenes } from './home-story'
 import { dateScope } from './social'
 
 export const LANTERNWELL_RELEASE_FILE = 'release.json'
@@ -19,9 +19,19 @@ export interface LanternwellManifest extends LanternwellScope, LanternwellPin {
 
 export const LANTERNWELL_AUTHORED_COMMAND_VERSION = 4
 export const LANTERNWELL_ROUTE_COMMAND_VERSION = 5
+export const LANTERNWELL_SEQUENCE_COMMAND_VERSION = 6
 
 export function lanternwellCommandsFor(edition: LanternwellEdition): number {
   const campaign = edition.campaign
+  const scenes = [...(campaign?.homeStories?.flatMap(homeStoryScenes) ?? []),
+    ...(campaign?.dates?.flatMap(date => date.story ? homeDateScenes(date.story) : []) ?? [])]
+  const farmAreas = new Set(edition.areas.filter(area => area.kind === 'farms').map(area => area.id))
+  const farmPlaces = new Set(edition.places.filter(place => farmAreas.has(place.area)).map(place => place.id))
+  if (campaign?.memories || campaign?.homeStories?.some(story => story.venueScope === 'home') || scenes.some(scene => scene.next || scene.choices?.some(choice => choice.scene.choices)) ||
+    campaign?.scripts.some(script => script.homeThread || script.nodes.some(node => node.kind === 'condition' ||
+      (node.kind === 'encounter' && node.arena === 'surface' && farmPlaces.has(node.place)) ||
+      (node.kind === 'choice' && node.options.some(option => option.flag)) ||
+      (node.kind === 'scene' && node.lines.some(line => line.cue || line.speakerLabel))))) return LANTERNWELL_SEQUENCE_COMMAND_VERSION
   if (campaign?.dates?.some(date => date.id !== undefined) || campaign?.scripts.some(script => script.sceneEntry ||
     script.nodes.some(node => node.kind === 'encounter' && node.arena === 'surface'))) return LANTERNWELL_ROUTE_COMMAND_VERSION
   if (campaign?.opening || campaign?.homeStories?.some(story => homeStoryScenes(story).some(scene => scene.choices) || story.date?.labels ||
@@ -49,7 +59,7 @@ export function parseLanternwellPin(value: unknown): LanternwellPin {
   if (typeof pin?.release !== 'string' || !digest.test(pin.release)) throw new Error('Invalid Lanternwell release digest.')
   if (pin.commands !== LANTERNWELL_LEGACY_COMMAND_VERSION && pin.commands !== LANTERNWELL_COMMAND_VERSION &&
     pin.commands !== LANTERNWELL_HOME_STORY_COMMAND_VERSION && pin.commands !== LANTERNWELL_AUTHORED_COMMAND_VERSION &&
-    pin.commands !== LANTERNWELL_ROUTE_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
+    pin.commands !== LANTERNWELL_ROUTE_COMMAND_VERSION && pin.commands !== LANTERNWELL_SEQUENCE_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
   return { release: pin.release, commands: pin.commands }
 }
 
@@ -105,6 +115,10 @@ export function lanternwellCompatibility(previous: LanternwellEdition, candidate
       const id = identify(entry)
       if (definitions.get(id) !== canonicalLanternwell(entry)) return { kind: 'incompatible', reason: group + ' ' + id + ' changed.' }
     }
+  }
+  const memories = new Set(candidate.campaign?.memories?.map(memory => canonicalLanternwell(memory)))
+  if (previous.campaign?.memories?.some(memory => !memories.has(canonicalLanternwell(memory)))) {
+    return { kind: 'incompatible', reason: 'A Home memory changed.' }
   }
   const dates = new Map(candidate.campaign?.dates?.map(date => [dateScope(date), canonicalLanternwell(date)]))
   for (const date of previous.campaign?.dates ?? []) {

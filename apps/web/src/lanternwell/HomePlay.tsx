@@ -204,6 +204,7 @@ function Visits() {
         if (!actor) return null
         const canVisit = sector ? actor.quarter === sector : (play.home.bonds[actor.id]?.trust ?? 0) > 0
         return <div className="lw-game-card" key={result.chapter}><strong>Lost thing · {actor.name}</strong>
+          {rules.scripts.get(result.chapter)?.homeThread && <span>{rules.scripts.get(result.chapter)?.homeThread}</span>}
           <button type="button" disabled={!canVisit || !regionalActionsLeft(play.home.turn) || pending || !!play.home.activeStory}
             onClick={() => void send({ kind: 'followup', chapter: result.chapter, phase })}>Deliver at Home</button></div>
       })}

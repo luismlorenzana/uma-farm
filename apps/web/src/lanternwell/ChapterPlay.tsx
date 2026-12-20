@@ -231,7 +231,8 @@ function Scene({ node, run, game }: { node: Extract<ChapterNode, { kind: 'scene'
         expression={visual?.actor === actor ? visual?.expression : undefined} consumer={'scene-' + node.id + '-portrait'} />}
     </div>}
     {place && <small>{game.rules.places.get(place)?.name}</small>}
-    {line?.speaker && <strong>{game.rules.people.get(line.speaker)?.name}</strong>}
+    {(line?.speaker || line?.speakerLabel) && <strong>{line.speakerLabel ?? game.rules.people.get(line.speaker ?? '')?.name}</strong>}
+    {line?.cue && <small>{line.cue === 'bloom' ? 'Bloom' : line.cue === 'charm' ? 'Charm' : 'Name'}</small>}
     <p>{line?.text}</p>
     <div className="lw-action-row">
       <button type="button" className="lw-primary" disabled={pending} onClick={() => void send({ kind: 'next', node: node.id })}>Continue</button>

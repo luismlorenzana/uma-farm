@@ -15,6 +15,7 @@
     "test:ci": "node --test scripts/check-size.test.mjs scripts/check-private-content.test.mjs scripts/check-hosting-site.test.mjs scripts/docs-pages.test.mjs scripts/roster/impact.test.mjs scripts/story/cast-pack.test.mjs scripts/story/tier-wardrobe.test.mjs scripts/story/release.test.mjs scripts/story/ship.test.mjs scripts/story/scaffold.test.mjs scripts/story/status.test.mjs scripts/story/lanternwell.test.mjs && turbo run test --concurrency=1",
     "stories:import-pack": "node scripts/story/import-pack.mjs",
     "lanternwell:prepare": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --import ./scripts/story/register-resolver.mjs scripts/story/lanternwell.mjs",
+    "lanternwell:compile-checked": "node --no-warnings --experimental-strip-types --import ./scripts/story/register-resolver.mjs scripts/story/lanternwell-checked.mjs",
     "lanternwell:readback": "node --no-warnings --experimental-strip-types --import ./scripts/story/register-resolver.mjs scripts/story/lanternwell-readback.mjs",
     "lanternwell:publish": "node --no-warnings --experimental-strip-types --import ./scripts/story/register-resolver.mjs scripts/story/lanternwell-publish.mjs",
     "story:release": "node --no-warnings scripts/story/release.mjs",

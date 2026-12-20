@@ -129,7 +129,8 @@ function beginChapter(play: LanternwellPlay, rules: LanternwellRules, id: string
   const surface = chapterCity(rules.edition, chapter) ? 'road' : 'home'
   const entry: Checkpoint = { surface, place: surface === 'road' ? play.road.stop ?? script.entry : script.entry,
     phase: regionalPhaseKey(play.home.turn), spent: play.home.turn.spent, ...(returnTo && { returnTo }) }
-  return { ...play, active: { chapter: id, node: script.start, line: 0, entry, seen: [script.start], choices: {}, stance: 'guard', fronts: [] } }
+  const active: ChapterRun = { chapter: id, node: script.start, line: 0, entry, seen: [script.start], choices: {}, stance: 'guard', fronts: [] }
+  return { ...play, active: resolveConditions(rules, play, active) }
 }
 
 export function fighterPreview(play: LanternwellPlay, node: Extract<ChapterNode, { kind: 'encounter' }>) {
@@ -219,11 +220,25 @@ function settleOrders(play: LanternwellPlay, home: LanternwellHome): Lanternwell
 }
 
 type ChapterCommand = Extract<LanternwellCommand, { node: string }>
+function resolveConditions(rules: LanternwellRules, play: LanternwellPlay, run: ChapterRun): ChapterRun {
+  let step = activeNode(rules, run)
+  while (step?.kind === 'condition') {
+    const flag = step.flag
+    const source = flag.split(':')[0]!
+    const choices = source === run.chapter ? run.choices : play.journal[source]?.choices
+    const earned = choices && rules.scripts.get(source)?.nodes.some(node => node.kind === 'choice' &&
+      node.options.some(option => option.id === choices[node.id] && option.flag === flag))
+    run = go(run, earned ? step.yes : step.no)
+    step = activeNode(rules, run)
+  }
+  return run
+}
+
 function advanceChapter(rules: LanternwellRules, play: LanternwellPlay, command: ChapterCommand): LanternwellPlay {
   const run = play.active
   const node = run && activeNode(rules, run)
   if (!run || !node || node.id !== command.node) throw new Error('That chapter step already changed.')
-  const next = (active: ChapterRun): LanternwellPlay => ({ ...play, active })
+  const next = (active: ChapterRun): LanternwellPlay => ({ ...play, active: resolveConditions(rules, play, active) })
   switch (command.kind) {
     case 'next':
     case 'skip':

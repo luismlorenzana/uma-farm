@@ -112,6 +112,14 @@ Command version 5 supports named date rows and separates a chapter's scene entry
 - A script's `entry` is the gameplay checkpoint. An optional `sceneEntry` resolves the opening scene location from the place register. Explicit scene-node places still take precedence. Fronts use their declared `place`. Set `arena: "surface"` for an authored breach at a Home quarter site on a Home Hollow chapter. All other encounters use the chapter's existing Hollow validation. Scene and arena locations leave recorded return navigation, Home actions and bookings intact.
 - A compatible successor may append a named route for an existing actor while retaining the exact default date and earlier route definitions. Active scenes, chapters and fights stay on their original book until the idle adoption boundary.
 
+## Checked Story compiler
+
+Use `pnpm lanternwell:compile-checked --source <private-book> --checked <closure.json> --previous <pinned-book-dir>` to verify checked dependency groups privately. The compiler verifies the source parts, frozen registers, scoped gate log and exact predecessor Story proof. A private compile reports counts and a digest. Candidate output also requires `--receipt <accepted-scoped-story.json> --standard-evidence <existing-approved-art.json> --out <ignored-dir>`. Compile the resulting campaign through `lanternwell:prepare` with the same profile ID, frozen registers and exact standard assets, then run the guarded readback.
+
+Command version 6 supports named Home venue scopes, chained venue and activity beats, optional rank scenes, farm surface breaches and authored Road conditions. A Home scene keeps its original action cost across its beats. A relationship scene records its completed root so a resume or replay cannot earn it twice. The compiled first date keeps its checked Stay and Goodnight labels, both branch scripts, and their corresponding next-day lines. A story activity offers its checked success and miss text through a Home choice. The game uses its existing date and marriage schedule.
+
+A Road option can record a flag scoped to its chapter. A condition can read that flag from the current or a completed prerequisite chapter. It resolves against the saved choice before the next scene appears. The book keeps authored names, Bloom and charm cues, exact fighter sides, arena identities and return dialogue. Farm uses its existing frozen encounter and retry rules. Stage an additive successor against the prior pointer bytes and rehearsal. A private stage with an archived predecessor does not advertise or select a live book.
+
 ## Authored Home acceptance route
 
 1. Open a candidate that binds Home scenes. On a fresh morning, use **Home → Visits → resident → Introduce yourself**. Leave with a line open and use **Continue visit** on reopen. Verify one daytime action and one completed meeting in **Home scenes**.

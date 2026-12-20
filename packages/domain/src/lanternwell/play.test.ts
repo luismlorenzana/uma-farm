@@ -198,3 +198,42 @@ describe('Lanternwell integrated play', () => {
     expect(() => parseCampaign({ version: 1, scripts: [{ ...solo, nodes }] }, edition)).toThrow('outside its Hollow')
   })
 })
+
+it.each([true, false])('reads a completed prerequisite choice after reopening (%s)', tookFlag => {
+  const catalog: LanternwellEdition = { ...edition, chapters: [
+    { ...edition.chapters[0]!, kind: 'free', battles: 0, area: 'lantern-house' },
+    { ...edition.chapters[1]!, kind: 'free', battles: 0, area: 'lantern-house' },
+  ] }
+  const scripts = [
+    { chapter: 'bloom', entry: 'well', start: 'question', nodes: [
+      { id: 'question', kind: 'choice', prompt: 'Is the gate clear?', options: [
+        { id: 'clear', label: 'Clear', next: 'ending', stance: 'guard', flag: 'bloom:clear' },
+        { id: 'blocked', label: 'Blocked', next: 'ending', stance: 'focus' },
+      ] },
+      { id: 'ending', kind: 'ending' },
+    ] },
+    { chapter: 'operation', entry: 'well', start: 'opening', nodes: [
+      { id: 'opening', kind: 'scene', next: 'condition', lines: [{ text: 'The search begins.' }] },
+      { id: 'condition', kind: 'condition', flag: 'bloom:clear', yes: 'open-road', no: 'long-road' },
+      { id: 'open-road', kind: 'ending' },
+      { id: 'long-road', kind: 'ending' },
+    ] },
+  ]
+  const invalid = { ...catalog, chapters: catalog.chapters.map(row => ({ ...row, needs: [] })) }
+  expect(() => parseCampaign({ version: 1, scripts }, invalid)).toThrow('cannot read flag bloom:clear')
+  const accepted = { ...catalog, campaign: parseCampaign({ version: 1, scripts }, catalog) }
+  const checkedRules = makeLanternwellRules(accepted, 6)
+  const commands: LanternwellCommand[] = [
+    { kind: 'open-route', chapter: 'bloom' },
+    { kind: 'choose', node: 'question', option: tookFlag ? 'clear' : 'blocked' },
+    { kind: 'finish', node: 'ending' },
+    { kind: 'open-route', chapter: 'operation', returnTo: '/lanternwell/home/lantern-house/well' },
+    { kind: 'next', node: 'opening' },
+  ]
+  const replay = () => commands.reduce((state, command) => reduceLanternwell(checkedRules, state, command), newLanternwellPlay(checkedRules))
+  const reopened = replay()
+  expect(reopened.active?.node).toBe(tookFlag ? 'open-road' : 'long-road')
+  expect(reopened.active?.entry.returnTo).toBe('/lanternwell/home/lantern-house/well')
+  expect(reopened.home).toEqual(newLanternwellPlay(checkedRules).home)
+  expect(replay()).toEqual(reopened)
+})

@@ -1,12 +1,12 @@
 import { regionalActionsLeft, regionalPhaseKey } from '../region/turn'
 import type { LanternwellEdition } from './campaign'
 import { activeQuarter, EMPTY_BOND, homeVisitBond, takeHomeLot, visitHome, type LanternwellHome } from './home'
-import { homeDateScenes, homeStoryScenes, LANTERNWELL_OPENING_ACTOR, type HomeScene } from './home-story'
+import { homeDateScenes, homeSceneTree, homeStoryScenes, LANTERNWELL_OPENING_ACTOR, type HomeScene } from './home-story'
 import { dateKey, homeDateScript, settleHomeSocial, talkSpark, type DateBooking } from './social'
 
-type Event = 'opening' | 'decision' | 'first' | 'visit' | 'courtship' | 'invite' | 'gathering' | 'invitation' | 'stay' | 'decline' | 'followup'
-interface HomeStoryOption { event: Event; scene: HomeScene; day?: number }
-export interface HomeStoryReceipt { key: string; actor: string; scene: string; event: Event; day?: number }
+type Event = 'opening' | 'decision' | 'first' | 'visit' | 'courtship' | 'invite' | 'gathering' | 'invitation' | 'stay' | 'decline' | 'followup' | 'memory'
+interface HomeStoryOption { event: Event; scene: HomeScene; day?: number; label?: string }
+export interface HomeStoryReceipt { key: string; actor: string; scene: string; event: Event; day?: number; root?: string }
 export interface HomeStoryRun extends HomeStoryReceipt { line: number; meal?: true; courtDeclined?: true }
 
 export type HomeStoryCommand =
@@ -28,6 +28,10 @@ export function homeSceneFor(edition: LanternwellEdition, actor: string, id: str
   const story = storyFor(edition, actor)
   const residentScene = story && homeStoryScenes(story).find(scene => scene.id === id)
   if (residentScene) return residentScene
+  for (const memory of edition.campaign?.memories ?? []) {
+    const scene = memory.actor === actor && homeSceneTree(memory.scene).find(scene => scene.id === id)
+    if (scene) return scene
+  }
   for (const date of edition.campaign?.dates ?? []) {
     if (date.actor !== actor || !date.story) continue
     const scene = homeDateScenes(date.story).find(scene => scene.id === id)
@@ -52,6 +56,18 @@ export function homeStoryOptions(edition: LanternwellEdition, home: LanternwellH
   const options: HomeStoryOption[] = [{ event: 'visit', scene: story.visits[visits % story.visits.length]! }]
   if (person.romance && bond.trust >= 3 && !bond.romance && story.courtship) {
     options.push({ event: 'courtship', scene: story.courtship })
+  }
+  const memories = edition.campaign?.memories?.filter(memory => memory.actor === actor &&
+    !receipts.some(entry => entry.event === 'memory' && entry.root === memory.scene.id)) ?? []
+  const tracks = [
+    { track: 'friendship', rank: bond.trust, label: 'Friendship scene' },
+    { track: 'romance', rank: bond.romance, label: 'Romance scene' },
+    { track: 'wedding-night', rank: night ? bond.spouse : 0, label: 'Wedding night' },
+    { track: 'spouse', rank: night ? bond.spouse : 0, label: 'Married night' },
+  ] as const
+  for (const { track, rank, label } of tracks) {
+    const memory = memories.filter(row => row.track === track && row.rank <= rank).sort((a, b) => a.rank - b.rank)[0]
+    if (memory) options.push({ event: 'memory', scene: memory.scene, label })
   }
   if (story.participation && bond.trust >= 3) {
     if (!isHomeParticipant(home, actor)) options.push({ event: 'invite', scene: story.participation.invite })
@@ -88,18 +104,20 @@ function start(edition: LanternwellEdition, home: LanternwellHome,
     return { ...booked, activeStory: { actor, key, scene, day, event: 'invitation', line: 0 } }
   }
   const option = homeStoryOptions(edition, home, actor).find(row => row.scene.id === scene && row.day === day)
-  const canShare = option?.event === 'visit' || option?.event === 'gathering'
+  const canShare = option?.event === 'visit' || option?.event === 'gathering' || option?.event === 'memory'
   if (!option || (meal !== undefined && !canShare)) throw new Error('This Home scene is unavailable now.')
   const result = visitHome(edition, home, phase, actor, option.event === 'courtship' ? 'court' : 'talk')
   const paid = meal ? takeHomeLot(result, meal, 'ration') : result
   const previous = home.bonds[actor]
   const bonds = previous ? { ...home.bonds, [actor]: { ...previous, visited: phase } } : home.bonds
   return { ...paid, bonds,
-    activeStory: { key, actor, scene, event: option.event, day, line: 0, ...(meal && { meal: true }) } }
+    activeStory: { key, actor, scene, event: option.event, day, line: 0, ...(meal && { meal: true }),
+      ...(option.event === 'memory' && { root: scene }) } }
 }
 
 function receipt(run: HomeStoryRun): HomeStoryReceipt {
-  return { key: run.key, actor: run.actor, scene: run.scene, event: run.event, ...(run.day !== undefined && { day: run.day }) }
+  return { key: run.key, actor: run.actor, scene: run.scene, event: run.event, ...(run.day !== undefined && { day: run.day }),
+    ...(run.root && { root: run.root }) }
 }
 
 export function settleHomeStory(edition: LanternwellEdition, home: LanternwellHome, command: HomeStoryCommand): LanternwellHome {
@@ -117,7 +135,7 @@ export function settleHomeStory(edition: LanternwellEdition, home: LanternwellHo
           ...(run.event === 'courtship' && choice.grantsCourtship === false && { courtDeclined: true }) } }
     }
     const date = homeDateStoryFor(edition, run.day === undefined ? undefined : home.dates?.[dateKey(run.actor, run.day)])
-    if (!atEnd || run.event !== 'invitation' || !date || run.day === undefined || home.activeDate !== dateKey(run.actor, run.day) ||
+    if (!atEnd || scene.next || run.event !== 'invitation' || !date || run.day === undefined || home.activeDate !== dateKey(run.actor, run.day) ||
       (command.answer !== 'stay' && command.answer !== 'decline')) throw new Error('The date choice is unavailable.')
     const result = settleHomeSocial(edition, home, { kind: 'answer-date', actor: run.actor, day: run.day,
       answer: command.answer === 'stay' ? 'accept' : 'decline' })
@@ -128,6 +146,8 @@ export function settleHomeStory(edition: LanternwellEdition, home: LanternwellHo
   }
   if (!atEnd) return { ...home, activeStory: { ...run, line: run.line + 1 } }
   if (scene.choices) throw new Error('Choose how to continue the Home scene.')
+  if (scene.next) return { ...home, storyLog: [...(home.storyLog ?? []), { ...receipt(run), event: 'decision' }],
+    activeStory: { ...run, key: regionalPhaseKey(home.turn) + '/' + scene.next.id, scene: scene.next.id, line: 0 } }
   if (run.event === 'opening') {
     const sequence = edition.campaign?.opening ?? []
     const next = sequence[sequence.findIndex(row => row.id === scene.id) + 1]
@@ -138,7 +158,7 @@ export function settleHomeStory(edition: LanternwellEdition, home: LanternwellHo
   const person = edition.people.find(row => row.id === run.actor)
   if (!person) throw new Error('This resident is unavailable.')
   const current = home.bonds[run.actor] ?? EMPTY_BOND
-  const talk = run.event === 'first' || run.event === 'visit' || run.event === 'gathering'
+  const talk = run.event === 'first' || run.event === 'visit' || run.event === 'gathering' || run.event === 'memory'
   const visit = talk ? 'talk' : run.event === 'courtship' && !run.courtDeclined ? 'court' : undefined
   const bond = visit && homeVisitBond(person, current, home.turn, regionalPhaseKey(home.turn), visit)
   const bonds = bond ? { ...home.bonds, [run.actor]: talk ? { ...bond, spark: talkSpark(current, !!run.meal) } : bond } : home.bonds
