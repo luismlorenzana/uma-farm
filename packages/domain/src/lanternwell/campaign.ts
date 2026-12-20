@@ -251,9 +251,9 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
   for (const entries of [dates, perks]) {
     if (entries && new Set(entries.map(entry => entry.actor)).size !== entries.length) bad('duplicate Home actor binding')
   }
-  const presentation = input.presentation === undefined ? undefined :
-    parseLanternwellPresentation(input.presentation, catalog, scripts, dates ?? [])
   const homeStories = input.homeStories === undefined ? undefined : parseHomeStories(input.homeStories, catalog, dates ?? [])
+  const presentation = input.presentation === undefined ? undefined :
+    parseLanternwellPresentation(input.presentation, catalog, scripts, dates ?? [], homeStories)
   return { version: 1, scripts, ...(dates && { dates }), ...(perks && { perks }), ...(presentation && { presentation }),
     ...(homeStories && { homeStories }) }
 }

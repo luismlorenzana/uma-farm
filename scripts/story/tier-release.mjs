@@ -18,11 +18,8 @@ const inside = (root, file) => {
   const path = relative(root, file)
   return path !== '' && !isAbsolute(path) && path !== '..' && !path.startsWith('..' + sep)
 }
-const FORMS = ['spring', 'summer', 'fall', 'winter', 'swimsuit', 'kimono', 'dinner', 'wedding', 'farm-work', 'garden-party']
-const LOOKS = ['portrait', 'profile', 'walk-spring', 'walk-farm-work', 'walk-pajamas',
-  ...FORMS.map(look => 'base-' + look),
-  ...[1, 2, 5, 9, 10].flatMap(slot => ['pajamas-' + slot, 'bedside-' + slot]),
-  ...[1, 2, 3, 4, 5].flatMap(slot => ['anniversary-' + slot, 'anniversary-scene-' + slot])]
+const FORMS = ['spring', 'summer', 'fall', 'winter', 'swimsuit', 'wedding', 'farm-work', 'garden-party']
+const LOOKS = ['portrait', 'profile', 'walk-spring', 'walk-farm-work', ...FORMS.map(look => 'base-' + look)]
 
 export async function standardFile(root, path) {
   const requested = resolve(root, path)
@@ -114,7 +111,7 @@ async function stageMaster(directory, receipt, stage, roster, development, wardr
   }
   if (!development && [...coverage].some(([id, looks]) => LOOKS.some(look => !looks.has(look))
     || ['dialoguePortraits', 'illustrations', 'characterSprites'].some(family => !art.get(family)?.has(id)))) {
-    throw new Error('At least one active actor is missing required base, profile, expression, walking or night art.')
+    throw new Error('At least one active actor is missing required regular base, profile, expression or walking art.')
   }
   if (!development && receipt.sceneCoverageApproved !== true) throw new Error('The approved Tier scene coverage receipt is required.')
   const version = SHA(Buffer.from(logicalFiles.map(file => file.sha256).sort().join(''))).slice(0, 12)

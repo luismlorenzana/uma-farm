@@ -65,7 +65,7 @@ export function farmPresence(save: FarmSave, pack: StoryPack | null, talentOf: T
     if (actors.has(id) || awayFromWorld(save, id, Boolean(period)) || town?.where.has(id)) continue
     const house = save.love[id]?.house
     if (house !== undefined && atHome(save, id) && save.homestead.houses[house]) {
-      actors.set(id, { id, region: 'living', door: `house:${house}`, detail: 'Home now', outfit: period ? 'spring' : 'pajamas' })
+      actors.set(id, { id, region: 'living', door: `house:${house}`, detail: 'Home now', outfit: 'spring' })
     } else if (period && pack && onFarmToday(save, pack, id)) {
       actors.set(id, { id, region: 'farm', door: 'gate', detail: 'On the farm', outfit: 'spring' })
     }

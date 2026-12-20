@@ -35,6 +35,9 @@ const OUTFIT_COLOURS: Readonly<Record<ArtOutfit, { main: string; trim: string }>
   wedding: { main: '#fdfbf6', trim: '#e2c77c' },
   'farm-work': { main: '#5f81b0', trim: '#f2e7c9' },
   'garden-party': { main: '#e3c7f0', trim: '#ffffff' },
+  pajamas: { main: '#a496c6', trim: '#fff7fc' },
+  'magical-transformation-var01': { main: '#685b8f', trim: '#f9dc9d' },
+  'magical-transformation-var02': { main: '#574581', trim: '#d3eafe' },
 }
 
 /** The shoulders' outline, shared by every outfit. */

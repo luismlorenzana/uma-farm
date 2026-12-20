@@ -12,6 +12,7 @@
 import type { ChoiceOption, Step } from './authored'
 import { dateOf } from '../farm/calendar'
 import { SHORE_PLACES } from './look'
+import { isLegacyNightCue, isRetiredFarmIllustration, isRetiredOutingSplash, isStandardNightSplash } from './farm-base-art'
 import { outfitDate } from './outfit-dates'
 
 /** The moments a scene opens onto an illustration, in story order: master data's `ILLUSTRATION_MOMENTS`. */
@@ -76,25 +77,21 @@ export function illustrationCues(steps: readonly Step[]): Exclude<IllustrationAs
 
 const SPRING_SPLASH = 'date-look-spring'
 const WEDDING_SPLASH = 'date-look-wedding'
+const OUTING_SPLASH = 'date-look-garden-party'
 
 /** Earlier stories and gallery receipts can still name retired Farm night art. */
 function nightSplashReplacement(key: string): string | undefined {
-  if (/^wedding-night(?:-|$)/.test(key)) return WEDDING_SPLASH
-  if (/^(?:night-(?:pajamas|anniversary)-|pajamas(?:-|$)|quiet-evening(?:-|$))/.test(key) || key === 'night-in' || key === 'companion') return SPRING_SPLASH
+  if (isLegacyNightCue(key)) return key.startsWith('wedding-night') ? WEDDING_SPLASH : SPRING_SPLASH
 }
 
-export function retiredNightIllustration(scene: { id: string; moment: string; outfit?: string }): boolean {
-  if (scene.id.startsWith('duo-') || outfitDate(scene.id)) return false
-  return Boolean(nightSplashReplacement(scene.id) || nightSplashReplacement(scene.moment) ||
-    /^(?:pajamas(?:-|$)|wedding-anniversary(?:-|$)|wedding-night$)/.test(scene.outfit ?? ''))
-}
+export const retiredNightIllustration = isRetiredFarmIllustration
 
 const OUTFIT_DATE_BY_EVENT: ReadonlyMap<string, string> = new Map([
   ['beach', 'date-look-swimsuit'],
-  ['confession', 'date-look-kimono'],
-  ['confession-yes', 'date-look-kimono'],
-  ['confession-flustered', 'date-look-kimono'],
-  ['confession-loving', 'date-look-kimono'],
+  ['confession', OUTING_SPLASH],
+  ['confession-yes', OUTING_SPLASH],
+  ['confession-flustered', OUTING_SPLASH],
+  ['confession-loving', OUTING_SPLASH],
   ['wedding', 'date-look-wedding'],
 ])
 
@@ -103,9 +100,15 @@ export function sceneFor<T extends { id: string; moment: string; outfit?: string
   if (!ask) return null
   const key = ask.by === 'id' ? ask.id : ask.moment
   const original = scenes.find(scene => ask.by === 'id' ? scene.id === key : scene.moment === key)
-  const replacement = nightSplashReplacement(key) ?? OUTFIT_DATE_BY_EVENT.get(key)
+  if (isStandardNightSplash(key)) {
+    return scenes.find(scene => scene.id === 'pajamas-bedroom-recline' && !retiredNightIllustration(scene)) ??
+      scenes.find(scene => scene.id === 'date-look-pajamas' && !retiredNightIllustration(scene)) ?? null
+  }
+  const outing = isRetiredOutingSplash(key) || Boolean(original && isRetiredOutingSplash(original.id))
+  const replacement = outing ? OUTING_SPLASH : nightSplashReplacement(key) ?? OUTFIT_DATE_BY_EVENT.get(key)
   if (replacement) {
-    const current = scenes.find(scene => scene.id === replacement)
+    const current = scenes.find(scene => scene.id === replacement && !retiredNightIllustration(scene)) ??
+      (replacement === OUTING_SPLASH ? scenes.find(scene => scene.id === SPRING_SPLASH) : undefined)
     if (current) return current
   }
   return original && !retiredNightIllustration(original) ? original : null

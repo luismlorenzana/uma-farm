@@ -23,24 +23,23 @@ test('regional master keeps crop files only when a retained art record reference
   const portrait = 'art/dialogue-portraits/123.json'
   const illustrations = 'art/illustrations/123.json'
   const profile = label => `art/dialogue-portraits/${label}.webp`
-  const spring = { path: 'spring.webp', profile: { path: profile('spring') } }
+  const spring = { path: profile('spring-base'), profile: { path: profile('spring') } }
   const sources = {
     [art]: { dialoguePortraits: { 123: portrait }, illustrations: { 123: illustrations } },
     [portrait]: { bases: { spring,
-      dinner: { path: 'dinner.webp', profile: { path: profile('dinner') } },
-      kimono: { path: 'kimono.webp', profile: spring.profile },
-      wedding: { path: 'wedding.webp', profile: { path: profile('wedding') } },
+      dinner: { path: profile('dinner-base'), profile: { path: profile('dinner') } },
+      kimono: { path: profile('kimono-base'), profile: spring.profile },
+      wedding: { path: profile('wedding-base'), profile: { path: profile('wedding') } },
     }, faces: { tender: { path: 'tender.webp' } } },
-    [illustrations]: { scenes: [{ thumbnail: { path: profile('wedding') } }] },
+    [illustrations]: { scenes: [{ id: 'date-look-wedding', moment: 'wedding', thumbnail: { path: profile('wedding') } }] },
   }
-  const files = [...Object.keys(sources), ...['spring', 'dinner', 'wedding'].map(profile)].map(path => ({ path }))
+  const files = [...Object.keys(sources), ...['spring', 'spring-base', 'dinner', 'dinner-base', 'kimono-base', 'wedding', 'wedding-base'].map(profile)].map(path => ({ path }))
   const read = async ({ path }) => Buffer.from(JSON.stringify(sources[path]))
   const { replacements, unused } = await projectFarmProfiles({ art, files }, read)
-  assert.deepEqual([...unused], [profile('dinner')])
+  assert.deepEqual([...unused].sort(), ['dinner', 'dinner-base', 'kimono-base'].map(profile).sort())
   const updated = replacements.get(portrait)
-  assert.deepEqual(JSON.parse(updated.bytes), { bases: { spring,
-    dinner: { path: 'dinner.webp' }, kimono: { path: 'kimono.webp' }, wedding: { path: 'wedding.webp' },
-  }, faces: sources[portrait].faces })
+  assert.deepEqual(JSON.parse(updated.bytes), { bases: { spring, wedding: { path: profile('wedding-base') } },
+    faces: sources[portrait].faces })
   assert.equal(updated.file.sha256, sha256(updated.bytes))
   const updatedArt = JSON.parse(replacements.get(art).bytes)
   assert.deepEqual(updatedArt, { ...sources[art], dialoguePortraits: { 123: updated.file.path } })

@@ -1,3 +1,6 @@
+import { isFarmBaseOutfit, type FarmBaseOutfit } from '../story/farm-base-art'
+import type { HomeStory } from './home-story'
+import { homeStoryScenes } from './home-story'
 import type { ChapterScript } from './campaign'
 import type { LanternwellCatalog } from './catalog'
 import type { HomeDateScript } from './social'
@@ -7,19 +10,22 @@ export const lanternwellAssetPath = (sha256: string) => 'asset.' + sha256 + '.we
 export const LANTERNWELL_ASSET_LIMIT = 4 * 1024 * 1024
 
 export interface LanternwellAsset { sha256: string; bytes: number }
-export interface LanternwellPortrait {
+export interface LanternwellPortraitLayer { base: string; expressions: Record<string, string> }
+export interface LanternwellPortrait extends LanternwellPortraitLayer {
   actor: string
-  base: string
-  expressions: Record<string, string>
+  outfits?: Partial<Record<FarmBaseOutfit, LanternwellPortraitLayer>>
 }
+interface OutfitBinding { outfit?: FarmBaseOutfit; expression?: string }
 export type DateBeat = 'invitation' | 'accept' | 'decline'
 export interface LanternwellPresentation {
   version: 1
   assets: Record<string, LanternwellAsset>
   portraits: LanternwellPortrait[]
+  master?: { version: string; artSha256: string }
+  homeScenes?: ({ scene: string } & OutfitBinding)[]
   places: { place: string; plate: string }[]
-  scenes: { chapter: string; node: string; plate?: string; actor?: string; expression?: string }[]
-  dates: { actor: string; beat: DateBeat; place?: string; plate?: string; expression?: string }[]
+  scenes: ({ chapter: string; node: string; plate?: string; actor?: string } & OutfitBinding)[]
+  dates: ({ actor: string; beat: DateBeat; place?: string; plate?: string } & OutfitBinding)[]
   fronts: { chapter: string; node: string; fighters: Record<string, string>; foes: Record<string, string> }[]
 }
 
@@ -48,7 +54,7 @@ export function isLanternwellWebp(data: Uint8Array) {
 }
 
 export function parseLanternwellPresentation(value: unknown, catalog: LanternwellCatalog,
-  scripts: ChapterScript[], dateScripts: HomeDateScript[]): LanternwellPresentation {
+  scripts: ChapterScript[], dateScripts: HomeDateScript[], homeStories: HomeStory[] = []): LanternwellPresentation {
   const input = record(value, 'root')
   if (input.version !== 1) fail('version')
   const assets = Object.fromEntries(Object.entries(record(input.assets, 'assets')).map(([id, value]) => {
@@ -80,16 +86,48 @@ export function parseLanternwellPresentation(value: unknown, catalog: Lanternwel
     if (!catalog.places.some(item => item.id === place)) fail('unknown place ' + place)
     return place
   }
-  const portraits = unique(list(input.portraits, 'portraits').map(value => {
-    const row = record(value, 'portrait')
-    return { actor: person(row.actor), base: assetKey(row.base), expressions: images(row.expressions, 'expression') }
-  }), row => row.actor, 'portrait')
-  const expressionKey = (actor: string | undefined, value: unknown) => {
-    const id = key(value, 'expression ID')
-    const portrait = portraits.find(row => row.actor === actor)
-    if (!portrait || !Object.hasOwn(portrait.expressions, id)) fail('unknown expression ' + (actor ?? '') + '/' + id)
-    return id
+  const layer = (value: unknown): LanternwellPortraitLayer => {
+    const row = record(value, 'portrait layer')
+    return { base: assetKey(row.base), expressions: images(row.expressions, 'expression') }
   }
+  const master = optional(input.master, value => {
+    const row = record(value, 'master art pin')
+    if (typeof row.version !== 'string' || !/^[a-f0-9]{12}$/.test(row.version) ||
+      typeof row.artSha256 !== 'string' || !/^[a-f0-9]{64}$/.test(row.artSha256)) return fail('invalid master art pin')
+    return { version: row.version, artSha256: row.artSha256 }
+  })
+  const portraits = unique(list(input.portraits, 'portraits').map((value): LanternwellPortrait => {
+    const row = record(value, 'portrait')
+    const outfits = optional(row.outfits, value => {
+      if (!master) fail('outfits require the approved master art pin')
+      return Object.fromEntries(Object.entries(record(value, 'outfits')).map(([outfit, item]) => {
+        if (!isFarmBaseOutfit(outfit)) fail('unknown Farm outfit ' + outfit)
+        return [outfit, layer(item)]
+      }))
+    })
+    return { actor: person(row.actor), ...layer(row), ...(outfits && { outfits }) }
+  }), row => row.actor, 'portrait')
+  const binding = (actor: string | undefined, row: Record<string, unknown>): OutfitBinding => {
+    const portrait = portraits.find(item => item.actor === actor)
+    const outfit = optional(row.outfit, value => {
+      if (!isFarmBaseOutfit(value) || !portrait?.outfits?.[value]) return fail('unknown outfit for ' + (actor ?? 'scene'))
+      return value
+    })
+    const base = outfit ? portrait?.outfits?.[outfit] : portrait
+    const expression = optional(row.expression, value => {
+      const id = key(value, 'expression ID')
+      if (!base || !Object.hasOwn(base.expressions, id)) fail('unknown expression ' + (actor ?? '') + '/' + id)
+      return id
+    })
+    return { outfit, expression }
+  }
+  const sceneActors = new Map(homeStories.flatMap(story => homeStoryScenes(story).map(scene => [scene.id, story.actor] as const)))
+  const homeScenes = optional(input.homeScenes, value => unique(list(value, 'Home art bindings').map(value => {
+    const row = record(value, 'Home scene binding')
+    const scene = key(row.scene, 'Home scene ID')
+    const actor = sceneActors.get(scene) ?? fail('unknown Home scene ' + scene)
+    return { scene, ...binding(actor, row) }
+  }), row => row.scene, 'Home scene binding'))
   const places = unique(list(input.places, 'places').map(value => {
     const row = record(value, 'place binding')
     return { place: venue(row.place), plate: assetKey(row.plate) }
@@ -109,16 +147,14 @@ export function parseLanternwellPresentation(value: unknown, catalog: Lanternwel
     if (actor && (step.kind !== 'scene' || !step.lines.some(line => line.speaker === actor))) {
       fail('actor ' + actor + ' does not speak in ' + chapter + '/' + node)
     }
-    return { chapter, node, plate: optional(row.plate, assetKey), actor,
-      expression: optional(row.expression, value => expressionKey(actor, value)) }
+    return { chapter, node, plate: optional(row.plate, assetKey), actor, ...binding(actor, row) }
   }), row => row.chapter + '/' + row.node, 'scene binding')
   const dates = unique(list(input.dates, 'dates').map(value => {
     const row = record(value, 'date binding')
     const actor = person(row.actor)
     if (!dateScripts.some(item => item.actor === actor)) fail('date script missing for ' + actor)
     const beat: DateBeat = row.beat === 'invitation' || row.beat === 'accept' || row.beat === 'decline' ? row.beat : fail('date beat')
-    return { actor, beat, place: optional(row.place, venue), plate: optional(row.plate, assetKey),
-      expression: optional(row.expression, value => expressionKey(actor, value)) }
+    return { actor, beat, place: optional(row.place, venue), plate: optional(row.plate, assetKey), ...binding(actor, row) }
   }), row => row.actor + '/' + row.beat, 'date binding')
   const fronts = unique(list(input.fronts, 'fronts').map(value => {
     const row = record(value, 'front binding')
@@ -130,5 +166,5 @@ export function parseLanternwellPresentation(value: unknown, catalog: Lanternwel
   }), row => row.chapter + '/' + row.node, 'front binding')
   const unused = Object.keys(assets).find(id => !used.has(id))
   if (unused) fail('unbound asset ' + unused)
-  return { version: 1, assets, portraits, places, scenes, dates, fronts }
+  return { version: 1, assets, portraits, places, scenes, dates, fronts, ...(master && { master }), ...(homeScenes && { homeScenes }) }
 }

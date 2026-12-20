@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto'
 
-const SEASONAL_PROFILES = new Set(['spring', 'summer', 'fall', 'winter'])
+import { FARM_SEASONAL_OUTFITS, isRetiredFarmIllustration, isRetiredFarmOutfit } from '../../packages/domain/src/story/farm-base-art.ts'
+const SEASONAL_PROFILES = new Set(FARM_SEASONAL_OUTFITS)
+const owns = (row, key) => Object.hasOwn(row, key)
 
 function replaceJson(file, value) {
   const bytes = Buffer.from(JSON.stringify(value) + '\n')
@@ -16,39 +18,73 @@ function keepReferences(value, unused) {
   }
 }
 
-/** Farm avatars only select seasonal crops. Leave the portrait bases, face layers, and upstream master intact. */
+/** Project only current standard wardrobe references. Existing retained editions keep their manifests. */
 export async function projectFarmProfiles(manifest, readVerified) {
   const replacements = new Map()
   const unused = new Set()
   if (!manifest.art) return { replacements, unused }
   const entries = new Map(manifest.files.map(file => [file.path, file]))
   const art = JSON.parse(await readVerified(entries.get(manifest.art)))
-  const portraits = { ...art.dialoguePortraits }
-  const indexRows = await Promise.all(Object.entries(portraits).map(async ([id, path]) => {
-    const file = entries.get(path)
-    const portrait = JSON.parse(await readVerified(file))
-    const remove = Object.entries(portrait.bases ?? {}).filter(([look, base]) => base.profile && !SEASONAL_PROFILES.has(look))
-    if (!remove.length) return null
-    const bases = { ...portrait.bases }
-    const candidates = remove.map(([look, base]) => {
-      const { profile, ...kept } = base
-      bases[look] = kept
-      return profile.path
-    })
-    return { id, path, replacement: replaceJson(file, { ...portrait, bases }), candidates }
-  }))
-  for (const row of indexRows) {
-    if (!row) continue
-    replacements.set(row.path, row.replacement)
-    portraits[row.id] = row.replacement.file.path
-    for (const path of row.candidates) {
-      if (typeof path !== 'string' || !path.startsWith('art/dialogue-portraits/')
-        || !/\.(?:webp|png)$/.test(path) || !entries.has(path)) throw new Error('An unused Farm profile is outside the portrait release.')
-      unused.add(path)
+  function retire(path) {
+    if (typeof path !== 'string' || !path.startsWith('art/') || !/\.(?:webp|png)$/.test(path) || !entries.has(path)) {
+      throw new Error('Retired wardrobe media is outside the master release.')
     }
+    unused.add(path)
   }
+  const project = async (family, prune) => {
+    if (!art[family]) return
+    const rows = await Promise.all(Object.entries(art[family]).map(async ([id, path]) => {
+      const file = entries.get(path)
+      const record = JSON.parse(await readVerified(file))
+      if (!prune(record)) return [id, path]
+      const replacement = replaceJson(file, record)
+      replacements.set(path, replacement)
+      return [id, replacement.file.path]
+    }))
+    art[family] = Object.fromEntries(rows)
+  }
+  await project('dialoguePortraits', portrait => {
+    const names = Object.keys(portrait.bases ?? {})
+    const retired = names.filter(isRetiredFarmOutfit)
+    let changed = retired.length > 0
+    for (const outfit of names) {
+      const base = portrait.bases[outfit]
+      if (isRetiredFarmOutfit(outfit)) {
+        retire(base.path)
+        if (base.profile) retire(base.profile.path)
+        delete portrait.bases[outfit]
+      } else if (base.profile && !SEASONAL_PROFILES.has(outfit)) {
+        retire(base.profile.path)
+        delete base.profile
+        changed = true
+      }
+    }
+    if (!Object.keys(portrait.bases ?? {}).length) throw new Error('A Farm portrait needs a regular base.')
+    for (const face of Object.keys(portrait.faces ?? {})) {
+      if (!retired.some(outfit => face.startsWith('look-' + outfit + '-'))) continue
+      retire(portrait.faces[face].path)
+      delete portrait.faces[face]
+    }
+    return changed
+  })
+  await project('illustrations', illustration => {
+    const scenes = illustration.scenes ?? []
+    illustration.scenes = scenes.filter(scene => {
+      if (!isRetiredFarmIllustration(scene)) return true
+      retire(scene.path)
+      if (scene.thumbnail) retire(scene.thumbnail.path)
+      return false
+    })
+    return scenes.length !== illustration.scenes.length
+  })
+  await project('characterSprites', sprite => {
+    if (!sprite.variants || !owns(sprite.variants, 'pajamas')) return false
+    retire(sprite.variants.pajamas.page.path)
+    delete sprite.variants.pajamas
+    return true
+  })
   if (!replacements.size) return { replacements, unused }
-  replacements.set(manifest.art, replaceJson(entries.get(manifest.art), { ...art, dialoguePortraits: portraits }))
+  replacements.set(manifest.art, replaceJson(entries.get(manifest.art), art))
   // A crop can share a file with a seasonal crop or another art family. Keep every surviving reference.
   const json = manifest.files.filter(file => file.path.endsWith('.json'))
   for (let i = 0; i < json.length; i += 24) {

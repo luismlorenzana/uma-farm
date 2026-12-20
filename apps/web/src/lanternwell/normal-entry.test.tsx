@@ -174,7 +174,11 @@ function soloPresentation(newer = false) {
   const [portrait, expression, cafe, scene, arena, fighter] = swatches
   return parseLanternwellEdition({ ...book, campaign: { ...campaign, dates: [{ ...date, place: 'cafe' }],
     scripts: [{ chapter: 'first-light', entry: 'well', start: 'opening', nodes: [
-      { id: 'opening', kind: 'scene', lines: [{ speaker: 'reed', text: 'My light goes with you.' }], next: 'camp' },
+      { id: 'opening', kind: 'scene', lines: [{ speaker: 'reed', text: 'My light goes with you.' }], next: 'prepare' },
+      { id: 'prepare', kind: 'choice', prompt: 'Prepare the lamp', options: [
+        { id: 'focus', label: 'Steady the spark', stance: 'focus', next: 'camp' },
+        { id: 'guard', label: 'Shield the lantern', stance: 'guard', next: 'camp' },
+      ] },
       { id: 'camp', kind: 'camp', next: 'front' },
       { id: 'front', kind: 'encounter', place: 'breach', next: 'ending', seats: 1, rationGrade: 1,
         fighters: [{ id: 'reed', style: 'blade', element: 'flame' }],
@@ -183,12 +187,17 @@ function soloPresentation(newer = false) {
     ] }], presentation: {
       version: 1,
       assets: { regular: swatch(portrait!), smile: swatch(expression!), cafe: swatch(cafe!), opening: swatch(scene!),
-        arena: swatch(arena!), transformed: swatch(newer ? swatches[6]! : fighter!) },
-      portraits: [{ actor: 'reed', base: 'regular', expressions: { smile: 'smile' } }],
+        arena: swatch(arena!), transformed: swatch(newer ? swatches[6]! : fighter!),
+        awakened: swatch(arena!), 'night-dress': swatch(cafe!) },
+      master: { version: '123456abcdef', artSha256: 'a'.repeat(64) },
+      portraits: [{ actor: 'reed', base: 'regular', expressions: { smile: 'smile' }, outfits: {
+        pajamas: { base: 'night-dress', expressions: { smile: 'smile' } },
+        'magical-transformation-var01': { base: 'transformed' },
+        'magical-transformation-var02': { base: 'awakened' },
+      } }],
       places: [{ place: 'cafe', plate: 'cafe' }, { place: 'breach', plate: 'arena' }],
       scenes: [{ chapter: 'first-light', node: 'opening', plate: 'opening', actor: 'reed', expression: 'smile' }],
-      dates: [{ actor: 'reed', beat: 'invitation', plate: 'opening', expression: 'smile' }],
-      fronts: [{ chapter: 'first-light', node: 'front', fighters: { reed: 'transformed' } }],
+      dates: [{ actor: 'reed', beat: 'invitation', plate: 'opening', outfit: 'pajamas', expression: 'smile' }],
     } } })
 }
 
@@ -219,7 +228,15 @@ it('uses exact standard visuals from the pinned Home date and solo Bloom and ret
   const { choice, manifest } = await fixture(soloPresentation(), 'accepted', 2)
   const { choice: successor } = await fixture(soloPresentation(true), 'accepted', 2)
   const owner = 'lanternwell-normal-presentation'
-  const view = await readyReed(await prepareProfile(owner, choice, offline))
+  let view = await readyReed(await prepareProfile(owner, choice, offline))
+  const advance = async () => { view = await settleProfile(view, { kind: 'home-advance', phase: regionalPhaseKey(view.play.home.turn) }) }
+  while ((view.play.home.bonds.reed?.romance ?? 0) < 7) {
+    await advance()
+    if (view.play.home.turn.phase === 'night' || view.play.home.turn.index === 0) {
+      view = await settleProfile(view, { kind: 'visit', actor: 'reed', visit: 'date', phase: regionalPhaseKey(view.play.home.turn) })
+    }
+  }
+  while (view.play.home.turn.phase !== 'morning' || view.play.home.turn.index !== 0) await advance()
   const home = '/lanternwell/home'
   const cafe = home + '/lantern-house/cafe'
   const well = home + '/lantern-house/well'
@@ -238,6 +255,7 @@ it('uses exact standard visuals from the pinned Home date and solo Bloom and ret
   await click(() => button('Attend date'))
   await mount(await readProfile(view.ref, offline), home + '?service=calendar')
   await visibleAsset('date-invitation', 'opening')
+  await visibleAsset('date-invitation-portrait', 'night-dress')
   await visibleAsset('date-invitation-portrait-expression', 'smile')
   await click(() => button('Yes'))
   await visibleAsset('date-accept', 'cafe')
@@ -253,8 +271,11 @@ it('uses exact standard visuals from the pinned Home date and solo Bloom and ret
   await visibleAsset('scene-opening', 'opening')
   await visibleAsset('scene-opening-portrait-expression', 'smile')
   await click(() => button('Continue'))
+  await click(() => button('Steady the spark'))
   await click(() => button('Enter the Hollow'))
   await visibleAsset('front-front', 'arena')
+  await visibleAsset('fighter-reed', 'regular')
+  await click(() => button('Light the lantern'))
   await visibleAsset('fighter-reed', 'transformed')
   expect(host.querySelector('[data-lw-fallback="foe-test-foe"]')).not.toBeNull()
   const paused = await readProfile(view.ref, offline)
@@ -268,11 +289,12 @@ it('uses exact standard visuals from the pinned Home date and solo Bloom and ret
   expect(art).toHaveBeenCalledWith(swatch(swatches[5]!))
   expect(art).not.toHaveBeenCalledWith(swatch(swatches[6]!))
 
-  await click(() => button('Light the lantern'))
   await click(() => button('Technique · 1 Focus'))
   await click(() => button('Kindle · Reed'))
-  await click(() => button('Technique · 1 Focus'))
-  await click(() => button('Technique · 1 Focus'))
+  await click(() => button('Duo Bloom \u00b7 2 Focus'))
+  await visibleAsset('fighter-reed', 'awakened')
+  await mount(await readProfile(view.ref, offline), bloom)
+  await visibleAsset('fighter-reed', 'awakened')
   await click(() => button('Continue after victory'))
   await click(() => button('Record result and return'))
   expect(host.querySelector('[data-path]')?.getAttribute('data-path')).toBe(well)

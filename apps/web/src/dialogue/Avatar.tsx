@@ -31,11 +31,11 @@ export function HerPicture({ id, name }: { id: string; name?: string }) {
   const master = useMaster()
   const portraits = usePortraitsState(id)
   const source = portraits && portraits !== 'loading' ? pictureSource(portraits, season) : null
-  const face = portraits === null ? facePath(master.status === 'ready' ? master.view : null, id) : null
+  const face = !source && portraits !== 'loading' ? facePath(master.status === 'ready' ? master.view : null, id) : null
   return (
     <span className="relative block aspect-square w-full overflow-hidden"
       data-picture={source ? source.outfit : face ? 'face' : portraits === 'loading' ? 'loading' : 'blank'}>
-      {source ? <Cut source={source} /> : face ? <Face path={face} /> : portraits === null && <BlankPicture id={id} season={season} name={name} />}
+      {source ? <Cut source={source} /> : face ? <Face path={face} /> : portraits !== 'loading' && <BlankPicture id={id} season={season} name={name} />}
     </span>
   )
 }

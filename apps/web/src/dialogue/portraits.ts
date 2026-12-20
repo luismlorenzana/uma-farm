@@ -3,13 +3,12 @@
 // she's on a stage, through the content client (`client.dialoguePortraits`, checked against the release); each picture
 // then loads by its path, verified and cached on the device by its hash. An Uma the family doesn't hold has none, and her
 // bust falls back (`Bust.tsx`). No art, name or path of hers is in git. Loaded with the players.
-import { ART_OUTFITS, faceFor, type ArtOutfit } from '@farm/domain'
+import { FARM_SEASONAL_OUTFITS, faceFor, type ArtOutfit } from '@farm/domain'
 import { dialoguePortraitFor, type DialoguePortraits } from '@luismlorenzana/uma-data'
 import type { ArtSource } from '@luismlorenzana/uma-kit/content'
 import { useEffect, useSyncExternalStore } from 'react'
 import { CONTENT } from '../content/client'
-import { masterReady } from '../master/master'
-import { useGame } from '../save/game'
+import { masterReady, useMaster } from '../master/master'
 import { castArtIdentity, castArtKey } from './art-identity'
 
 /** Where portraits come from: her manifest by character id (null when she has none), and how a picture's path becomes
@@ -52,8 +51,9 @@ function load(id: string, key: string): void {
 
 /** Her portraits as read: `loading` until they are (from her first moment on a stage), null when she has none. */
 export function usePortraitsState(id: string | null): DialoguePortraits | null | 'loading' {
-  const edition = useGame(game => game.save?.region?.edition)
-  const key = `${edition ?? ''}:${id}`
+  const master = useMaster()
+  const version = master.status === 'ready' ? master.view.manifest?.version : undefined
+  const key = `${version ?? ''}:${id}`
   const value = useSyncExternalStore(
     (listener) => {
       listeners.add(listener)
@@ -86,8 +86,11 @@ export function setPortraitSource(next: PortraitSource | null): void {
 /** What a line shows of her portraits: the outfit's base (else her first in Farm Life's order: spring), and the face of
  * the line's emote, else its nearest she has by the expressions' fallbacks, else neutral (the base alone). */
 export type PortraitPick = ReturnType<typeof dialoguePortraitFor>
-export function portraitPick(p: DialoguePortraits, outfit: ArtOutfit, emote: unknown): PortraitPick | null {
-  const selected = p.bases[outfit] ? outfit : ART_OUTFITS.find(key => p.bases[key])
+export function portraitPick(p: DialoguePortraits, outfit: ArtOutfit, emote: unknown, season: ArtOutfit = 'spring'): PortraitPick | null {
+  const outing = outfit === 'dinner' || outfit === 'kimono'
+  const requested = outing ? 'garden-party' : outfit
+  const selected = (p.bases[requested] ? requested : undefined) ?? (p.bases[season] ? season : undefined) ??
+    FARM_SEASONAL_OUTFITS.find(key => p.bases[key])
   if (!selected) return null
   const base = dialoguePortraitFor(p, selected, 'neutral')
   const face = (expression: string) => p.faces[`look-${base.outfit}-${expression}`] ?? p.faces[expression]

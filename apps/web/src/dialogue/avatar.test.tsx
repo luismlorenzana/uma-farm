@@ -93,7 +93,7 @@ describe('her picture’s frame', () => {
   })
   it('places the base so its frame fills a square box', () => {
     const source = pictureSource(PORTRAITS, 'spring')
-    if (source.kind !== 'base') throw new Error('a base')
+    if (!source || source.kind !== 'base') throw new Error('a base')
     const { left, top, side } = source.frame
     expect(pictureStyle(source)).toEqual({ left: `${(-left / side) * 100}%`, top: `${(-top / side) * 100}%`, width: `${(525 / side) * 100}%`, height: `${(700 / side) * 100}%` })
   })
@@ -111,6 +111,7 @@ describe('her picture’s source', () => {
     expect(pictureSource(syntheticDialoguePortraits(1, ['spring', 'fall']), 'autumn')).toMatchObject({ outfit: 'fall' })
     expect(pictureSource(PORTRAITS, 'autumn')).toMatchObject({ outfit: 'spring', path: PORTRAITS.bases.spring!.path })
     expect(pictureSource(PORTRAITS, 'winter')).toMatchObject({ outfit: 'spring' })
+    expect(pictureSource(syntheticDialoguePortraits(1, ['pajamas', 'wedding']), 'winter')).toBeNull()
   })
 })
 

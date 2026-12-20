@@ -4,7 +4,7 @@ import { homeSceneFor, homeStoryOptions, isHomeParticipant, regionalPhaseKey,
 import { Link } from 'react-router'
 import { useLanternwellGame } from './GameContext'
 import { areaHref } from './model'
-import { placePlate, StandardPicture, StandardPortrait } from './Presentation'
+import { placePlate, seasonalPortrait, StandardPicture, StandardPortrait } from './Presentation'
 
 const labels: Record<HomeStoryReceipt['event'], string> = {
   first: 'Introduce yourself', visit: 'Visit', courtship: 'Ask to court', invite: 'Invite to Lantern House',
@@ -22,12 +22,15 @@ export function ActiveHomeStory({ visual }: { visual?: ReactNode }) {
   const place = rules.places.get(scene.place)
   const area = place && rules.edition.areas.find(row => row.id === place.area)
   const presentation = rules.edition.campaign?.presentation
+  const art = presentation?.homeScenes?.find(row => row.scene === scene.id)
   const done = run.line === scene.lines.length - 1
   return <section className="lw-dialogue" aria-label={labels[run.event]}>
     {visual ?? (presentation && <div className="lw-scene-visuals">
       <StandardPicture presentation={presentation} asset={placePlate(presentation, scene.place)}
         className="lw-scene-plate" consumer={'home-' + scene.id} />
-      <StandardPortrait presentation={presentation} actor={run.actor} consumer={'home-' + scene.id + '-portrait'} />
+      <StandardPortrait presentation={presentation} actor={run.actor}
+        outfit={art?.outfit ?? (art?.expression ? undefined : seasonalPortrait(game.play.home.turn.day))}
+        expression={art?.expression} consumer={'home-' + scene.id + '-portrait'} />
     </div>)}
     <strong>{person?.name}</strong>
     {place && area && <div><Link to={areaHref(area, place.id)}>{place.name}</Link></div>}

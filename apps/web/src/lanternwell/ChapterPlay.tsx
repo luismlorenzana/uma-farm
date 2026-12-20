@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { activeNode, beginHollow, canFullBloom, chapterAccess, chapterPrerequisites, fighterPreview, freeLot, hollowIntent, hollowStep,
+import { FARM_COMBAT_OUTFITS, activeNode, beginHollow, canFullBloom, chapterAccess, chapterPrerequisites, fighterPreview, freeLot, hollowIntent, hollowStep,
   lanternwellReturnPath, LANTERNWELL_COMMAND_VERSION, OPPOSED_ELEMENT,
   type ChapterNode, type ChapterReceipt, type ChapterRun, type LanternwellChapter } from '@farm/domain'
 import { useLanternwellGame, type GameContextValue } from './GameContext'
 import { areaHref, chapterHref, chapterTitle, tabHref, type CatalogIndex } from './model'
 
-import { chapterVisual, placePlate, StandardPicture, StandardPortrait } from './Presentation'
+import { chapterVisual, placePlate, seasonalPortrait, StandardPicture, StandardPortrait } from './Presentation'
 import { FrontPrepare } from './FrontPrepare'
 
 function destination(game: GameContextValue, placeId: string, index: CatalogIndex) {
@@ -67,6 +67,7 @@ function Hollow({ node, run, game }: {
   const { rules, send, pending } = game
   const presentation = rules.edition.campaign?.presentation
   const visual = presentation?.fronts.find(binding => binding.chapter === run.chapter && binding.node === node.id)
+  const season = seasonalPortrait(game.play.home.turn.day)
   const stage = chapterVisual(presentation, run.chapter, node.id)?.plate ?? placePlate(presentation, node.place)
   const standing = fight.fighters.filter(fighter => fighter.health > 0)
   const ready = standing.filter(fighter => !fighter.acted)
@@ -94,8 +95,8 @@ function Hollow({ node, run, game }: {
       <div className="lw-game-grid" aria-label="Fighters">{fight.fighters.map(fighter => <button key={fighter.id} type="button"
         className="lw-game-card" disabled={fighter.acted || !fighter.health || pending} aria-pressed={actor?.id === fighter.id}
         onClick={() => selectActor(fighter.id)}>
-        <StandardPortrait presentation={presentation} actor={fighter.id} replacement={visual?.fighters[fighter.id]}
-          consumer={'fighter-' + fighter.id} />
+        <HollowPortrait presentation={presentation} actor={fighter.id} replacement={visual?.fighters[fighter.id]}
+          season={season} lit={fight.lit} awakened={!!(fight.fullBloomUsed || fighter.duoUsed)} />
         <strong>{name(fighter.id)}</strong><span>{fighter.health}/{fighter.hp} HP · {fighter.ward} Guard</span>
         <small>{!fighter.health ? (fight.input.preparation ? 'Guttered' : 'Down') : fighter.acted ? 'Acted' : fighter.element ?? fighter.style}</small>
       </button>)}</div>
@@ -148,6 +149,18 @@ function Hollow({ node, run, game }: {
             </>}
     </div>
   </section>
+}
+
+function HollowPortrait({ presentation, actor, replacement, season, lit, awakened }: {
+  presentation: React.ComponentProps<typeof StandardPortrait>['presentation']; actor: string; replacement?: string
+  season: ReturnType<typeof seasonalPortrait>; lit: boolean; awakened: boolean
+}) {
+  const [combat, alternate] = FARM_COMBAT_OUTFITS
+  const wardrobe = presentation?.portraits.find(row => row.actor === actor)?.outfits
+  const alternateBound = awakened && !!wardrobe?.[alternate]
+  const outfit = alternateBound ? alternate : lit && wardrobe?.[combat] ? combat : season
+  return <StandardPortrait presentation={presentation} actor={actor} outfit={outfit}
+    replacement={alternateBound ? undefined : replacement} consumer={'fighter-' + actor} />
 }
 
 function SceneLog({ game, chapter, seen, choices }: {
@@ -212,6 +225,7 @@ function Scene({ node, run, game }: { node: Extract<ChapterNode, { kind: 'scene'
         className="lw-scene-plate" consumer={'scene-' + node.id}
         fallback={<span className="lw-schematic-plate" data-lw-fallback={'scene-' + node.id} />} />
       {actor && <StandardPortrait presentation={presentation} actor={actor}
+        outfit={visual?.actor === actor && (visual.outfit || visual.expression) ? visual.outfit : seasonalPortrait(game.play.home.turn.day)}
         expression={visual?.actor === actor ? visual?.expression : undefined} consumer={'scene-' + node.id + '-portrait'} />}
     </div>}
     {line?.speaker && <strong>{game.rules.people.get(line.speaker)?.name}</strong>}

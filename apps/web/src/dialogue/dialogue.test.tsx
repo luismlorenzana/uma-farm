@@ -53,9 +53,10 @@ describe('a line’s pick', () => {
     expect(portraitPick(PORTRAITS, 'spring', 'angry')).toMatchObject({ expression: 'neutral', face: null })
     expect(portraitPick(PORTRAITS, 'spring', 'wistful')).toMatchObject({ expression: 'neutral', face: null })
   })
-  it('picks the regular Dinner and Wedding portraits from a mixed historical release', () => {
-    const wardrobe = syntheticDialoguePortraits(ID, ['pajamas-1', 'wedding-anniversary-1', 'spring', 'dinner', 'wedding'], ['tender', 'loving'])
-    expect(portraitPick(wardrobe, 'dinner', 'tender')).toMatchObject({ outfit: 'dinner', expression: 'tender' })
+  it('picks Garden Party, Night and Wedding by stable outfit in a mixed historical release', () => {
+    const wardrobe = syntheticDialoguePortraits(ID, ['pajamas-1', 'wedding-anniversary-1', 'spring', 'garden-party', 'dinner', 'pajamas', 'wedding'], ['tender', 'loving'])
+    expect(portraitPick(wardrobe, 'dinner', 'tender')).toMatchObject({ outfit: 'garden-party', expression: 'tender' })
+    expect(portraitPick(wardrobe, 'pajamas', 'loving')).toMatchObject({ outfit: 'pajamas', expression: 'loving' })
     expect(portraitPick(wardrobe, 'wedding', 'loving')).toMatchObject({ outfit: 'wedding', expression: 'loving' })
   })
   it('an outfit she hasn’t got shows spring', () => {
@@ -66,11 +67,11 @@ describe('a line’s pick', () => {
     })
   })
   it('uses the approved face for the actual outfit, including a fallback base', () => {
-    const wardrobe = syntheticDialoguePortraits(ID, ['spring', 'dinner'], ['loving', 'tender'])
+    const wardrobe = syntheticDialoguePortraits(ID, ['spring', 'garden-party'], ['loving', 'tender'])
     const spring = wardrobe.faces.tender!
     const night = wardrobe.faces.loving!
-    const scoped = { ...wardrobe, faces: { 'look-spring-tender': spring, 'look-dinner-tender': night } }
-    expect(portraitPick(scoped, 'dinner', 'tender')).toMatchObject({ outfit: 'dinner', face: night, expression: 'tender' })
+    const scoped = { ...wardrobe, faces: { 'look-spring-tender': spring, 'look-garden-party-tender': night } }
+    expect(portraitPick(scoped, 'dinner', 'tender')).toMatchObject({ outfit: 'garden-party', face: night, expression: 'tender' })
     expect(portraitPick(scoped, 'fall', 'tender')).toMatchObject({ outfit: 'spring', face: spring, expression: 'tender' })
     expect(portraitPick(scoped, 'spring', 'angry')).toMatchObject({ outfit: 'spring', face: null, expression: 'neutral' })
   })
@@ -212,10 +213,10 @@ describe('the compositor', () => {
     await act(async () => root.render(look({ day: 61 })))
     await settle()
     expect($('[data-portrait]')?.dataset.portrait).toBe('fall')
-    // A dinner she has no dress for: spring.
+    // A dinner without Garden Party uses the current season.
     await act(async () => root.render(look({ moments: ['dinner'], day: 61 })))
     await settle()
-    expect($('[data-portrait]')?.dataset.portrait).toBe('spring')
+    expect($('[data-portrait]')?.dataset.portrait).toBe('fall')
   })
 })
 

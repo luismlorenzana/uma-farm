@@ -111,7 +111,7 @@ const MOMENTS: Readonly<Record<LifeKind, Moment[]>> = { morning: ['night-in'], '
 export async function stepsForLife(kind: LifeKind, save: SaveV4, story: StoryPack, master: MasterView, id: string): Promise<{ steps: readonly Step[]; outfit?: StoryOutfit }> {
   const name = namer(master, story)(id)
   switch (kind) {
-    case 'morning': return { steps: greetingScene(save, story, id, talentTable(master).get(outfitFor(id))?.temperament ?? 'steady', name), outfit: 'pajamas' }
+    case 'morning': return { steps: greetingScene(save, story, id, talentTable(master).get(outfitFor(id))?.temperament ?? 'steady', name), outfit: 'season' }
     case 'moving-in': case 'invited-to-work': {
       const event = await herEventOf(story, id, kind)
       return { steps: event.steps, ...(event.outfit ? { outfit: event.outfit } : {}) }
