@@ -1,6 +1,6 @@
 import {
-  acceptsTierBuild, CAST_REVISION, parseTierRelease, releasedStoryPack, tierStories, validateTierIndexes,
-  type RegionTown, type StoryPack, type TierFile, type TierRelease, type TierRoster,
+  acceptsTierBuild, CAST_REVISION, parseFarmPlates, parseTierRelease, releasedStoryPack, tierStories, validateTierIndexes,
+  type FarmPlates, type RegionTown, type StoryPack, type TierFile, type TierRelease, type TierRoster,
 } from '@farm/domain'
 import { parseReleaseManifest, verifyReleaseVersion } from '@luismlorenzana/uma-data'
 import { CONTENT, scopedMaster } from '../content/client'
@@ -9,6 +9,7 @@ import { openContentCache } from '../content/cache'
 export interface RegionalEdition {
   id: string
   roster: TierRoster
+  plates?: FarmPlates
   pack: StoryPack
   forTown(town: RegionTown): StoryPack
 }
@@ -24,6 +25,7 @@ async function open(release: TierRelease) {
   if (import.meta.env.PROD && !acceptsTierBuild(release, __APP_BUILD_ID__)) throw new Error('Update the Farm to open the regional edition.')
   const [rosterJson, storyJson, masterJson] = await Promise.all([release.roster, release.story, release.master].map(read))
   const { roster, story } = validateTierIndexes(release, rosterJson, storyJson)
+  const plates = release.plates ? parseFarmPlates(await read(release.plates), release, roster) : undefined
   const master = parseReleaseManifest(masterJson, 'regional master')
   await verifyReleaseVersion(master)
   const storyPack = await releasedStoryPack(story, (_, file) => read(file))
@@ -34,7 +36,7 @@ async function open(release: TierRelease) {
   const pack = { ...storyPack, coreCast, castRevision: CAST_REVISION, edition: release.roster.sha256 }
   const { forTown } = tierStories(pack, roster)
   const objects = new Map(release.files.filter(file => file.path.startsWith('master/')).map(file => [file.sha256, file]))
-  const edition: RegionalEdition = { id: release.roster.sha256, roster, pack, forTown }
+  const edition: RegionalEdition = { id: release.roster.sha256, roster, pack, forTown, plates }
   return { edition, content: scopedMaster(master, objects) }
 }
 
