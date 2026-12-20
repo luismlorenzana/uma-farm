@@ -4,7 +4,7 @@ import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
-import { LANTERNWELL_HOME_STORY_COMMAND_VERSION, lotId, parseLanternwellEdition, regionalPhaseKey, type LanternwellCommand } from '@farm/domain'
+import { lanternwellCommandsFor, lotId, parseLanternwellEdition, regionalPhaseKey, type LanternwellCommand } from '@farm/domain'
 import { readLanternwellAsset } from './art-load'
 import { Workspace } from './Lanternwell'
 import { GameProvider } from './GameContext'
@@ -318,23 +318,51 @@ async function selectValue(label: string, value: string) {
   })
 }
 
-it('takes a fresh resident through authored Home scenes, date and household to a frozen solo Hollow return', async () => {
+it.each([false, true])('takes a fresh resident through Home to the recorded solo return (named route: %s)', async named => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   const art = mockStandardSwatches()
   const authored = homeStoryEdition()
+  const campaign = authored.campaign!
+  if (named) {
+    authored.areas.push({ id: 'green-belt', kind: 'farms', name: 'Green Belt' })
+    authored.places.push({ id: 'glasshouse', kind: 'cafe', area: 'green-belt', name: 'Glasshouse' },
+      { id: 'floodgate', kind: 'street', area: 'plot-0', name: 'Floodgate' })
+    const legacy = campaign.homeStories![0]!.date!
+    const at = (scene: typeof legacy.invitation) => ({ ...scene, id: 'farm-' + scene.id, place: 'glasshouse' })
+    const nextDay = at(legacy.nextDay!.stay)
+    campaign.dates!.push({ ...campaign.dates![0]!, id: 'garden-night', label: 'Garden night', place: 'glasshouse', story: {
+      invitation: at(legacy.invitation), stay: at(legacy.stay), decline: at(legacy.decline),
+      nextDay: { stay: { ...nextDay, choices: [
+        { id: 'tea', label: 'Share tea', scene: { ...nextDay, id: 'farm-next-tea', lines: ['A cup from the garden.'] } },
+        { id: 'walk', label: 'Take a walk', scene: { ...nextDay, id: 'farm-next-walk', lines: ['A path through the garden.'] } },
+      ] }, decline: at(legacy.nextDay!.decline) },
+    } })
+    const script = campaign.scripts[0]!
+    script.sceneEntry = 'glasshouse'
+    script.nodes.unshift({ id: 'opening', kind: 'scene', next: script.start, lines: [{ text: 'The glasshouse is lit.' }] })
+    script.start = 'opening'
+    const front = script.nodes.find(node => node.kind === 'encounter')!
+    front.place = 'floodgate'
+    front.arena = 'surface'
+  }
   const book = parseLanternwellEdition({ ...authored, campaign: { ...authored.campaign, presentation: {
     version: 1, master: { version: '123456abcdef', artSha256: 'd'.repeat(64) },
     assets: { reed: swatch(swatches[0]!), 'reed-work': swatch(swatches[1]!) },
     portraits: [{ actor: 'reed', base: 'reed', outfits: { 'farm-work': { base: 'reed-work' } } }],
     homeScenes: [{ scene: 'reed-intro', outfit: 'farm-work' }],
+    ...(named && { dates: [
+      { actor: 'reed', beat: 'invitation', plate: 'reed' },
+      { actor: 'reed', route: 'garden-night', beat: 'invitation', plate: 'reed-work' },
+    ] }),
   } } })
-  const { choice, manifest } = await fixture(book, 'accepted', LANTERNWELL_HOME_STORY_COMMAND_VERSION)
+  const version = lanternwellCommandsFor(book)
+  const { choice, manifest } = await fixture(book, 'accepted', version)
   const alternate = structuredClone(book)
   alternate.campaign!.homeStories![0]!.first.lines[1] = 'A later edition changed this line.'
-  const { choice: advertised } = await fixture(alternate, 'accepted', LANTERNWELL_HOME_STORY_COMMAND_VERSION)
-  const owner = 'lanternwell-authored-home-to-hollow'
+  const { choice: advertised } = await fixture(alternate, 'accepted', version)
+  const owner = 'lanternwell-authored-home-to-hollow-' + named
   const initial = await prepareProfile(owner, choice, offline)
   const read = () => readProfile(initial.ref, offline)
   const open = async (path: string) => mount(await read(), path)
@@ -398,6 +426,7 @@ it('takes a fresh resident through authored Home scenes, date and household to a
   await choose('Harvest greens')
   await enterVisit()
   await scene('Ask to court')
+  if (named) await selectValue('Date plan', 'garden-night')
   await choose('Book date night')
   await open(work)
   await choose('Run crew shift')
@@ -416,7 +445,11 @@ it('takes a fresh resident through authored Home scenes, date and household to a
   await choose('Attend date')
   await choose('Continue scene')
   const paused = await read()
-  expect(paused.play.home.activeStory).toMatchObject({ scene: 'reed-date-invitation', line: 1, day: 2 })
+  expect(paused.play.home.activeStory).toMatchObject({ scene: named ? 'farm-reed-date-invitation' : 'reed-date-invitation', line: 1, day: 2 })
+  if (named) {
+    expect(paused.play.home.dates?.['reed:2']).toMatchObject({ route: 'garden-night', place: 'glasshouse' })
+    await visibleAsset('date-invitation', 'reed-work')
+  }
   expect(paused.play.home.turn.spent).toBe(1)
   await open(calendar)
   expect(host.querySelector('[aria-label="Date invitation"]')?.textContent).toContain('Stay awhile?')
@@ -435,8 +468,19 @@ it('takes a fresh resident through authored Home scenes, date and household to a
 
   await choose('Start next day')
   await enterVisit()
-  await scene('Next-day visit')
-  expect((await read()).play.home.storyLog?.filter(entry => entry.event === 'followup')).toMatchObject([{ scene: 'reed-next-stay', day: 2 }])
+  if (named) {
+    await choose('Next-day visit')
+    await choose('Share tea')
+    await choose('Finish scene')
+    await open(calendar)
+    await choose('Replay date')
+    expect(host.textContent).toContain('We stayed until the lamp went out.')
+    expect(host.textContent).not.toContain('Last night was lovely.')
+    expect(host.textContent).not.toContain('A cup from the garden.')
+  } else await scene('Next-day visit')
+  expect((await read()).play.home.storyLog?.filter(entry => entry.event === 'followup')).toMatchObject([
+    { scene: named ? 'farm-next-tea' : 'reed-next-stay', day: 2 },
+  ])
   await open(work)
   await choose('Run crew shift')
   await enterVisit()
@@ -459,11 +503,16 @@ it('takes a fresh resident through authored Home scenes, date and household to a
   expect(rebooked.play.home.turn).toEqual(pausedHouse.play.home.turn)
   await open(well)
   await go(bloom)
+  if (named) expect(host.textContent).toContain('Scene opens at Glasshouse')
   await choose('Start chapter')
+  if (named) {
+    expect(host.textContent).toContain('The glasshouse is lit.')
+    await choose('Skip scene')
+  }
   const beforeFront = await read()
   await selectValue('Fit equipment', iron)
   await selectValue('Pack ration', ration)
-  await choose('Enter the Hollow')
+  await choose(named ? 'Enter the breach' : 'Enter the Hollow')
   const deployed = await read()
   const frozen = deployed.play.active?.battle?.input
   expect(frozen?.fighters).toEqual([{ id: 'reed', style: 'blade', element: 'flame', hp: 16, guard: 2, power: 4 }])
@@ -474,6 +523,7 @@ it('takes a fresh resident through authored Home scenes, date and household to a
   expect(deployed.play.home.lots[ration]?.quantity).toBe(0)
   await open(bloom)
   expect((await read()).play.active?.battle?.input).toEqual(frozen)
+  if (named) expect(host.textContent).toContain('Floodgate')
   await choose('Light the lantern')
   const lit = await read()
   expect(lit.play.home.activeStory).toMatchObject({ scene: 'reed-house-visit', line: 1 })

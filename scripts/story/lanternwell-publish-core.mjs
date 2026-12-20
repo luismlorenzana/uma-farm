@@ -2,7 +2,8 @@
 import { createHash } from 'node:crypto'
 import { canonicalLanternwell, LANTERNWELL_COMMAND_VERSION, LANTERNWELL_RELEASE_FILE, lanternwellBookPath,
   parseLanternwellBook, parseLanternwellManifest } from '../../packages/domain/src/lanternwell/release.ts'
-import { homeStoryScenes } from '../../packages/domain/src/lanternwell/home-story.ts'
+import { homeDateScenes, homeStoryScenes } from '../../packages/domain/src/lanternwell/home-story.ts'
+import { dateScope } from '../../packages/domain/src/lanternwell/social.ts'
 import { isLanternwellWebp, lanternwellAssetPath } from '../../packages/domain/src/lanternwell/presentation.ts'
 import { checkLanternwellPointer, readLanternwellPointer, verifyLanternwellReadback } from '../../packages/domain/src/lanternwell/readback.ts'
 
@@ -27,9 +28,10 @@ function scopes(manifest, book, story, art) {
   'An approved standard Art receipt for this exact Lanternwell book is required.')
   const { scripts, dates = [], presentation, homeStories, opening } = book.campaign
   assert(Array.isArray(story.chapters) && same(story.chapters, scripts.map(script => script.chapter)) &&
-    Array.isArray(story.dates) && same(story.dates, dates.map(date => date.actor)), 'Story receipt does not cover the exact chapter and date scope.')
-  if (homeStories) {
-    assert(Array.isArray(story.homeScenes) && same(story.homeScenes, homeStories.flatMap(homeStoryScenes).map(scene => scene.id)),
+    Array.isArray(story.dates) && same(story.dates, dates.map(dateScope)), 'Story receipt does not cover the exact chapter and date scope.')
+  const scenes = [...(homeStories ?? []).flatMap(homeStoryScenes), ...dates.flatMap(date => date.story ? homeDateScenes(date.story) : [])]
+  if (scenes.length) {
+    assert(Array.isArray(story.homeScenes) && same(story.homeScenes, scenes.map(scene => scene.id)),
       'Story receipt does not cover the exact authored Home scenes.')
   }
   if (opening) {

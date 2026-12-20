@@ -1,5 +1,6 @@
 import { parseLanternwellEdition, playableScripts, type LanternwellEdition } from './campaign'
 import { homeStoryScenes } from './home-story'
+import { dateScope } from './social'
 
 export const LANTERNWELL_RELEASE_FILE = 'release.json'
 export const LANTERNWELL_REHEARSAL_RELEASE_FILE = 'rehearsal-release.json'
@@ -17,9 +18,12 @@ export interface LanternwellManifest extends LanternwellScope, LanternwellPin {
 }
 
 export const LANTERNWELL_AUTHORED_COMMAND_VERSION = 4
+export const LANTERNWELL_ROUTE_COMMAND_VERSION = 5
 
 export function lanternwellCommandsFor(edition: LanternwellEdition): number {
   const campaign = edition.campaign
+  if (campaign?.dates?.some(date => date.id !== undefined) || campaign?.scripts.some(script => script.sceneEntry ||
+    script.nodes.some(node => node.kind === 'encounter' && node.arena === 'surface'))) return LANTERNWELL_ROUTE_COMMAND_VERSION
   if (campaign?.opening || campaign?.homeStories?.some(story => homeStoryScenes(story).some(scene => scene.choices) || story.date?.labels ||
       (story.date && (!story.date.nextDay || story.date.stay.place !== story.date.invitation.place ||
         story.date.decline.place !== story.date.invitation.place))) ||
@@ -44,7 +48,8 @@ export function parseLanternwellPin(value: unknown): LanternwellPin {
   const pin = value as Partial<LanternwellPin> | null
   if (typeof pin?.release !== 'string' || !digest.test(pin.release)) throw new Error('Invalid Lanternwell release digest.')
   if (pin.commands !== LANTERNWELL_LEGACY_COMMAND_VERSION && pin.commands !== LANTERNWELL_COMMAND_VERSION &&
-    pin.commands !== LANTERNWELL_HOME_STORY_COMMAND_VERSION && pin.commands !== LANTERNWELL_AUTHORED_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
+    pin.commands !== LANTERNWELL_HOME_STORY_COMMAND_VERSION && pin.commands !== LANTERNWELL_AUTHORED_COMMAND_VERSION &&
+    pin.commands !== LANTERNWELL_ROUTE_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
   return { release: pin.release, commands: pin.commands }
 }
 
@@ -67,8 +72,9 @@ export function parseLanternwellBook(text: string, kind?: LanternwellKind, comma
   if (edition.campaign.homeStories && commands !== undefined && commands < LANTERNWELL_HOME_STORY_COMMAND_VERSION) {
     throw new Error('Authored Home scenes require Lanternwell command version 3.')
   }
-  if (commands !== undefined && lanternwellCommandsFor(edition) === LANTERNWELL_AUTHORED_COMMAND_VERSION && commands < LANTERNWELL_AUTHORED_COMMAND_VERSION) {
-    throw new Error('The authored sequence requires Lanternwell command version 4.')
+  const required = lanternwellCommandsFor(edition)
+  if (commands !== undefined && required >= LANTERNWELL_AUTHORED_COMMAND_VERSION && commands < required) {
+    throw new Error('The authored sequence requires Lanternwell command version ' + required + '.')
   }
   if (canonicalLanternwell(edition) !== text) throw new Error('Lanternwell book differs from its canonical projection.')
   return edition
@@ -87,7 +93,6 @@ export function lanternwellCompatibility(previous: LanternwellEdition, candidate
     ['actor', previous.people, candidate.people], ['team', previous.teams, candidate.teams],
     ['chapter', previous.chapters, candidate.chapters],
     ['script', [...playableScripts(previous).values()], [...playableScripts(candidate).values()]],
-    ['date', previous.campaign?.dates ?? [], candidate.campaign?.dates ?? []],
     ['perk', previous.campaign?.perks ?? [], candidate.campaign?.perks ?? []],
     ['Home story', previous.campaign?.homeStories ?? [], candidate.campaign?.homeStories ?? []],
   ] as const
@@ -100,6 +105,11 @@ export function lanternwellCompatibility(previous: LanternwellEdition, candidate
       const id = identify(entry)
       if (definitions.get(id) !== canonicalLanternwell(entry)) return { kind: 'incompatible', reason: group + ' ' + id + ' changed.' }
     }
+  }
+  const dates = new Map(candidate.campaign?.dates?.map(date => [dateScope(date), canonicalLanternwell(date)]))
+  for (const date of previous.campaign?.dates ?? []) {
+    const scope = dateScope(date)
+    if (dates.get(scope) !== canonicalLanternwell(date)) return { kind: 'incompatible', reason: 'date ' + scope + ' changed.' }
   }
   return { kind: 'compatible' }
 }

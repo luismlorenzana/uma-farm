@@ -14,23 +14,33 @@ export interface HomeStory {
   visits: HomeScene[]
   courtship?: HomeScene
   participation?: { invite: HomeScene; gathering: HomeScene }
-  date?: {
-    invitation: HomeScene
-    stay: HomeScene
-    decline: HomeScene
-    nextDay?: { stay: HomeScene; decline: HomeScene }
-    labels?: { stay: string; decline: string }
-  }
+  date?: HomeDateStory
+}
+
+export interface HomeDateStory {
+  invitation: HomeScene
+  stay: HomeScene
+  decline: HomeScene
+  nextDay?: { stay: HomeScene; decline: HomeScene }
+  labels?: { stay: string; decline: string }
 }
 
 export const LANTERNWELL_OPENING_ACTOR = 'home-opening'
 
+const withChoices = (scenes: HomeScene[]) =>
+  scenes.flatMap(scene => [scene, ...(scene.choices?.map(choice => choice.scene) ?? [])])
+
+export const homeDateScenes = (date: HomeDateStory) => withChoices([
+  date.invitation, date.stay, date.decline, ...(date.nextDay ? [date.nextDay.stay, date.nextDay.decline] : []),
+])
+
 export const homeStoryScenes = (story: HomeStory) => [
-  story.first, ...story.visits, ...(story.courtship ? [story.courtship] : []),
-  ...(story.participation ? [story.participation.invite, story.participation.gathering] : []),
-  ...(story.date ? [story.date.invitation, story.date.stay, story.date.decline,
-    ...(story.date.nextDay ? [story.date.nextDay.stay, story.date.nextDay.decline] : [])] : []),
-].flatMap(scene => [scene, ...(scene.choices?.map(choice => choice.scene) ?? [])])
+  ...withChoices([
+    story.first, ...story.visits, ...(story.courtship ? [story.courtship] : []),
+    ...(story.participation ? [story.participation.invite, story.participation.gathering] : []),
+  ]),
+  ...(story.date ? homeDateScenes(story.date) : []),
+]
 
 const invalid = (part: string): never => { throw new Error('Invalid Lanternwell Home story: ' + part) }
 const record = (value: unknown): Record<string, unknown> =>
@@ -72,10 +82,28 @@ export function parseLanternwellOpening(value: unknown, catalog: LanternwellCata
   return value.map(item => scene(item, false))
 }
 
-export function parseHomeStories(value: unknown, catalog: LanternwellCatalog, dates: HomeDateScript[]): HomeStory[] {
+function readDateStory(value: unknown, place: string, scene: ReturnType<typeof sceneReader>): HomeDateStory {
+  const row = record(value)
+  const invitation = scene(row.invitation)
+  if (invitation.place !== place) invalid(invitation.id + ' must use the booked date venue')
+  const nextDay = row.nextDay === undefined ? undefined : record(row.nextDay)
+  const labels = row.labels === undefined ? undefined : record(row.labels)
+  return { invitation, stay: scene(row.stay), decline: scene(row.decline),
+    ...(nextDay && { nextDay: { stay: scene(nextDay.stay), decline: scene(nextDay.decline) } }),
+    ...(labels && { labels: { stay: words(labels.stay, 'missing stay label'), decline: words(labels.decline, 'missing decline label') } }) }
+}
+
+export const homeDateArea = (catalog: LanternwellCatalog, area: string, named: boolean) =>
+  catalog.areas.some(row => row.id === area && (row.kind === 'house' || row.kind === 'quarter' || (named && row.kind === 'farms')))
+
+export function parseNamedDateStory(value: unknown, catalog: LanternwellCatalog, place: string, seen: Set<string>): HomeDateStory {
+  return readDateStory(value, place, sceneReader(catalog, seen, area => homeDateArea(catalog, area, true)))
+}
+
+export function parseHomeStories(value: unknown, catalog: LanternwellCatalog, dates: HomeDateScript[],
+  scenes = new Set<string>()): HomeStory[] {
   if (!Array.isArray(value) || !value.length || value.length > catalog.people.length) return invalid('expected a nonempty actor list')
   const actors = new Set<string>()
-  const scenes = new Set<string>()
   return value.map(entry => {
     const input = record(entry)
     const actor = key(input.actor)
@@ -101,16 +129,9 @@ export function parseHomeStories(value: unknown, catalog: LanternwellCatalog, da
     }
     let date: HomeStory['date']
     if (input.date !== undefined) {
-      const booking = dates.find(row => row.actor === actor) ?? invalid(actor + ' needs a booked date definition')
+      const booking = dates.find(row => row.actor === actor && row.id === undefined) ?? invalid(actor + ' needs a booked date definition')
       if (!courtship) invalid(actor + ' needs courtship for an authored date')
-      const row = record(input.date)
-      const invitation = scene(row.invitation)
-      if (invitation.place !== booking.place) invalid(invitation.id + ' must use the booked date venue')
-      const nextDay = row.nextDay === undefined ? undefined : record(row.nextDay)
-      const labels = row.labels === undefined ? undefined : record(row.labels)
-      date = { invitation, stay: scene(row.stay), decline: scene(row.decline),
-        ...(nextDay && { nextDay: { stay: scene(nextDay.stay), decline: scene(nextDay.decline) } }),
-        ...(labels && { labels: { stay: words(labels.stay, 'missing stay label'), decline: words(labels.decline, 'missing decline label') } }) }
+      date = readDateStory(input.date, booking.place, scene)
     }
     return { actor, first, visits, ...(courtship && { courtship }), ...(participation && { participation }), ...(date && { date }) }
   })

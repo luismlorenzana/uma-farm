@@ -227,6 +227,32 @@ test('compiles a reproducible candidate, retains the prior book, and refuses an 
     assert.match(publish({ select: true }).stderr, /generation changed/)
     assert.equal((await json(storeFile('release.json'))).generation, '8')
     t.diagnostic('Fixture publication confirmed ' + manifest.release + ', generation 7 → 8, one standard asset and both retained archives.')
+
+    const namedScenes = ['outing-invitation', 'outing-stay', 'outing-goodnight']
+    authored.dates.push({ ...authored.dates[0], id: 'outing', label: 'An invented date option', story: {
+      invitation: beat(namedScenes[0]), stay: beat(namedScenes[1]), decline: beat(namedScenes[2]),
+    } })
+    await write(scripts, authored)
+    const named = run(...flags, '--scripts', scripts, '--standard-assets', standard)
+    assert.equal(named.status, 0, named.stderr)
+    const namedManifest = await json(pointer)
+    assert.equal(namedManifest.commands, 5)
+    await write(artFile, { ...art, release: namedManifest.release })
+    const namedStory = { ...story, release: namedManifest.release, dates: ['reed', 'reed/outing'],
+      homeScenes: [...homeScenes, ...namedScenes.map(id => 'reed-' + id)] }
+    const retainedSelection = { generation: '8', previous: published.selection.pointerSha256 }
+    await write(storyFile, { ...namedStory, dates: ['reed', 'reed'] })
+    assert.match(publish(retainedSelection).stderr, /exact chapter and date scope/)
+    await write(storyFile, { ...namedStory, homeScenes })
+    assert.match(publish(retainedSelection).stderr, /exact authored Home scenes/)
+    await write(storyFile, namedStory)
+    const namedStage = publish({ ...retainedSelection, storageOnly: true })
+    assert.equal(namedStage.status, 0, namedStage.stderr)
+    const stagedNamed = JSON.parse(namedStage.stdout)
+    assert.equal(stagedNamed.candidate.dateRoutes, 2)
+    assert.equal(stagedNamed.candidate.homeScenes, 11)
+    assert.equal(stagedNamed.retention.kind, 'compatible')
+    assert.equal(digest(await contents('release.json')), retainedSelection.previous)
   })
   t.diagnostic('Fixture pins for command semantics v2, manifest v1: rehearsal ' + rehearsalIndex.release +
     ', accepted ' + prior.release + ', add-only ' + successor.release)

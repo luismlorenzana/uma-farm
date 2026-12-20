@@ -1,5 +1,6 @@
 import { regionalActionsLeft, regionalPhaseKey, spendRegionalActions } from '../region/turn'
 import type { LanternwellEdition } from './campaign'
+import type { HomeDateStory } from './home-story'
 import { bondBonus, EMPTY_BOND, takeHomeLot, visitHome, type HomeBond, type LanternwellHome } from './home'
 
 export const MAX_SPARK = 100
@@ -10,6 +11,9 @@ export type BondRank = typeof BOND_RANKS[number]
 
 export interface HomeDateScript {
   actor: string
+  id?: string
+  label?: string
+  story?: HomeDateStory
   place: string
   minRomance: number
   invitation: string
@@ -24,6 +28,7 @@ export interface HomePerks {
 
 export interface DateBooking {
   actor: string
+  route?: string
   day: number
   place: string
   result?: 'accepted' | 'declined'
@@ -31,7 +36,7 @@ export interface DateBooking {
 
 export type HomeSocialCommand =
   | { kind: 'spark-visit'; phase: string; actor: string; meal?: string; base?: string }
-  | { kind: 'book-date'; actor: string; day: number; phase: string }
+  | { kind: 'book-date'; actor: string; day: number; phase: string; route?: string }
   | { kind: 'start-date'; actor: string; day: number; phase: string }
   | { kind: 'answer-date'; actor: string; day: number; answer: 'accept' | 'decline' }
 
@@ -47,19 +52,34 @@ export function bondReadiness(bond: HomeBond) {
   return { rank, spark, cost, ...bonus }
 }
 
-export function homeDateScript(edition: LanternwellEdition, actor: string): HomeDateScript | undefined {
-  const authored = edition.campaign?.dates?.find(script => script.actor === actor)
-  if (authored || edition.source === 'accepted') return authored
+export const dateScope = (date: Pick<HomeDateScript, 'actor' | 'id'>) => date.id === undefined ? date.actor : date.actor + '/' + date.id
+
+function rehearsalDate(edition: LanternwellEdition, actor: string): HomeDateScript | undefined {
+  if (edition.source === 'accepted') return undefined
   const place = edition.places.find(row => row.area === 'lantern-house' && row.kind === 'cafe') ??
     edition.places.find(row => row.area === 'lantern-house' && row.kind === 'well')
   return place && { actor, place: place.id, minRomance: 1, invitation: 'Would you like to stay a little longer?',
     accept: 'You spend the rest of the evening together.', decline: 'She smiles and says goodnight.' }
 }
 
-export function dateBookingReason(edition: LanternwellEdition, home: LanternwellHome, actor: string, day: number): string | undefined {
+export function homeDateScript(edition: LanternwellEdition, actor: string, route?: string): HomeDateScript | undefined {
+  const dates = edition.campaign?.dates
+  const authored = dates?.find(script => script.actor === actor && script.id === route)
+  return authored ?? (route === undefined && !dates?.some(script => script.actor === actor) ? rehearsalDate(edition, actor) : undefined)
+}
+
+export function homeDateScripts(edition: LanternwellEdition, actor: string): HomeDateScript[] {
+  const authored = edition.campaign?.dates?.filter(date => date.actor === actor)
+  if (authored?.length) return authored
+  const rehearsal = rehearsalDate(edition, actor)
+  return rehearsal ? [rehearsal] : []
+}
+
+export function dateBookingReason(edition: LanternwellEdition, home: LanternwellHome, actor: string, day: number,
+  route?: string): string | undefined {
   const person = edition.people.find(row => row.id === actor)
   if (person?.romance !== true) return 'This resident has a friendship route.'
-  const script = homeDateScript(edition, actor)
+  const script = homeDateScript(edition, actor, route)
   if (!script) return 'Her date night awaits a released script.'
   if ((home.bonds[actor]?.romance ?? 0) < script.minRomance) return 'Build the relationship before booking.'
   if (!Number.isSafeInteger(day) || day < home.turn.day || day > home.turn.day + 6 ||
@@ -91,13 +111,16 @@ export function settleHomeSocial(edition: LanternwellEdition, home: LanternwellH
   const key = dateKey(command.actor, command.day)
   const bookings = home.dates ?? {}
   const booking = Object.hasOwn(bookings, key) ? bookings[key] : undefined
-  const script = homeDateScript(edition, command.actor)
   if (command.kind === 'book-date') {
-    const reason = dateBookingReason(edition, home, command.actor, command.day)
+    const script = homeDateScript(edition, command.actor, command.route)
+    const reason = dateBookingReason(edition, home, command.actor, command.day, command.route)
     if (reason || !script) throw new Error(reason ?? 'This date is unavailable.')
     spendRegionalActions(home.turn, command.phase, 0)
-    return { ...home, dates: { ...bookings, [key]: { actor: command.actor, day: command.day, place: script.place } } }
+    return { ...home, dates: { ...bookings, [key]: {
+      actor: command.actor, day: command.day, place: script.place, ...(script.id !== undefined && { route: script.id }),
+    } } }
   }
+  const script = booking && homeDateScript(edition, command.actor, booking.route)
   if (!booking || !script || booking.result) throw new Error('This date is unavailable.')
   if (command.kind === 'start-date') {
     const reason = dateStartReason(home, booking)
