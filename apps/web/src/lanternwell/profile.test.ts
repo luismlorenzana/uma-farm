@@ -1,3 +1,4 @@
+import { LANTERNWELL_AUTHORED_COMMAND_VERSION, LANTERNWELL_OPENING_ACTOR, parseLanternwellEdition } from '@farm/domain'
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { expect, it, vi } from 'vitest'
@@ -240,4 +241,59 @@ it('lets a friendship resident join Home life and applies only authored fighters
   expect(() => send({ kind: 'enter-front', node: 'camp', fighters: ['fern'] })).toThrow('eligible fighters')
   send({ kind: 'enter-front', node: 'camp', fighters: ['reed'] })
   expect(view.active?.battle?.input.fighters.map(row => row.id)).toEqual(['reed'])
+})
+
+
+it('keeps an authored opening and courtship decision on their pinned independent Home cursor', () => {
+  const base = homeStoryEdition()
+  const campaign = base.campaign!
+  const main = campaign.homeStories![0]!
+  const courtship = main.courtship!
+  const scene = (id: string) => ({ id, place: courtship.place, lines: ['An invented line.'] })
+  const openingPlace = base.places.find(place => place.area === 'lantern-house')!.id
+  const edition = parseLanternwellEdition({ ...base, campaign: { ...campaign,
+    opening: [{ id: 'invented-opening', place: openingPlace, lines: ['The invented opening.'] }],
+    homeStories: [{ ...main, courtship: { ...courtship, choices: [
+      { id: 'yes', label: 'Yes', scene: scene('invented-yes'), grantsCourtship: true },
+      { id: 'not-yet', label: 'Not yet', scene: scene('invented-not-yet'), grantsCourtship: false },
+    ] } }, ...campaign.homeStories!.slice(1)],
+  } })
+  const rules = makeLanternwellRules(edition, LANTERNWELL_AUTHORED_COMMAND_VERSION)
+  let state = newLanternwellPlay(rules)
+  state = { ...state, home: { ...state.home, bonds: { reed: { trust: 3, romance: 0, spouse: 0 } } } }
+  const send = (cmd: LanternwellCommand) => { state = reduceLanternwell(rules, state, cmd) }
+  const phase = () => regionalPhaseKey(state.home.turn)
+  const advance = () => {
+    const run = state.home.activeStory!
+    send({ kind: 'next-home-story', key: run.key, line: run.line })
+  }
+  const choose = (answer: string) => {
+    const run = state.home.activeStory!
+    send({ kind: 'answer-home-story', key: run.key, line: run.line, answer })
+  }
+  const originalClock = state.home.turn
+  send({ kind: 'start-home-story', actor: LANTERNWELL_OPENING_ACTOR, scene: 'invented-opening', phase: phase() })
+  send({ kind: 'open-route', chapter: 'first-light' })
+  expect(state.home.turn).toEqual(originalClock)
+  expect(state.home.activeStory?.scene).toBe('invented-opening')
+  advance()
+  expect(state.home.turn).toEqual(originalClock)
+  expect(state.active?.chapter).toBe('first-light')
+  const startCourt = () => send({ kind: 'start-home-story', actor: 'reed', scene: courtship.id, phase: phase() })
+  startCourt()
+  for (let line = 1; line < courtship.lines.length; line++) advance()
+  expect(advance).toThrow(/choose how to continue/i)
+  choose('not-yet')
+  advance()
+  expect(state.home.bonds.reed?.romance).toBe(0)
+  expect(state.home.turn.spent).toBe(1)
+  while (!homeStoryOptions(edition, state.home, 'reed').some(row => row.scene.id === courtship.id)) {
+    send({ kind: 'home-advance', phase: phase() })
+  }
+  startCourt()
+  for (let line = 1; line < courtship.lines.length; line++) advance()
+  choose('yes')
+  advance()
+  expect(state.home.bonds.reed?.romance).toBe(1)
+  expect(state.home.dates).toBeUndefined()
 })

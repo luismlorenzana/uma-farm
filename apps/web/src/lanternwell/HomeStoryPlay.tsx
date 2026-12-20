@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { homeSceneFor, homeStoryOptions, isHomeParticipant, regionalPhaseKey,
+import { homeSceneFor, homeStoryOptions, isHomeParticipant, LANTERNWELL_OPENING_ACTOR, regionalPhaseKey, storyFor,
   type HomeStoryReceipt } from '@farm/domain'
 import { Link } from 'react-router'
 import { useLanternwellGame } from './GameContext'
@@ -7,7 +7,7 @@ import { areaHref } from './model'
 import { placePlate, seasonalPortrait, StandardPicture, StandardPortrait } from './Presentation'
 
 const labels: Record<HomeStoryReceipt['event'], string> = {
-  first: 'Introduce yourself', visit: 'Visit', courtship: 'Ask to court', invite: 'Invite to Lantern House',
+  opening: 'Home opening', decision: 'Choice', first: 'Introduce yourself', visit: 'Visit', courtship: 'Ask to court', invite: 'Invite to Lantern House',
   gathering: 'House visit', invitation: 'Date invitation', stay: 'Stay', decline: 'Not tonight', followup: 'Next-day visit',
 }
 
@@ -24,6 +24,7 @@ export function ActiveHomeStory({ visual }: { visual?: ReactNode }) {
   const presentation = rules.edition.campaign?.presentation
   const art = presentation?.homeScenes?.find(row => row.scene === scene.id)
   const done = run.line === scene.lines.length - 1
+  const dateLabels = storyFor(rules.edition, run.actor)?.date?.labels
   return <section className="lw-dialogue" aria-label={labels[run.event]}>
     {visual ?? (presentation && <div className="lw-scene-visuals">
       <StandardPicture presentation={presentation} asset={placePlate(presentation, scene.place)}
@@ -36,15 +37,32 @@ export function ActiveHomeStory({ visual }: { visual?: ReactNode }) {
     {place && area && <div><Link to={areaHref(area, place.id)}>{place.name}</Link></div>}
     <p>{scene.lines[run.line]}</p>
     <div className="lw-action-row">
-      {done && run.event === 'invitation' ? (['stay', 'decline'] as const).map(answer =>
+      {done && scene.choices ? scene.choices.map(choice =>
+        <button key={choice.id} type="button" disabled={pending} onClick={() => void send({
+          kind: 'answer-home-story', key: run.key, line: run.line, answer: choice.id,
+        })}>{choice.label}</button>) :
+        done && run.event === 'invitation' ? (['stay', 'decline'] as const).map(answer =>
         <button key={answer} type="button" disabled={pending} onClick={() => void send({
           kind: 'answer-home-story', key: run.key, line: run.line, answer,
-        })}>{labels[answer]}</button>) :
+        })}>{dateLabels?.[answer] ?? labels[answer]}</button>) :
         <button type="button" disabled={pending} onClick={() => void send({
           kind: 'next-home-story', key: run.key, line: run.line,
         })}>{done ? 'Finish scene' : 'Continue scene'}</button>}
     </div>
   </section>
+}
+
+export function HomeOpening() {
+  const game = useLanternwellGame()
+  if (!game) return null
+  const first = game.rules.edition.campaign?.opening?.[0]
+  if (!first) return null
+  const home = game.play.home
+  if (home.activeStory?.event === 'opening') return <ActiveHomeStory />
+  if (home.activeDate || home.activeStory || home.storyLog?.some(row => row.event === 'opening')) return null
+  return <button type="button" disabled={game.pending} onClick={() => void game.send({
+    kind: 'start-home-story', actor: LANTERNWELL_OPENING_ACTOR, scene: first.id, phase: regionalPhaseKey(home.turn),
+  })}>Open the Home story</button>
 }
 
 export function HomeStoryLines({ entries }: { entries: HomeStoryReceipt[] }) {

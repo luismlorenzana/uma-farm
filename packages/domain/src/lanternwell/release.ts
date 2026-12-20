@@ -1,4 +1,5 @@
 import { parseLanternwellEdition, playableScripts, type LanternwellEdition } from './campaign'
+import { homeStoryScenes } from './home-story'
 
 export const LANTERNWELL_RELEASE_FILE = 'release.json'
 export const LANTERNWELL_REHEARSAL_RELEASE_FILE = 'rehearsal-release.json'
@@ -13,6 +14,18 @@ export interface LanternwellPin { release: string; commands: number }
 export interface LanternwellManifest extends LanternwellScope, LanternwellPin {
   version: 1
   bytes: number
+}
+
+export const LANTERNWELL_AUTHORED_COMMAND_VERSION = 4
+
+export function lanternwellCommandsFor(edition: LanternwellEdition): number {
+  const campaign = edition.campaign
+  if (campaign?.opening || campaign?.homeStories?.some(story => homeStoryScenes(story).some(scene => scene.choices) || story.date?.labels ||
+      (story.date && (!story.date.nextDay || story.date.stay.place !== story.date.invitation.place ||
+        story.date.decline.place !== story.date.invitation.place))) ||
+      campaign?.scripts.some(script => script.nodes.some(node => (node.kind === 'scene' && node.place) ||
+        (node.kind === 'ending' && node.text === undefined)))) return LANTERNWELL_AUTHORED_COMMAND_VERSION
+  return campaign?.homeStories ? LANTERNWELL_HOME_STORY_COMMAND_VERSION : LANTERNWELL_COMMAND_VERSION
 }
 
 const digest = /^[a-f0-9]{64}$/
@@ -31,7 +44,7 @@ export function parseLanternwellPin(value: unknown): LanternwellPin {
   const pin = value as Partial<LanternwellPin> | null
   if (typeof pin?.release !== 'string' || !digest.test(pin.release)) throw new Error('Invalid Lanternwell release digest.')
   if (pin.commands !== LANTERNWELL_LEGACY_COMMAND_VERSION && pin.commands !== LANTERNWELL_COMMAND_VERSION &&
-    pin.commands !== LANTERNWELL_HOME_STORY_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
+    pin.commands !== LANTERNWELL_HOME_STORY_COMMAND_VERSION && pin.commands !== LANTERNWELL_AUTHORED_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
   return { release: pin.release, commands: pin.commands }
 }
 
@@ -54,6 +67,9 @@ export function parseLanternwellBook(text: string, kind?: LanternwellKind, comma
   if (edition.campaign.homeStories && commands !== undefined && commands < LANTERNWELL_HOME_STORY_COMMAND_VERSION) {
     throw new Error('Authored Home scenes require Lanternwell command version 3.')
   }
+  if (commands !== undefined && lanternwellCommandsFor(edition) === LANTERNWELL_AUTHORED_COMMAND_VERSION && commands < LANTERNWELL_AUTHORED_COMMAND_VERSION) {
+    throw new Error('The authored sequence requires Lanternwell command version 4.')
+  }
   if (canonicalLanternwell(edition) !== text) throw new Error('Lanternwell book differs from its canonical projection.')
   return edition
 }
@@ -63,6 +79,9 @@ type Compatibility = { kind: 'compatible' } | { kind: 'incompatible'; reason: st
 /** The first supported upgrade preserves every published key and its definition. */
 export function lanternwellCompatibility(previous: LanternwellEdition, candidate: LanternwellEdition): Compatibility {
   if (previous.source !== candidate.source) return { kind: 'incompatible', reason: 'Edition kind changed.' }
+  if (previous.campaign?.opening && canonicalLanternwell(previous.campaign.opening) !== canonicalLanternwell(candidate.campaign?.opening)) {
+    return { kind: 'incompatible', reason: 'Home opening changed.' }
+  }
   const groups = [
     ['area', previous.areas, candidate.areas], ['place', previous.places, candidate.places],
     ['actor', previous.people, candidate.people], ['team', previous.teams, candidate.teams],

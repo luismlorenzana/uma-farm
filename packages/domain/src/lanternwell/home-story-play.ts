@@ -1,23 +1,24 @@
 import { regionalActionsLeft, regionalPhaseKey } from '../region/turn'
 import type { LanternwellEdition } from './campaign'
 import { activeQuarter, EMPTY_BOND, homeVisitBond, takeHomeLot, visitHome, type LanternwellHome } from './home'
-import { homeStoryScenes, type HomeScene } from './home-story'
+import { homeStoryScenes, LANTERNWELL_OPENING_ACTOR, type HomeScene } from './home-story'
 import { dateKey, settleHomeSocial, talkSpark } from './social'
 
-type Event = 'first' | 'visit' | 'courtship' | 'invite' | 'gathering' | 'invitation' | 'stay' | 'decline' | 'followup'
+type Event = 'opening' | 'decision' | 'first' | 'visit' | 'courtship' | 'invite' | 'gathering' | 'invitation' | 'stay' | 'decline' | 'followup'
 interface HomeStoryOption { event: Event; scene: HomeScene; day?: number }
 export interface HomeStoryReceipt { key: string; actor: string; scene: string; event: Event; day?: number }
-export interface HomeStoryRun extends HomeStoryReceipt { line: number; meal?: true }
+export interface HomeStoryRun extends HomeStoryReceipt { line: number; meal?: true; courtDeclined?: true }
 
 export type HomeStoryCommand =
   | { kind: 'start-home-story'; actor: string; scene: string; phase: string; day?: number; meal?: string }
   | { kind: 'next-home-story'; key: string; line: number }
-  | { kind: 'answer-home-story'; key: string; line: number; answer: 'stay' | 'decline' }
+  | { kind: 'answer-home-story'; key: string; line: number; answer: string }
 
 export const storyFor = (edition: LanternwellEdition, actor: string) =>
   edition.campaign?.homeStories?.find(row => row.actor === actor)
 
 export function homeSceneFor(edition: LanternwellEdition, actor: string, id: string) {
+  if (actor === LANTERNWELL_OPENING_ACTOR) return edition.campaign?.opening?.find(scene => scene.id === id)
   const story = storyFor(edition, actor)
   return story && homeStoryScenes(story).find(scene => scene.id === id)
 }
@@ -45,7 +46,7 @@ export function homeStoryOptions(edition: LanternwellEdition, home: LanternwellH
     else if (night) options.push({ event: 'gathering', scene: story.participation.gathering })
   }
   const date = story.date
-  if (date) {
+  if (date?.nextDay) {
     const open = receipts.find(receipt => receipt.day !== undefined && receipt.day < home.turn.day &&
       (receipt.event === 'stay' || receipt.event === 'decline') &&
       !receipts.some(used => used.event === 'followup' && used.day === receipt.day))
@@ -62,6 +63,14 @@ function start(edition: LanternwellEdition, home: LanternwellHome,
   if (home.activeStory || home.activeDate) throw new Error('Finish the open Home scene first.')
   const invitation = storyFor(edition, actor)?.date?.invitation
   const key = phase + '/' + scene
+  if (actor === LANTERNWELL_OPENING_ACTOR) {
+    const opening = edition.campaign?.opening?.[0]
+    if (!opening || opening.id !== scene || day !== undefined || meal !== undefined ||
+        phase !== regionalPhaseKey(home.turn) || home.storyLog?.some(row => row.event === 'opening')) {
+      throw new Error('This Home opening is unavailable.')
+    }
+    return { ...home, activeStory: { actor, key, scene, event: 'opening', line: 0 } }
+  }
   if (day !== undefined && invitation?.id === scene && !meal) {
     const booked = settleHomeSocial(edition, home, { kind: 'start-date', actor, day, phase })
     return { ...booked, activeStory: { actor, key, scene, day, event: 'invitation', line: 0 } }
@@ -88,6 +97,13 @@ export function settleHomeStory(edition: LanternwellEdition, home: LanternwellHo
   if (!run || !scene || command.key !== run.key || command.line !== run.line) throw new Error('That Home scene step is unavailable.')
   const atEnd = run.line === scene.lines.length - 1
   if (command.kind === 'answer-home-story') {
+    if (atEnd && scene.choices) {
+      const choice = scene.choices.find(row => row.id === command.answer)
+      if (!choice) throw new Error('That authored Home choice is unavailable.')
+      return { ...home, storyLog: [...(home.storyLog ?? []), { ...receipt(run), event: 'decision' }],
+        activeStory: { ...run, key: regionalPhaseKey(home.turn) + '/' + choice.scene.id, scene: choice.scene.id, line: 0,
+          ...(run.event === 'courtship' && choice.grantsCourtship === false && { courtDeclined: true }) } }
+    }
     const date = storyFor(edition, run.actor)?.date
     if (!atEnd || run.event !== 'invitation' || !date || run.day === undefined || home.activeDate !== dateKey(run.actor, run.day) ||
       (command.answer !== 'stay' && command.answer !== 'decline')) throw new Error('The date choice is unavailable.')
@@ -99,12 +115,19 @@ export function settleHomeStory(edition: LanternwellEdition, home: LanternwellHo
         line: 0, day: run.day, event: command.answer } }
   }
   if (!atEnd) return { ...home, activeStory: { ...run, line: run.line + 1 } }
+  if (scene.choices) throw new Error('Choose how to continue the Home scene.')
+  if (run.event === 'opening') {
+    const sequence = edition.campaign?.opening ?? []
+    const next = sequence[sequence.findIndex(row => row.id === scene.id) + 1]
+    return { ...home, storyLog: [...(home.storyLog ?? []), receipt(run)],
+      activeStory: next && { ...run, key: regionalPhaseKey(home.turn) + '/' + next.id, scene: next.id, line: 0 } }
+  }
   if (run.event === 'invitation') throw new Error('Choose how to answer the date.')
   const person = edition.people.find(row => row.id === run.actor)
   if (!person) throw new Error('This resident is unavailable.')
   const current = home.bonds[run.actor] ?? EMPTY_BOND
   const talk = run.event === 'first' || run.event === 'visit' || run.event === 'gathering'
-  const visit = talk ? 'talk' : run.event === 'courtship' ? 'court' : undefined
+  const visit = talk ? 'talk' : run.event === 'courtship' && !run.courtDeclined ? 'court' : undefined
   const bond = visit && homeVisitBond(person, current, home.turn, regionalPhaseKey(home.turn), visit)
   const bonds = bond ? { ...home.bonds, [run.actor]: talk ? { ...bond, spark: talkSpark(current, !!run.meal) } : bond } : home.bonds
   return { ...home, bonds, activeStory: undefined, storyLog: [...(home.storyLog ?? []), receipt(run)],

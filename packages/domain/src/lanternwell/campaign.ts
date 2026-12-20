@@ -2,17 +2,17 @@ import { parseLanternwellCatalog, type LanternwellCatalog, type LanternwellChapt
 import { ELEMENTS, STYLES, type Element, type EnemySpec, type Style } from './hollow'
 import { parseLanternwellPresentation, type LanternwellPresentation } from './presentation'
 import type { HomeGrade } from './home'
-import { parseHomeStories, type HomeStory } from './home-story'
+import { parseHomeStories, parseLanternwellOpening, type HomeScene, type HomeStory } from './home-story'
 import { BOND_RANKS, type BondRank, type HomeDateScript, type HomePerks } from './social'
 
 interface LanternwellLine { speaker?: string; text: string }
 export type Stance = 'guard' | 'focus'
 export type ChapterNode =
-  | { id: string; kind: 'scene'; lines: LanternwellLine[]; next: string }
+  | { id: string; kind: 'scene'; lines: LanternwellLine[]; next: string; place?: string }
   | { id: string; kind: 'choice'; prompt: string; options: { id: string; label: string; stance: Stance; next: string }[] }
   | { id: string; kind: 'camp'; next: string }
   | { id: string; kind: 'encounter'; place: string; fighters: { id: string; style: Style; element?: Element }[]; enemies: EnemySpec[]; next: string; seats?: number; rationGrade?: HomeGrade }
-  | { id: string; kind: 'ending'; text: string }
+  | { id: string; kind: 'ending'; text?: string }
 
 export interface ChapterScript {
   chapter: string
@@ -22,7 +22,7 @@ export interface ChapterScript {
 }
 
 export interface LanternwellEdition extends LanternwellCatalog {
-  campaign?: { version: 1; scripts: ChapterScript[]; dates?: HomeDateScript[]; perks?: HomePerks[]; presentation?: LanternwellPresentation; homeStories?: HomeStory[] }
+  campaign?: { version: 1; scripts: ChapterScript[]; dates?: HomeDateScript[]; perks?: HomePerks[]; presentation?: LanternwellPresentation; homeStories?: HomeStory[]; opening?: HomeScene[] }
 }
 
 export function homeWell(catalog: LanternwellCatalog) {
@@ -134,7 +134,7 @@ function parseNode(value: unknown): ChapterNode {
   const row = obj(value)
   const key = id(row.id)
   switch (row.kind) {
-    case 'scene': return { id: key, kind: row.kind, next: id(row.next), lines: array(row.lines, 1, 40).map(value => {
+    case 'scene': return { id: key, kind: row.kind, next: id(row.next), ...(row.place === undefined ? {} : { place: id(row.place) }), lines: array(row.lines, 1, 40).map(value => {
       const line = obj(value)
       return { text: text(line.text), speaker: line.speaker === undefined ? undefined : id(line.speaker) }
     }) }
@@ -157,7 +157,7 @@ function parseNode(value: unknown): ChapterNode {
           shield: range(enemy.shield, 1, 4), power: range(enemy.power, 1, 10),
           ...(enemy.element === undefined ? {} : { element: element(enemy.element) }) }
       }) }
-    case 'ending': return { id: key, kind: row.kind, text: text(row.text) }
+    case 'ending': return { id: key, kind: row.kind, ...(row.text === undefined ? {} : { text: text(row.text) }) }
     default: return bad('unknown chapter node')
   }
 }
@@ -182,6 +182,7 @@ function validateScript(catalog: LanternwellCatalog, chapter: LanternwellChapter
     if (node.kind === 'camp' && nodes.get(node.next)?.kind !== 'encounter') {
       bad(chapter.id + '/' + node.id + ' → ' + node.next + ': camp needs an encounter')
     }
+    if (node.kind === 'scene' && node.place && !catalog.places.some(place => place.id === node.place)) bad('unknown scene place')
     const speaker = node.kind === 'scene' && node.lines.find(line => line.speaker && !declared.has(line.speaker))?.speaker
     if (speaker) bad(chapter.id + '/' + node.id + ' → ' + speaker + ': undeclared speaker')
     if (node.kind === 'encounter') {
@@ -252,10 +253,11 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
     if (entries && new Set(entries.map(entry => entry.actor)).size !== entries.length) bad('duplicate Home actor binding')
   }
   const homeStories = input.homeStories === undefined ? undefined : parseHomeStories(input.homeStories, catalog, dates ?? [])
+  const opening = input.opening === undefined ? undefined : parseLanternwellOpening(input.opening, catalog)
   const presentation = input.presentation === undefined ? undefined :
     parseLanternwellPresentation(input.presentation, catalog, scripts, dates ?? [], homeStories)
   return { version: 1, scripts, ...(dates && { dates }), ...(perks && { perks }), ...(presentation && { presentation }),
-    ...(homeStories && { homeStories }) }
+    ...(homeStories && { homeStories }), ...(opening && { opening }) }
 }
 
 export function parseLanternwellEdition(value: unknown): LanternwellEdition {

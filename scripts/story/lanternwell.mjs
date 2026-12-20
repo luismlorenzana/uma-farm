@@ -8,7 +8,7 @@ import { LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE, LANTERNWELL_VERSION, pars
 
 import { createRehearsal, parseCampaign } from '../../packages/domain/src/lanternwell/campaign.ts'
 
-import { canonicalLanternwell, lanternwellBookPath, LANTERNWELL_COMMAND_VERSION, LANTERNWELL_HOME_STORY_COMMAND_VERSION, LANTERNWELL_RELEASE_FILE,
+import { canonicalLanternwell, lanternwellBookPath, lanternwellCommandsFor, LANTERNWELL_RELEASE_FILE,
   LANTERNWELL_REHEARSAL_RELEASE_FILE, parseLanternwellBook, parseLanternwellManifest } from '../../packages/domain/src/lanternwell/release.ts'
 
 import { isLanternwellWebp, lanternwellAssetPath } from '../../packages/domain/src/lanternwell/presentation.ts'
@@ -92,7 +92,7 @@ async function prepare() {
   parseLanternwellBook(text, source)
   const release = createHash('sha256').update(text).digest('hex')
   const manifest = parseLanternwellManifest({ version: 1, kind: source, profile: values.profile ?? source,
-    commands: campaign.homeStories ? LANTERNWELL_HOME_STORY_COMMAND_VERSION : LANTERNWELL_COMMAND_VERSION, release, bytes: Buffer.byteLength(text) })
+    commands: lanternwellCommandsFor({ ...catalog, campaign }), release, bytes: Buffer.byteLength(text) })
   const payload = lanternwellBookPath(release)
   const art = Object.values(campaign.presentation?.assets ?? {})
   if (art.length && !values['standard-assets']) throw new Error('Use --standard-assets for a campaign with standard presentation.')
