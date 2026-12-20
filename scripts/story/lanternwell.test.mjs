@@ -253,6 +253,59 @@ test('compiles a reproducible candidate, retains the prior book, and refuses an 
     assert.equal(stagedNamed.candidate.homeScenes, 11)
     assert.equal(stagedNamed.retention.kind, 'compatible')
     assert.equal(digest(await contents('release.json')), retainedSelection.previous)
+
+    const core = new URL('./lanternwell-publish-core.mjs', import.meta.url).href
+    const fixture = JSON.stringify({ store, output, storyFile, artFile, previous: retainedSelection.previous })
+    const rollback = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', '--import', resolver,
+      '--input-type=module', '--eval', `
+      import assert from 'node:assert/strict'
+      import { readFile, readdir } from 'node:fs/promises'
+      import { join } from 'node:path'
+      import { publishLanternwell } from ${JSON.stringify(core)}
+      const inputs = ${fixture}
+      const manifest = JSON.parse(await readFile(join(inputs.output, 'release.json')))
+      const story = JSON.parse(await readFile(inputs.storyFile))
+      const art = JSON.parse(await readFile(inputs.artFile))
+      const fixtures = new Map()
+      for (const filename of (await readdir(inputs.store)).filter(name => name.endsWith('.fixture'))) {
+        const row = JSON.parse(await readFile(join(inputs.store, filename)))
+        fixtures.set(filename.slice(0, -8), { bytes: Buffer.from(row.bytes, 'base64'), generation: row.generation })
+      }
+      const pointer = 'release.json'
+      for (const variant of ['previous', 'absent', 'concurrent']) {
+        const records = new Map(fixtures)
+        if (variant === 'absent') records.delete(pointer)
+        const prior = records.get(pointer)
+        const newer = Buffer.from('newer operator selection')
+        let probes = 0
+        const store = {
+          get: async path => records.get(path),
+          put: async (path, bytes, expected) => {
+            assert.equal(records.get(path)?.generation ?? '0', expected)
+            const generation = (BigInt(expected) + 1n).toString()
+            records.set(path, { bytes, generation })
+            return generation
+          },
+          remove: async (path, expected) => {
+            assert.equal(records.get(path)?.generation, expected)
+            records.delete(path)
+          },
+        }
+        const run = publishLanternwell({ manifest, story, art, store,
+          files: name => readFile(join(inputs.output, name)),
+          confirmRuntime: async () => {
+            if (++probes === 1) return { build: 'installed' }
+            if (variant === 'concurrent') records.set(pointer, { bytes: newer, generation: '40' })
+            throw new Error('Invented deployed readiness change')
+          },
+          expectedPrevious: prior ? inputs.previous : null, expectedGeneration: prior?.generation ?? '0', select: true,
+        })
+        await assert.rejects(run, variant === 'concurrent' ? /rollback could not be verified/ : /prior selector was restored/)
+        assert.equal(probes, 2)
+        assert.deepEqual(records.get(pointer)?.bytes, variant === 'concurrent' ? newer : prior?.bytes)
+      }
+    `], { encoding: 'utf8' })
+    assert.equal(rollback.status, 0, rollback.stderr)
   })
   t.diagnostic('Fixture pins for command semantics v2, manifest v1: rehearsal ' + rehearsalIndex.release +
     ', accepted ' + prior.release + ', add-only ' + successor.release)
@@ -368,5 +421,28 @@ test('a derived Neutral rechecks the approved source row, literal pixels and exc
   `
   const result = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', '--import', resolver,
     '--input-type=module', '--eval', script], { encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+})
+
+test('the operator requires the exact installed regional build and Firebase denial without a player token', () => {
+  const operator = new URL('./lanternwell-operator.mjs', import.meta.url).href
+  const result = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', '--import', resolver,
+    '--input-type=module', '--eval', `
+    import assert from 'node:assert/strict'
+    import { verifyLanternwellOperatorRuntime } from ${JSON.stringify(operator)}
+    const expectedBuild = '1'.repeat(40)
+    const release = '2'.repeat(64)
+    const settings = (build, status) => ({ expectedBuild, release, async request(url, request) {
+      assert.equal(url.origin, 'https://uma-farm.web.app')
+      assert.equal(request.headers, undefined)
+      if (url.pathname === '/api/ready') return Response.json({ ok: true, build, regional: true })
+      return new Response(null, { status })
+    } })
+    const readback = await verifyLanternwellOperatorRuntime(settings(expectedBuild, 401))
+    assert.equal(readback.build, expectedBuild)
+    assert.equal(Object.values(readback.unsignedOwnerRoutes).length, 3)
+    await assert.rejects(verifyLanternwellOperatorRuntime(settings('3'.repeat(40), 401)), /does not match/)
+    await assert.rejects(verifyLanternwellOperatorRuntime(settings(expectedBuild, 200)), /owner guard returned HTTP 200/)
+  `], { encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)
 })

@@ -14,13 +14,13 @@ Use the one-heroine Home date and solo first Bloom as the minimum authored depen
 
 The Story receipt must identify the accepted Home booking and both decision outcomes, the four perk lines, the well entry, the exact Hollow fight and the return. It also binds the compiled projection to the approved source digests. The standard Art receipt needs the actor's exact approved regular identity and any approved expression, venue, illustration or Bloom artwork the candidate displays. It can record a standard portrait or labelled schematic for the optional artwork consumers. Treat the Silverbank station, breach, opponent, and return vignette as its own Art scope.
 
-Keep the existing rehearsal available. Verify the prior Accepted Story pointer or its absence and record the publication generation condition. Selection follows the scoped Story acceptance, approved standard Art receipt, and authenticated candidate and retained readback.
+Keep the existing rehearsal available. Verify the prior Accepted Story pointer or its absence and record the publication generation condition. Selection follows the scoped Story acceptance, approved standard Art receipt, and production operator readback of the candidate and retained archives.
 
 ## Presentation and publication validation
 
 The normal Home route connects venue, date, Well, solo first Bloom, Hollow and return using the profile's pinned book. The fixture route exercises exact date, portrait, expression, scene and fighter bindings and schematic fallback. It reopens against the recorded book after a newer candidate is advertised and returns to the recorded Well on the Home tab.
 
-The guarded publisher stages immutable artifacts, verifies the authenticated reader, archives rollback and rehearsal inputs, and selects only with matching prior pointer bytes and generation. Invented storage tests stage and select locally. The actual cutover needs the authorized Story closure and approved standard Art handoff for the same compiled book, followed by owner-authenticated production readback and the generation-checked selection. The optional Silverbank scope can be approved independently. [Publisher contract](../../technical/lanternwell-release-contract.md#guarded-publishing)
+The guarded publisher stages immutable artifacts, verifies the running protected build and signed storage, and selects only with matching prior pointer bytes and generation. It verifies the selected state and conditionally restores the preceding pointer if that check fails. Invented fixtures cover the owner-only app reader and storage selection. The actual cutover needs the authorized Story closure and approved standard Art handoff for the same compiled book. The optional Silverbank scope can be approved independently. [Publisher contract](../../technical/lanternwell-release-contract.md#guarded-publishing)
 
 The optional authored Home scene group uses the [Home authoring contract and acceptance route](../../technical/lanternwell-release-contract.md#authored-home-scenes). Bind the meeting, eligible later visits, both date outcomes and their matching next-day visits in the approved scope when the handoff includes them.
 

@@ -41,4 +41,4 @@ Choose this game in the Story Sandbox at http://127.0.0.1:4322. Private drafts a
 
 ## Lanternwell release art
 
-For a literal Neutral crop of approved Farm Base Art, use the separate derived-Neutral receipt in the [release contract](docs/technical/lanternwell-release-contract.md#literal-neutral-delivery). The publisher verifies the approved source, exact pixels and outfit binding. The normal Art receipt still covers artwork and expressions that need creative approval. Selection uses the signed Farm owner readback.
+For a literal Neutral crop of approved Farm Base Art, use the separate derived-Neutral receipt in the [release contract](docs/technical/lanternwell-release-contract.md#literal-neutral-delivery). The publisher verifies the approved source, exact pixels and outfit binding. The normal Art receipt still covers artwork and expressions that need creative approval. Selection uses the deployed Farm build and signed storage operator verification.
