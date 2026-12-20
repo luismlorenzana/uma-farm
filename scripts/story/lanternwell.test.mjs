@@ -323,3 +323,50 @@ test('uses exact stable portrait, combat and place bindings when a successor rep
     `], { encoding: 'utf8' })
   assert.equal(check.status, 0, check.stderr)
 })
+
+test('a derived Neutral rechecks the approved source row, literal pixels and exclusive actor outfit', () => {
+  const verifier = new URL('./lanternwell-derived-neutral.mjs', import.meta.url).href
+  const release = new URL('../../packages/domain/src/lanternwell/release.ts', import.meta.url).href
+  const script = `
+    import assert from 'node:assert/strict'
+    import { createHash } from 'node:crypto'
+    import sharp from 'sharp'
+    import { canonicalLanternwell } from ${JSON.stringify(release)}
+    import { verifyDerivedNeutrals } from ${JSON.stringify(verifier)}
+    const sha = data => createHash('sha256').update(data).digest('hex')
+    const dimensions = { width: 526, height: 701, channels: 4 }
+    const pixels = Buffer.alloc(526 * 701 * 4, 255)
+    for (let i = 0; i < pixels.length; i += 4) pixels[i] = (i / 4) % 253
+    const source = await sharp(pixels, { raw: dimensions }).png().toBuffer()
+    const crop = { x: 1, y: 1, width: 525, height: 700 }
+    const neutral = await sharp(source).extract({ ...crop, left: crop.x, top: crop.y }).png().toBuffer()
+    const webp = await sharp(neutral).webp({ lossless: true }).toBuffer()
+    const rgba = await sharp(neutral).ensureAlpha().raw().toBuffer()
+    const id = 'reed-spring'
+    const look = { id, approvedOn: '2000-01-01', outfit: 'spring', sha256: sha(source), bytes: source.length,
+      width: 526, height: 701, path: 'images/' + id + '.' + sha(source).slice(0, 16) + '.png' }
+    const index = Buffer.from(JSON.stringify({ kind: 'universe-art', universe: 'farm-life', looks: [look] }))
+    const manifest = { release: '3'.repeat(64) }
+    const read = new Map([['source.' + sha(source) + '.png', source], ['neutral.' + sha(neutral) + '.png', neutral]])
+    const receipt = { version: 1, kind: 'lanternwell-derived-neutral', receipt: 'invented-derivation', release: manifest.release,
+      previousPointer: '4'.repeat(64), sourceIndex: { generation: '7', sha256: sha(index) },
+      assets: [{ id, actor: 'reed', outfit: 'spring', sourceSha256: sha(source), sourceOwnerApprovalSha256: sha(canonicalLanternwell(look)),
+        crop, pngSha256: sha(neutral), webpSha256: sha(webp), rgbaSha256: sha(rgba) }] }
+    const presentation = { assets: { [id]: { sha256: sha(webp), bytes: webp.length } },
+      portraits: [{ actor: 'reed', base: id, expressions: { smile: 'separately-approved' },
+        outfits: { spring: { base: id, expressions: { smile: 'separately-approved' } } } }],
+      places: [], scenes: [], dates: [], fronts: [] }
+    const input = { receipt, manifest, presentation, readProof: async name => read.get(name),
+      readIndex: async generation => { assert.equal(generation, '7'); return index }, files: async () => webp }
+    const changed = part => ({ ...receipt, assets: [{ ...receipt.assets[0], ...part }] })
+    assert.deepEqual(await verifyDerivedNeutrals(input), new Map([[id, sha(webp)]]))
+    await assert.rejects(verifyDerivedNeutrals({ ...input, receipt: changed({ crop: { ...crop, x: 2 } }) }), /outside the approved source/)
+    await assert.rejects(verifyDerivedNeutrals({ ...input, receipt: changed({ crop: { ...crop, x: 0 } }) }), /decoded pixels differ/)
+    await assert.rejects(verifyDerivedNeutrals({ ...input, receipt: changed({ sourceOwnerApprovalSha256: 'a'.repeat(64) }) }), /owner-approved/)
+    await assert.rejects(verifyDerivedNeutrals({ ...input,
+      presentation: { ...presentation, places: [{ place: 'well', plate: id }] } }), /not exclusively/)
+  `
+  const result = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', '--import', resolver,
+    '--input-type=module', '--eval', script], { encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+})

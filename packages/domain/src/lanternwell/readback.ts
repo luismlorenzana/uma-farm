@@ -38,11 +38,14 @@ async function checkBook(source: LanternwellReadbackSource, manifest: Lanternwel
   }
   const { kind, profile, release, commands } = manifest
   const edition = parseLanternwellBook(source.decode(bytes), kind, commands)
-  for (const [id, asset] of Object.entries(edition.campaign?.presentation?.assets ?? {})) {
-    const data = await source.read(lanternwellAssetPath(asset.sha256))
-    if (!data || data.length !== asset.bytes || !isLanternwellWebp(data) || await source.sha256(data) !== asset.sha256) {
-      throw new Error('Lanternwell standard asset failed readback: ' + id)
-    }
+  const assets = Object.entries(edition.campaign?.presentation?.assets ?? {})
+  for (let i = 0; i < assets.length; i += 8) {
+    await Promise.all(assets.slice(i, i + 8).map(async ([id, asset]) => {
+      const data = await source.read(lanternwellAssetPath(asset.sha256))
+      if (!data || data.length !== asset.bytes || !isLanternwellWebp(data) || await source.sha256(data) !== asset.sha256) {
+        throw new Error('Lanternwell standard asset failed readback: ' + id)
+      }
+    }))
   }
   return { identity: { kind, profile, release, commands }, edition }
 }

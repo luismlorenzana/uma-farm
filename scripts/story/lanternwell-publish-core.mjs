@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { canonicalLanternwell, LANTERNWELL_COMMAND_VERSION, LANTERNWELL_RELEASE_FILE, lanternwellBookPath,
   parseLanternwellBook, parseLanternwellManifest } from '../../packages/domain/src/lanternwell/release.ts'
 import { homeDateScenes, homeHouseholdScenes, homeSceneTree, homeStoryScenes } from '../../packages/domain/src/lanternwell/home-story.ts'
+import { verifyDerivedNeutrals } from './lanternwell-derived-neutral.mjs'
 import { dateScope } from '../../packages/domain/src/lanternwell/social.ts'
 import { isLanternwellWebp, lanternwellAssetPath } from '../../packages/domain/src/lanternwell/presentation.ts'
 import { checkLanternwellPointer, readLanternwellPointer, verifyLanternwellReadback } from '../../packages/domain/src/lanternwell/readback.ts'
@@ -18,7 +19,7 @@ const receiptId = value => typeof value === 'string' && /^[a-zA-Z0-9._:/-]{1,160
 const generationId = value => typeof value === 'string' && /^(0|[1-9][0-9]*)$/.test(value)
 const digestId = value => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value)
 
-function scopes(manifest, book, story, art) {
+function scopes(manifest, book, story, art, derived) {
   assert(story?.version === 1 && story.kind === 'lanternwell-story' && story.status === 'approved' &&
     story.release === manifest.release && receiptId(story.receipt) && receiptId(story.foundation) &&
     receiptId(story.ranker) && Array.isArray(story.sourceDigests) && story.sourceDigests.length > 0 &&
@@ -55,6 +56,10 @@ function scopes(manifest, book, story, art) {
     assert(entry && typeof entry.id === 'string' && digestId(entry.sourceSha256) && digestId(entry.sha256) &&
       entry.format === 'standard' && !approvals.has(entry.id), 'Invalid or duplicate standard Art approval.')
     approvals.set(entry.id, entry.sha256)
+  }
+  for (const [id, digest] of derived) {
+    assert(!approvals.has(id), 'A Neutral asset cannot claim both a derived and a creative Art approval.')
+    approvals.set(id, digest)
   }
   assert(approvals.size === Object.keys(presentation.assets).length &&
     Object.entries(presentation.assets).every(([id, asset]) => approvals.get(id) === asset.sha256),
@@ -95,7 +100,7 @@ const sameManifest = (a, b) => canonicalLanternwell(a) === canonicalLanternwell(
 const pointerGeneration = async store => (await store.get(LANTERNWELL_RELEASE_FILE))?.generation ?? '0'
 
 export async function publishLanternwell({ manifest: input, files, story, art, store, readPublished,
-  expectedPrevious, expectedGeneration, select = false, storageOnly = false }) {
+  expectedPrevious, expectedGeneration, select = false, storageOnly = false, derivedNeutral }) {
   assert(!(select && storageOnly), 'Storage-only staging cannot select a Lanternwell release.')
   assert(storageOnly || typeof readPublished === 'function', 'Owner readback is required before Lanternwell publication.')
   assert(generationId(expectedGeneration), 'An exact expected selection generation is required.')
@@ -107,7 +112,13 @@ export async function publishLanternwell({ manifest: input, files, story, art, s
   assert(bookBytes && bookBytes.length === manifest.bytes && sha256(bookBytes) === manifest.release,
     'The candidate book does not match its pin.')
   const book = parseLanternwellBook(decode(bookBytes), 'accepted', manifest.commands)
-  const presentation = scopes(manifest, book, story, art)
+  const derived = derivedNeutral ? await verifyDerivedNeutrals({
+    ...derivedNeutral, manifest, files, presentation: book.campaign.presentation,
+  }) : new Map()
+  const predecessorPin = derivedNeutral?.receipt.previousPointer
+  assert(!predecessorPin || storageOnly || expectedPrevious === predecessorPin,
+    'Derived Lanternwell Neutral selection requires its exact live predecessor pointer.')
+  const presentation = scopes(manifest, book, story, art, derived)
   const staged = new Map([[bookPath, Buffer.from(bookBytes)]])
   for (const asset of Object.values(presentation.assets)) {
     const path = lanternwellAssetPath(asset.sha256)
@@ -119,17 +130,34 @@ export async function publishLanternwell({ manifest: input, files, story, art, s
 
   const live = source(async name => (await store.get(name))?.bytes ?? null)
   assert(await pointerGeneration(store) === expectedGeneration, 'Selected Lanternwell generation changed.')
-  const planned = await verifyLanternwellReadback(source(async name => staged.get(name) ?? await live.read(name)), manifest, expectedPrevious)
+  const stagedReader = source(async name => staged.get(name) ?? await live.read(name))
+  const planned = await verifyLanternwellReadback(stagedReader, manifest, expectedPrevious)
+  let derivedPredecessor
+  if (predecessorPin) {
+    let previous = planned
+    if (predecessorPin !== expectedPrevious) {
+      const bytes = await live.read('pointer.' + predecessorPin + '.json')
+      assert(bytes && sha256(bytes) === predecessorPin, 'Derived Lanternwell Neutral predecessor archive is missing or changed.')
+      const archived = source(name => name === LANTERNWELL_RELEASE_FILE ? Promise.resolve(bytes) : stagedReader.read(name))
+      previous = await verifyLanternwellReadback(archived, manifest, predecessorPin)
+    }
+    assert(previous.retention.kind === 'compatible', 'Derived Lanternwell Neutral book is incompatible with its approved predecessor.')
+    derivedPredecessor = previous.previous
+  }
 
   const previousArchive = await keepPointer(store, live, 'accepted')
   const rehearsalArchive = await keepPointer(store, live, 'rehearsal')
   assert((previousArchive ?? null) === expectedPrevious && rehearsalArchive === planned.rehearsal.pointerSha256,
     'Lanternwell selected or rehearsal pointer changed before archiving.')
-  for (const [path, bytes] of staged) await immutable(store, path, bytes)
+  const entries = [...staged]
+  for (let i = 0; i < entries.length; i += 8) {
+    await Promise.all(entries.slice(i, i + 8).map(([path, bytes]) => immutable(store, path, bytes)))
+  }
   const next = encoded(manifest)
   const archive = sha256(next)
   await immutable(store, 'pointer.' + archive + '.json', next)
-  const approvals = { story: story.receipt, art: art.receipt, foundation: story.foundation, ranker: story.ranker }
+  const approvals = { story: story.receipt, art: art.receipt, foundation: story.foundation, ranker: story.ranker,
+    ...(derivedNeutral && { derivedNeutral: derivedNeutral.receipt.receipt, derivedAssets: derived.size, derivedPredecessor }) }
   if (storageOnly) {
     const checked = await verifyLanternwellReadback(live, manifest, expectedPrevious)
     assert(await pointerGeneration(store) === expectedGeneration && checked.rehearsal.pointerSha256 === rehearsalArchive,

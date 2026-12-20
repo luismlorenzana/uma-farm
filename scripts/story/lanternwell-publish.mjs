@@ -1,7 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
-import { mkdir, mkdtemp, readFile, realpath, rename, rm, rmdir, writeFile } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { mkdir, readFile, realpath, rename, rm, rmdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { publishLanternwell } from './lanternwell-publish-core.mjs'
@@ -60,47 +59,53 @@ function cloudCommand(args) {
   return { ok: result.status === 0, out: result.stdout?.trim() ?? '', error: result.stderr?.trim() ?? '' }
 }
 
-function cloudStore(bucket) {
-  const address = path => 'gs://' + bucket + '/lanternwell/' + safePath(path)
-  async function temporary(run) {
-    const dir = await mkdtemp(join(tmpdir(), 'lanternwell-object-'))
-    const file = join(dir, 'object')
-    try { return await run(file) } finally {
-      await rm(file, { force: true })
-      await rmdir(dir)
+function cloudStorage(bucket, token) {
+  const request = (path, method = 'GET', headers = {}, body) => fetch('https://storage.googleapis.com' + path, {
+    method, headers: { Authorization: 'Bearer ' + token, ...headers }, body, redirect: 'error', signal: AbortSignal.timeout(30000),
+  })
+  const readObject = async (name, generation) => {
+    const prefix = '/storage/v1/b/' + bucket + '/o/' + encodeURIComponent(name)
+    const suffix = generation ? '&generation=' + generation : ''
+    const result = await request(prefix + '?alt=media' + suffix)
+    if (result.status === 404) return null
+    if (!result.ok) throw new Error('Lanternwell storage read failed for ' + name + ': HTTP ' + result.status)
+    const revision = result.headers.get('x-goog-generation')
+    if (!revision || !/^[1-9][0-9]*$/.test(revision) || generation && revision !== generation) {
+      throw new Error('Invalid storage generation for ' + name)
     }
-  }
-  const run = (...args) => cloudCommand(['--quiet', 'storage', ...args])
-  const requireOk = (result, path) => {
-    if (!result.ok) throw new Error('Lanternwell storage request failed for ' + path + ': ' + result.error)
-    return result.out
+    return { bytes: Buffer.from(await result.arrayBuffer()), generation: revision }
   }
   return {
-    async get(path) {
-      const url = address(path)
-      const metadata = run('objects', 'describe', url, '--format=value(generation)')
-      if (!metadata.ok && /HTTPError 404|not found|No URLs matched|matched no objects/i.test(metadata.error)) return null
-      const generation = requireOk(metadata, path)
-      if (!/^[1-9][0-9]*$/.test(generation)) throw new Error('Invalid generation for ' + path)
-      return temporary(async file => {
-        requireOk(run('cp', url + '#' + generation, file), path)
-        return { bytes: await readFile(file), generation }
-      })
-    },
+    readObject,
+    get: path => readObject('lanternwell/' + safePath(path)),
     async put(path, bytes, expected, immutable) {
-      await temporary(async file => {
-        await writeFile(file, bytes, { flag: 'wx' })
-        requireOk(run('cp', file, address(path), '--if-generation-match=' + expected,
-          '--content-type=' + (path.endsWith('.webp') ? 'image/webp' : 'application/json'),
-          '--cache-control=' + (immutable ? 'private,max-age=31536000,immutable' : 'private,no-store')), path)
-      })
+      const name = 'lanternwell/' + safePath(path)
+      const contentType = path.endsWith('.webp') ? 'image/webp' : 'application/json'
+      const boundary = 'farm-' + randomUUID()
+      const metadata = { name, contentType, cacheControl: immutable ? 'private,max-age=31536000,immutable' : 'private,no-store' }
+      const multipart = Buffer.concat([
+        Buffer.from('--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' +
+          JSON.stringify(metadata) + '\r\n--' + boundary + '\r\nContent-Type: ' + contentType + '\r\n\r\n'),
+        bytes, Buffer.from('\r\n--' + boundary + '--\r\n'),
+      ])
+      const result = await request('/upload/storage/v1/b/' + bucket + '/o?uploadType=multipart&ifGenerationMatch=' + expected,
+        'POST', { 'Content-Type': 'multipart/related; boundary=' + boundary }, multipart)
+      if (!result.ok) throw new Error('Lanternwell conditional write failed for ' + path + ': HTTP ' + result.status)
+      await result.arrayBuffer()
     },
   }
+}
+
+function storageToken() {
+  const result = cloudCommand(['--quiet', 'auth', 'print-access-token'])
+  if (!result.ok || !result.out) throw new Error('Scoped Farm storage authentication is unavailable.')
+  return result.out
 }
 
 async function main() {
   const { values } = parseArgs({ options: {
     candidate: { type: 'string' }, 'story-receipt': { type: 'string' }, 'art-receipt': { type: 'string' },
+    'derived-neutral-receipt': { type: 'string' }, 'derived-neutral-proofs': { type: 'string' },
     'expected-previous': { type: 'string' }, 'expected-generation': { type: 'string' },
     'fixture-store': { type: 'string' }, bucket: { type: 'string' },
     select: { type: 'boolean', default: false }, 'storage-stage': { type: 'boolean', default: false },
@@ -110,6 +115,9 @@ async function main() {
     throw new Error('Supply the candidate, both receipts, expected pointer digest or absent, expected generation, and exactly one storage target.')
   }
   if (values.select && values['storage-stage']) throw new Error('Storage-only staging cannot select a Lanternwell release.')
+  if (!!values['derived-neutral-receipt'] !== !!values['derived-neutral-proofs']) {
+    throw new Error('Supply both the derived Neutral receipt and its private proof directory.')
+  }
   const candidate = await realpath(resolve(values.candidate))
   const files = path => standardFile(candidate, safePath(path)).catch(error => {
     if (error.code === 'ENOENT') return null
@@ -119,11 +127,17 @@ async function main() {
   const manifest = await load(resolve(values.candidate, 'release.json'))
   const story = await load(values['story-receipt'])
   const art = await load(values['art-receipt'])
+  const proofDir = values['derived-neutral-proofs'] && await realpath(resolve(values['derived-neutral-proofs']))
+  const derivedNeutral = proofDir ? {
+    receipt: await load(values['derived-neutral-receipt']),
+    readProof: path => standardFile(proofDir, path),
+  } : undefined
   let store, readPublished
   if (values['fixture-store']) {
     const root = resolve(values['fixture-store'])
     await mkdir(root, { recursive: true })
     store = fixtureStore(root)
+    if (derivedNeutral) derivedNeutral.readIndex = generation => standardFile(proofDir, 'farm-art.' + generation + '.json')
     readPublished = async path => (await store.get(path))?.bytes ?? null
   } else {
     if (values.bucket !== (process.env.STORY_BUCKET || 'uma-farm-content') ||
@@ -131,7 +145,13 @@ async function main() {
     const token = process.env.LANTERNWELL_OWNER_TOKEN
     if (!token && !values['storage-stage']) throw new Error('Owner authentication is required for published Lanternwell readback.')
     const origin = 'https://uma-farm.web.app'
-    store = cloudStore(values.bucket)
+    const access = storageToken()
+    store = cloudStorage(values.bucket, access)
+    if (derivedNeutral) {
+      const standard = cloudStorage('uma-platform-content', access)
+      derivedNeutral.readIndex = async generation =>
+        (await standard.readObject('art/universes/farm-life/index.json', generation))?.bytes
+    }
     if (token) readPublished = async path => {
       const result = await fetch(new URL('/api/lanternwell/' + safePath(path), origin), {
         headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(20000),
@@ -141,7 +161,7 @@ async function main() {
       return new Uint8Array(await result.arrayBuffer())
     }
   }
-  const report = await publishLanternwell({ manifest, files, story, art, store, readPublished, select: values.select,
+  const report = await publishLanternwell({ manifest, files, story, art, derivedNeutral, store, readPublished, select: values.select,
     expectedPrevious: values['expected-previous'] === 'absent' ? null : values['expected-previous'],
     expectedGeneration: values['expected-generation'], storageOnly: values['storage-stage'],
   })
