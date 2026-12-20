@@ -41,6 +41,14 @@ export function StandardPicture({ presentation, asset, fallback, className, cons
     data-lw-consumer={consumer} onError={() => setFailed(url)} /> : fallback ?? null
 }
 
+export function StandardBackdrop({ presentation, place, plate, className = 'lw-scene-plate', consumer, fallbackKey = consumer }: {
+  presentation?: LanternwellPresentation; place?: string; plate?: string; className?: string; consumer: string; fallbackKey?: string
+}) {
+  return <StandardPicture presentation={presentation} asset={plate ?? placePlate(presentation, place)}
+    className={className} consumer={consumer}
+    fallback={<span className="lw-schematic-plate" aria-hidden="true" data-lw-fallback={fallbackKey} />} />
+}
+
 export function StandardPortrait({ presentation, actor, outfit, expression, replacement, consumer }: {
   presentation?: LanternwellPresentation; actor: string; outfit?: FarmBaseOutfit; expression?: string; replacement?: string; consumer: string
 }) {

@@ -275,3 +275,51 @@ test('a checked successor reuses exact overlapping rows and rejects a changed pr
     `], { encoding: 'utf8' })
   assert.equal(check.status, 0, check.stderr)
 })
+
+test('uses exact stable portrait, combat and place bindings when a successor repins standard Art', () => {
+  const compiler = new URL('./lanternwell-checked.mjs', import.meta.url).href
+  const check = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', '--import', resolver,
+    '--input-type=module', '--eval', `
+      import assert from 'node:assert/strict'
+      import { appendCheckedStandardArt } from ${JSON.stringify(compiler)}
+      const asset = digit => ({ sha256: digit.repeat(64), bytes: 28 })
+      const base = () => ({
+        master: { version: '123456000000', artSha256: 'a'.repeat(64) },
+        assets: { 'reed-spring': asset('a') },
+        portraits: [{ actor: 'reed', base: 'reed-spring', expressions: {}, outfits: {
+          spring: { base: 'reed-spring', expressions: {} },
+        } }],
+        places: [], scenes: [], dates: [], fronts: [],
+      })
+      const before = base()
+      const standard = {
+        masterVersion: '654321000000', artSha256: 'b'.repeat(64), previousMaster: before.master,
+        actorCoverage: [
+          { actor: 'reed', existingApprovedOn: '2000-01-01', bases: { spring: asset('b') } },
+          { actor: 'fern', existingApprovedOn: '2000-01-01', bases: {
+            spring: asset('c'), pajamas: asset('d'), 'magical-transformation-var01': asset('e'),
+            'magical-transformation-var02': asset('f'),
+          } },
+        ],
+        bindings: {
+          assets: { 'court-plate': asset('1'), 'mist-guard': asset('2') },
+          places: [{ place: 'court', plate: 'court-plate' }],
+          fronts: [{ chapter: 'first-light', node: 'front', foes: { 'mist': 'mist-guard' } }],
+        },
+      }
+      const added = base()
+      assert.deepEqual(appendCheckedStandardArt(added, standard, ['reed', 'fern'], false), [])
+      assert.deepEqual(added.assets['reed-spring'], before.assets['reed-spring'])
+      assert.equal(added.master.version, standard.masterVersion)
+      assert.equal(added.portraits[1].base, 'fern-spring')
+      assert.equal(added.portraits[1].outfits.pajamas.base, 'fern-pajamas')
+      assert.equal(added.portraits[1].outfits['magical-transformation-var02'].base, 'fern-magical-transformation-var02')
+      assert.deepEqual(added.places, standard.bindings.places)
+      assert.deepEqual(added.fronts, standard.bindings.fronts)
+      assert.throws(() => appendCheckedStandardArt(base(), { ...standard, previousMaster: null }, [], false), /exact predecessor pin/)
+      assert.throws(() => appendCheckedStandardArt(base(), standard, ['other'], false), /missing exact approved regular base/)
+      assert.throws(() => appendCheckedStandardArt(base(), { ...standard, bindings: { assets: { 'reed-spring': asset('b') } } },
+        [], false), /change the predecessor asset/)
+    `], { encoding: 'utf8' })
+  assert.equal(check.status, 0, check.stderr)
+})
