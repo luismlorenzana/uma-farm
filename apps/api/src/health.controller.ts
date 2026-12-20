@@ -17,6 +17,7 @@ export class HealthController {
     if (!await REGIONAL_CONTENT.ready().catch(() => false)) {
       throw new ServiceUnavailableException('Farm release is unavailable.')
     }
-    return { ...this.health(), regional: REGIONAL_CONTENT.enabled }
+    const detached = await REGIONAL_CONTENT.detachedStandardVisuals()
+    return { ...this.health(), regional: REGIONAL_CONTENT.enabled, ...(detached ? { retiredStandardVisuals: detached } : {}) }
   }
 }

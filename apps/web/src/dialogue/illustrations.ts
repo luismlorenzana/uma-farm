@@ -5,7 +5,7 @@
 // Both are verified and cached on the device
 // by its hash. An Uma the art index doesn't list has none, known at once with nothing fetched, and her scenes play on her
 // bust. No title, path or picture of hers is in git. Loaded with the players and her profile.
-import { retiredNightIllustration } from '@farm/domain'
+import { retiredNightIllustration, withoutNumberedNightScenes } from '@farm/domain'
 import type { Illustrations } from '@luismlorenzana/uma-data'
 import type { ArtSource } from '@luismlorenzana/uma-kit/content'
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
@@ -51,7 +51,7 @@ function load(id: string, key: string): void {
   const from = source
   void from.illustrationsOf(id).catch(() => null).then((found) => {
     if (from !== source) return
-    read.set(key, found && { ...found, scenes: found.scenes.filter(scene => !retiredNightIllustration(scene)) })
+    read.set(key, found && { ...found, scenes: withoutNumberedNightScenes(found).scenes.filter(scene => !retiredNightIllustration(scene)) })
     changed()
   })
 }

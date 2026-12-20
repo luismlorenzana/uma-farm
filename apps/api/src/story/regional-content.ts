@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { DirectoryFileSource, BucketFileSource, PrivatePackModule, type FileSource } from '@luismlorenzana/uma-server/content'
-import { acceptsTierBuild, isTierPath, parseFarmPlates, parseTierRelease, tierFiles, TIER_POINTER, validateTierIndexes, type RetainedEdition, type TierFile } from '@farm/domain'
+import { acceptsTierBuild, isTierPath, nightRetirementPath, parseFarmPlates, parseNightRetirement, parseTierRelease, tierFiles, TIER_POINTER, validateTierIndexes, type RetainedEdition, type TierFile, type TierRelease } from '@farm/domain'
 
 const json = (bytes: Uint8Array) => JSON.parse(Buffer.from(bytes).toString('utf8')) as unknown
 const encoded = (value: unknown) => Buffer.from(JSON.stringify(value))
@@ -13,6 +13,7 @@ const match = (stored: Uint8Array | null, file: TierFile): stored is Uint8Array 
 export class RegionalContent {
   private cached?: { until: number; read: ReturnType<RegionalContent['open']> }
   private readonly snapshots = new Map<string, ReturnType<RegionalContent['openSnapshot']>>()
+  private detachment?: { fingerprint: string; proof: Promise<ReadonlySet<string>> }
   constructor(private readonly source: FileSource | null, private readonly build: string, private readonly now = Date.now) {}
   get enabled(): boolean { return this.source !== null }
 
@@ -41,11 +42,37 @@ export class RegionalContent {
       if (!file || file.bytes !== row.bytes || masterFiles.has(row.path)) throw new Error('Master file is outside the scoped release.')
       masterFiles.set(row.path, file)
     }
-    return { raw, release, files, master, masterFiles, version: manifest.version, createdAt: manifest.createdAt }
+    const detached = await this.detachedFor(digest(raw), release, files)
+    return { raw, release, files, master, masterFiles, detached, version: manifest.version, createdAt: manifest.createdAt }
   }
 
   async ready(): Promise<boolean> {
     return !this.enabled || (await this.current()) !== null
+  }
+
+  async detachedStandardVisuals(): Promise<number> {
+    return (await this.current())?.detached.size ?? 0
+  }
+
+  private async detachedFor(fingerprint: string, release: TierRelease, files: ReadonlyMap<string, TierFile>) {
+    if (this.detachment?.fingerprint === fingerprint) return this.detachment.proof
+    const raw = await this.source?.read(nightRetirementPath(fingerprint))
+    if (!raw) return new Set<string>()
+    const proof = (async () => {
+      const allowed = new Map(files)
+      for (const ref of release.retained ?? []) {
+        const archived = await this.snapshot(ref)
+        const old = archived.release
+        const [roster, story, master] = await Promise.all([old.roster, old.story, old.master].map(file => this.verified(file)))
+        if (!roster || !story || !master) throw new Error('A cold Valley archive is missing immutable indexes.')
+        validateTierIndexes(old, json(roster), json(story))
+        for (const file of archived.files.values()) allowed.set(file.path, file)
+      }
+      return parseNightRetirement(json(raw), fingerprint, allowed)
+    })()
+    this.detachment = { fingerprint, proof }
+    void proof.catch(() => { if (this.detachment?.proof === proof) this.detachment = undefined })
+    return proof
   }
 
   private current() {
@@ -71,7 +98,7 @@ export class RegionalContent {
     if (release.roster.sha256 !== ref.edition || !acceptsTierBuild(release, this.build)) {
       throw new Error('The retained Farm edition does not match its release.')
     }
-    return { raw, files: new Map(tierFiles(release).map(entry => [entry.path, entry])), splashes: new Set(release.splashHashes) }
+    return { raw, release, files: new Map(tierFiles(release).map(entry => [entry.path, entry])), splashes: new Set(release.splashHashes) }
   }
 
   private snapshot(ref: RetainedEdition) {
@@ -88,6 +115,7 @@ export class RegionalContent {
     const current = await this.current()
     if (!current) return null
     if (path === TIER_POINTER) return current.raw
+    if (current.detached.has(path)) return null
     const file = current.files.get(path)
     if (file) return this.verified(file)
     const retained = current.release.retained ?? []
@@ -112,7 +140,7 @@ export class RegionalContent {
     })
     if (path === manifest) return current.master
     const next = path.startsWith('files/') ? current.masterFiles.get(path.slice(6)) : undefined
-    return next ? this.verified(next) : null
+    return next && !current.detached.has(next.path) ? this.verified(next) : null
   }
 
   async standardSplashAllowed(hash: string): Promise<boolean> {

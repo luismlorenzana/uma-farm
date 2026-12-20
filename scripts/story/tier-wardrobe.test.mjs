@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { verifyWardrobeMaster } from './tier-wardrobe.mjs'
+import { planNightDetachment } from './tier-night-retire.mjs'
 
 const outfitNames = ['spring','summer','fall','winter','farm-work','garden-party','magical-transformation-var01',
   'magical-transformation-var02','swimsuit','wedding','pajamas']
@@ -38,4 +39,30 @@ test('blocks a new catalog paired with a crop from an earlier base or an unrelat
   const thumbnail = data()
   thumbnail.files.get('thumb.webp').wardrobeSourceSha256 = '0'.repeat(64)
   await assert.rejects(verifyWardrobeMaster(thumbnail), /approved painting and its replay thumbnail/)
+})
+
+
+test('an old numbered binding detaches only if its bytes have no surviving alias', async () => {
+  const stamp = (path, code) => ({ path, sha256: code.repeat(64), bytes: 1 })
+  const physical = file => ({ ...file, path: 'master/object.' + file.sha256 + file.path.slice(file.path.lastIndexOf('.')) })
+  const master = stamp('master/index.fixture.json', 'a')
+  const art = stamp('data/art.fixture.json', 'b')
+  const portrait = stamp('art/dialogue-portraits/fixture.json', 'c')
+  const old = stamp('art/numbered-night.webp', 'd')
+  const wins = stamp('art/regular-night.webp', 'e')
+  const both = stamp('art/another-numbered-night.webp', 'e')
+  const objects = [art, portrait, old, wins, both].map(physical)
+  const record = { bases: { 'pajamas-2': { path: old.path }, 'wedding-anniversary-1': { path: both.path },
+    pajamas: { path: wins.path } }, faces: {} }
+  const docs = new Map([[master.path, { art: art.path, files: [art, portrait, old, wins, both] }],
+    [physical(art).path, { dialoguePortraits: { '990001': portrait.path } }], [physical(portrait).path, record]])
+  const release = { master, story: stamp('story/index.fixture.json', '1'), roster: stamp('roster/selection.fixture.json', '2'), files: objects }
+  const before = JSON.stringify(record)
+  const result = await planNightDetachment([release], async file => {
+    assert.ok(docs.has(file.path), 'readback never fetches a visual file')
+    return docs.get(file.path)
+  })
+  assert.deepEqual(result.files, [physical(old)])
+  assert.equal(result.held, 1)
+  assert.equal(JSON.stringify(record), before)
 })

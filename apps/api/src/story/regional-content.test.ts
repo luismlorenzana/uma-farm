@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { expect, it } from 'vitest'
-import { storyFilePath, TIER_COMPATIBILITY, type TierRelease } from '@farm/domain'
+import { nightRetirementPath, storyFilePath, TIER_COMPATIBILITY, type TierRelease } from '@farm/domain'
 import { RegionalContent } from './regional-content'
 
 const digest = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex')
@@ -72,6 +72,21 @@ it('serves only promoted regional story and master objects, including when an ol
   expect(await cold.read(unreleased.path)).toBeNull()
   expect(requests).not.toContain(unreleased.path)
   expect(await cold.read(oldStory.path)).toBeNull()
+
+  const activeBytes = files.get('active.json')!
+  const fingerprint = digest(activeBytes)
+  files.set(nightRetirementPath(fingerprint), Buffer.from(JSON.stringify({ version: 1, activeSha256: fingerprint, files: [asset] })))
+  files.delete(asset.path)
+  requests.length = 0
+  const detached = new RegionalContent({ read: async path => { requests.push(path); return files.get(path) ?? null } }, 'development')
+  expect(await detached.ready()).toBe(true)
+  expect(await detached.detachedStandardVisuals()).toBe(1)
+  expect(await detached.read(archived.path)).toEqual(files.get(archived.path))
+  expect(await detached.read(master.path)).toEqual(files.get(master.path))
+  expect(await detached.read(story.path)).toEqual(files.get(story.path))
+  expect(await detached.read(asset.path)).toBeNull()
+  expect(await detached.read(plate.path)).toEqual(files.get(plate.path))
+  expect(requests).not.toContain(asset.path)
 
   files.set('active.json', Buffer.from(JSON.stringify(pointer)))
   files.set(asset.path, Buffer.from('wrong bytes'))

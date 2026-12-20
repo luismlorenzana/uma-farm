@@ -3,7 +3,7 @@
 // she's on a stage, through the content client (`client.dialoguePortraits`, checked against the release); each picture
 // then loads by its path, verified and cached on the device by its hash. An Uma the family doesn't hold has none, and her
 // bust falls back (`Bust.tsx`). No art, name or path of hers is in git. Loaded with the players.
-import { FARM_SEASONAL_OUTFITS, faceFor, type ArtOutfit } from '@farm/domain'
+import { FARM_SEASONAL_OUTFITS, faceFor, withoutNumberedNightPortraits, type ArtOutfit } from '@farm/domain'
 import { dialoguePortraitFor, type DialoguePortraits } from '@luismlorenzana/uma-data'
 import type { ArtSource } from '@luismlorenzana/uma-kit/content'
 import { useEffect, useSyncExternalStore } from 'react'
@@ -44,7 +44,7 @@ function load(id: string, key: string): void {
   const from = source
   void from.portraitsOf(id).catch(() => null).then((found) => {
     if (from !== source) return
-    read.set(key, found)
+    read.set(key, found && withoutNumberedNightPortraits(found))
     changed()
   })
 }

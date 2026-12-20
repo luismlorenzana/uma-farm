@@ -18,3 +18,16 @@ Use stable actor IDs and exact outfit keys. Farm's numbered Base Art reserves BA
 ## Delivery
 
 Merge after protected CI and verify the production build, ordinary authentication guard and approved metadata only. Platform publication and any Farm Story selection advance on their own approved handoffs. NB2 Part S still requires the scoped Story and standard Art receipts. See the [Farm standard wardrobe cutover](../../tier-releases.md#standard-wardrobe-cutover) and [Lanternwell reader contract](../../technical/lanternwell-release-contract.md).
+
+
+## Cold archive detachment
+
+Open and verify the original master and release indexes. Project numbered Pajamas and Anniversary artwork out of
+the dialogue and scene bindings and the standalone Pajamas walking atlas out of the walking bindings. The regular
+Date 01 base, its matching scene, and all shared or current visuals stay eligible. Leave story text, image inventory
+envelopes and original hashes available to validate the old save's release.
+
+Build the sidecar for the exact active pointer with the Farm night-art retirement tool. Reopen each retained index
+against its existing fingerprint and check the surviving references before making objects optional. Confirm hosted
+readiness and the detached-object count before any generation-guarded removal. Then confirm absent object metadata,
+the same retained pins and cold hosted readiness again.
