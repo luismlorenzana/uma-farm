@@ -165,6 +165,21 @@ const swatches = [
 ].map(value => Buffer.from(value, 'base64'))
 const swatch = (bytes: Buffer) => ({ sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length })
 
+function mockStandardSwatches() {
+  let objectId = 0
+  vi.stubGlobal('URL', class extends URL {
+    static override createObjectURL() { return 'blob:fixture-' + ++objectId }
+    static override revokeObjectURL() {}
+  })
+  const art = vi.mocked(readLanternwellAsset)
+  art.mockImplementation(async asset => {
+    const bytes = swatches.find(value => swatch(value).sha256 === asset.sha256)
+    if (!bytes || bytes.length !== asset.bytes) throw new Error('Unexpected fixture asset')
+    return new Uint8Array(bytes)
+  })
+  return art
+}
+
 function soloPresentation(newer = false) {
   const book = homeRoadEdition()
   book.places.push({ id: 'cafe', kind: 'cafe', area: 'lantern-house', name: 'Cafe' })
@@ -213,18 +228,7 @@ it('uses exact standard visuals from the pinned Home date and solo Bloom and ret
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
-  let objectId = 0
-  vi.stubGlobal('URL', class extends URL {
-    static override createObjectURL() { return 'blob:fixture-' + ++objectId }
-    static override revokeObjectURL() {}
-  })
-  const art = vi.mocked(readLanternwellAsset)
-  art.mockImplementation(async asset => {
-    const bytes = swatches.find(value => swatch(value).sha256 === asset.sha256)
-    if (!bytes || bytes.length !== asset.bytes) throw new Error('Unexpected fixture asset')
-    return new Uint8Array(bytes)
-  })
-
+  const art = mockStandardSwatches()
   const { choice, manifest } = await fixture(soloPresentation(), 'accepted', 2)
   const { choice: successor } = await fixture(soloPresentation(true), 'accepted', 2)
   const owner = 'lanternwell-normal-presentation'
@@ -318,7 +322,14 @@ it('takes a fresh resident through authored Home scenes, date and household to a
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
-  const book = homeStoryEdition()
+  const art = mockStandardSwatches()
+  const authored = homeStoryEdition()
+  const book = parseLanternwellEdition({ ...authored, campaign: { ...authored.campaign, presentation: {
+    version: 1, master: { version: '123456abcdef', artSha256: 'd'.repeat(64) },
+    assets: { reed: swatch(swatches[0]!), 'reed-work': swatch(swatches[1]!) },
+    portraits: [{ actor: 'reed', base: 'reed', outfits: { 'farm-work': { base: 'reed-work' } } }],
+    homeScenes: [{ scene: 'reed-intro', outfit: 'farm-work' }],
+  } } })
   const { choice, manifest } = await fixture(book, 'accepted', LANTERNWELL_HOME_STORY_COMMAND_VERSION)
   const alternate = structuredClone(book)
   alternate.campaign!.homeStories![0]!.first.lines[1] = 'A later edition changed this line.'
@@ -365,6 +376,8 @@ it('takes a fresh resident through authored Home scenes, date and household to a
   await mount(reopened, visits)
   await click(() => [...host.querySelectorAll('a')].find(node => node.textContent === 'Continue visit'))
   expect(host.querySelector('[aria-label="Introduce yourself"]')?.textContent).toContain('Let me show you the mark.')
+  await visibleAsset('home-reed-intro-portrait', 'reed-work')
+  expect(art).toHaveBeenCalledWith(swatch(swatches[1]!))
   await choose('Finish scene')
   expect((await read()).play.home.bonds.reed?.trust).toBe(1)
 
