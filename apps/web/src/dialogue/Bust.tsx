@@ -21,6 +21,7 @@ import { useGame } from '../save/game'
 import { whoIs } from '../story/people'
 import { useStory } from '../story/story'
 import { HerPicture } from './Avatar'
+import { BaseArtPlate, plateOutfit, useBaseArt } from './BaseArtPlate'
 import { BLANK_BASE, BlankBust, blankTint, type BlankTint } from './blank'
 import { portraitArt, portraitPick, usePortraitsState, usePreload, type PortraitPick } from './portraits'
 
@@ -87,13 +88,19 @@ export function RoleDisc({ id, size }: { id: CastId; size: number }) {
  * blank bust in that outfit with the line's face, else a role's disc. */
 export function SceneBust({ who, name, emote = null, size }: { who: string; name: string; emote?: string | null; size: number }) {
   const { id, pick, loading } = useBustPick(who, emote)
-  const { resilientPortrait } = useSceneLook()
+  const look = useSceneLook()
+  const plates = useBaseArt(id)
   if (id === null) return null
   if (isCastId(id)) return <RoleDisc id={id} size={Math.round(size * 0.74)} />
   const blank = <SceneBlank id={id} name={name} emote={emote} />
-  if (pick) return <Portrait key={`${id}:${pick.base.path}`} pick={pick} art={portraitArt()} label={name} height="100%"
-    fallback={resilientPortrait ? blank : undefined} />
-  if (loading && !resilientPortrait) return <span aria-hidden className="block shrink-0" style={{ height: '100%', aspectRatio: `${BLANK_BASE.width} / ${BLANK_BASE.height}` }} data-bust-art="loading" />
+  const outfit = plateOutfit(dressOf(look, id))
+  const plate = outfit && plates?.get(outfit)
+  const portrait = pick ? <Portrait key={`${id}:${pick.base.path}`} pick={pick} art={portraitArt()} label={name} height="100%"
+    fallback={look.resilientPortrait || plate ? blank : undefined} /> : blank
+  if (plate && pick?.outfit !== outfit && !loading) return <BaseArtPlate file={plate} label={name} fallback={portrait}
+    className="block h-full w-auto max-w-full object-contain select-none" />
+  if (pick) return portrait
+  if (loading && !look.resilientPortrait) return <span aria-hidden className="block shrink-0" style={{ height: '100%', aspectRatio: `${BLANK_BASE.width} / ${BLANK_BASE.height}` }} data-bust-art="loading" />
   return blank
 }
 

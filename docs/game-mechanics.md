@@ -9,6 +9,8 @@ The farmer spends daytime actions on the regional passes, plans local Morning cr
 The phone migrates an existing farm at an unspent morning with its progress and date intact. A save from before v5
 opens the start-over card. Play with the phone held sideways. [Save versions](#save-versions) · [The frame](#the-frame-landscape)
 
+In the Valley Library, a resident’s Profile offers Wardrobe when her edition has approved full-body art. It starts on the current season when available. In a scene, an exact outfit plate can stand in when that outfit has no dialogue portrait.
+
 ## Lanternwell
 
 Open **Menu → Lanternwell** in the installed Uma Farm app. **Home** has five quarters, the Green Belt and Lantern House. **Road** has the rail network, five city maps, the Tidecross ferry, and the Hollow mirrors. Map markers and directories open the same locations. **Chapters** browses the foundation plan by act, city, team, person, and nearby area, with links to declared prerequisites and maps. **People** links Home quarters and Road teams. **Menu** has Balanced and Saver rendering.

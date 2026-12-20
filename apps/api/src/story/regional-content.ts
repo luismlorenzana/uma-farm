@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { DirectoryFileSource, BucketFileSource, PrivatePackModule, type FileSource } from '@luismlorenzana/uma-server/content'
-import { acceptsTierBuild, isTierPath, parseTierRelease, tierFiles, TIER_POINTER, validateTierIndexes, type RetainedEdition, type TierFile } from '@farm/domain'
+import { acceptsTierBuild, isTierPath, parseFarmPlates, parseTierRelease, tierFiles, TIER_POINTER, validateTierIndexes, type RetainedEdition, type TierFile } from '@farm/domain'
 
 const json = (bytes: Uint8Array) => JSON.parse(Buffer.from(bytes).toString('utf8')) as unknown
 const encoded = (value: unknown) => Buffer.from(JSON.stringify(value))
@@ -23,7 +23,12 @@ export class RegionalContent {
     if (!acceptsTierBuild(release, this.build)) throw new Error('Regional content needs a compatible app build.')
     const [roster, story, master] = await Promise.all([release.roster, release.story, release.master].map(file => this.verified(file)))
     if (!roster || !story || !master) throw new Error('Regional release indexes are missing.')
-    validateTierIndexes(release, json(roster), json(story))
+    const { roster: selection } = validateTierIndexes(release, json(roster), json(story))
+    if (release.plates) {
+      const plates = await this.verified(release.plates)
+      if (!plates) throw new Error('The regional Base Art selection is missing.')
+      parseFarmPlates(json(plates), release, selection)
+    }
     const manifest = json(master) as { version?: unknown; createdAt?: unknown; files?: TierFile[] }
     if (typeof manifest.version !== 'string' || !/^[a-f0-9]{12}$/.test(manifest.version) || !Array.isArray(manifest.files)) {
       throw new Error('The scoped master manifest is invalid.')

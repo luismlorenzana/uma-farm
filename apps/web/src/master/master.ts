@@ -5,7 +5,7 @@
 // and each outfit's character and variant (the story's placeholders read her default outfit from them, on demand), seen
 // through the story pack's cast once it loads (`setMasterLens`).
 // Copied in shape from uma-rpg's `master/master.ts` (30a322a), cut to the sets the farm reads.
-import { isRosterId, type TalentOutfit } from '@farm/domain'
+import { isRosterId, type FarmPlates, type TalentOutfit } from '@farm/domain'
 import type { ArtIndex, Character, Outfit, ReleaseManifest } from '@luismlorenzana/uma-data'
 import { outfitRowBase, type OutfitRowBase } from '@luismlorenzana/uma-kit/roster'
 import { useSyncExternalStore } from 'react'
@@ -27,6 +27,7 @@ export interface MasterView {
   /** Each character's theme colours (`#rrggbb`), by character id: the blank bust's tint, read at runtime, never in git. */
   colors?: ReadonlyMap<string, { main: string; sub: string }>
   art: ArtIndex | null
+  plates?: FarmPlates
 }
 
 export type MasterState =

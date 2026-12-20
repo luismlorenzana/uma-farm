@@ -25,6 +25,7 @@ import { ValleyIcon } from '../world/ValleyIcon'
 import { MarriedLife } from './MarriedLife'
 import { Jewelry } from './Jewelry'
 import { RelationshipPage } from './RelationshipPage'
+import { LibraryWardrobe } from './LibraryWardrobe'
 import './library.css'
 
 const GalleryPage = lazy(() => import('./LibraryScenes'))
@@ -281,6 +282,7 @@ function BookProfile({ save, pack, days, id, nameOf, archived }: Omit<Base, 'mas
   return <>
     <h2>Profile</h2>
     <p>{profileLine(save, pack, id, days.birthdays).join(' · ')}</p>
+    <LibraryWardrobe id={id} name={nameOf(id)} />
     {(!atHome(save, id) || pack.town?.professions?.length || awayOn(save, id, save.calendar.day)) && <TownCard save={save} pack={pack} id={id} />}
     <div className="lib-head"><h3>Discoveries</h3>{archive.length > 0 && <Link className={button} replace
       to={libraryContext(libraryHref(id, 'profile') + (archived ? '' : '&facts=archive'), params)}>{archived ? 'Current' : 'Archive'}</Link>}</div>

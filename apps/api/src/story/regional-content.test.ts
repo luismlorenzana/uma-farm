@@ -46,16 +46,24 @@ it('serves only promoted regional story and master objects, including when an ol
   expect(requests).not.toContain(oldArt.path)
   const archived = { ...place('editions/snapshot', pointer), edition: roster.sha256 }
   const unreleased = place('editions/snapshot', { ...pointer, hidden: true })
+  const plate = place('master/plate', { invented: 'full-body pose' }, 'png')
+  const selected = place('master/plates', { version: 1, plates: [
+    { ...members[0], outfit: 'pajamas', sha256: plate.sha256 },
+  ] })
   const next = {
     ...pointer,
+    plates: selected,
     compatibility: TIER_COMPATIBILITY,
     roster: place('roster/selection', { version: 1, ranker: { revision: 2, sha256: 'a'.repeat(64) }, tiers: ['T1'], members }),
     master: place('master/index', { version: 'bbcdefabcdef', createdAt: '2026-12-03T00:00:00Z', files: [{ ...oldArt, path: 'art/invented.png' }] }),
-    files: [...Object.values(entries), oldArt],
+    files: [...Object.values(entries), oldArt, plate],
     splashHashes: [oldArt.sha256], retained: [archived],
   }
   files.set('active.json', Buffer.from(JSON.stringify(next)))
   const cold = new RegionalContent({ read: async path => { requests.push(path); return files.get(path) ?? null } }, 'development')
+  expect(await cold.read(selected.path)).toEqual(files.get(selected.path))
+  expect(await cold.read(plate.path)).toEqual(files.get(plate.path))
+  expect(await cold.standardSplashAllowed(plate.sha256)).toBe(false)
   expect(await cold.read(archived.path)).toEqual(files.get(archived.path))
   expect(await cold.read(master.path)).toEqual(files.get(master.path))
   expect(await cold.read(asset.path)).toEqual(files.get(asset.path))

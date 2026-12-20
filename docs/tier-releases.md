@@ -56,3 +56,22 @@ dialogue crop and the exact approved painting for its two sizes. Only include va
 or packing receipts.
 
 Use the existing morning cutover and retained editions for deployed saves. The compiler projects seasonal profile crops, removes retired numbered night wardrobes and superseded bases and splashes from the new index, and keeps every object referenced by surviving metadata. Verify coverage and the active and retained references through the [retirement packet](handoff/tasks/farm-base-art-runtime-retirement.md).
+
+
+### Approved full-body plates
+
+A regional edition can include a separate immutable Base Art selection. Each row pins one active Ranker actor, her
+story ID, an exact outfit key and the SHA-256 of a standard approved PNG. The Farm art-only cutover keeps the
+current Story and scoped master descriptors, archives the outgoing edition and changes the roster's content revision
+so an existing save picks it up at the normal unspent Morning. The active pointer generation guards the cutover.
+
+Run the read-only stage with
+`node --experimental-strip-types --import ./scripts/story/register-resolver.mjs scripts/story/tier-plates.mjs --source=<verified-art-receipt> --out=<ignored-directory> --expect-generation=<generation>`.
+The receipt pins the standard source index, canonical layout and role catalog generations and lists the exact actor
+slots. After the reader deploys, repeat with `--promote --build=<deployed-sha> --expect-plates=<staged-sha256>`.
+The publisher checks each source and destination object, writes the previous snapshot, then advances the Farm pointer.
+
+Choose **Uma Library → resident → Profile → Wardrobe** to see her selected full-body plate. The default is the
+current season when present. A scene can show the exact matching plate when it has no portrait for that outfit.
+The independently approved portrait, expressions, avatar crops, walking sprites and scene illustrations keep their
+existing bindings. The full-body PNG carries no Neutral frame or expression approval.
