@@ -1,9 +1,9 @@
 import { isFarmBaseOutfit, type FarmBaseOutfit } from '../story/farm-base-art'
 import type { HomeStory } from './home-story'
-import { homeStoryScenes } from './home-story'
+import { homeDateScenes, homeStoryScenes } from './home-story'
 import type { ChapterScript } from './campaign'
 import type { LanternwellCatalog } from './catalog'
-import type { HomeDateScript } from './social'
+import { dateScope, type HomeDateScript } from './social'
 
 export const LANTERNWELL_ASSET_PATH = /^asset\.[a-f0-9]{64}\.webp$/
 export const lanternwellAssetPath = (sha256: string) => 'asset.' + sha256 + '.webp'
@@ -25,7 +25,7 @@ export interface LanternwellPresentation {
   homeScenes?: ({ scene: string } & OutfitBinding)[]
   places: { place: string; plate: string }[]
   scenes: ({ chapter: string; node: string; plate?: string; actor?: string } & OutfitBinding)[]
-  dates: ({ actor: string; beat: DateBeat; place?: string; plate?: string } & OutfitBinding)[]
+  dates: ({ actor: string; route?: string; beat: DateBeat; place?: string; plate?: string } & OutfitBinding)[]
   fronts: { chapter: string; node: string; fighters: Record<string, string>; foes: Record<string, string> }[]
 }
 
@@ -122,6 +122,9 @@ export function parseLanternwellPresentation(value: unknown, catalog: Lanternwel
     return { outfit, expression }
   }
   const sceneActors = new Map(homeStories.flatMap(story => homeStoryScenes(story).map(scene => [scene.id, story.actor] as const)))
+  for (const date of dateScripts) {
+    if (date.story) for (const scene of homeDateScenes(date.story)) sceneActors.set(scene.id, date.actor)
+  }
   const homeScenes = optional(input.homeScenes, value => unique(list(value, 'Home art bindings').map(value => {
     const row = record(value, 'Home scene binding')
     const scene = key(row.scene, 'Home scene ID')
@@ -152,10 +155,12 @@ export function parseLanternwellPresentation(value: unknown, catalog: Lanternwel
   const dates = unique(list(input.dates, 'dates').map(value => {
     const row = record(value, 'date binding')
     const actor = person(row.actor)
-    if (!dateScripts.some(item => item.actor === actor)) fail('date script missing for ' + actor)
+    const route = optional(row.route, value => key(value, 'date route ID'))
+    if (!dateScripts.some(item => item.actor === actor && item.id === route)) fail('date script missing for ' + dateScope({ actor, id: route }))
     const beat: DateBeat = row.beat === 'invitation' || row.beat === 'accept' || row.beat === 'decline' ? row.beat : fail('date beat')
-    return { actor, beat, place: optional(row.place, venue), plate: optional(row.plate, assetKey), ...binding(actor, row) }
-  }), row => row.actor + '/' + row.beat, 'date binding')
+    return { actor, beat, place: optional(row.place, venue), plate: optional(row.plate, assetKey), ...binding(actor, row),
+      ...(route !== undefined && { route }) }
+  }), row => dateScope({ actor: row.actor, id: row.route }) + '/' + row.beat, 'date binding')
   const fronts = unique(list(input.fronts, 'fronts').map(value => {
     const row = record(value, 'front binding')
     const { chapter, node, step } = sceneNode(row)

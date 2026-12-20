@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { homeSceneFor, homeStoryOptions, isHomeParticipant, LANTERNWELL_OPENING_ACTOR, regionalPhaseKey, storyFor,
+import { dateKey, homeDateStoryFor, homeSceneFor, homeStoryOptions, isHomeParticipant, LANTERNWELL_OPENING_ACTOR, regionalPhaseKey,
   type HomeStoryReceipt } from '@farm/domain'
 import { Link } from 'react-router'
 import { useLanternwellGame } from './GameContext'
@@ -24,7 +24,8 @@ export function ActiveHomeStory({ visual }: { visual?: ReactNode }) {
   const presentation = rules.edition.campaign?.presentation
   const art = presentation?.homeScenes?.find(row => row.scene === scene.id)
   const done = run.line === scene.lines.length - 1
-  const dateLabels = storyFor(rules.edition, run.actor)?.date?.labels
+  const booking = run.day === undefined ? undefined : game.play.home.dates?.[dateKey(run.actor, run.day)]
+  const dateLabels = homeDateStoryFor(rules.edition, booking)?.labels
   return <section className="lw-dialogue" aria-label={labels[run.event]}>
     {visual ?? (presentation && <div className="lw-scene-visuals">
       <StandardPicture presentation={presentation} asset={placePlate(presentation, scene.place)}

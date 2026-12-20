@@ -57,7 +57,7 @@ export function FrontPrepare({ node, front, run, game }: {
         onClick={() => void send({ kind: 'enter-front', node: node.id, fighters: selection,
           ...(unit && wearer && { fitting: { actor: wearer.id, lot: unit.id, gear } }),
           ...(packed && { ration: { lot: packed.id, grade: packed.grade } }),
-        })}>Enter the Hollow</button>
+        })}>{front.arena === 'surface' ? 'Enter the breach' : 'Enter the Hollow'}</button>
     </div>
   </section>
 }

@@ -2,8 +2,8 @@ import { parseLanternwellCatalog, type LanternwellCatalog, type LanternwellChapt
 import { ELEMENTS, STYLES, type Element, type EnemySpec, type Style } from './hollow'
 import { parseLanternwellPresentation, type LanternwellPresentation } from './presentation'
 import type { HomeGrade } from './home'
-import { parseHomeStories, parseLanternwellOpening, type HomeScene, type HomeStory } from './home-story'
-import { BOND_RANKS, type BondRank, type HomeDateScript, type HomePerks } from './social'
+import { homeDateArea, parseHomeStories, parseLanternwellOpening, parseNamedDateStory, type HomeScene, type HomeStory } from './home-story'
+import { BOND_RANKS, dateScope, type BondRank, type HomeDateScript, type HomePerks } from './social'
 
 interface LanternwellLine { speaker?: string; text: string }
 export type Stance = 'guard' | 'focus'
@@ -11,12 +11,13 @@ export type ChapterNode =
   | { id: string; kind: 'scene'; lines: LanternwellLine[]; next: string; place?: string }
   | { id: string; kind: 'choice'; prompt: string; options: { id: string; label: string; stance: Stance; next: string }[] }
   | { id: string; kind: 'camp'; next: string }
-  | { id: string; kind: 'encounter'; place: string; fighters: { id: string; style: Style; element?: Element }[]; enemies: EnemySpec[]; next: string; seats?: number; rationGrade?: HomeGrade }
+  | { id: string; kind: 'encounter'; place: string; arena?: 'surface'; fighters: { id: string; style: Style; element?: Element }[]; enemies: EnemySpec[]; next: string; seats?: number; rationGrade?: HomeGrade }
   | { id: string; kind: 'ending'; text?: string }
 
 export interface ChapterScript {
   chapter: string
   entry: string
+  sceneEntry?: string
   start: string
   nodes: ChapterNode[]
 }
@@ -145,6 +146,7 @@ function parseNode(value: unknown): ChapterNode {
     }) }
     case 'camp': return { id: key, kind: row.kind, next: id(row.next) }
     case 'encounter': return { id: key, kind: row.kind, next: id(row.next), place: id(row.place),
+      ...(row.arena === undefined ? {} : { arena: row.arena === 'surface' ? row.arena : bad('unknown encounter arena') }),
       ...(row.seats === undefined ? {} : { seats: range(row.seats, 1, 5) }),
       ...(row.rationGrade === undefined ? {} : { rationGrade: range(row.rationGrade, 1, 2) as HomeGrade }),
       fighters: array(row.fighters, 1, 5).map(value => {
@@ -167,6 +169,7 @@ function validateScript(catalog: LanternwellCatalog, chapter: LanternwellChapter
   const city = chapterCity(catalog, chapter)
   if (!entry || entry.area !== (city ?? 'lantern-house')) bad(chapter.id + ' → ' + script.entry + ': entry is outside the chapter context')
   if (chapter.battles && !city && entry?.kind !== 'well') bad(chapter.id + ' → ' + script.entry + ': Hollow chapters must start at the well or on the Road')
+  if (script.sceneEntry && !catalog.places.some(place => place.id === script.sceneEntry)) bad(chapter.id + ': unknown scene entry')
   const declared = new Set(chapter.cast === 'any' ? catalog.people.map(person => person.id) : participants(chapter))
   const nodes = new Map(script.nodes.map(node => [node.id, node]))
   if (nodes.size !== script.nodes.length) bad('duplicate node')
@@ -187,9 +190,16 @@ function validateScript(catalog: LanternwellCatalog, chapter: LanternwellChapter
     if (speaker) bad(chapter.id + '/' + node.id + ' → ' + speaker + ': undeclared speaker')
     if (node.kind === 'encounter') {
       const place = catalog.places.find(p => p.id === node.place)
-      const mirror = catalog.areas.find(area => area.id === place?.area)
-      if (mirror?.kind !== 'hollow' || mirror.city !== city ||
-        (catalog.areas.some(area => area.id === chapter.area && area.kind === 'hollow') && mirror.id !== chapter.area)) bad(chapter.id + '/' + node.id + ' → ' + node.place + ': encounter is outside its Hollow')
+      const arena = catalog.areas.find(area => area.id === place?.area)
+      if (node.arena === 'surface') {
+        const hollow = catalog.areas.find(area => area.id === chapter.area)
+        if (city || hollow?.kind !== 'hollow' || arena?.kind !== 'quarter') {
+          bad(chapter.id + '/' + node.id + ' → ' + node.place + ': a surface breach needs a Home quarter')
+        }
+      } else if (arena?.kind !== 'hollow' || arena.city !== city ||
+        (catalog.areas.some(area => area.id === chapter.area && area.kind === 'hollow') && arena.id !== chapter.area)) {
+        bad(chapter.id + '/' + node.id + ' → ' + node.place + ': encounter is outside its Hollow')
+      }
       const fighters = new Set(node.fighters.map(fighter => fighter.id))
       const outsider = node.fighters.find(fighter => !declared.has(fighter.id))
       if (outsider) bad(chapter.id + '/' + node.id + ' → ' + outsider.id + ': illegal front fighter')
@@ -218,7 +228,8 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
   const graph = new Map(catalog.chapters.map(chapter => [chapter.id, chapter]))
   const scripts = array(input.scripts, 1, graph.size).map(value => {
     const row = obj(value)
-    const script = { chapter: id(row.chapter), entry: id(row.entry), start: id(row.start), nodes: array(row.nodes, 1, 180).map(parseNode) }
+    const script = { chapter: id(row.chapter), entry: id(row.entry), start: id(row.start), nodes: array(row.nodes, 1, 180).map(parseNode),
+      ...(row.sceneEntry === undefined ? {} : { sceneEntry: id(row.sceneEntry) }) }
     const chapter = graph.get(script.chapter) ?? bad('script chapter not in foundation: ' + script.chapter)
     validateScript(catalog, chapter, script)
     return script
@@ -230,18 +241,24 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
     const missing = chapter.needs.find(need => !published.has(need))
     if (missing) bad('release excludes a prerequisite script: ' + chapter.id + ' → ' + missing)
   }
-  const dates = input.dates === undefined ? undefined : array(input.dates, 0, catalog.people.length).map(value => {
+  const sceneIds = new Set<string>()
+  const dates = input.dates === undefined ? undefined : array(input.dates, 0, catalog.people.length * 32).map((value): HomeDateScript => {
     const row = obj(value)
     const actor = id(row.actor)
+    const route = row.id === undefined ? undefined : id(row.id)
     const place = id(row.place)
     if (!catalog.people.some(person => person.id === actor && person.romance)) bad('date actor ' + actor)
     const area = catalog.places.find(entry => entry.id === place)?.area
-    if (!catalog.areas.some(entry => entry.id === area && (entry.kind === 'house' || entry.kind === 'quarter'))) {
+    if (area === undefined || !homeDateArea(catalog, area, route !== undefined)) {
       bad('date ' + actor + ' → ' + place + ': Home venue required')
     }
+    if (route === undefined && (row.label !== undefined || row.story !== undefined)) bad('named date fields require a route ID')
+    const story = row.story === undefined ? undefined : parseNamedDateStory(row.story, catalog, place, sceneIds)
     return { actor, place, minRomance: range(row.minRomance, 1, 10), invitation: text(row.invitation),
-      accept: text(row.accept), decline: text(row.decline) }
+      accept: text(row.accept), decline: text(row.decline), ...(route !== undefined && { id: route, label: text(row.label) }),
+      ...(story && { story }) }
   })
+  if (dates && new Set(dates.map(dateScope)).size !== dates.length) bad('duplicate Home date binding')
   const perks = input.perks === undefined ? undefined : array(input.perks, 0, catalog.people.length).map(value => {
     const row = obj(value)
     const actor = id(row.actor)
@@ -249,10 +266,11 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
     const lines = obj(row.lines)
     return { actor, lines: Object.fromEntries(BOND_RANKS.map(rank => [rank, text(lines[rank])])) as Record<BondRank, string> }
   })
-  for (const entries of [dates, perks]) {
-    if (entries && new Set(entries.map(entry => entry.actor)).size !== entries.length) bad('duplicate Home actor binding')
+  if (perks && new Set(perks.map(entry => entry.actor)).size !== perks.length) bad('duplicate Home actor binding')
+  const homeStories = input.homeStories === undefined ? undefined : parseHomeStories(input.homeStories, catalog, dates ?? [], sceneIds)
+  for (const date of dates ?? []) {
+    if (date.story && !homeStories?.some(story => story.actor === date.actor && story.courtship)) bad(dateScope(date) + ' needs courtship for an authored date')
   }
-  const homeStories = input.homeStories === undefined ? undefined : parseHomeStories(input.homeStories, catalog, dates ?? [])
   const opening = input.opening === undefined ? undefined : parseLanternwellOpening(input.opening, catalog)
   const presentation = input.presentation === undefined ? undefined :
     parseLanternwellPresentation(input.presentation, catalog, scripts, dates ?? [], homeStories)

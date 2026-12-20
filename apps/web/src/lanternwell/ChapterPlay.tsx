@@ -219,16 +219,18 @@ function Scene({ node, run, game }: { node: Extract<ChapterNode, { kind: 'scene'
   const presentation = game.rules.edition.campaign?.presentation
   const visual = chapterVisual(presentation, run.chapter, node.id)
   const actor = line?.speaker ?? visual?.actor
+  const script = game.rules.scripts.get(run.chapter)
+  const place = node.place ?? (script?.start === node.id ? script?.sceneEntry : undefined)
   return <div className="lw-dialogue">
     {presentation && <div className="lw-scene-visuals">
-      <StandardPicture presentation={presentation} asset={visual?.plate ?? placePlate(presentation, node.place ?? run.entry.place)}
+      <StandardPicture presentation={presentation} asset={visual?.plate ?? placePlate(presentation, place ?? run.entry.place)}
         className="lw-scene-plate" consumer={'scene-' + node.id}
         fallback={<span className="lw-schematic-plate" data-lw-fallback={'scene-' + node.id} />} />
       {actor && <StandardPortrait presentation={presentation} actor={actor}
         outfit={visual?.actor === actor && (visual.outfit || visual.expression) ? visual.outfit : seasonalPortrait(game.play.home.turn.day)}
         expression={visual?.actor === actor ? visual?.expression : undefined} consumer={'scene-' + node.id + '-portrait'} />}
     </div>}
-    {node.place && <small>{game.rules.places.get(node.place)?.name}</small>}
+    {place && <small>{game.rules.places.get(place)?.name}</small>}
     {line?.speaker && <strong>{game.rules.people.get(line.speaker)?.name}</strong>}
     <p>{line?.text}</p>
     <div className="lw-action-row">
@@ -281,7 +283,9 @@ export function PlayChapter({ chapter, index }: { chapter: LanternwellChapter; i
   if (status === 'Completed') return <Journal receipt={play.journal[chapter.id]!} game={game} />
   const script = rules.scripts.get(chapter.id)
   const entry = script && destination(game, script.entry, index)
+  const sceneEntry = script?.sceneEntry && script.sceneEntry !== script.entry ? rules.places.get(script.sceneEntry) : undefined
   return <>
+    {sceneEntry && <p className="lw-note">Scene opens at {sceneEntry.name}</p>}
     <div className="lw-action-row">
       {status === 'Ready here' && <button type="button" className="lw-primary" disabled={pending}
         onClick={() => void send(rules.commandVersion >= LANTERNWELL_COMMAND_VERSION ?

@@ -1,7 +1,7 @@
 import { regionalPhaseKey } from '../region/turn'
 import { chapterCity, playableScripts, type ChapterNode, type ChapterScript, type LanternwellEdition, type Stance } from './campaign'
 import type { LanternwellChapter } from './catalog'
-import { LANTERNWELL_COMMAND_VERSION, LANTERNWELL_HOME_STORY_COMMAND_VERSION, LANTERNWELL_LEGACY_COMMAND_VERSION } from './release'
+import { LANTERNWELL_COMMAND_VERSION, LANTERNWELL_HOME_STORY_COMMAND_VERSION, LANTERNWELL_LEGACY_COMMAND_VERSION, LANTERNWELL_ROUTE_COMMAND_VERSION } from './release'
 import { settleHomeStory, type HomeStoryCommand } from './home-story-play'
 import { bondReadiness, settleHomeSocial, type HomeSocialCommand } from './social'
 import { beginHollow, hollowStep, type HollowAction, type HollowInput, type HollowState } from './hollow'
@@ -299,6 +299,9 @@ export function reduceLanternwell(rules: LanternwellRules, play: LanternwellPlay
     case 'book-date': case 'start-date': case 'answer-date': case 'spark-visit': {
       if (play.home.activeStory && command.kind !== 'book-date') throw new Error('Finish the open Home scene first.')
       requireCurrentRules(rules)
+      if (command.kind === 'book-date' && command.route !== undefined && rules.commandVersion < LANTERNWELL_ROUTE_COMMAND_VERSION) {
+        throw new Error('Named dates require current Lanternwell rules.')
+      }
       if (command.kind === 'spark-visit' && command.base) {
         const person = rules.people.get(command.actor)
         const city = person && rules.teams.get(person.team)?.city
