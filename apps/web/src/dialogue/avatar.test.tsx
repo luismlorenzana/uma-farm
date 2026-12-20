@@ -103,6 +103,8 @@ describe('her picture’s source', () => {
   it('is her season’s profile picture, shown whole; else her first with one in Farm Life’s order (spring first)', () => {
     expect(pictureSource(PROFILED, 'summer')).toEqual({ kind: 'profile', outfit: 'summer', path: PROFILED.bases.summer!.profile!.path })
     expect(pictureSource(PROFILED, 'winter')).toMatchObject({ kind: 'profile', outfit: 'winter' })
+    expect(pictureSource(PROFILED, 'summer', path => path !== PROFILED.bases.summer!.profile!.path))
+      .toMatchObject({ kind: 'base', outfit: 'summer', path: PROFILED.bases.summer!.path })
     expect(pictureSource(PROFILED, 'autumn')).toEqual({ kind: 'profile', outfit: 'spring', path: PROFILED.bases.spring!.profile!.path })
     expect(PROFILED.bases.summer!.profile).toMatchObject({ width: 192, height: 192 })
   })

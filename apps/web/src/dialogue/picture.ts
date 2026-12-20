@@ -43,12 +43,12 @@ export function pictureSource(p: DialoguePortraits, season: Season, allowed = (_
   const wanted = ART_NAMES[season]
   const canRead = (key: string) => {
     const base = p.bases[key]
-    return base && allowed(base.profile?.path ?? base.path)
+    return base && ((base.profile && allowed(base.profile.path)) || allowed(base.path))
   }
   const outfit = canRead(wanted) ? wanted : FARM_SEASONAL_OUTFITS.find(canRead)
   if (!outfit) return null
   const base = p.bases[outfit]!
-  if (base.profile) return { kind: 'profile', outfit, path: base.profile.path }
+  if (base.profile && allowed(base.profile.path)) return { kind: 'profile', outfit, path: base.profile.path }
   return { kind: 'base', outfit, path: base.path, width: base.width, height: base.height, frame: pictureFrame(base, p.faceSize) }
 }
 
