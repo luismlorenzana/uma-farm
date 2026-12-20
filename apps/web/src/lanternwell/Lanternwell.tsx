@@ -14,6 +14,7 @@ import { adoptProfile, prepareProfile, profileRef, readProfile, restoreCheckpoin
 import { GameProvider, useLanternwellGame } from './GameContext'
 import { calendarHref } from './SocialPlay'
 import { HomeClock, HomeLinks, HomeService, homeService } from './HomePlay'
+import { HomeOpening } from './HomeStoryPlay'
 import { chapterHref, personHref, TABS, indexCatalog, tabHref, type Tab } from './model'
 import './lanternwell.css'
 import './playable.css'
@@ -106,11 +107,12 @@ export function Workspace({ catalog, chooseProfile }: { catalog: LanternwellCata
     <div className="lw-frame">
       <div className="lw-top"><span>Lanternwell</span><span>{editionLabel(catalog.source)}</span>{game?.play.active && <Link to={chapterHref(game.play.active.chapter)}>Continue chapter</Link>}
         {(game?.play.home.activeDate || dateStory) && <Link to={calendarHref}>Continue date</Link>}
-        {story && !dateStory && <Link to={personHref(story.actor)}>Continue visit</Link>}</div>
+        {story?.event === 'opening' ? <Link to={tabHref('home')}>Continue opening</Link>
+          : story && !dateStory && <Link to={personHref(story.actor)}>Continue visit</Link>}</div>
       <main className="lw-content" ref={content}>
         {invalidChild ? <div className="lw-empty"><h1>Page unavailable</h1><Link to={tabHref(tab)}>Back to {labels[tab]}</Link></div> : <>
           {service ? <HomeService service={service} farm={params.get('farm') ?? undefined} /> : <>
-            {tab === 'home' && <><HomeClock controls /><HomeLinks farm={area && catalog.areas.some(row => row.id === area && row.kind === 'quarter') ? area : undefined} /></>}
+            {tab === 'home' && <><HomeClock controls /><HomeOpening /><HomeLinks farm={area && catalog.areas.some(row => row.id === area && row.kind === 'quarter') ? area : undefined} /></>}
             {tab === 'road' && <HomeClock />}
             {(tab === 'home' || tab === 'road') && <Atlas tab={tab} route={route} catalog={catalog} index={index} mode={mode} />}
           </>}

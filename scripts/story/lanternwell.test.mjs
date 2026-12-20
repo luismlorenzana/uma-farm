@@ -158,10 +158,11 @@ test('compiles a reproducible candidate, retains the prior book, and refuses an 
       chapters: ['arrival', 'return'], dates: ['reed'], homeScenes }
     const art = { version: 1, status: 'approved', kind: 'lanternwell-standard-art', receipt: 'fixture-art', release: manifest.release,
       assets: [{ id: 'reed-regular', sha256, format: 'standard', sourceSha256: digest('invented-swatch-source') }] }
-    const publish = ({ select = false, generation = '7', previous = expected } = {}) => spawnSync(process.execPath, [
+    const publish = ({ select = false, storageOnly = false, generation = '7', previous = expected } = {}) => spawnSync(process.execPath, [
       '--no-warnings', '--experimental-strip-types', '--import', resolver, publisher, '--candidate', output,
       '--fixture-store', store, '--story-receipt', storyFile, '--art-receipt', artFile,
       '--expected-generation', generation, '--expected-previous', previous, ...(select ? ['--select'] : []),
+      ...(storageOnly ? ['--storage-stage'] : []),
     ], { encoding: 'utf8' })
 
     await write(storyFile, {})
@@ -183,6 +184,19 @@ test('compiles a reproducible candidate, retains the prior book, and refuses an 
     assert.match(publish().stderr, /Standard asset missing or invalid/)
     await assert.rejects(readFile(storeFile(candidateName)), { code: 'ENOENT' })
     await writeFile(join(output, assetName), webp)
+
+    assert.match(publish({ storageOnly: true, select: true }).stderr, /cannot select/i)
+    assert.match(publish({ storageOnly: true, generation: '6' }).stderr, /generation changed/)
+    const storageStage = publish({ storageOnly: true })
+    assert.equal(storageStage.status, 0, storageStage.stderr)
+    const storageReceipt = JSON.parse(storageStage.stdout)
+    assert.equal(storageReceipt.mode, 'storage-staged')
+    assert.equal(storageReceipt.previousArchive, expected)
+    assert.equal(digest(await contents(candidateName)), manifest.release)
+    assert.deepEqual(await contents(assetName), webp)
+    assert.deepEqual(await contents('release.json'), priorBytes)
+    assert.deepEqual(await contents('rehearsal.json'), rehearsalBytes)
+    assert.equal((await json(storeFile('release.json'))).generation, '7')
 
     const stage = publish()
     assert.equal(stage.status, 0, stage.stderr)

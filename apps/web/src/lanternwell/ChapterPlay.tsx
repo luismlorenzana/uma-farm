@@ -221,13 +221,14 @@ function Scene({ node, run, game }: { node: Extract<ChapterNode, { kind: 'scene'
   const actor = line?.speaker ?? visual?.actor
   return <div className="lw-dialogue">
     {presentation && <div className="lw-scene-visuals">
-      <StandardPicture presentation={presentation} asset={visual?.plate ?? placePlate(presentation, run.entry.place)}
+      <StandardPicture presentation={presentation} asset={visual?.plate ?? placePlate(presentation, node.place ?? run.entry.place)}
         className="lw-scene-plate" consumer={'scene-' + node.id}
         fallback={<span className="lw-schematic-plate" data-lw-fallback={'scene-' + node.id} />} />
       {actor && <StandardPortrait presentation={presentation} actor={actor}
         outfit={visual?.actor === actor && (visual.outfit || visual.expression) ? visual.outfit : seasonalPortrait(game.play.home.turn.day)}
         expression={visual?.actor === actor ? visual?.expression : undefined} consumer={'scene-' + node.id + '-portrait'} />}
     </div>}
+    {node.place && <small>{game.rules.places.get(node.place)?.name}</small>}
     {line?.speaker && <strong>{game.rules.people.get(line.speaker)?.name}</strong>}
     <p>{line?.text}</p>
     <div className="lw-action-row">
@@ -261,7 +262,7 @@ function RoutePlayer({ run, game, index }: { run: ChapterRun; game: GameContextV
       <StandardPicture presentation={game.rules.edition.campaign?.presentation}
         asset={chapterVisual(game.rules.edition.campaign?.presentation, run.chapter, node.id)?.plate}
         className="lw-scene-plate" consumer={'scene-' + node.id} />
-      <h2>Chapter result</h2><p>{node.text}</p>
+      <h2>Chapter result</h2>{node.text && <p>{node.text}</p>}
       <div className="lw-action-row"><button type="button" className="lw-primary" disabled={pending}
         onClick={() => void send({ kind: 'finish', node: node.id }).then(ok => { if (ok && returnTo) navigate(returnTo) })}>
         {returnTo ? 'Record result and return' : 'Record result'}</button></div></section>}

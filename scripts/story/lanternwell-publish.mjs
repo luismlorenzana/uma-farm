@@ -103,12 +103,13 @@ async function main() {
     candidate: { type: 'string' }, 'story-receipt': { type: 'string' }, 'art-receipt': { type: 'string' },
     'expected-previous': { type: 'string' }, 'expected-generation': { type: 'string' },
     'fixture-store': { type: 'string' }, bucket: { type: 'string' },
-    select: { type: 'boolean', default: false },
+    select: { type: 'boolean', default: false }, 'storage-stage': { type: 'boolean', default: false },
   } })
   if (!values.candidate || !values['story-receipt'] || !values['art-receipt'] ||
     !values['expected-previous'] || !values['expected-generation'] || !!values['fixture-store'] === !!values.bucket) {
     throw new Error('Supply the candidate, both receipts, expected pointer digest or absent, expected generation, and exactly one storage target.')
   }
+  if (values.select && values['storage-stage']) throw new Error('Storage-only staging cannot select a Lanternwell release.')
   const candidate = await realpath(resolve(values.candidate))
   const files = path => standardFile(candidate, safePath(path)).catch(error => {
     if (error.code === 'ENOENT') return null
@@ -128,10 +129,10 @@ async function main() {
     if (values.bucket !== (process.env.STORY_BUCKET || 'uma-farm-content') ||
       !/^[a-z0-9][a-z0-9.-]*[a-z0-9]$/.test(values.bucket)) throw new Error('Use the configured Farm story bucket.')
     const token = process.env.LANTERNWELL_OWNER_TOKEN
-    if (!token) throw new Error('Owner authentication is required for published Lanternwell readback.')
+    if (!token && !values['storage-stage']) throw new Error('Owner authentication is required for published Lanternwell readback.')
     const origin = 'https://uma-farm.web.app'
     store = cloudStore(values.bucket)
-    readPublished = async path => {
+    if (token) readPublished = async path => {
       const result = await fetch(new URL('/api/lanternwell/' + safePath(path), origin), {
         headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(20000),
       })
@@ -142,7 +143,7 @@ async function main() {
   }
   const report = await publishLanternwell({ manifest, files, story, art, store, readPublished, select: values.select,
     expectedPrevious: values['expected-previous'] === 'absent' ? null : values['expected-previous'],
-    expectedGeneration: values['expected-generation'],
+    expectedGeneration: values['expected-generation'], storageOnly: values['storage-stage'],
   })
   process.stdout.write(JSON.stringify({ target: values['fixture-store'] ? 'fixture' : 'farm', ...report }, null, 2) + '\n')
 }

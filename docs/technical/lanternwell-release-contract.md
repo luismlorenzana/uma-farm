@@ -120,3 +120,20 @@ pnpm lanternwell:publish --candidate <staging-dir> --story-receipt <story-receip
 A later Silverbank chapter can stay listed in the directory until its own Story and standard Art scope is approved.
 
 [Architecture](architecture.md#lanternwell) · [LW3](../handoff/tasks/lanternwell-authored-cutover.md)
+
+
+## Authored opening and choices
+
+Command version 4 adds a dated profile's authored opening, named Home choices and the separate courtship answers.
+Each opening scene names its Home place and advances through the saved Home cursor without spending a Home action.
+A courtship branch can defer romance. Its final line settles the chosen result once. A booked date can branch before
+its invitation decision and move to an authored Home venue after the decision. Its booking place and turn still govern
+the action cost and outcome. A next-day scene is included only when that outcome has approved text.
+
+Version 4 chapter scenes can name the registered location of the dialogue. An ending with no narrative line gives the
+normal record-and-return control. The recorded Home and Road cursors, archived books and version 1–3 commands
+retain their original meanings.
+
+Use the publisher's storage-stage mode with the same exact approved receipts and prior generation to prepare
+immutable bytes and verify the canonical rehearsal directly in the private bucket. The mode cannot select
+a release. The normal publisher still requires authenticated owner readback before selection.

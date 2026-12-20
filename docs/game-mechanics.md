@@ -11,6 +11,8 @@ opens the start-over card. Play with the phone held sideways. [Save versions](#s
 
 In the Valley Library, a resident’s Profile offers Wardrobe when her edition has approved full-body art. It starts on the current season when available. In a scene, an exact outfit plate can stand in when that outfit has no dialogue portrait. Earlier Valley editions use their recorded story. An old numbered night outfit resolves to the regular wardrobe or the neutral fallback.
 
+An accepted Lanternwell book can open a saved Home introduction. Authored choices stay with their scene, and postponing courtship leaves the romance rank in place. A chapter can run while the Home scene is paused.
+
 ## Lanternwell
 
 Open **Menu → Lanternwell** in the installed Uma Farm app. **Home** has five quarters, the Green Belt and Lantern House. **Road** has the rail network, five city maps, the Tidecross ferry, and the Hollow mirrors. Map markers and directories open the same locations. **Chapters** browses the foundation plan by act, city, team, person, and nearby area, with links to declared prerequisites and maps. **People** links Home quarters and Road teams. **Menu** has Balanced and Saver rendering.

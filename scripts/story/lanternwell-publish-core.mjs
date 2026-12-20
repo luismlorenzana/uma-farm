@@ -25,12 +25,16 @@ function scopes(manifest, book, story, art) {
   assert(art?.version === 1 && art.kind === 'lanternwell-standard-art' && art.status === 'approved' &&
     art.release === manifest.release && receiptId(art.receipt) && Array.isArray(art.assets),
   'An approved standard Art receipt for this exact Lanternwell book is required.')
-  const { scripts, dates = [], presentation, homeStories } = book.campaign
+  const { scripts, dates = [], presentation, homeStories, opening } = book.campaign
   assert(Array.isArray(story.chapters) && same(story.chapters, scripts.map(script => script.chapter)) &&
     Array.isArray(story.dates) && same(story.dates, dates.map(date => date.actor)), 'Story receipt does not cover the exact chapter and date scope.')
   if (homeStories) {
     assert(Array.isArray(story.homeScenes) && same(story.homeScenes, homeStories.flatMap(homeStoryScenes).map(scene => scene.id)),
       'Story receipt does not cover the exact authored Home scenes.')
+  }
+  if (opening) {
+    assert(Array.isArray(story.opening) && same(story.opening, opening.map(scene => scene.id)),
+      'Story receipt does not cover the exact Home opening.')
   }
   const perks = new Set(book.campaign.perks?.map(row => row.actor))
   assert(dates.every(date => perks.has(date.actor)), 'An approved Lanternwell date needs all four bond perk lines.')
@@ -88,7 +92,9 @@ const sameManifest = (a, b) => canonicalLanternwell(a) === canonicalLanternwell(
 const pointerGeneration = async store => (await store.get(LANTERNWELL_RELEASE_FILE))?.generation ?? '0'
 
 export async function publishLanternwell({ manifest: input, files, story, art, store, readPublished,
-  expectedPrevious, expectedGeneration, select = false }) {
+  expectedPrevious, expectedGeneration, select = false, storageOnly = false }) {
+  assert(!(select && storageOnly), 'Storage-only staging cannot select a Lanternwell release.')
+  assert(storageOnly || typeof readPublished === 'function', 'Owner readback is required before Lanternwell publication.')
   assert(generationId(expectedGeneration), 'An exact expected selection generation is required.')
   const manifest = parseLanternwellManifest(input)
   assert(manifest.kind === 'accepted' && manifest.commands >= LANTERNWELL_COMMAND_VERSION,
@@ -120,6 +126,14 @@ export async function publishLanternwell({ manifest: input, files, story, art, s
   const next = encoded(manifest)
   const archive = sha256(next)
   await immutable(store, 'pointer.' + archive + '.json', next)
+  const approvals = { story: story.receipt, art: art.receipt, foundation: story.foundation, ranker: story.ranker }
+  if (storageOnly) {
+    const checked = await verifyLanternwellReadback(live, manifest, expectedPrevious)
+    assert(await pointerGeneration(store) === expectedGeneration && checked.rehearsal.pointerSha256 === rehearsalArchive,
+      'Lanternwell selection or rehearsal changed during storage staging.')
+    return { mode: 'storage-staged', candidate: checked.candidate, previous: checked.previous,
+      rehearsal: checked.rehearsal, retention: checked.retention, archive, previousArchive, rehearsalArchive, approvals }
+  }
   const published = source(readPublished)
   const advertised = await readLanternwellPointer(published, 'accepted')
   const checked = await verifyLanternwellReadback(published, manifest, advertised?.sha256 ?? null)
@@ -148,5 +162,5 @@ export async function publishLanternwell({ manifest: input, files, story, art, s
   }
   return { mode: select ? 'selected' : 'staged', candidate: checked.candidate, previous: planned.previous,
     rehearsal: planned.rehearsal, retention: checked.retention, archive, previousArchive, rehearsalArchive, selection,
-    approvals: { story: story.receipt, art: art.receipt, foundation: story.foundation, ranker: story.ranker } }
+    approvals }
 }

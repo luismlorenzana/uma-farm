@@ -274,7 +274,7 @@ function advanceChapter(rules: LanternwellRules, play: LanternwellPlay, command:
       const chapter = rules.chapters.get(run.chapter)
       if (node.kind !== 'ending' || !chapter || run.fronts.length !== chapter.battles || Object.hasOwn(play.journal, run.chapter)) break
       const receipt: ChapterReceipt = { chapter: run.chapter, entry: run.entry, seen: run.seen,
-        choices: run.choices, fronts: run.fronts, ending: node.text, followup: chapter.battles ? chapter.leads[0] : undefined }
+        choices: run.choices, fronts: run.fronts, ending: node.text ?? '', followup: chapter.battles ? chapter.leads[0] : undefined }
       const city = chapter.kind === 'base' ? chapterCity(rules.edition, chapter) : undefined
       const opened = city ? { ...play.road.opened, [city]: run.chapter } : play.road.opened
       const stop = run.entry.surface === 'road' ? run.entry.place : play.road.stop
