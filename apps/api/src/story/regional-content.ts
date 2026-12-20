@@ -22,7 +22,7 @@ export class RegionalContent {
     outing?: Uint8Array
     proof: Promise<ReadonlySet<string>>
   }
-  private derived?: { fingerprint: string; read: ReturnType<RegionalContent['openDerived']> }
+  private derived?: { fingerprint: string; sha256: string; read: ReturnType<RegionalContent['openDerived']> }
   private splash?: { fingerprint: string; read: ReturnType<RegionalContent['openSplash']> }
   constructor(private readonly source: FileSource | null, private readonly build: string, private readonly now = Date.now) {}
   get enabled(): boolean { return this.source !== null }
@@ -110,11 +110,12 @@ export class RegionalContent {
   }
 
   private async derivedFor(fingerprint: string, release: TierRelease) {
-    if (this.derived?.fingerprint === fingerprint) return this.derived.read
     const raw = await this.source?.read('master/derived-visuals.' + fingerprint + '.json')
     if (!raw) return
+    const sha256 = digest(raw)
+    if (this.derived?.fingerprint === fingerprint && this.derived.sha256 === sha256) return this.derived.read
     const read = this.openDerived(fingerprint, release, raw)
-    this.derived = { fingerprint, read }
+    this.derived = { fingerprint, sha256, read }
     void read.catch(() => { if (this.derived?.read === read) this.derived = undefined })
     return read
   }

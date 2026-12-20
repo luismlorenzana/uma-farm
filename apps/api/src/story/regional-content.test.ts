@@ -48,6 +48,7 @@ it('serves only promoted regional story and master objects, including when an ol
   const unreleased = place('editions/snapshot', { ...pointer, hidden: true })
   const plate = place('master/plate', { invented: 'full-body pose' }, 'png')
   const retiredAtlas = place('master/object', { invented: 'old walking atlas' }, 'webp')
+  const retiredProfile = place('master/object', { invented: 'old seasonal profile' }, 'webp')
   const retiredSplash = place('master/object', { invented: 'old scene plate' }, 'webp')
   const neutral = place('master/neutral', { invented: 'verified neutral' }, 'webp')
   const selected = place('master/plates', { version: 1, plates: [
@@ -58,8 +59,9 @@ it('serves only promoted regional story and master objects, including when an ol
     plates: selected,
     compatibility: TIER_COMPATIBILITY,
     roster: place('roster/selection', { version: 1, ranker: { revision: 2, sha256: 'a'.repeat(64) }, tiers: ['T1'], members }),
-    master: place('master/index', { version: 'bbcdefabcdef', createdAt: '2026-12-03T00:00:00Z', files: [{ ...oldArt, path: 'art/invented.png' }] }),
-    files: [...Object.values(entries), oldArt, plate, retiredAtlas, retiredSplash],
+    master: place('master/index', { version: 'bbcdefabcdef', createdAt: '2026-12-03T00:00:00Z',
+      files: [{ ...oldArt, path: 'art/invented.png' }, { ...retiredProfile, path: 'art/invented-profile.webp' }] }),
+    files: [...Object.values(entries), oldArt, plate, retiredAtlas, retiredSplash, retiredProfile],
     splashHashes: [oldArt.sha256, retiredSplash.sha256], retained: [archived],
   }
   files.set('active.json', Buffer.from(JSON.stringify(next)))
@@ -130,6 +132,17 @@ it('serves only promoted regional story and master objects, including when an ol
   expect(await detached.read(retiredSplash.path)).toBeNull()
   expect(requests).not.toContain(retiredSplash.path)
   expect(await detached.read(neutral.path)).toEqual(files.get(neutral.path))
+
+  expect(await detached.readMaster('files/art/invented-profile.webp', fallback)).toEqual(files.get(retiredProfile.path))
+  const updatedDerived = { ...JSON.parse(derived.toString()), retired: [retiredAtlas.sha256, retiredProfile.sha256] }
+  files.set('master/derived-visuals.' + fingerprint + '.json', Buffer.from(JSON.stringify(updatedDerived)))
+  now += 5000
+  requests.length = 0
+  expect(await detached.detachedStandardVisuals()).toBe(5)
+  expect(await detached.readMaster('files/art/invented-profile.webp', fallback)).toBeNull()
+  expect(requests).not.toContain(retiredProfile.path)
+  expect(await detached.read(neutral.path)).toEqual(files.get(neutral.path))
+  expect(await detached.read(archived.path)).toEqual(files.get(archived.path))
 
   files.set('active.json', Buffer.from(JSON.stringify(pointer)))
   files.set(asset.path, Buffer.from('wrong bytes'))
