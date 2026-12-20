@@ -100,9 +100,8 @@ const sameManifest = (a, b) => canonicalLanternwell(a) === canonicalLanternwell(
 const pointerGeneration = async store => (await store.get(LANTERNWELL_RELEASE_FILE))?.generation ?? '0'
 
 export async function publishLanternwell({ manifest: input, files, story, art, store, readPublished,
-  expectedPrevious, expectedGeneration, select = false, storageOnly = false, derivedNeutral }) {
+  expectedPrevious, expectedGeneration, select = false, storageOnly = false, derivedNeutral, confirmRuntime }) {
   assert(!(select && storageOnly), 'Storage-only staging cannot select a Lanternwell release.')
-  assert(storageOnly || typeof readPublished === 'function', 'Owner readback is required before Lanternwell publication.')
   assert(generationId(expectedGeneration), 'An exact expected selection generation is required.')
   const manifest = parseLanternwellManifest(input)
   assert(manifest.kind === 'accepted' && manifest.commands >= LANTERNWELL_COMMAND_VERSION,
@@ -165,33 +164,59 @@ export async function publishLanternwell({ manifest: input, files, story, art, s
     return { mode: 'storage-staged', candidate: checked.candidate, previous: checked.previous,
       rehearsal: checked.rehearsal, retention: checked.retention, archive, previousArchive, rehearsalArchive, approvals }
   }
-  const published = source(readPublished)
-  const advertised = await readLanternwellPointer(published, 'accepted')
-  const checked = await verifyLanternwellReadback(published, manifest, advertised?.sha256 ?? null)
-  assert(checked.previous?.path === planned.previous?.path &&
-    checked.previous?.release === planned.previous?.release &&
-    checked.previous?.commands === planned.previous?.commands && checked.previous?.profile === planned.previous?.profile &&
-    checked.rehearsal.release === planned.rehearsal.release && checked.rehearsal.commands === planned.rehearsal.commands,
-  'Authenticated Lanternwell reader differs from the selected or rehearsal storage pointer.')
-  // The previously read hash guards legacy selection. The conditional write below guards the versioned pointer atomically.
+  const operator = confirmRuntime ? await confirmRuntime() : undefined
+  const published = readPublished ? source(readPublished) : undefined
+  const verified = await verifyLanternwellReadback(live, manifest, expectedPrevious)
+  if (published) {
+    const advertised = await readLanternwellPointer(published, 'accepted')
+    const checked = await verifyLanternwellReadback(published, manifest, advertised?.sha256 ?? null)
+    assert(checked.previous?.path === planned.previous?.path &&
+      checked.previous?.release === planned.previous?.release &&
+      checked.previous?.commands === planned.previous?.commands && checked.previous?.profile === planned.previous?.profile &&
+      checked.rehearsal.release === planned.rehearsal.release && checked.rehearsal.commands === planned.rehearsal.commands,
+    'Authenticated Lanternwell reader differs from the selected or rehearsal storage pointer.')
+  }
   const before = await readLanternwellPointer(live, 'accepted')
   const practice = await readLanternwellPointer(live, 'rehearsal')
+  const original = await store.get(LANTERNWELL_RELEASE_FILE)
   assert((before?.sha256 ?? null) === expectedPrevious && practice?.sha256 === rehearsalArchive &&
-    await pointerGeneration(store) === expectedGeneration, 'Lanternwell selection or rehearsal changed during publication.')
+    (original?.generation ?? '0') === expectedGeneration,
+  'Lanternwell selection or rehearsal changed during publication.')
 
   let selection
   if (select) {
-    await store.put(LANTERNWELL_RELEASE_FILE, next, expectedGeneration, false)
-    const selected = await store.get(LANTERNWELL_RELEASE_FILE)
-    assert(selected && sha256(selected.bytes) === archive, 'Selected Lanternwell storage readback differs.')
-    const pointer = await readLanternwellPointer(published, 'accepted')
-    assert(pointer?.path === LANTERNWELL_RELEASE_FILE && sameManifest(parseLanternwellManifest(JSON.parse(decode(pointer.bytes))), manifest),
-      'Authenticated Lanternwell selected readback differs.')
-    const confirmation = await verifyLanternwellReadback(published, manifest, pointer.sha256)
-    assert(confirmation.rehearsal.release === planned.rehearsal.release, 'Lanternwell rehearsal changed during selection.')
-    selection = { generation: selected.generation, pointerSha256: archive }
+    const generation = await store.put(LANTERNWELL_RELEASE_FILE, next, expectedGeneration, false)
+    assert(generationId(generation) && generation !== '0', 'The written Lanternwell selection generation is unavailable.')
+    try {
+      const selected = await store.get(LANTERNWELL_RELEASE_FILE)
+      assert(selected?.generation === generation && sha256(selected.bytes) === archive, 'Selected Lanternwell storage readback differs.')
+      const confirmation = await verifyLanternwellReadback(live, manifest, archive)
+      assert(confirmation.rehearsal.release === planned.rehearsal.release, 'Lanternwell rehearsal changed during selection.')
+      if (published) {
+        const pointer = await readLanternwellPointer(published, 'accepted')
+        assert(pointer?.path === LANTERNWELL_RELEASE_FILE && sameManifest(parseLanternwellManifest(JSON.parse(decode(pointer.bytes))), manifest),
+          'Authenticated Lanternwell selected readback differs.')
+        const owner = await verifyLanternwellReadback(published, manifest, pointer.sha256)
+        assert(owner.rehearsal.release === planned.rehearsal.release, 'Owner rehearsal readback changed during selection.')
+      }
+      if (confirmRuntime) await confirmRuntime()
+      selection = { generation, pointerSha256: archive }
+    } catch (error) {
+      try {
+        const written = await store.get(LANTERNWELL_RELEASE_FILE)
+        assert(written?.generation === generation && sha256(written.bytes) === archive,
+          'The selector changed after this operator wrote it.')
+        if (original) await store.put(LANTERNWELL_RELEASE_FILE, original.bytes, generation, false)
+        else await store.remove(LANTERNWELL_RELEASE_FILE, generation)
+        const restored = await readLanternwellPointer(live, 'accepted')
+        assert((restored?.sha256 ?? null) === expectedPrevious, 'Restored Lanternwell pointer readback differs.')
+      } catch (rollback) {
+        throw new Error('Lanternwell selection readback failed and rollback could not be verified: ' + rollback.message, { cause: error })
+      }
+      throw new Error('Lanternwell selection readback failed and the prior selector was restored: ' + error.message, { cause: error })
+    }
   }
-  return { mode: select ? 'selected' : 'staged', candidate: checked.candidate, previous: planned.previous,
-    rehearsal: planned.rehearsal, retention: checked.retention, archive, previousArchive, rehearsalArchive, selection,
-    approvals }
+  return { mode: select ? 'selected' : 'staged', candidate: verified.candidate, previous: planned.previous,
+    rehearsal: planned.rehearsal, retention: planned.retention, archive, previousArchive, rehearsalArchive,
+    approvals, selection, operator, ownerProbe: !!published }
 }

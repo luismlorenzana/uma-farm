@@ -3,6 +3,7 @@ import { spawnSync } from 'node:child_process'
 import { mkdir, readFile, realpath, rename, rm, rmdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
+import { FARM_ORIGIN, verifyLanternwellOperatorRuntime } from './lanternwell-operator.mjs'
 import { publishLanternwell } from './lanternwell-publish-core.mjs'
 import { gcloudEnv } from './ship.mjs'
 import { standardFile } from './tier-release.mjs'
@@ -37,8 +38,19 @@ function fixtureStore(root) {
         const generation = (BigInt(expected) + 1n).toString()
         await writeFile(temporary, JSON.stringify({ generation, bytes: bytes.toString('base64') }), { flag: 'wx' })
         await rename(temporary, file(path))
+        return generation
       } finally {
         await rm(temporary, { force: true })
+        await rmdir(lock)
+      }
+    },
+    async remove(path, expected) {
+      const lock = file(path) + '.lock'
+      await mkdir(lock)
+      try {
+        if ((await get(path))?.generation !== expected) throw new Error('Fixture rollback generation precondition failed.')
+        await rm(file(path))
+      } finally {
         await rmdir(lock)
       }
     },
@@ -91,7 +103,16 @@ function cloudStorage(bucket, token) {
       const result = await request('/upload/storage/v1/b/' + bucket + '/o?uploadType=multipart&ifGenerationMatch=' + expected,
         'POST', { 'Content-Type': 'multipart/related; boundary=' + boundary }, multipart)
       if (!result.ok) throw new Error('Lanternwell conditional write failed for ' + path + ': HTTP ' + result.status)
-      await result.arrayBuffer()
+      const { generation } = await result.json()
+      if (typeof generation !== 'string' || !/^[1-9][0-9]*$/.test(generation)) {
+        throw new Error('Cloud Storage did not confirm the written generation for ' + path)
+      }
+      return generation
+    },
+    async remove(path, expected) {
+      const name = encodeURIComponent('lanternwell/' + safePath(path))
+      const result = await request('/storage/v1/b/' + bucket + '/o/' + name + '?ifGenerationMatch=' + expected, 'DELETE')
+      if (!result.ok) throw new Error('Lanternwell conditional rollback failed for ' + path + ': HTTP ' + result.status)
     },
   }
 }
@@ -107,7 +128,7 @@ async function main() {
     candidate: { type: 'string' }, 'story-receipt': { type: 'string' }, 'art-receipt': { type: 'string' },
     'derived-neutral-receipt': { type: 'string' }, 'derived-neutral-proofs': { type: 'string' },
     'expected-previous': { type: 'string' }, 'expected-generation': { type: 'string' },
-    'fixture-store': { type: 'string' }, bucket: { type: 'string' },
+    'fixture-store': { type: 'string' }, bucket: { type: 'string' }, 'deployed-build': { type: 'string' },
     select: { type: 'boolean', default: false }, 'storage-stage': { type: 'boolean', default: false },
   } })
   if (!values.candidate || !values['story-receipt'] || !values['art-receipt'] ||
@@ -132,19 +153,21 @@ async function main() {
     receipt: await load(values['derived-neutral-receipt']),
     readProof: path => standardFile(proofDir, path),
   } : undefined
-  let store, readPublished
+  let store, readPublished, confirmRuntime
   if (values['fixture-store']) {
     const root = resolve(values['fixture-store'])
     await mkdir(root, { recursive: true })
     store = fixtureStore(root)
     if (derivedNeutral) derivedNeutral.readIndex = generation => standardFile(proofDir, 'farm-art.' + generation + '.json')
-    readPublished = async path => (await store.get(path))?.bytes ?? null
   } else {
     if (values.bucket !== (process.env.STORY_BUCKET || 'uma-farm-content') ||
       !/^[a-z0-9][a-z0-9.-]*[a-z0-9]$/.test(values.bucket)) throw new Error('Use the configured Farm story bucket.')
     const token = process.env.LANTERNWELL_OWNER_TOKEN
-    if (!token && !values['storage-stage']) throw new Error('Owner authentication is required for published Lanternwell readback.')
-    const origin = 'https://uma-farm.web.app'
+    if (values.select && !/^[a-f0-9]{40}$/.test(values['deployed-build'] ?? '')) {
+      throw new Error('Supply --deployed-build for the exact production Farm release.')
+    }
+    if (values['deployed-build']) confirmRuntime = () =>
+      verifyLanternwellOperatorRuntime({ expectedBuild: values['deployed-build'], release: manifest.release })
     const access = storageToken()
     store = cloudStorage(values.bucket, access)
     if (derivedNeutral) {
@@ -153,7 +176,7 @@ async function main() {
         (await standard.readObject('art/universes/farm-life/index.json', generation))?.bytes
     }
     if (token) readPublished = async path => {
-      const result = await fetch(new URL('/api/lanternwell/' + safePath(path), origin), {
+      const result = await fetch(new URL('/api/lanternwell/' + safePath(path), FARM_ORIGIN), {
         headers: { Authorization: 'Bearer ' + token }, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(20000),
       })
       if (result.status === 404) return null
@@ -161,7 +184,7 @@ async function main() {
       return new Uint8Array(await result.arrayBuffer())
     }
   }
-  const report = await publishLanternwell({ manifest, files, story, art, derivedNeutral, store, readPublished, select: values.select,
+  const report = await publishLanternwell({ manifest, files, story, art, derivedNeutral, store, readPublished, confirmRuntime, select: values.select,
     expectedPrevious: values['expected-previous'] === 'absent' ? null : values['expected-previous'],
     expectedGeneration: values['expected-generation'], storageOnly: values['storage-stage'],
   })
