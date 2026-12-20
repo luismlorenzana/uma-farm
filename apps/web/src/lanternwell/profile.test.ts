@@ -330,6 +330,12 @@ it('keeps prior pins and settles each married evening and its morning once on th
     const { key, line } = state.home.activeStory!
     send({ kind: 'next-home-story', key, line })
   }
+  const earlierInvite = { kind: 'start-home-story', actor: 'reed', scene: 'reed-house-invite', phase: phase() } as const
+  const earlierRules = makeLanternwellRules(prior, LANTERNWELL_HOME_STORY_COMMAND_VERSION)
+  const resumeEarlierInvite = { kind: 'next-home-story', key: phase() + '/reed-house-invite', line: 0 } as const
+  const replayEarlierInvite = (target: typeof rules) =>
+    [earlierInvite, resumeEarlierInvite].reduce((play, command) => reduceLanternwell(target, play, command), base)
+  expect(replayEarlierInvite(rules)).toEqual(replayEarlierInvite(earlierRules))
   expect(options()).not.toContainEqual(expect.objectContaining({ event: 'household-night' }))
   open('reed-invitation')
   next()

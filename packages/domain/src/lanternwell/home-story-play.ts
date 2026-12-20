@@ -123,7 +123,9 @@ function start(edition: LanternwellEdition, home: LanternwellHome,
     const booked = settleHomeSocial(edition, home, { kind: 'start-date', actor, day, phase })
     return { ...booked, activeStory: { actor, key, scene, day, event: 'invitation', line: 0 } }
   }
-  const option = homeStoryOptions(edition, home, actor).find(row => row.scene.id === scene && row.day === day)
+  const earlierInvite = storyFor(edition, actor)?.participation?.invite.id
+  const option = homeStoryOptions(edition, home, actor).find(row => row.day === day &&
+    (row.scene.id === scene || (row.event === 'invite' && earlierInvite === scene)))
   const canShare = option?.event === 'visit' || option?.event === 'gathering' || option?.event === 'memory'
   if (!option || (meal !== undefined && !canShare)) throw new Error('This Home scene is unavailable now.')
   const result = visitHome(edition, home, phase, actor, option.event === 'courtship' ? 'court' : 'talk')
