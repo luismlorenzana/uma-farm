@@ -2,14 +2,15 @@ import { parseLanternwellCatalog, type LanternwellCatalog, type LanternwellChapt
 import { ELEMENTS, STYLES, type Element, type EnemySpec, type Style } from './hollow'
 import { parseLanternwellPresentation, type LanternwellPresentation } from './presentation'
 import type { HomeGrade } from './home'
-import { homeDateArea, parseHomeStories, parseLanternwellOpening, parseNamedDateStory, type HomeScene, type HomeStory } from './home-story'
+import { homeDateArea, parseHomeMemories, parseHomeStories, parseLanternwellOpening, parseNamedDateStory, type HomeMemory, type HomeScene, type HomeStory } from './home-story'
 import { BOND_RANKS, dateScope, type BondRank, type HomeDateScript, type HomePerks } from './social'
 
-interface LanternwellLine { speaker?: string; text: string }
+interface LanternwellLine { speaker?: string; speakerLabel?: string; cue?: 'bloom' | 'charm' | 'name'; text: string }
 export type Stance = 'guard' | 'focus'
 export type ChapterNode =
   | { id: string; kind: 'scene'; lines: LanternwellLine[]; next: string; place?: string }
-  | { id: string; kind: 'choice'; prompt: string; options: { id: string; label: string; stance: Stance; next: string }[] }
+  | { id: string; kind: 'choice'; prompt: string; options: { id: string; label: string; stance: Stance; next: string; flag?: string }[] }
+  | { id: string; kind: 'condition'; flag: string; yes: string; no: string }
   | { id: string; kind: 'camp'; next: string }
   | { id: string; kind: 'encounter'; place: string; arena?: 'surface'; fighters: { id: string; style: Style; element?: Element }[]; enemies: EnemySpec[]; next: string; seats?: number; rationGrade?: HomeGrade }
   | { id: string; kind: 'ending'; text?: string }
@@ -18,12 +19,13 @@ export interface ChapterScript {
   chapter: string
   entry: string
   sceneEntry?: string
+  homeThread?: string
   start: string
   nodes: ChapterNode[]
 }
 
 export interface LanternwellEdition extends LanternwellCatalog {
-  campaign?: { version: 1; scripts: ChapterScript[]; dates?: HomeDateScript[]; perks?: HomePerks[]; presentation?: LanternwellPresentation; homeStories?: HomeStory[]; opening?: HomeScene[] }
+  campaign?: { version: 1; scripts: ChapterScript[]; dates?: HomeDateScript[]; perks?: HomePerks[]; presentation?: LanternwellPresentation; homeStories?: HomeStory[]; memories?: HomeMemory[]; opening?: HomeScene[] }
 }
 
 export function homeWell(catalog: LanternwellCatalog) {
@@ -130,6 +132,10 @@ const range = (value: unknown, lo: number, hi: number): number =>
 const style = (value: unknown): Style => STYLES.find(kind => kind === value) ?? bad('invalid attack style')
 
 const element = (value: unknown): Element => ELEMENTS.find(kind => kind === value) ?? bad('invalid Bloom element')
+const flagId = (value: unknown) => {
+  if (typeof value !== 'string' || value.length > 220 || !/^[a-z0-9-]+:[a-z0-9-]+$/.test(value)) return bad('invalid chapter flag')
+  return value
+}
 
 function parseNode(value: unknown): ChapterNode {
   const row = obj(value)
@@ -137,13 +143,19 @@ function parseNode(value: unknown): ChapterNode {
   switch (row.kind) {
     case 'scene': return { id: key, kind: row.kind, next: id(row.next), ...(row.place === undefined ? {} : { place: id(row.place) }), lines: array(row.lines, 1, 40).map(value => {
       const line = obj(value)
-      return { text: text(line.text), speaker: line.speaker === undefined ? undefined : id(line.speaker) }
+      const cue = line.cue
+      if (cue !== undefined && cue !== 'bloom' && cue !== 'charm' && cue !== 'name') bad('unknown story cue')
+      return { text: text(line.text), speaker: line.speaker === undefined ? undefined : id(line.speaker),
+        ...(line.speakerLabel !== undefined && { speakerLabel: text(line.speakerLabel) }),
+        ...((cue === 'bloom' || cue === 'charm' || cue === 'name') && { cue }) }
     }) }
     case 'choice': return { id: key, kind: row.kind, prompt: text(row.prompt), options: array(row.options, 2, 6).map(value => {
       const option = obj(value)
       const stance = option.stance === 'guard' || option.stance === 'focus' ? option.stance : bad('invalid preparation')
-      return { id: id(option.id), label: text(option.label), next: id(option.next), stance }
+      return { id: id(option.id), label: text(option.label), next: id(option.next), stance,
+        ...(option.flag !== undefined && { flag: flagId(option.flag) }) }
     }) }
+    case 'condition': return { id: key, kind: row.kind, flag: flagId(row.flag), yes: id(row.yes), no: id(row.no) }
     case 'camp': return { id: key, kind: row.kind, next: id(row.next) }
     case 'encounter': return { id: key, kind: row.kind, next: id(row.next), place: id(row.place),
       ...(row.arena === undefined ? {} : { arena: row.arena === 'surface' ? row.arena : bad('unknown encounter arena') }),
@@ -193,8 +205,8 @@ function validateScript(catalog: LanternwellCatalog, chapter: LanternwellChapter
       const arena = catalog.areas.find(area => area.id === place?.area)
       if (node.arena === 'surface') {
         const hollow = catalog.areas.find(area => area.id === chapter.area)
-        if (city || hollow?.kind !== 'hollow' || arena?.kind !== 'quarter') {
-          bad(chapter.id + '/' + node.id + ' → ' + node.place + ': a surface breach needs a Home quarter')
+        if (city || hollow?.kind !== 'hollow' || (arena?.kind !== 'quarter' && arena?.kind !== 'farms')) {
+          bad(chapter.id + '/' + node.id + ' → ' + node.place + ': a surface breach needs a Home quarter or farm')
         }
       } else if (arena?.kind !== 'hollow' || arena.city !== city ||
         (catalog.areas.some(area => area.id === chapter.area && area.kind === 'hollow') && arena.id !== chapter.area)) {
@@ -214,6 +226,9 @@ function validateScript(catalog: LanternwellCatalog, chapter: LanternwellChapter
       const counts = node.options.map(option => visit(option.next))
       battles = counts[0]!
       if (counts.some(count => count !== battles)) bad('branches disagree on the battle count')
+    } else if (node.kind === 'condition') {
+      battles = visit(node.yes)
+      if (visit(node.no) !== battles) bad('conditions disagree on the battle count')
     } else if (node.kind !== 'ending') battles += visit(node.next)
     outcomes.set(next, battles)
     active.delete(next)
@@ -229,7 +244,8 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
   const scripts = array(input.scripts, 1, graph.size).map(value => {
     const row = obj(value)
     const script = { chapter: id(row.chapter), entry: id(row.entry), start: id(row.start), nodes: array(row.nodes, 1, 180).map(parseNode),
-      ...(row.sceneEntry === undefined ? {} : { sceneEntry: id(row.sceneEntry) }) }
+      ...(row.sceneEntry === undefined ? {} : { sceneEntry: id(row.sceneEntry) }),
+      ...(row.homeThread === undefined ? {} : { homeThread: text(row.homeThread) }) }
     const chapter = graph.get(script.chapter) ?? bad('script chapter not in foundation: ' + script.chapter)
     validateScript(catalog, chapter, script)
     return script
@@ -240,6 +256,30 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
     if (!published.has(chapter.id)) continue
     const missing = chapter.needs.find(need => !published.has(need))
     if (missing) bad('release excludes a prerequisite script: ' + chapter.id + ' → ' + missing)
+  }
+  const flagOrigins = new Map<string, string>()
+  for (const script of scripts) for (const node of script.nodes) {
+    if (node.kind !== 'choice') continue
+    for (const option of node.options) {
+      if (!option.flag) continue
+      if (!option.flag.startsWith(script.chapter + ':') || flagOrigins.has(option.flag)) bad('duplicate or unscoped flag ' + option.flag)
+      flagOrigins.set(option.flag, script.chapter)
+    }
+  }
+  for (const script of scripts) {
+    const conditions = script.nodes.filter(node => node.kind === 'condition')
+    if (!conditions.length) continue
+    const reachable = new Set([script.chapter])
+    const addNeeds = (key: string) => {
+      for (const need of graph.get(key)?.needs ?? []) {
+        if (!reachable.has(need)) { reachable.add(need); addNeeds(need) }
+      }
+    }
+    addNeeds(script.chapter)
+    for (const node of conditions) {
+      const origin = flagOrigins.get(node.flag)
+      if (!origin || !reachable.has(origin)) bad(script.chapter + ' cannot read flag ' + node.flag)
+    }
   }
   const sceneIds = new Set<string>()
   const dates = input.dates === undefined ? undefined : array(input.dates, 0, catalog.people.length * 32).map((value): HomeDateScript => {
@@ -271,11 +311,12 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
   for (const date of dates ?? []) {
     if (date.story && !homeStories?.some(story => story.actor === date.actor && story.courtship)) bad(dateScope(date) + ' needs courtship for an authored date')
   }
+  const memories = input.memories === undefined ? undefined : parseHomeMemories(input.memories, catalog, homeStories ?? [], sceneIds)
   const opening = input.opening === undefined ? undefined : parseLanternwellOpening(input.opening, catalog)
   const presentation = input.presentation === undefined ? undefined :
-    parseLanternwellPresentation(input.presentation, catalog, scripts, dates ?? [], homeStories)
+    parseLanternwellPresentation(input.presentation, catalog, scripts, dates ?? [], homeStories, memories)
   return { version: 1, scripts, ...(dates && { dates }), ...(perks && { perks }), ...(presentation && { presentation }),
-    ...(homeStories && { homeStories }), ...(opening && { opening }) }
+    ...(homeStories && { homeStories }), ...(memories && { memories }), ...(opening && { opening }) }
 }
 
 export function parseLanternwellEdition(value: unknown): LanternwellEdition {

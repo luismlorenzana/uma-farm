@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { BOND_RANKS, bondReadiness, dateBookingReason, dateKey, dateOf, dateStartReason, freeLot, homeDateScript,
-  homeDateScripts, homeDateStoryFor, homeSceneFor, regionalPhaseKey, SEASON_NAMES, type DateBeat, type DateBooking, type FarmBaseOutfit, type HomeBond, type LanternwellPerson } from '@farm/domain'
+  homeDateScenes, homeDateScripts, homeDateStoryFor, homeSceneFor, regionalPhaseKey, SEASON_NAMES, type DateBeat, type DateBooking, type FarmBaseOutfit, type HomeBond, type LanternwellPerson } from '@farm/domain'
 import { ActiveHomeStory, HomeStoryLines } from './HomeStoryPlay'
 import { useLanternwellGame } from './GameContext'
 import { placePlate, seasonalPortrait, StandardPicture, StandardPortrait } from './Presentation'
@@ -124,9 +124,10 @@ export function DateNights({ seasonStart }: { seasonStart: number }) {
       const run = play.home.activeStory
       const opened = run?.actor === booking.actor && run.day === booking.day &&
         (run.event === 'invitation' || run.event === 'stay' || run.event === 'decline') ? run : undefined
+      const dateScenes = story && new Set(homeDateScenes({ invitation: story.invitation, stay: story.stay, decline: story.decline }).map(scene => scene.id))
       const recorded = (play.home.storyLog ?? []).filter(entry => entry.actor === booking.actor && entry.day === booking.day &&
         (entry.event === 'invitation' || entry.event === 'stay' || entry.event === 'decline' ||
-          (entry.event === 'decision' && (entry.scene === story?.invitation.id || entry.scene === story?.stay.id || entry.scene === story?.decline.id))))
+          (entry.event === 'decision' && dateScenes?.has(entry.scene))))
       return <article key={key} className="lw-game-card">
         <strong>{person?.name} · {dateLabel(booking.day)}</strong>
         {script?.label && <span>{script.label}</span>}

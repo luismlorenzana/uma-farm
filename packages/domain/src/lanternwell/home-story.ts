@@ -5,11 +5,13 @@ export interface HomeScene {
   id: string
   place: string
   lines: string[]
+  next?: HomeScene
   choices?: { id: string; label: string; scene: HomeScene; grantsCourtship?: boolean }[]
 }
 
 export interface HomeStory {
   actor: string
+  venueScope?: 'home'
   first: HomeScene
   visits: HomeScene[]
   courtship?: HomeScene
@@ -27,8 +29,19 @@ export interface HomeDateStory {
 
 export const LANTERNWELL_OPENING_ACTOR = 'home-opening'
 
-const withChoices = (scenes: HomeScene[]) =>
-  scenes.flatMap(scene => [scene, ...(scene.choices?.map(choice => choice.scene) ?? [])])
+export interface HomeMemory {
+  actor: string
+  track: 'friendship' | 'romance' | 'spouse' | 'wedding-night'
+  rank: number
+  scene: HomeScene
+}
+
+export function homeSceneTree(scene: HomeScene): HomeScene[] {
+  return [scene, ...(scene.next ? homeSceneTree(scene.next) : []),
+    ...(scene.choices?.flatMap(choice => homeSceneTree(choice.scene)) ?? [])]
+}
+
+const withChoices = (scenes: HomeScene[]) => scenes.flatMap(homeSceneTree)
 
 export const homeDateScenes = (date: HomeDateStory) => withChoices([
   date.invitation, date.stay, date.decline, ...(date.nextDay ? [date.nextDay.stay, date.nextDay.decline] : []),
@@ -52,7 +65,8 @@ const words = (value: unknown, part: string) => typeof value === 'string' && val
   ? value : invalid(part)
 
 function sceneReader(catalog: LanternwellCatalog, seen: Set<string>, validArea: (area: string) => boolean) {
-  function scene(value: unknown, allowChoice = true): HomeScene {
+  function scene(value: unknown, allowBranches = true, depth = 0): HomeScene {
+    if (depth > 8) invalid('Home sequence is too deep')
     const row = record(value)
     const id = key(row.id), place = key(row.place)
     const area = catalog.places.find(location => location.id === place)?.area
@@ -61,13 +75,17 @@ function sceneReader(catalog: LanternwellCatalog, seen: Set<string>, validArea: 
     if (!Array.isArray(row.lines) || !row.lines.length || row.lines.length > 40) invalid(id + ' needs dialogue')
     const lines = (row.lines as unknown[]).map(line => words(line, id + ' contains invalid dialogue'))
     seen.add(id)
+    if (row.next !== undefined) {
+      if (!allowBranches || row.choices !== undefined) invalid(id + ' has an invalid continuation')
+      return { id, place, lines, next: scene(row.next, true, depth + 1) }
+    }
     if (row.choices === undefined) return { id, place, lines }
-    if (!allowChoice || !Array.isArray(row.choices) || row.choices.length < 2 || row.choices.length > 6) invalid(id + ' has invalid choices')
+    if (!allowBranches || !Array.isArray(row.choices) || row.choices.length < 2 || row.choices.length > 6) invalid(id + ' has invalid choices')
     const choices = (row.choices as unknown[]).map(value => {
       const choice = record(value)
       const grants = choice.grantsCourtship
       if (grants !== undefined && typeof grants !== 'boolean') invalid(id + ' has an invalid courtship result')
-      return { id: key(choice.id), label: words(choice.label, id + ' needs a choice label'), scene: scene(choice.scene, false),
+      return { id: key(choice.id), label: words(choice.label, id + ' needs a choice label'), scene: scene(choice.scene, true, depth + 1),
         ...(typeof grants === 'boolean' && { grantsCourtship: grants }) }
     })
     if (new Set(choices.map(choice => choice.id)).size !== choices.length) invalid(id + ' repeats a choice')
@@ -111,8 +129,10 @@ export function parseHomeStories(value: unknown, catalog: LanternwellCatalog, da
     if (actors.has(actor)) invalid('duplicate actor ' + actor)
     actors.add(actor)
 
-    const scene = sceneReader(catalog, scenes, area => area === person.quarter ||
-      catalog.areas.some(item => item.id === area && item.kind === 'house'))
+    if (input.venueScope !== undefined && input.venueScope !== 'home') invalid('unknown Home venue scope')
+    const venueScope = input.venueScope === 'home' ? input.venueScope : undefined
+    const scene = sceneReader(catalog, scenes, area => venueScope ? homeDateArea(catalog, area, true) :
+      area === person.quarter || catalog.areas.some(item => item.id === area && item.kind === 'house'))
 
     const first = scene(input.first)
     if (!Array.isArray(input.visits) || !input.visits.length || input.visits.length > 24) invalid(actor + ' needs repeat visits')
@@ -133,6 +153,28 @@ export function parseHomeStories(value: unknown, catalog: LanternwellCatalog, da
       if (!courtship) invalid(actor + ' needs courtship for an authored date')
       date = readDateStory(input.date, booking.place, scene)
     }
-    return { actor, first, visits, ...(courtship && { courtship }), ...(participation && { participation }), ...(date && { date }) }
+    return { actor, first, visits, ...(venueScope && { venueScope }), ...(courtship && { courtship }), ...(participation && { participation }), ...(date && { date }) }
+  })
+}
+
+export function parseHomeMemories(value: unknown, catalog: LanternwellCatalog, stories: HomeStory[], scenes: Set<string>): HomeMemory[] {
+  if (!Array.isArray(value) || value.length > stories.length * 32) return invalid('invalid memory count')
+  const entries = new Set<string>()
+  const scene = sceneReader(catalog, scenes, area => homeDateArea(catalog, area, true))
+  return value.map(value => {
+    const row = record(value)
+    const actor = key(row.actor)
+    const track = row.track
+    const rank = row.rank
+    if ((track !== 'friendship' && track !== 'romance' && track !== 'spouse' && track !== 'wedding-night') ||
+        typeof rank !== 'number' || !Number.isInteger(rank) || rank < 1 || rank > (track === 'wedding-night' ? 1 : track === 'spouse' ? 5 : 10)) {
+      return invalid('invalid Home memory track or rank')
+    }
+    const story = stories.find(story => story.actor === actor)
+    if (!story || (track !== 'friendship' && !story.courtship)) invalid(actor + ' is ineligible for the Home memory')
+    const scope = actor + '/' + track + '/' + rank
+    if (entries.has(scope)) invalid('duplicate Home memory ' + scope)
+    entries.add(scope)
+    return { actor, track, rank, scene: scene(row.scene) }
   })
 }

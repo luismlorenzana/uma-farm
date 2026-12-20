@@ -1,6 +1,6 @@
 import { isFarmBaseOutfit, type FarmBaseOutfit } from '../story/farm-base-art'
-import type { HomeStory } from './home-story'
-import { homeDateScenes, homeStoryScenes } from './home-story'
+import type { HomeMemory, HomeStory } from './home-story'
+import { homeDateScenes, homeSceneTree, homeStoryScenes } from './home-story'
 import type { ChapterScript } from './campaign'
 import type { LanternwellCatalog } from './catalog'
 import { dateScope, type HomeDateScript } from './social'
@@ -54,7 +54,7 @@ export function isLanternwellWebp(data: Uint8Array) {
 }
 
 export function parseLanternwellPresentation(value: unknown, catalog: LanternwellCatalog,
-  scripts: ChapterScript[], dateScripts: HomeDateScript[], homeStories: HomeStory[] = []): LanternwellPresentation {
+  scripts: ChapterScript[], dateScripts: HomeDateScript[], homeStories: HomeStory[] = [], memories: HomeMemory[] = []): LanternwellPresentation {
   const input = record(value, 'root')
   if (input.version !== 1) fail('version')
   const assets = Object.fromEntries(Object.entries(record(input.assets, 'assets')).map(([id, value]) => {
@@ -124,6 +124,9 @@ export function parseLanternwellPresentation(value: unknown, catalog: Lanternwel
   const sceneActors = new Map(homeStories.flatMap(story => homeStoryScenes(story).map(scene => [scene.id, story.actor] as const)))
   for (const date of dateScripts) {
     if (date.story) for (const scene of homeDateScenes(date.story)) sceneActors.set(scene.id, date.actor)
+  }
+  for (const memory of memories) {
+    for (const scene of homeSceneTree(memory.scene)) sceneActors.set(scene.id, memory.actor)
   }
   const homeScenes = optional(input.homeScenes, value => unique(list(value, 'Home art bindings').map(value => {
     const row = record(value, 'Home scene binding')

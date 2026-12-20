@@ -8,7 +8,7 @@ import { placePlate, seasonalPortrait, StandardPicture, StandardPortrait } from 
 
 const labels: Record<HomeStoryReceipt['event'], string> = {
   opening: 'Home opening', decision: 'Choice', first: 'Introduce yourself', visit: 'Visit', courtship: 'Ask to court', invite: 'Invite to Lantern House',
-  gathering: 'House visit', invitation: 'Date invitation', stay: 'Stay', decline: 'Not tonight', followup: 'Next-day visit',
+  gathering: 'House visit', invitation: 'Date invitation', stay: 'Stay', decline: 'Not tonight', followup: 'Next-day visit', memory: 'Home memory',
 }
 
 export function ActiveHomeStory({ visual }: { visual?: ReactNode }) {
@@ -42,13 +42,13 @@ export function ActiveHomeStory({ visual }: { visual?: ReactNode }) {
         <button key={choice.id} type="button" disabled={pending} onClick={() => void send({
           kind: 'answer-home-story', key: run.key, line: run.line, answer: choice.id,
         })}>{choice.label}</button>) :
-        done && run.event === 'invitation' ? (['stay', 'decline'] as const).map(answer =>
+        done && !scene.next && run.event === 'invitation' ? (['stay', 'decline'] as const).map(answer =>
         <button key={answer} type="button" disabled={pending} onClick={() => void send({
           kind: 'answer-home-story', key: run.key, line: run.line, answer,
         })}>{dateLabels?.[answer] ?? labels[answer]}</button>) :
         <button type="button" disabled={pending} onClick={() => void send({
           kind: 'next-home-story', key: run.key, line: run.line,
-        })}>{done ? 'Finish scene' : 'Continue scene'}</button>}
+        })}>{done && !scene.next ? 'Finish scene' : 'Continue scene'}</button>}
     </div>
   </section>
 }
@@ -84,18 +84,19 @@ export function ResidentHomeStories({ actor }: { actor: string }) {
   const options = homeStoryOptions(rules.edition, home, actor)
   const history = (home.storyLog ?? []).filter(entry => entry.actor === actor).reverse()
   const recorded = history.find(entry => entry.key === replay) ?? history[0]
+  const replayBeats = recorded?.root ? history.filter(entry => entry.root === recorded.root).reverse() : recorded ? [recorded] : []
   return <>
     {isHomeParticipant(home, actor) && <span>Lantern House participant</span>}
     {options.length > 0 && <div className="lw-action-row">{options.map(option => <button key={option.scene.id} type="button"
       disabled={pending} onClick={() => void send({ kind: 'start-home-story',
-        actor, scene: option.scene.id, day: option.day, phase: regionalPhaseKey(home.turn) })}>{labels[option.event]}</button>)}</div>}
+        actor, scene: option.scene.id, day: option.day, phase: regionalPhaseKey(home.turn) })}>{option.label ?? labels[option.event]}</button>)}</div>}
     {active?.actor === actor && active.event !== 'invitation' && active.event !== 'stay' && active.event !== 'decline' && <ActiveHomeStory />}
     {recorded && <details className="lw-log"><summary>Home scenes</summary>
       <label className="lw-field">Replay<select value={recorded.key} onChange={event => setReplay(event.target.value)}>
         {history.map(entry => <option key={entry.key} value={entry.key}>{labels[entry.event]} · {rules.places.get(
           homeSceneFor(rules.edition, actor, entry.scene)?.place ?? '')?.name}</option>)}
       </select></label>
-      <HomeStoryLines entries={[recorded]} />
+      <HomeStoryLines entries={replayBeats} />
     </details>}
   </>
 }
