@@ -11,6 +11,8 @@ opens the start-over card. Play with the phone held sideways. [Save versions](#s
 
 In the Valley Library, a resident’s Profile offers Wardrobe when her edition has approved full-body art. It starts on the current season when available. In a scene, an exact outfit plate can stand in when that outfit has no dialogue portrait. Earlier Valley editions use their recorded story. Historical Kimono and Dinner outfits use Garden Party, with a same-resident current plate when available and a seasonal portrait or silhouette as fallback. An old numbered night outfit uses the regular wardrobe or neutral fallback.
 
+When an edition’s older expression or walking artwork is retired, a scene can draw a verified Neutral crop of the same resident and outfit. A seasonal portrait or the native silhouette covers an unavailable crop. Field and room movement keeps using the same routes with the native figure while a walking atlas is unavailable. Current profile images, approved splashes and scene timing stay available through their own bindings.
+
 An accepted Lanternwell book can open a saved Home introduction. Authored choices stay with their scene, and postponing courtship leaves the romance rank in place. A chapter can run while the Home scene is paused.
 
 ## Lanternwell

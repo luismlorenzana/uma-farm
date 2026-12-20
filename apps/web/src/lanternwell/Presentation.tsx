@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ART_NAMES, dateOf, type FarmBaseOutfit, type LanternwellAsset, type LanternwellPresentation } from '@farm/domain'
 import { readLanternwellAsset } from './art-load'
+import { useLanternwellGame } from './GameContext'
 
 export const placePlate = (presentation: LanternwellPresentation | undefined, place: string | undefined) =>
   presentation?.places.find(binding => binding.place === place)?.plate
@@ -35,7 +36,8 @@ export function StandardPicture({ presentation, asset, fallback, className, cons
   presentation?: LanternwellPresentation; asset?: string; fallback?: ReactNode; className?: string; consumer: string
 }) {
   const file = presentation && asset && Object.hasOwn(presentation.assets, asset) ? presentation.assets[asset] : undefined
-  const url = usePicture(file)
+  const visual = useLanternwellGame()?.visuals
+  const url = usePicture(visual === 'loading' || (file && visual?.retired.has(file.sha256)) ? undefined : file)
   const [failed, setFailed] = useState('')
   return url && failed !== url ? <img key={url} alt="" className={className} src={url} data-lw-asset={asset}
     data-lw-consumer={consumer} onError={() => setFailed(url)} /> : fallback ?? null
@@ -52,29 +54,37 @@ export function StandardBackdrop({ presentation, place, plate, className = 'lw-s
 export function StandardPortrait({ presentation, actor, outfit, expression, replacement, consumer }: {
   presentation?: LanternwellPresentation; actor: string; outfit?: FarmBaseOutfit; expression?: string; replacement?: string; consumer: string
 }) {
-  if (!presentation) return null
-  const portrait = presentation.portraits.find(binding => binding.actor === actor)
+  const visual = useLanternwellGame()?.visuals
+  const portrait = presentation?.portraits.find(binding => binding.actor === actor)
   const selected = outfit ? portrait?.outfits?.[outfit] ?? portrait : portrait
   const overlay = expression && selected && Object.hasOwn(selected.expressions, expression) ? selected.expressions[expression] : undefined
-  if (!portrait && !replacement) return null
+  const prior = selected && presentation?.assets[selected.base]
+  const layers = visual === 'loading' ? undefined : visual?.portraits.get(actor)
+  const unavailable = !prior || (visual !== 'loading' && visual?.retired.has(prior.sha256))
+  const exact = outfit ? layers?.get(outfit) : layers?.get('spring')
+  const neutral = unavailable ? exact ?? layers?.get('spring') : outfit && selected === portrait ? exact : undefined
+  const fallbackBase = selected?.base !== portrait?.base ? portrait?.base : undefined
+  if (!portrait && !replacement && !neutral) return null
+  const normal = <PortraitLayers presentation={presentation} base={selected?.base} expression={overlay} neutral={neutral}
+    consumer={consumer} fallbackBase={fallbackBase} />
   return <div className="lw-standard-portrait" aria-hidden="true">
     {replacement ? <StandardPicture presentation={presentation} asset={replacement} consumer={consumer}
-      fallback={<PortraitLayers presentation={presentation} base={selected?.base} consumer={consumer} />} /> :
-      <PortraitLayers presentation={presentation} base={selected?.base} expression={overlay} consumer={consumer}
-        fallbackBase={selected?.base !== portrait?.base ? portrait?.base : undefined} />}
+      fallback={normal} /> : normal}
   </div>
 }
 
-function PortraitLayers({ presentation, base, expression, consumer, fallbackBase }: {
-  presentation: LanternwellPresentation; base?: string; expression?: string; consumer: string; fallbackBase?: string
+function PortraitLayers({ presentation, base, expression, consumer, fallbackBase, neutral }: {
+  presentation?: LanternwellPresentation; base?: string; expression?: string; consumer: string; fallbackBase?: string; neutral?: LanternwellAsset
 }) {
-  const file = base && Object.hasOwn(presentation.assets, base) ? presentation.assets[base] : undefined
-  const url = usePicture(file)
+  const visual = useLanternwellGame()?.visuals
+  const file = base && presentation && Object.hasOwn(presentation.assets, base) ? presentation.assets[base] : undefined
+  const exact = neutral ?? file
+  const url = usePicture(visual === 'loading' || (exact && visual?.retired.has(exact.sha256)) ? undefined : exact)
   const [failed, setFailed] = useState('')
   return url && url !== failed ? <>
-    <img key={url} alt="" src={url} data-lw-asset={base} data-lw-consumer={consumer} onError={() => setFailed(url)} />
-    <StandardPicture presentation={presentation} asset={expression} className="lw-expression"
-      consumer={consumer + '-expression'} />
-  </> : <StandardPicture presentation={presentation} asset={fallbackBase} consumer={consumer}
+    <img key={url} alt="" src={url} data-lw-asset={neutral?.sha256 ?? base} data-lw-consumer={consumer} onError={() => setFailed(url)} />
+    {!neutral && <StandardPicture presentation={presentation} asset={expression} className="lw-expression"
+      consumer={consumer + '-expression'} />}
+  </> : <StandardPicture presentation={presentation} asset={fallbackBase ?? (neutral ? base : undefined)} consumer={consumer}
     fallback={<span className="lw-schematic-person" data-lw-fallback={consumer} />} />
 }

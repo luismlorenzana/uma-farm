@@ -4,14 +4,17 @@ import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
-import { lanternwellCommandsFor, lotId, parseLanternwellEdition, regionalPhaseKey, type LanternwellCommand } from '@farm/domain'
+import { lanternwellCommandsFor, lotId, parseDerivedVisuals, parseLanternwellEdition, regionalPhaseKey, type LanternwellCommand } from '@farm/domain'
 import { readLanternwellAsset } from './art-load'
+import { loadLanternwellVisuals } from './delivery'
 import { Workspace } from './Lanternwell'
 import { GameProvider } from './GameContext'
 import { adoptProfile, prepareProfile, readProfile, settleProfile, type ProfileView } from './profile'
 import { fixture, homeRoadEdition, homeStoryEdition } from './release-fixtures'
 
 vi.mock('./art-load', () => ({ readLanternwellAsset: vi.fn() }))
+vi.mock('./delivery', async importOriginal => ({ ...await importOriginal<typeof import('./delivery')>(),
+  loadLanternwellVisuals: vi.fn(async () => undefined) }))
 
 const offline = async () => { throw new Error('Offline') }
 let root: Root | undefined
@@ -48,6 +51,7 @@ afterEach(async () => {
   host?.remove()
   sessionStorage.clear()
   vi.restoreAllMocks()
+  vi.mocked(loadLanternwellVisuals).mockResolvedValue(undefined)
   vi.unstubAllGlobals()
 })
 
@@ -231,14 +235,24 @@ async function visibleAsset(consumer: string, asset: string) {
   throw new Error('The expected standard asset is unavailable: ' + consumer + ' / ' + asset)
 }
 
-it('uses exact standard visuals from the pinned Home date and solo Bloom and returns to the original Well', async () => {
+it.each([false, true])('resumes the pinned Home date and solo Bloom and returns to the original Well (old layers retired: %s)', async retired => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   const art = mockStandardSwatches()
   const { choice, manifest } = await fixture(soloPresentation(), 'accepted', 2)
   const { choice: successor } = await fixture(soloPresentation(true), 'accepted', 2)
-  const owner = 'lanternwell-normal-presentation'
+  const neutral = swatch(swatches[6]!)
+  const oldRegular = swatch(swatches[0]!), oldFighter = swatch(swatches[5]!)
+  if (retired) {
+    const policy = parseDerivedVisuals({ version: 1, scope: 'lanternwell', pins: [manifest.release],
+      retired: [oldRegular.sha256, oldFighter.sha256], portraits: ['spring', 'magical-transformation-var01'].map(outfit =>
+        ({ actor: 'reed', outfit, ...neutral, sourceSha256: 'a'.repeat(64) })) }, 'lanternwell')
+    vi.mocked(loadLanternwellVisuals).mockImplementation(async release => policy.pins.has(release) ? policy : undefined)
+  }
+  const regularly = retired ? neutral.sha256 : 'regular'
+  const transformed = retired ? neutral.sha256 : 'transformed'
+  const owner = 'lanternwell-normal-presentation-' + retired
   let view = await readyReed(await prepareProfile(owner, choice, offline))
   const advance = async () => { view = await settleProfile(view, { kind: 'home-advance', phase: regionalPhaseKey(view.play.home.turn) }) }
   while ((view.play.home.bonds.reed?.romance ?? 0) < 7) {
@@ -256,7 +270,7 @@ it('uses exact standard visuals from the pinned Home date and solo Bloom and ret
   await visibleAsset('place-cafe', 'cafe')
   await click(() => link(home + '?service=visits'))
   await click(() => link('/lanternwell/people/reed'))
-  await visibleAsset('profile-reed', 'regular')
+  await visibleAsset('profile-reed', regularly)
   await click(() => button('Book date night'))
   await click(() => link(home + '?service=calendar'))
   for (let pass = 0; pass < 5; pass++) {
@@ -270,7 +284,7 @@ it('uses exact standard visuals from the pinned Home date and solo Bloom and ret
   await visibleAsset('date-invitation-portrait-expression', 'smile')
   await click(() => button('Yes'))
   await visibleAsset('date-accept', 'cafe')
-  await visibleAsset('date-accept-portrait', 'regular')
+  await visibleAsset('date-accept-portrait', regularly)
   expect(host.querySelector('[data-lw-consumer="date-accept-portrait-expression"]')).toBeNull()
   const afterDate = await readProfile(view.ref, offline)
 
@@ -280,14 +294,15 @@ it('uses exact standard visuals from the pinned Home date and solo Bloom and ret
   await click(() => link(bloom))
   await click(() => button('Start chapter'))
   await visibleAsset('scene-opening', 'opening')
-  await visibleAsset('scene-opening-portrait-expression', 'smile')
+  if (retired) await visibleAsset('scene-opening-portrait', regularly)
+  else await visibleAsset('scene-opening-portrait-expression', 'smile')
   await click(() => button('Continue'))
   await click(() => button('Steady the spark'))
   await click(() => button('Enter the Hollow'))
   await visibleAsset('front-front', 'arena')
-  await visibleAsset('fighter-reed', 'regular')
+  await visibleAsset('fighter-reed', regularly)
   await click(() => button('Light the lantern'))
-  await visibleAsset('fighter-reed', 'transformed')
+  await visibleAsset('fighter-reed', transformed)
   expect(host.querySelector('[data-lw-fallback="foe-test-foe"]')).not.toBeNull()
   const paused = await readProfile(view.ref, offline)
   const resumed = await prepareProfile(owner, successor, offline)
@@ -296,9 +311,10 @@ it('uses exact standard visuals from the pinned Home date and solo Bloom and ret
   art.mockClear()
   await mount(resumed, bloom)
   await visibleAsset('front-front', 'arena')
-  await visibleAsset('fighter-reed', 'transformed')
-  expect(art).toHaveBeenCalledWith(swatch(swatches[5]!))
-  expect(art).not.toHaveBeenCalledWith(swatch(swatches[6]!))
+  await visibleAsset('fighter-reed', transformed)
+  expect(art).toHaveBeenCalledWith(retired ? neutral : oldFighter)
+  expect(art).not.toHaveBeenCalledWith(retired ? oldFighter : neutral)
+  if (retired) expect(art).not.toHaveBeenCalledWith(oldRegular)
 
   await click(() => button('Technique · 1 Focus'))
   await click(() => button('Kindle · Reed'))

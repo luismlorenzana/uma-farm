@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { DirectoryFileSource, BucketFileSource, PrivatePackModule, type FileSource } from '@luismlorenzana/uma-server/content'
-import { acceptsTierBuild, isTierPath, nightRetirementPath, outingRetirementPath, parseFarmPlates, parseNightRetirement, parseTierRelease, tierFiles, TIER_POINTER, validateTierIndexes, type RetainedEdition, type TierFile, type TierRelease } from '@farm/domain'
+import { acceptsTierBuild, DERIVED_NEUTRAL_PATH, DERIVED_VISUALS_FILE, derivedNeutralPath, isTierPath, nightRetirementPath, outingRetirementPath,
+  parseDerivedVisuals, parseFarmPlates, parseNightRetirement, parseTierRelease, tierFiles, TIER_POINTER, validateTierIndexes,
+  type RetainedEdition, type TierFile, type TierRelease } from '@farm/domain'
 
 const json = (bytes: Uint8Array) => JSON.parse(Buffer.from(bytes).toString('utf8')) as unknown
 const encoded = (value: unknown) => Buffer.from(JSON.stringify(value))
@@ -19,6 +21,7 @@ export class RegionalContent {
     outing?: Uint8Array
     proof: Promise<ReadonlySet<string>>
   }
+  private derived?: { fingerprint: string; read: ReturnType<RegionalContent['openDerived']> }
   constructor(private readonly source: FileSource | null, private readonly build: string, private readonly now = Date.now) {}
   get enabled(): boolean { return this.source !== null }
 
@@ -47,8 +50,40 @@ export class RegionalContent {
       if (!file || file.bytes !== row.bytes || masterFiles.has(row.path)) throw new Error('Master file is outside the scoped release.')
       masterFiles.set(row.path, file)
     }
-    const detached = await this.detachedFor(digest(raw), release, files)
-    return { raw, release, files, master, masterFiles, detached, version: manifest.version, createdAt: manifest.createdAt }
+    const fingerprint = digest(raw)
+    const [detached, derived] = await Promise.all([this.detachedFor(fingerprint, release, files), this.derivedFor(fingerprint, release)])
+    return { raw, release, files, master, masterFiles, derived,
+      detached: new Set([...detached, ...(derived?.detached ?? [])]), version: manifest.version, createdAt: manifest.createdAt }
+  }
+
+  private async openDerived(fingerprint: string, release: TierRelease, raw: Uint8Array) {
+    const envelope = json(raw) as { activeSha256?: string }
+    const selection = parseDerivedVisuals(envelope, 'valley')
+    const releases = [release, ...(await Promise.all((release.retained ?? []).map(ref => this.snapshot(ref)))).map(row => row.release)]
+    if (envelope.activeSha256 !== fingerprint || releases.some(row => !selection.pins.has(row.master.sha256))) {
+      throw new Error('The derived visuals do not cover the opened Valley scopes.')
+    }
+    const detached = new Set(releases.flatMap(row => row.files).filter(file =>
+      /^master\/object\.[a-f0-9]{64}\.(?:webp|png)$/.test(file.path) && selection.retired.has(file.sha256)).map(file => file.path))
+    const hashes = new Set([...detached].map(path => path.split('.')[1]))
+    if (hashes.size !== selection.retired.size) throw new Error('A derived visual retirement is outside the verified Valley scopes.')
+    const neutral = new Map<string, TierFile>()
+    for (const layers of selection.portraits.values()) for (const file of layers.values()) {
+      const path = derivedNeutralPath(file.sha256)
+      if (neutral.has(path) && neutral.get(path)?.bytes !== file.bytes) throw new Error('Conflicting derived visual sizes.')
+      neutral.set(path, { path, sha256: file.sha256, bytes: file.bytes })
+    }
+    return { raw, detached, neutral }
+  }
+
+  private async derivedFor(fingerprint: string, release: TierRelease) {
+    if (this.derived?.fingerprint === fingerprint) return this.derived.read
+    const raw = await this.source?.read('master/derived-visuals.' + fingerprint + '.json')
+    if (!raw) return
+    const read = this.openDerived(fingerprint, release, raw)
+    this.derived = { fingerprint, read }
+    void read.catch(() => { if (this.derived?.read === read) this.derived = undefined })
+    return read
   }
 
   async ready(): Promise<boolean> {
@@ -123,10 +158,15 @@ export class RegionalContent {
   }
 
   read = async (path: string): Promise<Uint8Array | null> => {
-    if (path !== TIER_POINTER && !isTierPath(path)) return null
+    if (path !== TIER_POINTER && path !== DERIVED_VISUALS_FILE && !DERIVED_NEUTRAL_PATH.test(path) && !isTierPath(path)) return null
     const current = await this.current()
     if (!current) return null
     if (path === TIER_POINTER) return current.raw
+    if (path === DERIVED_VISUALS_FILE) return current.derived?.raw ?? null
+    if (DERIVED_NEUTRAL_PATH.test(path)) {
+      const file = current.derived?.neutral.get(path)
+      return file ? this.verified(file) : null
+    }
     if (current.detached.has(path)) return null
     const file = current.files.get(path)
     if (file) return this.verified(file)
@@ -178,6 +218,6 @@ export function regionalContent(env: NodeJS.ProcessEnv = process.env, cwd = proc
 
 export const REGIONAL_CONTENT = regionalContent()
 export const regionalContentModule = () => PrivatePackModule.forRoot({
-  route: 'region', source: REGIONAL_CONTENT, allow: [TIER_POINTER, /(?:roster|story|master)\/[a-z0-9-]+\.[a-f0-9]{8,64}\.(?:json|webp|png)/,
+  route: 'region', source: REGIONAL_CONTENT, allow: [TIER_POINTER, DERIVED_VISUALS_FILE, /(?:roster|story|master)\/[a-z0-9-]+\.[a-f0-9]{8,64}\.(?:json|webp|png)/,
     /editions\/snapshot\.[a-f0-9]{64}\.json/],
 })

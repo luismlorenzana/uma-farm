@@ -1,12 +1,13 @@
-import { createContext, useContext, useRef, useState, type ReactNode } from 'react'
-import type { LanternwellCommand, LanternwellPlay, LanternwellRules } from '@farm/domain'
-import { readLanternwellArchive } from './delivery'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import type { DerivedVisuals, LanternwellCommand, LanternwellPlay, LanternwellRules } from '@farm/domain'
+import { loadLanternwellVisuals, readLanternwellArchive } from './delivery'
 import { readProfile, settleProfile, StaleLanternwell, type ProfileView } from './profile'
 
 export interface GameContextValue {
   play: LanternwellPlay
   rules: LanternwellRules
   pending: boolean
+  visuals: DerivedVisuals | 'loading' | undefined
   send: (command: LanternwellCommand) => Promise<boolean>
 }
 
@@ -22,6 +23,15 @@ export function GameProvider({ view, changeView, chooseProfile, children }: {
   const [error, setError] = useState('')
   const [pending, setPending] = useState(false)
   const [blocked, setBlocked] = useState(false)
+  const release = view.pin.release
+  const [art, setArt] = useState<{ release: string; visual?: DerivedVisuals }>()
+  useEffect(() => {
+    let active = true
+    void loadLanternwellVisuals(release).then(visual => {
+      if (active) setArt({ release, visual })
+    })
+    return () => { active = false }
+  }, [release])
   const writing = useRef(false)
 
   async function send(command: LanternwellCommand) {
@@ -49,7 +59,8 @@ export function GameProvider({ view, changeView, chooseProfile, children }: {
     }
   }
 
-  return <GameContext.Provider value={blocked ? null : { play: view.play, rules: view.rules, pending, send }}>
+  return <GameContext.Provider value={blocked ? null : { play: view.play, rules: view.rules, pending, send,
+    visuals: art?.release === release ? art.visual : 'loading' }}>
     {error && <div className="lw-status" role="alert"><span>{error}</span>
       {blocked ? <button type="button" onClick={chooseProfile}>Choose profile</button> :
         <button type="button" onClick={() => setError('')}>Dismiss</button>}</div>}

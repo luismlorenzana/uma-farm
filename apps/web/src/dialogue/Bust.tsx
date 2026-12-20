@@ -16,13 +16,14 @@ import { UmaBust } from '@luismlorenzana/uma-kit/album'
 import { useArtUrl, type ArtSource } from '@luismlorenzana/uma-kit/content'
 import { useReducedMotionSetting } from '@luismlorenzana/uma-kit/ui'
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
-import { useMaster } from '../master/master'
+import { retiredMasterVisual, useMaster } from '../master/master'
 import { useGame } from '../save/game'
 import { whoIs } from '../story/people'
 import { useStory } from '../story/story'
 import { HerPicture } from './Avatar'
 import { BaseArtPlate, useBaseArt } from './BaseArtPlate'
 import { BLANK_BASE, BlankBust, blankTint, type BlankTint } from './blank'
+import { DerivedNeutralBust } from './DerivedNeutral'
 import { portraitArt, portraitPick, usePortraitsState, usePreload, type PortraitPick } from './portraits'
 
 // --- The scene's look ---------------------------------------------------------------------------------------------------
@@ -48,12 +49,21 @@ export function useSceneSpeaker(who: string | null): string | null {
 
 /** What a speaker shows for a line: who she is once roles are filled, her portrait's pick (null without portraits), and
  * whether her portraits are still loading. */
-export function useBustPick(who: string | null, emote: unknown): { id: string | null; pick: PortraitPick | null; loading: boolean } {
+export function useBustPick(who: string | null, emote: unknown) {
   const look = useSceneLook()
   const id = useSceneSpeaker(who)
+  const master = useMaster()
+  const view = master.status === 'ready' ? master.view : null
   const portraits = usePortraitsState(id && !isCastId(id) ? id : null)
   const ready = portraits !== 'loading' ? portraits : null
-  return { id, pick: ready && id ? portraitPick(ready, dressOf(look, id), emote, ART_NAMES[dateOf(look.day).season]) : null, loading: portraits === 'loading' }
+  const outfit = id ? currentFarmOutfit(dressOf(look, id)) : undefined
+  const season = ART_NAMES[dateOf(look.day).season]
+  const pick = ready && outfit ? portraitPick(ready, outfit, emote, season, path => !retiredMasterVisual(view, path)) : null
+  const layers = id ? view?.derived?.portraits.get(id) : undefined
+  const seasonKey = currentFarmOutfit(season)
+  const neutral = outfit && pick?.outfit !== outfit ? layers?.get(outfit) : undefined
+  return { id, pick, neutral: neutral ?? (!pick && seasonKey ? layers?.get(seasonKey) ?? layers?.get('spring') : undefined),
+    loading: portraits === 'loading' }
 }
 
 /** Her tint on the blank bust: her character's theme colours from master data (a sister's, her outfit's character's),
@@ -67,8 +77,8 @@ export function useBlankTint(id: string): BlankTint {
 
 /** The next line's base and face, loaded and decoded while this line shows. */
 export function PreloadLine({ who, emote }: { who: string | null; emote: unknown }) {
-  const { pick } = useBustPick(who, emote)
-  usePreload(pick ? [pick.base.path, ...(pick.face ? [pick.face.path] : [])] : [])
+  const { pick, neutral } = useBustPick(who, emote)
+  usePreload(pick && !neutral ? [pick.base.path, ...(pick.face ? [pick.face.path] : [])] : [])
   return null
 }
 
@@ -87,7 +97,7 @@ export function RoleDisc({ id, size }: { id: CastId; size: number }) {
 /** Anyone's bust as she speaks: her portrait (as tall as its panel) in the scene's outfit with the line's face, else the
  * blank bust in that outfit with the line's face, else a role's disc. */
 export function SceneBust({ who, name, emote = null, size }: { who: string; name: string; emote?: string | null; size: number }) {
-  const { id, pick, loading } = useBustPick(who, emote)
+  const { id, pick, loading, neutral } = useBustPick(who, emote)
   const look = useSceneLook()
   const plates = useBaseArt(id)
   if (id === null) return null
@@ -97,6 +107,7 @@ export function SceneBust({ who, name, emote = null, size }: { who: string; name
   const plate = outfit && plates?.get(outfit)
   const portrait = pick ? <Portrait key={`${id}:${pick.base.path}`} pick={pick} art={portraitArt()} label={name} height="100%"
     fallback={look.resilientPortrait || plate ? blank : undefined} /> : blank
+  if (neutral && !loading) return <DerivedNeutralBust file={neutral} label={name} fallback={portrait} />
   if (plate && pick?.outfit !== outfit && !loading) return <BaseArtPlate file={plate} label={name} fallback={portrait}
     className="block h-full w-auto max-w-full object-contain select-none" />
   if (pick) return portrait

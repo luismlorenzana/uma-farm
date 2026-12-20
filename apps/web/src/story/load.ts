@@ -42,7 +42,7 @@ export async function stageRegionalStory(preferred?: string, unchanged?: string)
       edition = next
       birthdays = view.birthdays
       setScopedMaster(content)
-      return stageMasterView({ ...view, plates: next.plates }, castLens(pack))
+      return stageMasterView({ ...view, plates: next.plates, derived: next.derived }, castLens(pack))
     },
   }
 }

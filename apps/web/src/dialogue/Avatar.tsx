@@ -19,7 +19,7 @@ import type { FaceTileBadges } from '@luismlorenzana/uma-kit/album'
 import { useArtUrl } from '@luismlorenzana/uma-kit/content'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { BlankPicture, facePath, useSeasonToday } from '../master/album-art'
-import { useMaster } from '../master/master'
+import { retiredMasterVisual, useMaster } from '../master/master'
 import { pictureSource, pictureStyle, type PictureSource } from './picture'
 import { portraitArt, usePortraitsState } from './portraits'
 
@@ -29,9 +29,10 @@ import { portraitArt, usePortraitsState } from './portraits'
 export function HerPicture({ id, name }: { id: string; name?: string }) {
   const season = useSeasonToday()
   const master = useMaster()
+  const view = master.status === 'ready' ? master.view : null
   const portraits = usePortraitsState(id)
-  const source = portraits && portraits !== 'loading' ? pictureSource(portraits, season) : null
-  const face = !source && portraits !== 'loading' ? facePath(master.status === 'ready' ? master.view : null, id) : null
+  const source = portraits && portraits !== 'loading' ? pictureSource(portraits, season, path => !retiredMasterVisual(view, path)) : null
+  const face = !source && portraits !== 'loading' ? facePath(view, id) : null
   return (
     <span className="relative block aspect-square w-full overflow-hidden"
       data-picture={source ? source.outfit : face ? 'face' : portraits === 'loading' ? 'loading' : 'blank'}>

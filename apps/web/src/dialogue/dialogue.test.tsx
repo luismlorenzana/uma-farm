@@ -75,6 +75,12 @@ describe('a line’s pick', () => {
     expect(portraitPick(scoped, 'fall', 'tender')).toMatchObject({ outfit: 'spring', face: spring, expression: 'tender' })
     expect(portraitPick(scoped, 'spring', 'angry')).toMatchObject({ outfit: 'spring', face: null, expression: 'neutral' })
   })
+  it('excludes old face layers and selects a compatible approved base without reading a retired crop', () => {
+    const wardrobe = syntheticDialoguePortraits(ID, ['spring', 'garden-party'], ['happy'])
+    const retired = new Set([wardrobe.bases['garden-party']!.path, wardrobe.faces.happy!.path])
+    expect(portraitPick(wardrobe, 'garden-party', 'happy', 'spring', path => !retired.has(path)))
+      .toMatchObject({ outfit: 'spring', base: wardrobe.bases.spring, expression: 'neutral', face: null })
+  })
 })
 
 describe('the blank bust', () => {

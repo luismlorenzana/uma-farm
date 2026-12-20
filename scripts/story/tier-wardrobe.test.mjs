@@ -1,7 +1,22 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { createHash } from 'node:crypto'
+import sharp from 'sharp'
+import { deriveNeutral } from './farm-derived-neutrals.mjs'
 import { verifyWardrobeMaster } from './tier-wardrobe.mjs'
 import { planNightDetachment, planOutingDetachment } from './tier-night-retire.mjs'
+
+test('a Farm Neutral proves the exact approved bytes and literal decoded crop', async () => {
+  const source = await sharp({ create: { width: 1024, height: 1536, channels: 4, background: '#715426ff' } }).png().toBuffer()
+  const sha256 = createHash('sha256').update(source).digest('hex')
+  const expected = { sha256, bytes: source.length, width: 1024, height: 1536 }
+  const result = await deriveNeutral(sharp, source, expected)
+  assert.deepEqual(result.crop, { left: 249, top: 12, width: 525, height: 700 })
+  const decoded = await sharp(result.webp).raw().toBuffer({ resolveWithObject: true })
+  assert.equal(decoded.info.width, 525)
+  assert.equal(decoded.info.height, 700)
+  await assert.rejects(deriveNeutral(sharp, source, { ...expected, sha256: 'b'.repeat(64) }), /differ from approval/)
+})
 
 const outfitNames = ['spring','summer','fall','winter','farm-work','garden-party','magical-transformation-var01',
   'magical-transformation-var02','swimsuit','wedding','pajamas']

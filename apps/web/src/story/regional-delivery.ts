@@ -1,15 +1,18 @@
 import {
-  acceptsTierBuild, CAST_REVISION, parseFarmPlates, parseTierRelease, parseTierRoster, releasedStoryPack, tierStories, validateTierIndexes, withCurrentOutingPlates,
+  acceptsTierBuild, CAST_REVISION, DERIVED_VISUALS_FILE, parseFarmPlates, parseTierRelease, parseTierRoster, releasedStoryPack, tierStories, validateTierIndexes, withCurrentOutingPlates,
+  type DerivedVisuals,
   type FarmPlates, type RegionTown, type StoryPack, type TierFile, type TierRelease, type TierRoster,
 } from '@farm/domain'
 import { parseReleaseManifest, verifyReleaseVersion } from '@luismlorenzana/uma-data'
 import { CONTENT, scopedMaster } from '../content/client'
 import { openContentCache } from '../content/cache'
+import { loadDerivedVisuals } from '../content/derived-visuals'
 
 export interface RegionalEdition {
   id: string
   roster: TierRoster
   plates?: FarmPlates
+  derived?: DerivedVisuals
   pack: StoryPack
   forTown(town: RegionTown): StoryPack
 }
@@ -34,7 +37,11 @@ async function addCurrentOutingPlates(edition: RegionalEdition, active: TierRele
 
 async function open(release: TierRelease) {
   if (import.meta.env.PROD && !acceptsTierBuild(release, __APP_BUILD_ID__)) throw new Error('Update the Farm to open the regional edition.')
-  const [rosterJson, storyJson, masterJson] = await Promise.all([release.roster, release.story, release.master].map(read))
+  const [[rosterJson, storyJson, masterJson], derived] = await Promise.all([
+    Promise.all([release.roster, release.story, release.master].map(read)),
+    loadDerivedVisuals('valley', release.master.sha256, async () =>
+      JSON.parse(new TextDecoder().decode(await CONTENT.pack('regional/' + DERIVED_VISUALS_FILE))) as unknown),
+  ])
   const { roster, story } = validateTierIndexes(release, rosterJson, storyJson)
   const plates = release.plates ? parseFarmPlates(await read(release.plates), release, roster) : undefined
   const master = parseReleaseManifest(masterJson, 'regional master')
@@ -47,7 +54,7 @@ async function open(release: TierRelease) {
   const pack = { ...storyPack, coreCast, castRevision: CAST_REVISION, edition: release.roster.sha256 }
   const { forTown } = tierStories(pack, roster)
   const objects = new Map(release.files.filter(file => file.path.startsWith('master/')).map(file => [file.sha256, file]))
-  const edition: RegionalEdition = { id: release.roster.sha256, roster, pack, forTown, plates }
+  const edition: RegionalEdition = { id: release.roster.sha256, roster, pack, forTown, plates, derived }
   return { edition, content: scopedMaster(master, objects) }
 }
 
