@@ -29,6 +29,7 @@
     "docs:update": "pnpm --filter @farm/domain run docs:update && node scripts/docs-pages.mjs"
   },
   "devDependencies": {
+    "sharp": "0.34.5",
     "turbo": "^2.10.13"
   },
   "pnpm": {

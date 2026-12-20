@@ -346,7 +346,7 @@ export function appendCheckedStandardArt(presentation, standard, actorIds, revie
   }
   for (const actor of actorIds) {
     const cover = coverage.get(actor)
-    if (!cover?.existingApprovedOn || !cover?.bases?.spring) {
+    if (!(cover?.existingApprovedOn || cover?.derivation === 'literal-neutral') || !cover.bases?.spring) {
       expect(review, 'missing exact approved regular base for ' + actor)
       missing.push(actor)
       continue
