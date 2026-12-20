@@ -257,3 +257,21 @@ test('compiles a reproducible candidate, retains the prior book, and refuses an 
   t.diagnostic('Fixture pins for command semantics v2, manifest v1: rehearsal ' + rehearsalIndex.release +
     ', accepted ' + prior.release + ', add-only ' + successor.release)
 })
+
+test('a checked successor reuses exact overlapping rows and rejects a changed predecessor key', () => {
+  const compiler = new URL('./lanternwell-checked.mjs', import.meta.url).href
+  const check = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', '--import', resolver,
+    '--input-type=module', '--eval', `
+      import assert from 'node:assert/strict'
+      import { checkedSuccessorRows } from ${JSON.stringify(compiler)}
+      const prior = { actor: 'reed', id: 'walk', place: 'well' }
+      const appended = { actor: 'fern', id: 'walk', place: 'cafe' }
+      const key = row => row.actor + '/' + row.id
+      const compiled = checkedSuccessorRows([prior], [{ ...prior }, appended], key, 'date')
+      assert.deepEqual(compiled, [prior, appended])
+      assert.equal(compiled[0], prior)
+      assert.throws(() => checkedSuccessorRows([prior], [{ ...prior, place: 'cafe' }], key, 'date'),
+        /would change the predecessor entry reed\\/walk/)
+    `], { encoding: 'utf8' })
+  assert.equal(check.status, 0, check.stderr)
+})

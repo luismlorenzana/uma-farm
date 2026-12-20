@@ -2,7 +2,7 @@
 import { createHash } from 'node:crypto'
 import { canonicalLanternwell, LANTERNWELL_COMMAND_VERSION, LANTERNWELL_RELEASE_FILE, lanternwellBookPath,
   parseLanternwellBook, parseLanternwellManifest } from '../../packages/domain/src/lanternwell/release.ts'
-import { homeDateScenes, homeSceneTree, homeStoryScenes } from '../../packages/domain/src/lanternwell/home-story.ts'
+import { homeDateScenes, homeHouseholdScenes, homeSceneTree, homeStoryScenes } from '../../packages/domain/src/lanternwell/home-story.ts'
 import { dateScope } from '../../packages/domain/src/lanternwell/social.ts'
 import { isLanternwellWebp, lanternwellAssetPath } from '../../packages/domain/src/lanternwell/presentation.ts'
 import { checkLanternwellPointer, readLanternwellPointer, verifyLanternwellReadback } from '../../packages/domain/src/lanternwell/readback.ts'
@@ -26,11 +26,11 @@ function scopes(manifest, book, story, art) {
   assert(art?.version === 1 && art.kind === 'lanternwell-standard-art' && art.status === 'approved' &&
     art.release === manifest.release && receiptId(art.receipt) && Array.isArray(art.assets),
   'An approved standard Art receipt for this exact Lanternwell book is required.')
-  const { scripts, dates = [], presentation, homeStories, memories = [], opening } = book.campaign
+  const { scripts, dates = [], presentation, homeStories, memories = [], households = [], opening } = book.campaign
   assert(Array.isArray(story.chapters) && same(story.chapters, scripts.map(script => script.chapter)) &&
     Array.isArray(story.dates) && same(story.dates, dates.map(dateScope)), 'Story receipt does not cover the exact chapter and date scope.')
   const scenes = [...(homeStories ?? []).flatMap(homeStoryScenes), ...dates.flatMap(date => date.story ? homeDateScenes(date.story) : []),
-    ...memories.flatMap(memory => homeSceneTree(memory.scene))]
+    ...memories.flatMap(memory => homeSceneTree(memory.scene)), ...households.flatMap(homeHouseholdScenes)]
   if (scenes.length) {
     assert(Array.isArray(story.homeScenes) && same(story.homeScenes, scenes.map(scene => scene.id)),
       'Story receipt does not cover the exact authored Home scenes.')

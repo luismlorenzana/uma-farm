@@ -5,7 +5,7 @@ import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
 import { createRehearsal, parseLanternwellEdition } from '../../packages/domain/src/lanternwell/campaign.ts'
 import { canonicalLanternwell, lanternwellCommandsFor, lanternwellCompatibility, parseLanternwellBook, parseLanternwellManifest } from '../../packages/domain/src/lanternwell/release.ts'
-import { homeDateScenes, homeSceneTree, homeStoryScenes } from '../../packages/domain/src/lanternwell/home-story.ts'
+import { homeDateScenes, homeHouseholdScenes, homeSceneTree, homeStoryScenes } from '../../packages/domain/src/lanternwell/home-story.ts'
 import { dateScope } from '../../packages/domain/src/lanternwell/social.ts'
 import { OPPOSED_ELEMENT, STYLES } from '../../packages/domain/src/lanternwell/hollow.ts'
 
@@ -14,8 +14,12 @@ const fail = reason => { throw new Error('Cannot compile checked Lanternwell Sto
 const expect = (condition, reason) => { if (!condition) fail(reason) }
 const decode = bytes => JSON.parse(bytes.toString('utf8'))
 const slug = text => text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')
-const pieceAt = (value, pointer) => (pointer ?? '').split('/').filter(Boolean).reduce((value, key) =>
-  value && Object.hasOwn(value, key) ? value[key] : undefined, value)
+const pieceAt = (value, pointer) => (pointer ?? '').split('/').filter(Boolean).reduce((value, key) => {
+  if (!value) return undefined
+  const [group, id] = key.split(':')
+  if (id !== undefined) return value[group]?.find?.(row => row.id === id)
+  return Object.hasOwn(value, key) ? value[key] : undefined
+}, value)
 const same = (left, right) => canonicalLanternwell(left) === canonicalLanternwell(right)
 const homeText = step => typeof step === 'string' ? step : step.narrate ?? step.thought ?? step.line
 const title = event => {
@@ -28,9 +32,52 @@ const checkedPath = (root, path) => {
   return resolve(root, path)
 }
 
+function sealedClosure(raw, receipt, digest) {
+  expect(receipt?.status === 'accepted' && receipt.id === raw.release && receipt.handback?.sourceIndex?.fileSha256 === digest,
+    'a sealed source index requires its exact accepted Story receipt')
+  expect(Array.isArray(raw.homes) && Array.isArray(raw.campaigns) && raw.totals &&
+    raw.homes.length === raw.totals.routes && raw.campaigns.length === raw.totals.campaigns, 'incomplete sealed source index')
+  const homes = new Map(raw.homes.map(home => [home.actor, home]))
+  const consumer = raw.campaigns.map(campaign => ({
+    team: campaign.team,
+    lieutenant: campaign.lieutenant.slot,
+    residents: campaign.members.map(actor => {
+      const home = homes.get(actor)
+      expect(home?.team === campaign.team && home.path === 'text/home/' + actor + '.json', 'invalid sealed Home actor ' + actor)
+      expect(home.lanternHouseGatesCourtship === false, 'the sealed Home relationship gate changed for ' + actor)
+      const dates = home.dates.map(date => {
+        const prefix = date.choice + '/choice/'
+        const index = branch => {
+          expect(branch?.pointer?.startsWith(prefix) && /^[01]$/.test(branch.pointer.slice(prefix.length)),
+            'invalid sealed date outcome ' + actor + '/' + date.event)
+          return Number(branch.pointer.slice(prefix.length))
+        }
+        const stay = index(date.stay), goodnight = index(date.goodnight)
+        expect(stay !== goodnight && date.actor === actor, 'incomplete sealed date consent')
+        const flags = []
+        flags[stay] = date.stay.flag
+        flags[goodnight] = date.goodnight.flag
+        return { event: date.event, venue: date.place, stay, goodnight, flags, outcomePlaces: [date.stay.venue, date.goodnight.venue] }
+      })
+      return { actor, home: home.home, arrival: home.visit, confession: home.confession, dates,
+        invitation: home.lanternHouse, marriage: home.marriage }
+    }),
+    chapters: campaign.chapters.map(chapter => ({ chapter: chapter.id, sceneEntry: chapter.entry.place, fights: chapter.fights })),
+  }))
+  expect(new Set(consumer.flatMap(team => team.residents.map(home => home.actor))).size === homes.size &&
+    consumer.flatMap(team => team.residents.flatMap(home => home.dates)).length === raw.totals.dates &&
+    consumer.flatMap(team => team.chapters).length === raw.totals.chapters &&
+    consumer.flatMap(team => team.chapters.flatMap(chapter => chapter.fights)).length === raw.totals.fights,
+  'sealed consumer counts differ from their source index')
+  return { ...raw, pins: raw.registerPins, teams: consumer.map(team => team.team), consumer }
+}
+
 async function verifyInputs(root, closureBytes, receiptBytes) {
-  const closure = decode(closureBytes)
-  expect(closure.status === 'checked-story-closure' && Array.isArray(closure.consumer) && closure.consumer.length &&
+  const raw = decode(closureBytes)
+  const receipt = receiptBytes && decode(receiptBytes)
+  const sealed = raw.status !== 'checked-story-closure'
+  const closure = sealed ? sealedClosure(raw, receipt, sha(closureBytes)) : raw
+  expect(Array.isArray(closure.consumer) && closure.consumer.length &&
     same(closure.teams, closure.consumer.map(team => team.team)), 'expected a checked team dependency closure')
   const files = new Map()
   const read = async key => {
@@ -45,6 +92,15 @@ async function verifyInputs(root, closureBytes, receiptBytes) {
     expect(sha(await read(key)) === digest, 'changed register ' + key)
     return digest
   }))
+  if (sealed) {
+    expect(receipt.handback.pieceCount === closure.pieces.length && same(receipt.pins?.ranker, closure.ranker),
+      'sealed Story receipt counts or Ranker pin changed')
+    for (const binding of [receipt.handback.sourceIndex, receipt.handback.standardArt, receipt.handback.plan, receipt.handback.gate]) {
+      expect(sha(await read(binding.path)) === binding.fileSha256, 'sealed handoff changed at ' + binding.path)
+    }
+    for (const active of closure.active) expect(sha(await read(active.path)) === active.fileSha256,
+      'the sealed predecessor approval changed ' + active.id)
+  }
   const gate = await read(closure.gate.path)
   expect(sha(gate) === closure.gate.fileSha256 && gate.toString('utf8').trimEnd().split(/\r?\n/).at(-1).trim() === closure.gate.lastLine &&
     closure.gate.lastLine.startsWith('RELEASE PASS ('), 'the scoped release gate changed')
@@ -59,8 +115,7 @@ async function verifyInputs(root, closureBytes, receiptBytes) {
     expect(piece.fileSha256 ? sha(bytes) === piece.fileSha256 : digest === piece.pieceSha256, 'changed checked piece ' + piece.id)
     pieces.set(identity, { datum, digest, id: piece.id })
   }
-  if (receiptBytes) {
-    const receipt = decode(receiptBytes)
+  if (receipt) {
     expect(receipt.status === 'accepted' && Array.isArray(receipt.pieces) && receipt.pieces.length === pieces.size,
       'candidate requires the exact accepted scoped Story receipt')
     const locked = new Set()
@@ -76,6 +131,8 @@ async function verifyInputs(root, closureBytes, receiptBytes) {
   const source = (path, pointer = '') => pieces.get(path + '#' + pointer)?.datum ?? fail('missing scoped source ' + path + pointer)
   return { closure, source, evidence: { closure: sha(closureBytes), pieces: pieces.size, pins: pins.length,
     gate: closure.gate.fileSha256, ranker: closure.ranker, storyReceipt: receiptBytes && sha(receiptBytes),
+    ...(sealed && { sealedRelease: raw.release, declaredSourceTotals: raw.totals,
+      artConsumerHandoff: receipt.handback.standardArt.fileSha256 }),
     sourceDigests: [sha(closureBytes), closure.gate.fileSha256, ...pins, ...[...pieces.values()].map(piece => piece.digest),
       ...(receiptBytes ? [sha(receiptBytes)] : [])] },
     heroines: decode(await read('registers/heroines.json')).heroines,
@@ -136,6 +193,7 @@ function makeHome(actor, authored, checked, base, dateScenes, memories, outfits)
     expect(opening.place === date.venue, key + ' booked venue changed')
     const scene = { invitation: opening, stay: homeSequence(stay.then, date.venue, key + '-stay'),
       decline: homeSequence(decline.then, date.venue, key + '-decline'), labels: { stay: stay.text, decline: decline.text } }
+    if (date.outcomePlaces) expect(same([scene.stay.place, scene.decline.place], date.outcomePlaces), key + ' outcome venue changed')
     const after = authored.bible.dayAfter
     if (after?.stay?.length && after.goodnight?.length) {
       scene.nextDay = {
@@ -153,6 +211,29 @@ function makeHome(actor, authored, checked, base, dateScenes, memories, outfits)
     visits: authored.bible.chats.friend.map((line, i) => ({
       id: actor + '-everyday-visit-' + (i + 1), place: checked.home, lines: [homeText(line)],
     })) }
+}
+
+function makeHousehold(authored, checked, outfits) {
+  const { actor, home, invitation, marriage } = checked
+  expect(invitation === '/events:invited-to-work' && marriage.weddingNight === '/events:wedding-night',
+    actor + ' moved a household event')
+  const event = pieceAt(authored, invitation)
+  expect(Array.isArray(event?.steps), actor + ' has no exact Home invitation')
+  const invite = homeSequence(event.steps, home, actor + '-household-invite')
+  if (event.outfit) for (const beat of homeSceneTree(invite)) outfits.set(beat.id, { actor, outfit: event.outfit })
+  const nights = marriage.marriedNights.map(pointer => {
+    const match = /^\/bible\/marriedLife\/(pajamas|birthday|anniversary)\/([1-9][0-9]*)$/.exec(pointer)
+    expect(match, actor + ' has an invalid household night source')
+    const [, lane, number] = match
+    const kind = lane === 'pajamas' ? 'regular' : lane
+    const key = actor + '-married-' + kind + '-' + number
+    const row = pieceAt(authored, pointer)
+    expect(row && [row.sitting, row.bedside, row.farewell, row.morning].every(line => typeof line === 'string' && line.trim()),
+      actor + ' is missing a household evening or morning')
+    return { kind, number: Number(number), night: { id: key + '-night', place: home, lines: [row.sitting, row.bedside, row.farewell] },
+      morning: { id: key + '-morning', place: home, lines: [row.morning] } }
+  })
+  return { actor, invite, nights }
 }
 
 function compileChapter(raw, closure, mechanics, names, locations, heroineElements, enemySlots, pacts) {
@@ -232,7 +313,18 @@ function compileChapter(raw, closure, mechanics, names, locations, heroineElemen
     ...(raw.threadHome?.line && { homeThread: raw.threadHome.line }) }
 }
 
-export function compileCheckedLanternwell(prior, verified, standard, previousSourceDigests) {
+export function checkedSuccessorRows(existing, incoming, identity, subject) {
+  const previous = new Map(existing.map(row => [identity(row), row]))
+  for (const row of incoming) {
+    const key = identity(row)
+    const pinned = previous.get(key)
+    if (pinned) expect(same(row, pinned), subject + ' would change the predecessor entry ' + key)
+    else previous.set(key, row)
+  }
+  return [...previous.values()]
+}
+
+export function compileCheckedLanternwell(prior, verified, standard, previousSourceDigests, review = false) {
   const { closure, source, heroines, enemies } = verified
   const campaign = structuredClone(prior.campaign)
   const inherited = path => expect(previousSourceDigests.includes(sha(JSON.stringify(source(path)))),
@@ -248,6 +340,18 @@ export function compileCheckedLanternwell(prior, verified, standard, previousSou
   const pacts = new Map()
   for (const team of closure.consumer) pacts.set(team.lieutenant, source('text/foes.json', '/foes/' + team.lieutenant))
   const memories = [...(campaign.memories ?? [])]
+  const previousScenes = new Set([
+    ...campaign.homeStories.flatMap(homeStoryScenes),
+    ...campaign.dates.flatMap(row => row.story ? homeDateScenes(row.story) : []),
+    ...memories.flatMap(row => homeSceneTree(row.scene)),
+  ].map(scene => scene.id))
+  const previousHomeActors = new Set([
+    ...campaign.dates.filter(date => date.id !== undefined).map(date => date.actor),
+    ...memories.map(memory => memory.actor),
+  ])
+  const compiledDates = []
+  const compiledMemories = []
+  const compiledHouseholds = []
   const outfits = new Map()
   let authoredSceneEntries = 0
   let inheritedChapters = 0
@@ -255,10 +359,13 @@ export function compileCheckedLanternwell(prior, verified, standard, previousSou
   for (const team of closure.consumer) {
     for (const row of team.residents) {
       actorIds.push(row.actor)
-      const authored = source('text/home/' + row.actor + '.json')
+      const path = 'text/home/' + row.actor + '.json'
+      if (previousHomeActors.has(row.actor)) inherited(path)
+      const authored = source(path)
       const story = campaign.homeStories.find(story => story.actor === row.actor)
-      const projected = makeHome(row.actor, authored, row, story, campaign.dates, memories, outfits)
+      const projected = makeHome(row.actor, authored, row, story, compiledDates, compiledMemories, outfits)
       if (!story) campaign.homeStories.push(projected)
+      if (row.marriage) compiledHouseholds.push(makeHousehold(authored, row, outfits))
       if (!campaign.perks.some(perks => perks.actor === row.actor)) campaign.perks.push({ actor: row.actor, lines: authored.bible.perks })
     }
     for (const row of team.chapters) {
@@ -275,14 +382,26 @@ export function compileCheckedLanternwell(prior, verified, standard, previousSou
       }
     }
   }
-  campaign.memories = memories
+  campaign.dates = checkedSuccessorRows(campaign.dates, compiledDates, dateScope, 'date')
+  campaign.memories = checkedSuccessorRows(memories, compiledMemories, row => row.actor + '/' + row.track + '/' + row.rank, 'Home memory')
+  if (compiledHouseholds.length) {
+    campaign.households = checkedSuccessorRows(campaign.households ?? [], compiledHouseholds, row => row.actor, 'Home household')
+    const nights = compiledHouseholds.reduce((count, row) => count + row.nights.length, 0) +
+      compiledMemories.filter(row => row.track === 'wedding-night').length
+    expect(nights === closure.totals.marriedNights, 'sealed married-night count changed')
+  }
+  const missingRegularActors = []
   if (standard) {
     const presentation = campaign.presentation
     expect(presentation?.master?.version === standard.masterVersion && presentation.master.artSha256 === standard.artSha256,
       'normal Art evidence does not match the W133 master')
     for (const actor of actorIds) {
       const cover = standard.actorCoverage.find(row => row.actor === actor)
-      expect(cover?.existingApprovedOn && cover?.bases?.spring, 'missing exact approved regular base for ' + actor)
+      if (!cover?.existingApprovedOn || !cover?.bases?.spring) {
+        expect(review, 'missing exact approved regular base for ' + actor)
+        missingRegularActors.push(actor)
+        continue
+      }
       const saved = presentation.portraits.find(row => row.actor === actor)
       const wardrobe = { ...saved?.outfits }
       for (const [slot, { sha256, bytes }] of Object.entries(cover.bases)) {
@@ -294,23 +413,30 @@ export function compileCheckedLanternwell(prior, verified, standard, previousSou
       if (saved) saved.outfits = wardrobe
       else presentation.portraits.push({ actor, ...wardrobe.spring, outfits: wardrobe })
     }
+    const boundScenes = new Set(presentation.homeScenes?.map(row => row.scene))
     for (const [scene, { actor, outfit }] of outfits) {
-      const slot = { work: 'farm-work', wedding: 'wedding' }[outfit]
+      if (boundScenes.has(scene) || previousScenes.has(scene)) continue
+      const slots = { work: 'farm-work', wedding: 'wedding',
+        ...(verified.evidence.sealedRelease && { spring: 'spring', summer: 'summer', autumn: 'fall', winter: 'winter',
+          'garden-party': 'garden-party', pajamas: 'night', 'wedding-night': 'wedding' }) }
+      const slot = Object.hasOwn(slots, outfit) && slots[outfit]
       const portrait = presentation.portraits.find(row => row.actor === actor)
       if (slot && portrait?.outfits?.[slot]) (presentation.homeScenes ??= []).push({ scene, outfit: slot })
     }
   }
   const edition = parseLanternwellEdition({ ...prior, campaign })
   const compatibility = lanternwellCompatibility(prior, edition)
-  expect(compatibility.kind === 'compatible', 'successor changes W133: ' + (compatibility.reason ?? 'unknown reason'))
+  expect(compatibility.kind === 'compatible', 'successor changes its predecessor: ' + (compatibility.reason ?? 'unknown reason'))
   const { scripts, dates, homeStories } = edition.campaign
   const fronts = scripts.flatMap(script => script.nodes.filter(node => node.kind === 'encounter'))
   const evidence = { ...verified.evidence, teams: closure.teams, actors: actorIds.length,
-    homeRoutes: homeStories.length, memories: memories.length, namedDates: dates.filter(date => date.id).length,
+    homeRoutes: homeStories.length, memories: edition.campaign.memories.length, namedDates: dates.filter(date => date.id).length,
     chapters: scripts.length, authoredSceneEntries, fronts: fronts.length, surfaceArenas: fronts.filter(node => node.arena === 'surface').length,
     conditions: scripts.flatMap(script => script.nodes).filter(node => node.kind === 'condition').length,
-    inheritedChapters, commands: lanternwellCommandsFor(edition), compatibility,
-    standardAssets: Object.keys(edition.campaign.presentation?.assets ?? {}).length }
+    inheritedChapters, inheritedHomeActors: actorIds.filter(actor => previousHomeActors.has(actor)).length,
+    ...(compiledHouseholds.length && { householdInvites: compiledHouseholds.length, marriedNights: closure.totals.marriedNights }),
+    commands: lanternwellCommandsFor(edition), compatibility,
+    standardAssets: Object.keys(edition.campaign.presentation?.assets ?? {}).length, missingRegularActors }
   return { edition, evidence }
 }
 
@@ -318,9 +444,13 @@ async function main() {
   const { values } = parseArgs({ options: {
     source: { type: 'string' }, checked: { type: 'string' }, receipt: { type: 'string' },
     previous: { type: 'string' }, 'previous-receipt': { type: 'string' }, 'standard-evidence': { type: 'string' }, out: { type: 'string' },
+    'review-out': { type: 'string' },
   } })
   expect(values.source && values.checked && values.previous, 'pass --source, --checked and --previous')
-  expect(!values.out || (values.receipt && values['standard-evidence']), 'candidate output requires accepted Story and standard Art evidence')
+  const review = values['review-out']
+  expect(!(values.out && review), 'use either candidate output or private review output')
+  const destination = values.out ?? review
+  expect(!destination || (values.receipt && values['standard-evidence']), 'output requires accepted Story and standard Art evidence')
   const root = await realpath(values.source)
   const previous = await realpath(values.previous)
   const pointer = parseLanternwellManifest(decode(await readFile(resolve(previous, 'release.json'))))
@@ -332,25 +462,30 @@ async function main() {
     previousStory.release === pointer.release && Array.isArray(previousStory.sourceDigests), 'previous Story receipt differs from its book')
   const verified = await verifyInputs(root, await readFile(values.checked), values.receipt && await readFile(values.receipt))
   const standard = values['standard-evidence'] && decode(await readFile(values['standard-evidence']))
-  const { edition, evidence } = compileCheckedLanternwell(prior, verified, standard, previousStory.sourceDigests)
-  const { scripts, dates, homeStories, memories, opening } = edition.campaign
+  const { edition, evidence } = compileCheckedLanternwell(prior, verified, standard, previousStory.sourceDigests, !!review)
+  const { scripts, dates, homeStories, memories, households, opening } = edition.campaign
   const text = canonicalLanternwell(edition)
   const release = sha(text)
   parseLanternwellBook(text, 'accepted', evidence.commands)
-  const report = { ...evidence, previous: pointer.release, profile: pointer.profile, release, mode: values.out ? 'candidate' : 'private-compile' }
-  if (values.out) {
-    const out = resolve(values.out)
+  const report = { ...evidence, previous: pointer.release, profile: pointer.profile, release,
+    mode: review ? 'private-review' : values.out ? 'candidate' : 'private-compile' }
+  if (destination) {
+    const out = resolve(destination)
     expect(out.split(sep).includes('content') || out.split(sep).includes('.cache'), 'write only to an ignored content staging directory')
     await mkdir(out, { recursive: true })
     const directory = await realpath(out)
     expect(directory.split(sep).includes('content') || directory.split(sep).includes('.cache'), 'staging output left ignored content')
-    const story = { version: 1, kind: 'lanternwell-story', status: 'approved', receipt: decode(await readFile(values.receipt)).id,
-      release, foundation: 'W131', ranker: evidence.ranker.canon + '/' + evidence.ranker.parties, sourceDigests: evidence.sourceDigests,
-      chapters: scripts.map(row => row.chapter), dates: dates.map(dateScope),
-      homeScenes: [...homeStories.flatMap(homeStoryScenes), ...dates.flatMap(row => row.story ? homeDateScenes(row.story) : []),
-        ...memories.flatMap(row => homeSceneTree(row.scene))].map(row => row.id), opening: opening.map(row => row.id) }
     const write = (name, value) => writeFile(resolve(directory, name), JSON.stringify(value, null, 2) + '\n')
-    await Promise.all([write('campaign.json', edition.campaign), write('story-receipt.json', story), write('compile-receipt.json', report)])
+    await Promise.all([write('campaign.json', edition.campaign), write('compile-receipt.json', report)])
+    if (!review) {
+      const story = { version: 1, kind: 'lanternwell-story', status: 'approved', receipt: decode(await readFile(values.receipt)).id,
+        release, foundation: 'W131', ranker: evidence.ranker.canon + '/' + evidence.ranker.parties, sourceDigests: evidence.sourceDigests,
+        chapters: scripts.map(row => row.chapter), dates: dates.map(dateScope),
+        homeScenes: [...homeStories.flatMap(homeStoryScenes), ...dates.flatMap(row => row.story ? homeDateScenes(row.story) : []),
+          ...memories.flatMap(row => homeSceneTree(row.scene)), ...(households ?? []).flatMap(homeHouseholdScenes)].map(row => row.id),
+        opening: opening.map(row => row.id) }
+      await write('story-receipt.json', story)
+    }
   }
   process.stdout.write(JSON.stringify({ ...report, sourceDigests: undefined }, null, 2) + '\n')
 }

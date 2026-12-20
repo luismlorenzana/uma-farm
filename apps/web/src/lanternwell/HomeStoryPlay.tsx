@@ -9,6 +9,7 @@ import { placePlate, seasonalPortrait, StandardPicture, StandardPortrait } from 
 const labels: Record<HomeStoryReceipt['event'], string> = {
   opening: 'Home opening', decision: 'Choice', first: 'Introduce yourself', visit: 'Visit', courtship: 'Ask to court', invite: 'Invite to Lantern House',
   gathering: 'House visit', invitation: 'Date invitation', stay: 'Stay', decline: 'Not tonight', followup: 'Next-day visit', memory: 'Home memory',
+  'household-night': 'Married evening', 'household-morning': 'Morning visit',
 }
 
 export function ActiveHomeStory({ visual }: { visual?: ReactNode }) {

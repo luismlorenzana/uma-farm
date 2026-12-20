@@ -118,7 +118,13 @@ Use `pnpm lanternwell:compile-checked --source <private-book> --checked <closure
 
 Command version 6 supports named Home venue scopes, chained venue and activity beats, optional rank scenes, farm surface breaches and authored Road conditions. A Home scene keeps its original action cost across its beats. A relationship scene records its completed root so a resume or replay cannot earn it twice. The compiled first date keeps its checked Stay and Goodnight labels, both branch scripts, and their corresponding next-day lines. A story activity offers its checked success and miss text through a Home choice. The game uses its existing date and marriage schedule.
 
+For a larger checked closure, use the immediately preceding Accepted book. The compiler matches reused Home routes against the predecessor's exact approved sources. It keeps the existing date, memory, chapter and presentation bindings, and appends definitions for the new scope.
+
 A Road option can record a flag scoped to its chapter. A condition can read that flag from the current or a completed prerequisite chapter. It resolves against the saved choice before the next scene appears. The book keeps authored names, Bloom and charm cues, exact fighter sides, arena identities and return dialogue. Farm uses its existing frozen encounter and retry rules. Stage an additive successor against the prior pointer bytes and rehearsal. A private stage with an archived predecessor does not advertise or select a live book.
+
+A sealed release uses its accepted Story receipt to pin the source index, Art consumer handback, plan and gate. The compiler verifies their bytes, the seven pinned registers for this book, all scoped pieces, and the preceding approval files. Use `--review-out <ignored-dir>` in place of `--out` for a compiled review book with missing required portrait bindings. Review output contains the campaign and compiler evidence. Selecting a book requires separate exact standard Art and Story receipts plus signed owner readback.
+
+Command version 7 adds release-pinned household invitations and married evenings. In **Home → Visits**, a spouse can pick a released ordinary, birthday or anniversary evening during estate night. These are optional visits and use the existing clock. The matching morning becomes available on a later daytime pass in her quarter. The saved evening and morning share a stable replay key. Each step spends one visit and settles once. The book retains the wedding-night rank scene and uses the same current portrait rules for the other evenings.
 
 ## Authored Home acceptance route
 

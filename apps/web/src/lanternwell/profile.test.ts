@@ -1,4 +1,5 @@
-import { LANTERNWELL_AUTHORED_COMMAND_VERSION, LANTERNWELL_OPENING_ACTOR, parseLanternwellEdition } from '@farm/domain'
+import { canonicalLanternwell, homeSceneFor, lanternwellCompatibility, LANTERNWELL_AUTHORED_COMMAND_VERSION,
+  LANTERNWELL_HOUSEHOLD_COMMAND_VERSION, LANTERNWELL_OPENING_ACTOR, parseLanternwellBook, parseLanternwellEdition } from '@farm/domain'
 import 'fake-indexeddb/auto'
 import Dexie from 'dexie'
 import { expect, it, vi } from 'vitest'
@@ -296,4 +297,70 @@ it('keeps an authored opening and courtship decision on their pinned independent
   advance()
   expect(state.home.bonds.reed?.romance).toBe(1)
   expect(state.home.dates).toBeUndefined()
+})
+
+it('keeps prior pins and settles each married evening and its morning once on the recorded household book', () => {
+  const prior = homeStoryEdition()
+  const scene = (id: string, ...lines: string[]) => ({ id, place: 'cafe', lines })
+  const book = parseLanternwellEdition({ ...prior, campaign: { ...prior.campaign, households: [{
+    actor: 'reed', invite: scene('reed-invitation', 'I will join the evening rounds.'),
+    nights: [
+      { kind: 'regular', number: 2, night: scene('reed-evening', 'Shall we turn out the lights?', 'I will leave one burning.'),
+        morning: scene('reed-morning', 'The lamp is still warm.') },
+      { kind: 'birthday', number: 1, night: scene('reed-cake', 'The cake is on the step.'),
+        morning: scene('reed-cake-morning', 'There is a slice left.') },
+    ],
+  }] } })
+  expect(lanternwellCompatibility(prior, book)).toEqual({ kind: 'compatible' })
+  expect(() => parseLanternwellBook(canonicalLanternwell(book), 'accepted', 6)).toThrow('requires Lanternwell command version 7')
+  const rules = makeLanternwellRules(book, LANTERNWELL_HOUSEHOLD_COMMAND_VERSION)
+  const blank = newLanternwellPlay(rules)
+  const base: LanternwellPlay = { ...blank, home: { ...blank.home, bonds: { reed: { trust: 3, romance: 5, spouse: 1 } } } }
+  const journal: LanternwellCommand[] = []
+  let state = base
+  const options = () => homeStoryOptions(book, state.home, 'reed')
+  const phase = () => regionalPhaseKey(state.home.turn)
+  const send = (command: LanternwellCommand) => {
+    state = reduceLanternwell(rules, state, command)
+    journal.push(command)
+  }
+  const advance = () => send({ kind: 'home-advance', phase: phase() })
+  const open = (id: string, day?: number) => send({ kind: 'start-home-story', actor: 'reed', phase: phase(), scene: id, day })
+  const next = () => {
+    const { key, line } = state.home.activeStory!
+    send({ kind: 'next-home-story', key, line })
+  }
+  const earlierInvite = { kind: 'start-home-story', actor: 'reed', scene: 'reed-house-invite', phase: phase() } as const
+  const earlierRules = makeLanternwellRules(prior, LANTERNWELL_HOME_STORY_COMMAND_VERSION)
+  const resumeEarlierInvite = { kind: 'next-home-story', key: phase() + '/reed-house-invite', line: 0 } as const
+  const replayEarlierInvite = (target: typeof rules) =>
+    [earlierInvite, resumeEarlierInvite].reduce((play, command) => reduceLanternwell(target, play, command), base)
+  expect(replayEarlierInvite(rules)).toEqual(replayEarlierInvite(earlierRules))
+  expect(options()).not.toContainEqual(expect.objectContaining({ event: 'household-night' }))
+  open('reed-invitation')
+  next()
+  expect(state.home.homeParticipants).toEqual(['reed'])
+  while (state.home.turn.phase !== 'night') advance()
+  expect(options().filter(row => row.event === 'household-night').map(row => row.label)).toEqual(['Married evening', 'Birthday evening'])
+  open('reed-evening', state.home.turn.day)
+  next()
+  const reopened = journal.reduce((play, command) => reduceLanternwell(rules, play, command), base)
+  expect(reopened).toEqual(state)
+  expect(homeSceneFor(book, 'reed', reopened.home.activeStory!.scene)?.lines[1]).toBe('I will leave one burning.')
+  next()
+  expect(state.home.turn.spent).toBe(1)
+  expect(state.home.bonds.reed?.spouse).toBe(2)
+  expect(options().some(row => row.event === 'household-morning')).toBe(false)
+  const previousDay = state.home.turn.day
+  advance()
+  expect(options()).toContainEqual(expect.objectContaining({ event: 'household-morning', root: 'reed-evening', day: previousDay }))
+  open('reed-morning', previousDay)
+  next()
+  expect(state.home.turn.spent).toBe(1)
+  expect(state.home.bonds.reed?.spouse).toBe(2)
+  expect(state.home.storyLog?.filter(row => row.root === 'reed-evening').map(row => row.scene)).toEqual(['reed-evening', 'reed-morning'])
+  while (state.home.turn.phase !== 'night') advance()
+  expect(options().some(row => row.scene.id === 'reed-evening')).toBe(false)
+  expect(() => open('reed-evening', state.home.turn.day)).toThrow('unavailable')
+  expect(journal.reduce((play, command) => reduceLanternwell(rules, play, command), base)).toEqual(state)
 })
