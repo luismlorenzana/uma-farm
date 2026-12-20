@@ -7,6 +7,7 @@ import { createRehearsal, parseLanternwellEdition } from '../../packages/domain/
 import { canonicalLanternwell, lanternwellCommandsFor, lanternwellCompatibility, parseLanternwellBook, parseLanternwellManifest } from '../../packages/domain/src/lanternwell/release.ts'
 import { homeDateScenes, homeHouseholdScenes, homeSceneTree, homeStoryScenes } from '../../packages/domain/src/lanternwell/home-story.ts'
 import { dateScope } from '../../packages/domain/src/lanternwell/social.ts'
+import { isFarmBaseOutfit } from '../../packages/domain/src/story/farm-base-art.ts'
 import { OPPOSED_ELEMENT, STYLES } from '../../packages/domain/src/lanternwell/hollow.ts'
 
 const sha = raw => createHash('sha256').update(raw).digest('hex')
@@ -324,6 +325,57 @@ export function checkedSuccessorRows(existing, incoming, identity, subject) {
   return [...previous.values()]
 }
 
+export function appendCheckedStandardArt(presentation, standard, actorIds, review) {
+  expect(presentation?.master, 'predecessor has no normal master Art pin')
+  const master = { version: standard.masterVersion, artSha256: standard.artSha256 }
+  if (!same(presentation.master, master)) {
+    expect(same(standard.previousMaster, presentation.master), 'new master Art evidence needs the exact predecessor pin')
+    presentation.master = master
+  }
+  const addAsset = (id, asset) => {
+    expect(/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id), 'invalid standard Art asset ID')
+    const saved = Object.hasOwn(presentation.assets, id) && presentation.assets[id]
+    expect(!saved || same(saved, asset), 'standard Art would change the predecessor asset ' + id)
+    if (!saved) presentation.assets[id] = asset
+  }
+  const missing = []
+  const coverage = new Map()
+  for (const row of standard.actorCoverage) {
+    expect(!coverage.has(row.actor), 'duplicate standard portrait actor ' + row.actor)
+    coverage.set(row.actor, row)
+  }
+  for (const actor of actorIds) {
+    const cover = coverage.get(actor)
+    if (!cover?.existingApprovedOn || !cover?.bases?.spring) {
+      expect(review, 'missing exact approved regular base for ' + actor)
+      missing.push(actor)
+      continue
+    }
+    const saved = presentation.portraits.find(row => row.actor === actor)
+    const wardrobe = { ...saved?.outfits }
+    for (const [slot, { sha256, bytes }] of Object.entries(cover.bases)) {
+      expect(isFarmBaseOutfit(slot), 'unrecognized normal portrait outfit ' + actor + '/' + slot)
+      if (wardrobe[slot]) continue
+      const id = actor + '-' + slot
+      addAsset(id, { sha256, bytes })
+      wardrobe[slot] = { base: id, expressions: {} }
+    }
+    if (saved) saved.outfits = wardrobe
+    else presentation.portraits.push({ actor, ...wardrobe.spring, outfits: wardrobe })
+  }
+  const bindings = standard.bindings ?? {}
+  for (const [id, { sha256, bytes }] of Object.entries(bindings.assets ?? {})) addAsset(id, { sha256, bytes })
+  for (const [field, identify] of [
+    ['places', row => row.place],
+    ['scenes', row => row.chapter + '/' + row.node],
+    ['dates', row => dateScope({ actor: row.actor, id: row.route }) + '/' + row.beat],
+    ['fronts', row => row.chapter + '/' + row.node],
+  ]) {
+    if (bindings[field]) presentation[field] = checkedSuccessorRows(presentation[field], bindings[field], identify, field)
+  }
+  return missing
+}
+
 export function compileCheckedLanternwell(prior, verified, standard, previousSourceDigests, review = false) {
   const { closure, source, heroines, enemies } = verified
   const campaign = structuredClone(prior.campaign)
@@ -390,35 +442,15 @@ export function compileCheckedLanternwell(prior, verified, standard, previousSou
       compiledMemories.filter(row => row.track === 'wedding-night').length
     expect(nights === closure.totals.marriedNights, 'sealed married-night count changed')
   }
-  const missingRegularActors = []
+  const missingRegularActors = standard ? appendCheckedStandardArt(campaign.presentation, standard, actorIds, review) : []
   if (standard) {
     const presentation = campaign.presentation
-    expect(presentation?.master?.version === standard.masterVersion && presentation.master.artSha256 === standard.artSha256,
-      'normal Art evidence does not match the W133 master')
-    for (const actor of actorIds) {
-      const cover = standard.actorCoverage.find(row => row.actor === actor)
-      if (!cover?.existingApprovedOn || !cover?.bases?.spring) {
-        expect(review, 'missing exact approved regular base for ' + actor)
-        missingRegularActors.push(actor)
-        continue
-      }
-      const saved = presentation.portraits.find(row => row.actor === actor)
-      const wardrobe = { ...saved?.outfits }
-      for (const [slot, { sha256, bytes }] of Object.entries(cover.bases)) {
-        if (wardrobe[slot]) continue
-        const id = actor + '-' + slot
-        presentation.assets[id] = { sha256, bytes }
-        wardrobe[slot] = { base: id, expressions: {} }
-      }
-      if (saved) saved.outfits = wardrobe
-      else presentation.portraits.push({ actor, ...wardrobe.spring, outfits: wardrobe })
-    }
     const boundScenes = new Set(presentation.homeScenes?.map(row => row.scene))
     for (const [scene, { actor, outfit }] of outfits) {
       if (boundScenes.has(scene) || previousScenes.has(scene)) continue
       const slots = { work: 'farm-work', wedding: 'wedding',
         ...(verified.evidence.sealedRelease && { spring: 'spring', summer: 'summer', autumn: 'fall', winter: 'winter',
-          'garden-party': 'garden-party', pajamas: 'night', 'wedding-night': 'wedding' }) }
+          'garden-party': 'garden-party', pajamas: 'pajamas', 'wedding-night': 'wedding' }) }
       const slot = Object.hasOwn(slots, outfit) && slots[outfit]
       const portrait = presentation.portraits.find(row => row.actor === actor)
       if (slot && portrait?.outfits?.[slot]) (presentation.homeScenes ??= []).push({ scene, outfit: slot })

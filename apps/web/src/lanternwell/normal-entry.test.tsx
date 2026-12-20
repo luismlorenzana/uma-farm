@@ -93,6 +93,8 @@ it('connects the People, Calendar, Road checkpoint, Hollow result and read-only 
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  const art = vi.mocked(readLanternwellAsset)
+  art.mockClear()
   const { choice } = await fixture(homeRoadEdition(), 'accepted', 2)
   let view = await prepareProfile('lanternwell-normal-entry', choice, offline)
   ref = view.ref
@@ -108,6 +110,7 @@ it('connects the People, Calendar, Road checkpoint, Hollow result and read-only 
   await click(() => button('Attend date'))
   await mount(await readProfile(ref, offline), '/lanternwell/home?service=calendar')
   expect(host.textContent).toContain('Stay and watch the lamps with me?')
+  expect(host.querySelector('[data-lw-fallback="date-invitation"]')).not.toBeNull()
   await click(() => button('Yes'))
   expect(host.textContent).toContain('The last lamp went out as you talked.')
   await click(() => link('/lanternwell/people/reed'))
@@ -118,6 +121,7 @@ it('connects the People, Calendar, Road checkpoint, Hollow result and read-only 
   await click(() => link('/lanternwell/road'))
   await click(() => link('/lanternwell/road/marsh'))
   await click(() => link('/lanternwell/road/marsh/station'))
+  expect(host.querySelector('[data-lw-fallback="venue"]')).not.toBeNull()
   const station = host.querySelector('[data-path]')?.getAttribute('data-path')
   await click(() => button('Check in here'))
   await click(() => link('/lanternwell/chapters/second-light'))
@@ -133,6 +137,8 @@ it('connects the People, Calendar, Road checkpoint, Hollow result and read-only 
   await click(() => button('Hold the gate'))
   expect(host.textContent).toContain('Uses 25')
   await click(() => button('Enter the Hollow'))
+  expect(host.querySelector('[data-lw-fallback="arena"]')).not.toBeNull()
+  expect(host.querySelector('img[data-lw-consumer]')).toBeNull()
   await click(() => button('Light the lantern'))
   await click(() => button('Technique · 1 Focus'))
   await click(() => button('Kindle · Reed'))
@@ -152,6 +158,7 @@ it('connects the People, Calendar, Road checkpoint, Hollow result and read-only 
   await click(() => [...host.querySelectorAll('summary')].find(node => node.textContent === 'Replay front 1'))
   await click(() => button('Next move'))
   expect((await readProfile(ref, offline)).revision).toBe(settled.revision)
+  expect(art).not.toHaveBeenCalled()
 })
 
 const swatches = [

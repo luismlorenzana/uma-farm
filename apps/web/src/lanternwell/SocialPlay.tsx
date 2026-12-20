@@ -4,7 +4,7 @@ import { BOND_RANKS, bondReadiness, dateBookingReason, dateKey, dateOf, dateStar
   homeDateScenes, homeDateScripts, homeDateStoryFor, homeSceneFor, regionalPhaseKey, SEASON_NAMES, type DateBeat, type DateBooking, type FarmBaseOutfit, type HomeBond, type LanternwellPerson } from '@farm/domain'
 import { ActiveHomeStory, HomeStoryLines } from './HomeStoryPlay'
 import { useLanternwellGame } from './GameContext'
-import { placePlate, seasonalPortrait, StandardPicture, StandardPortrait } from './Presentation'
+import { seasonalPortrait, StandardBackdrop, StandardPortrait } from './Presentation'
 import { areaHref, personHref, tabHref } from './model'
 
 export const calendarHref = tabHref('home') + '?service=calendar'
@@ -86,16 +86,15 @@ export function SparkPanel({ person, bond, available, base, authoredVisit, mealS
 function DateVisual({ booking, beat, homeScene }: { booking: DateBooking; beat: DateBeat; homeScene?: string }) {
   const edition = useLanternwellGame()?.rules.edition
   const presentation = edition?.campaign?.presentation
-  if (!edition || !presentation) return null
+  if (!edition) return null
   const { actor, day, route, place } = booking
-  const visual = presentation.dates.find(binding => binding.actor === actor && binding.route === route && binding.beat === beat)
-  const portrait = presentation.homeScenes?.find(row => row.scene === homeScene) ?? visual
+  const visual = presentation?.dates.find(binding => binding.actor === actor && binding.route === route && binding.beat === beat)
+  const portrait = presentation?.homeScenes?.find(row => row.scene === homeScene) ?? visual
   const outfit: FarmBaseOutfit | undefined = portrait?.outfit ?? (portrait?.expression ? undefined : seasonalPortrait(day))
   const scenePlace = route !== undefined && homeScene ? homeSceneFor(edition, actor, homeScene)?.place : undefined
-  const plate = visual?.plate ?? placePlate(presentation, visual?.place ?? scenePlace ?? place)
   return <div className="lw-scene-visuals">
-    <StandardPicture presentation={presentation} asset={plate} className="lw-scene-plate" consumer={'date-' + beat}
-      fallback={<span className="lw-schematic-plate" data-lw-fallback={'date-' + beat} />} />
+    <StandardBackdrop presentation={presentation} place={visual?.place ?? scenePlace ?? place} plate={visual?.plate}
+      consumer={'date-' + beat} />
     <StandardPortrait presentation={presentation} actor={actor} outfit={outfit} expression={portrait?.expression} consumer={'date-' + beat + '-portrait'} />
   </div>
 }

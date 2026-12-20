@@ -6,7 +6,7 @@ import { FARM_COMBAT_OUTFITS, activeNode, beginHollow, canFullBloom, chapterAcce
 import { useLanternwellGame, type GameContextValue } from './GameContext'
 import { areaHref, chapterHref, chapterTitle, tabHref, type CatalogIndex } from './model'
 
-import { chapterVisual, placePlate, seasonalPortrait, StandardPicture, StandardPortrait } from './Presentation'
+import { chapterVisual, seasonalPortrait, StandardBackdrop, StandardPicture, StandardPortrait } from './Presentation'
 import { FrontPrepare } from './FrontPrepare'
 
 function destination(game: GameContextValue, placeId: string, index: CatalogIndex) {
@@ -68,7 +68,7 @@ function Hollow({ node, run, game }: {
   const presentation = rules.edition.campaign?.presentation
   const visual = presentation?.fronts.find(binding => binding.chapter === run.chapter && binding.node === node.id)
   const season = seasonalPortrait(game.play.home.turn.day)
-  const stage = chapterVisual(presentation, run.chapter, node.id)?.plate ?? placePlate(presentation, node.place)
+  const stage = chapterVisual(presentation, run.chapter, node.id)?.plate
   const standing = fight.fighters.filter(fighter => fighter.health > 0)
   const ready = standing.filter(fighter => !fighter.acted)
   const enemies = fight.enemies.filter(foe => foe.health > 0)
@@ -86,8 +86,8 @@ function Hollow({ node, run, game }: {
       <strong>{rules.places.get(node.place)?.name ?? 'Hollow'}</strong>
       <span>Round {fight.round} · {fight.focus} Focus</span>
     </div>
-    {presentation && <StandardPicture presentation={presentation} asset={stage} className="lw-encounter-plate"
-      consumer={'front-' + node.id} fallback={<span className="lw-schematic-plate" data-lw-fallback="arena" />} />}
+    <StandardBackdrop presentation={presentation} place={node.place} plate={stage} className="lw-encounter-plate"
+      consumer={'front-' + node.id} fallbackKey="arena" />
     <div className="lw-hollow-lantern"><strong>Keeper's lantern</strong>
       <meter aria-label="Lantern light" value={fight.lantern.health} max={fight.input.lantern} />
       <span>{fight.lantern.health}/{fight.input.lantern} light · {fight.lantern.ward} Guard</span></div>
@@ -104,8 +104,8 @@ function Hollow({ node, run, game }: {
         const intent = hollowIntent(fight, enemy)
         return <button key={enemy.id} type="button" className="lw-game-card" disabled={!enemy.health || pending}
           aria-pressed={target === enemy.id} onClick={() => selectTarget(enemy.id)}>
-          {presentation && <StandardPicture presentation={presentation} asset={visual?.foes[enemy.id]} className="lw-foe-portrait"
-            consumer={'foe-' + enemy.id} fallback={<span className="lw-schematic-person" data-lw-fallback={'foe-' + enemy.id} />} />}
+          <StandardPicture presentation={presentation} asset={visual?.foes[enemy.id]} className="lw-foe-portrait"
+            consumer={'foe-' + enemy.id} fallback={<span className="lw-schematic-person" aria-hidden="true" data-lw-fallback={'foe-' + enemy.id} />} />
           <strong>{enemy.name}</strong><span>{enemy.health} HP · {enemy.barrier} Shield · Weak to {fight.input.preparation && enemy.element ? OPPOSED_ELEMENT[enemy.element] : enemy.weak}</span>
           <small>{!enemy.health ? 'Defeated' : intent ? enemy.power + ' damage → ' + name(intent) : enemy.dazzled ? 'Dazzled · misses action' : 'Broken · misses action'}</small>
         </button>
@@ -222,14 +222,13 @@ function Scene({ node, run, game }: { node: Extract<ChapterNode, { kind: 'scene'
   const script = game.rules.scripts.get(run.chapter)
   const place = node.place ?? (script?.start === node.id ? script?.sceneEntry : undefined)
   return <div className="lw-dialogue">
-    {presentation && <div className="lw-scene-visuals">
-      <StandardPicture presentation={presentation} asset={visual?.plate ?? placePlate(presentation, place ?? run.entry.place)}
-        className="lw-scene-plate" consumer={'scene-' + node.id}
-        fallback={<span className="lw-schematic-plate" data-lw-fallback={'scene-' + node.id} />} />
+    <div className="lw-scene-visuals">
+      <StandardBackdrop presentation={presentation} place={place ?? run.entry.place} plate={visual?.plate}
+        consumer={'scene-' + node.id} />
       {actor && <StandardPortrait presentation={presentation} actor={actor}
         outfit={visual?.actor === actor && (visual.outfit || visual.expression) ? visual.outfit : seasonalPortrait(game.play.home.turn.day)}
         expression={visual?.actor === actor ? visual?.expression : undefined} consumer={'scene-' + node.id + '-portrait'} />}
-    </div>}
+    </div>
     {place && <small>{game.rules.places.get(place)?.name}</small>}
     {(line?.speaker || line?.speakerLabel) && <strong>{line.speakerLabel ?? game.rules.people.get(line.speaker ?? '')?.name}</strong>}
     {line?.cue && <small>{line.cue === 'bloom' ? 'Bloom' : line.cue === 'charm' ? 'Charm' : 'Name'}</small>}
