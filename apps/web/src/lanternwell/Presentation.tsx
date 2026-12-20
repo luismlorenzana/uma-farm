@@ -1,9 +1,11 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import type { LanternwellAsset, LanternwellPresentation } from '@farm/domain'
+import { ART_NAMES, dateOf, type FarmBaseOutfit, type LanternwellAsset, type LanternwellPresentation } from '@farm/domain'
 import { readLanternwellAsset } from './art-load'
 
 export const placePlate = (presentation: LanternwellPresentation | undefined, place: string | undefined) =>
   presentation?.places.find(binding => binding.place === place)?.plate
+
+export const seasonalPortrait = (day: number) => ART_NAMES[dateOf(day).season] as FarmBaseOutfit
 
 export const chapterVisual = (presentation: LanternwellPresentation | undefined, chapter: string, node: string) =>
   presentation?.scenes.find(binding => binding.chapter === chapter && binding.node === node)
@@ -39,22 +41,24 @@ export function StandardPicture({ presentation, asset, fallback, className, cons
     data-lw-consumer={consumer} onError={() => setFailed(url)} /> : fallback ?? null
 }
 
-export function StandardPortrait({ presentation, actor, expression, replacement, consumer }: {
-  presentation?: LanternwellPresentation; actor: string; expression?: string; replacement?: string; consumer: string
+export function StandardPortrait({ presentation, actor, outfit, expression, replacement, consumer }: {
+  presentation?: LanternwellPresentation; actor: string; outfit?: FarmBaseOutfit; expression?: string; replacement?: string; consumer: string
 }) {
   if (!presentation) return null
   const portrait = presentation.portraits.find(binding => binding.actor === actor)
-  const overlay = expression && portrait && Object.hasOwn(portrait.expressions, expression) ? portrait.expressions[expression] : undefined
+  const selected = outfit ? portrait?.outfits?.[outfit] ?? portrait : portrait
+  const overlay = expression && selected && Object.hasOwn(selected.expressions, expression) ? selected.expressions[expression] : undefined
   if (!portrait && !replacement) return null
   return <div className="lw-standard-portrait" aria-hidden="true">
     {replacement ? <StandardPicture presentation={presentation} asset={replacement} consumer={consumer}
-      fallback={<PortraitLayers presentation={presentation} base={portrait?.base} consumer={consumer} />} /> :
-      <PortraitLayers presentation={presentation} base={portrait?.base} expression={overlay} consumer={consumer} />}
+      fallback={<PortraitLayers presentation={presentation} base={selected?.base} consumer={consumer} />} /> :
+      <PortraitLayers presentation={presentation} base={selected?.base} expression={overlay} consumer={consumer}
+        fallbackBase={selected?.base !== portrait?.base ? portrait?.base : undefined} />}
   </div>
 }
 
-function PortraitLayers({ presentation, base, expression, consumer }: {
-  presentation: LanternwellPresentation; base?: string; expression?: string; consumer: string
+function PortraitLayers({ presentation, base, expression, consumer, fallbackBase }: {
+  presentation: LanternwellPresentation; base?: string; expression?: string; consumer: string; fallbackBase?: string
 }) {
   const file = base && Object.hasOwn(presentation.assets, base) ? presentation.assets[base] : undefined
   const url = usePicture(file)
@@ -63,5 +67,6 @@ function PortraitLayers({ presentation, base, expression, consumer }: {
     <img key={url} alt="" src={url} data-lw-asset={base} data-lw-consumer={consumer} onError={() => setFailed(url)} />
     <StandardPicture presentation={presentation} asset={expression} className="lw-expression"
       consumer={consumer + '-expression'} />
-  </> : <span className="lw-schematic-person" data-lw-fallback={consumer} />
+  </> : <StandardPicture presentation={presentation} asset={fallbackBase} consumer={consumer}
+    fallback={<span className="lw-schematic-person" data-lw-fallback={consumer} />} />
 }

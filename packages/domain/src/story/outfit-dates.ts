@@ -10,7 +10,7 @@ interface OutfitDateSlot {
   spousesOnly?: true
 }
 
-/** The ten standard splash slots. An authored scene may choose a different date activity. */
+/** Authored outfit dates. Earlier route IDs still describe their activities and resolve through current art. */
 const SLOTS: Readonly<Record<string, OutfitDateSlot>> = {
   'date-look-spring': { outfit: 'spring', label: 'Blossom walk', activity: 'morning-walk', season: 'spring' },
   'date-look-summer': { outfit: 'summer', label: 'Iced tea by the water', activity: 'tea-by-the-pond', season: 'summer' },
@@ -21,6 +21,7 @@ const SLOTS: Readonly<Record<string, OutfitDateSlot>> = {
   'date-look-kimono': { outfit: 'kimono', label: 'Lantern stroll', activity: 'walk' },
   'date-look-dinner': { outfit: 'dinner', label: 'Dinner in the orchard', activity: 'dinner' },
   'date-look-swimsuit': { outfit: 'swimsuit', label: 'Summer shore date', activity: 'walk', season: 'summer' },
+  'date-look-pajamas': { outfit: 'pajamas', label: 'A night in', activity: 'night-in' },
   'date-look-wedding': { outfit: 'wedding', label: 'Vow renewal', activity: 'dinner', spousesOnly: true },
 }
 

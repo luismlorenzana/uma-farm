@@ -7,6 +7,7 @@ import type { ScenePhase } from '../dialogue/scene-context'
 import { Link } from 'react-router'
 import { occupyRoomKit } from './room-models'
 import { Avatar } from '../dialogue/Avatar'
+import { useSeasonToday } from '../master/album-art'
 import { acquireWalkingArt } from '../hd2d/character-art'
 import { mountRegion, type ScenePoint } from './farm-region-stage'
 import { buildRoom } from './room-kit'
@@ -91,6 +92,7 @@ export default function RoomDepth({ place, phase, roomNumber, expanded, cast, op
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
   const [walked, setWalked] = useState(false)
+  const season = useSeasonToday()
   const signature = JSON.stringify(cast.slice(0, MAX_SPRITES).map(({ id, outfit }) => ({ id, outfit })))
   useEffect(() => {
     const node = canvas.current
@@ -252,7 +254,7 @@ export default function RoomDepth({ place, phase, roomNumber, expanded, cast, op
     node.addEventListener('pointerup', tap)
     node.addEventListener('keydown', step)
     const leases = actors.map(({ id, outfit }) => {
-      const lease = acquireWalkingArt(id, outfit)
+      const lease = acquireWalkingArt(id, outfit, season)
       void lease.ready.then(art => {
         if (!art || !alive) return
         const { cell, page, foot, standing } = art.sprite
@@ -316,7 +318,7 @@ export default function RoomDepth({ place, phase, roomNumber, expanded, cast, op
       document.removeEventListener('visibilitychange', visibility)
       stage.dispose()
     }
-  }, [place, phase, night, key, roomNumber, expanded, signature, attempt, animals, quality, hasService])
+  }, [place, phase, night, key, roomNumber, expanded, signature, season, attempt, animals, quality, hasService])
 
   const ready = Boolean(points) && !failed
   return <div className="absolute inset-0" data-room-depth={ready ? 'ready' : failed ? 'unavailable' : 'loading'} data-room-view={mode}>

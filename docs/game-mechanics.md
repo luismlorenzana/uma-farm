@@ -17,7 +17,7 @@ Open **Menu → Lanternwell** in the installed Uma Farm app. **Home** has five q
 
 **People** offers visits on a resident's Home pass, or a night visit once you have met. Friendship 3 opens courtship where the story permits it. Romance 5 opens a wedding booking. Eligible heroines with a released date can book one night per calendar week. Choose a night in the next seven days in her profile and attend through **Home → Calendar** on that night. Attending spends one shared visit and saves her invitation. **Yes** records the date, adds one Romance and fills Spark. **Not tonight** records the decline and leaves Romance and Spark at their previous values. The calendar keeps the result available to replay.
 
-For the first authored Bloom route, open **Lantern House**, visit the heroine through the date venue, then go to the **Well** and start her chapter. The profile shows her regular portrait. The date, chapter dialogue and Hollow use the art bindings in the same book as the script. An optional expression can fall back to the regular portrait, and a missing scene or encounter plate can use the venue plate or a schematic. The fight and return keep the venue and tab recorded at chapter start.
+For the first authored Bloom route, open **Lantern House**, visit the heroine through the date venue, then go to the **Well** and start her chapter. The profile uses the current season's bound portrait. A Home visit or date can name an approved outfit in the book. A declared combat wardrobe uses Magical Girl after the lantern lights and can use Awakened after Full Bloom or the fighter's Duo Bloom. The date, chapter dialogue and Hollow use the art bindings in the same book as the script. An optional expression can fall back to the regular portrait, and a missing scene or encounter plate can use the venue plate or a schematic. The fight and return keep the venue and tab recorded at chapter start.
 
 Residents with an authored Home route open their first meeting during their quarter's daytime pass. Use **Home → Visits** or **People** to start the visit. Repeat visits cycle through her released scenes. Courtship uses her released scene at Friendship 3. A scene spends the normal action at entry and saves the current line. Finish it to record the result. **Continue visit** returns to that line, and **Home scenes** replays completed dialogue. You can make Road progress with a Home scene open. A completed visit adds its reward to the current bond balance.
 
@@ -5273,7 +5273,7 @@ shows her first in the art's order: spring.
 | 3 | A dinner (`dinner`) | `dinner` | `dinner` |
 | 4 | A festival night, or New Year’s (`festival-night`, `new-year`) | `kimono` | `kimono` |
 | 5 | A picnic, a tea or the spring festival (`picnic`, `tea`, `spring-festival`) | `garden-party` | `garden-party` |
-| 6 | A night in, or a night she can’t sleep (`night-in`, `sleepless`) | `pajamas` | `spring` |
+| 6 | A night in, or a night she can’t sleep (`night-in`, `sleepless`) | `pajamas` | `pajamas` |
 | 7 | Her work (`work`) | `work` | `farm-work` |
 | 8 | The summer shore (`shore`) | `swimsuit` | `swimsuit` |
 | 9 | Else | `season` | The day’s season’s |
@@ -5297,8 +5297,10 @@ A wedding’s guests wear the moment’s other outfit (`wedding` and `wedding-ni
 | `dinner` | `dinner` |
 | `wedding` | `wedding` |
 | `wedding-night` | `wedding` |
-| `pajamas` | `spring` |
+| `pajamas` | `pajamas` |
 | `swimsuit` | `swimsuit` |
+| `magical-transformation-var01` | `magical-transformation-var01` |
+| `magical-transformation-var02` | `magical-transformation-var02` |
 <!-- /live -->
 
 - **Who wears it:** the scene's own Umas (the event's, the pair, her in her meeting scene, every spouse in a household
@@ -5452,7 +5454,7 @@ first she has of:
 
 #### Her illustrations
 
-At her big moments the scene can open onto a **full-screen illustration**. Master data's private `illustrations` family holds it by character or sister identity. The older Valley edition carries five standard event pictures. The outfit-date release format admits one splash for each of the ten fresh standard outfits. A meeting uses the dialogue portrait. Both confession beats use the Kimono splash when available. The shore and ceremony use the swimsuit and wedding outfit splashes. Story steps can name any admitted `date-look-<outfit>` for a matching activity. A beat without a painting uses the dialogue portrait.
+At her big moments the scene can open onto a **full-screen illustration**. Master data's private `illustrations` family holds it by character or sister identity. The older Valley edition carries five standard event pictures. An authored outfit date can use its approved standard splash. A meeting uses the dialogue portrait. Old confession and Dinner cues can use the Garden Party painting or the same actor's regular fallback. An explicit Date 01 cue uses the current Night scene when approved. The shore and ceremony use the swimsuit and wedding outfit splashes. Story steps can name any admitted `date-look-<outfit>` for a matching activity. A beat without a painting uses the dialogue portrait.
 
 The wedding night uses the regular Wedding splash. A Quiet Evening In and the companion’s morning narration use the regular Spring splash. Earlier night-art receipts unlock their replacement outfit tile when that painting is available. A retired meeting receipt remains part of the save. Both partners share any published duo pictures.
 
@@ -7131,7 +7133,7 @@ failed, that pays well, and more in her favourite kind; then **her scene for it*
   spouse ("An evening at home"). She must be **in front of you** (`eveningHere`): home on the farm (a spouse in her
   room), a farmhand on the farm on her farm day, or out in town today with you there, where her menu asks her out. The kinds, their scenes and their points are the same wherever you ask her.
 - **The kinds** are the ten date games and two evenings of their own, opened by her ladder and by their game:
-  **Dinner in town** (a date from Romance 3, in the dinner dress) and **A night in** (a date from Romance 6, in the Spring outfit;
+  **Dinner in town** (a date from Romance 3, in Garden Party when available) and **A night in** (a date from Romance 6, with the authored Night base when available;
   at home once married), each played as a Pick. **Cooking together** and **the footrace** wait for their games, so they
   aren't offered yet (a favourite kind not offered still counts as hers, and she doesn't invite you to it). **Festival
   night** is a festival day's own slot.

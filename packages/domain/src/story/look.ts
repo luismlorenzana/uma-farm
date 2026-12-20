@@ -3,13 +3,14 @@
 // expressions a line's `emote` names, with the nearest each falls back to. Her portraits themselves are master data's
 // `dialogue-portraits` family (a base per outfit, a face per expression), read at runtime by character id; no art, name
 // or line lives here. Pure.
+import { FARM_COMBAT_OUTFITS, FARM_SEASONAL_OUTFITS } from './farm-base-art'
 import { dateOf, type Season } from '../farm/calendar'
 
 // === Outfits =============================================================================================================
 
 /** The story's outfit ids, as an event, a pair level or a household scene names them (`outfit`). `season` is the day's. */
 export const STORY_OUTFITS = [
-  'season', 'spring', 'summer', 'autumn', 'winter', 'work', 'garden-party', 'kimono', 'dinner', 'wedding', 'wedding-night', 'pajamas', 'swimsuit',
+  'season', 'spring', 'summer', 'autumn', 'winter', 'work', 'garden-party', 'kimono', 'dinner', 'wedding', 'wedding-night', 'pajamas', 'swimsuit', ...FARM_COMBAT_OUTFITS,
 ] as const
 export type StoryOutfit = typeof STORY_OUTFITS[number]
 export const isStoryOutfit = (v: unknown): v is StoryOutfit => typeof v === 'string' && (STORY_OUTFITS as readonly string[]).includes(v)
@@ -17,7 +18,7 @@ export const isStoryOutfit = (v: unknown): v is StoryOutfit => typeof v === 'str
 /** The art's outfits, master data's portrait bases by name, in Farm Life's order. Spring, the first, is the default:
  * an outfit not drawn for her yet shows her first in this order. */
 export const ART_OUTFITS = [
-  'spring', 'summer', 'fall', 'winter', 'swimsuit', 'kimono', 'dinner', 'wedding', 'farm-work', 'garden-party',
+  ...FARM_SEASONAL_OUTFITS, 'swimsuit', 'kimono', 'dinner', 'wedding', 'farm-work', 'garden-party', 'pajamas', ...FARM_COMBAT_OUTFITS,
 ] as const
 export type ArtOutfit = typeof ART_OUTFITS[number]
 export const isArtOutfit = (v: unknown): v is ArtOutfit => typeof v === 'string' && (ART_OUTFITS as readonly string[]).includes(v)
@@ -25,7 +26,8 @@ export const isArtOutfit = (v: unknown): v is ArtOutfit => typeof v === 'string'
 /** Each story id's art name; `season` is the day's season's. */
 export const ART_NAMES: Readonly<Record<Exclude<StoryOutfit, 'season'>, ArtOutfit>> = {
   spring: 'spring', summer: 'summer', autumn: 'fall', winter: 'winter', work: 'farm-work', 'garden-party': 'garden-party', kimono: 'kimono', dinner: 'dinner',
-  wedding: 'wedding', 'wedding-night': 'wedding', pajamas: 'spring', swimsuit: 'swimsuit',
+  wedding: 'wedding', 'wedding-night': 'wedding', pajamas: 'pajamas', swimsuit: 'swimsuit',
+  'magical-transformation-var01': 'magical-transformation-var01', 'magical-transformation-var02': 'magical-transformation-var02',
 }
 /** A story outfit's art name on a season (for `season`). */
 export const artOutfit = (outfit: StoryOutfit, season: Season): ArtOutfit => (outfit === 'season' ? ART_NAMES[season] : ART_NAMES[outfit])
@@ -91,6 +93,8 @@ export function sceneOutfit(look: Pick<SceneLook, 'own' | 'moments'>): StoryOutf
 export function dressOf(look: SceneLook, who: string): ArtOutfit {
   const season = dateOf(Math.max(1, Math.floor(look.day) || 1)).season
   const outfit = sceneOutfit(look)
+  // A routine night visit can use the seasonal base. Date 01 is an explicit authored outfit.
+  if (outfit === 'pajamas' && look.own !== 'pajamas') return ART_NAMES[season]
   const lead = !look.leads || look.leads.length === 0 || look.leads.includes(who)
   if (lead || !PERSONAL_OUTFITS.includes(outfit)) return artOutfit(outfit, season)
   const others = (look.moments ?? []).filter((m) => !(PERSONAL_OUTFITS as readonly string[]).includes(m))

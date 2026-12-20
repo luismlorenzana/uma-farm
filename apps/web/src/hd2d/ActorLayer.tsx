@@ -1,3 +1,4 @@
+import { useSeasonToday } from '../master/album-art'
 import { useEffect, useRef } from 'react'
 import { acquireWalkingArt, type WalkingArt, type WalkingOutfit } from './character-art'
 import { routePose, type ActorRoute } from './actor-route'
@@ -10,6 +11,7 @@ export function ActorLayer({ actors, outfit, height = 38, oneWay = false, standi
   actors: readonly ActorRoute[]; outfit: WalkingOutfit; height?: number; oneWay?: boolean; standing?: boolean; onArt?(id: string): void
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
+  const season = useSeasonToday()
   const signature = JSON.stringify(actors)
   useEffect(() => {
     const canvas = ref.current
@@ -17,7 +19,7 @@ export function ActorLayer({ actors, outfit, height = 38, oneWay = false, standi
     const ctx = canvas.getContext('2d')
     if (!ctx) return
     const routes = JSON.parse(signature) as ActorRoute[]
-    const leases = routes.map(actor => acquireWalkingArt(actor.id, outfit))
+    const leases = routes.map(actor => acquireWalkingArt(actor.id, outfit, season))
     const figures: Figure[] = []
     let disposed = false, pending = 0, time = 0, last: number | null = null
     let shown = typeof IntersectionObserver === 'undefined'
@@ -83,6 +85,6 @@ export function ActorLayer({ actors, outfit, height = 38, oneWay = false, standi
       ctx.clearRect(0, 0, canvas.width, canvas.height)
       delete canvas.dataset.walkingActors
     }
-  }, [signature, outfit, height, oneWay, standing, onArt])
+  }, [signature, outfit, season, height, oneWay, standing, onArt])
   return <canvas ref={ref} aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full" />
 }

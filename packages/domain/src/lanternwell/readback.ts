@@ -68,6 +68,9 @@ export async function checkLanternwellPointer(source: LanternwellReadbackSource,
 const describe = ({ edition, identity }: BookCheck) => ({
   ...identity, playableChapters: edition.campaign?.scripts.length ?? 0, dateRoutes: edition.campaign?.dates?.length ?? 0,
   homeScenes: edition.campaign?.homeStories?.flatMap(homeStoryScenes).length ?? 0,
+  standardOutfits: edition.campaign?.presentation?.portraits.reduce((count, portrait) =>
+    count + Object.keys(portrait.outfits ?? {}).length, 0) ?? 0,
+  ...(edition.campaign?.presentation?.master && { master: edition.campaign.presentation.master }),
   standardAssets: Object.keys(edition.campaign?.presentation?.assets ?? {}).length,
 })
 

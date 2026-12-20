@@ -74,13 +74,17 @@ describe('the moments', () => {
     const scenes = ['spring', 'summer', 'fall', 'winter', 'farm-work', 'garden-party', 'kimono', 'dinner', 'swimsuit', 'wedding']
       .map(outfit => ({ id: 'date-look-' + outfit, moment: 'date-look-' + outfit }))
     for (const [cue, outfit] of [
-      ['@confession', 'kimono'], ['@confession-yes', 'kimono'], ['confession-loving', 'kimono'],
-      ['confession-flustered', 'kimono'], ['beach', 'swimsuit'], ['@beach', 'swimsuit'], ['@wedding', 'wedding'],
+      ['@confession', 'garden-party'], ['@confession-yes', 'garden-party'], ['confession-loving', 'garden-party'],
+      ['confession-flustered', 'garden-party'], ['beach', 'swimsuit'], ['@beach', 'swimsuit'], ['@wedding', 'wedding'],
     ] as const) expect(sceneFor(scenes, readCue(cue))?.id).toBe('date-look-' + outfit)
+    expect(sceneFor(scenes, readCue('date-look-dinner'))?.id).toBe('date-look-garden-party')
+    const currentNight = { id: 'pajamas-bedroom-recline', moment: 'night-in', outfit: 'pajamas' }
+    expect(sceneFor([currentNight], readCue(currentNight.id))).toEqual(currentNight)
+    expect(sceneFor([currentNight], readCue('night-pajamas-3-bed'))).toBeNull()
     expect(sceneFor(scenes, readCue('@meeting'))).toBeNull()
     expect(sceneFor(scenes, readCue('greeting'))).toBeNull()
     const earned = galleryTiles(scenes, ['greeting', 'confession-flustered', 'confession-loving', 'beach'])
-    expect(earned.filter(tile => tile.unlocked).map(tile => tile.scene.id)).toEqual(['date-look-kimono', 'date-look-swimsuit'])
+    expect(earned.filter(tile => tile.unlocked).map(tile => tile.scene.id)).toEqual(['date-look-garden-party', 'date-look-swimsuit'])
   })
 
   it('every synthetic scene id is one the save keeps', () => {

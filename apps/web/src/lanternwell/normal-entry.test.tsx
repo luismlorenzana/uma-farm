@@ -165,6 +165,21 @@ const swatches = [
 ].map(value => Buffer.from(value, 'base64'))
 const swatch = (bytes: Buffer) => ({ sha256: createHash('sha256').update(bytes).digest('hex'), bytes: bytes.length })
 
+function mockStandardSwatches() {
+  let objectId = 0
+  vi.stubGlobal('URL', class extends URL {
+    static override createObjectURL() { return 'blob:fixture-' + ++objectId }
+    static override revokeObjectURL() {}
+  })
+  const art = vi.mocked(readLanternwellAsset)
+  art.mockImplementation(async asset => {
+    const bytes = swatches.find(value => swatch(value).sha256 === asset.sha256)
+    if (!bytes || bytes.length !== asset.bytes) throw new Error('Unexpected fixture asset')
+    return new Uint8Array(bytes)
+  })
+  return art
+}
+
 function soloPresentation(newer = false) {
   const book = homeRoadEdition()
   book.places.push({ id: 'cafe', kind: 'cafe', area: 'lantern-house', name: 'Cafe' })
@@ -174,7 +189,11 @@ function soloPresentation(newer = false) {
   const [portrait, expression, cafe, scene, arena, fighter] = swatches
   return parseLanternwellEdition({ ...book, campaign: { ...campaign, dates: [{ ...date, place: 'cafe' }],
     scripts: [{ chapter: 'first-light', entry: 'well', start: 'opening', nodes: [
-      { id: 'opening', kind: 'scene', lines: [{ speaker: 'reed', text: 'My light goes with you.' }], next: 'camp' },
+      { id: 'opening', kind: 'scene', lines: [{ speaker: 'reed', text: 'My light goes with you.' }], next: 'prepare' },
+      { id: 'prepare', kind: 'choice', prompt: 'Prepare the lamp', options: [
+        { id: 'focus', label: 'Steady the spark', stance: 'focus', next: 'camp' },
+        { id: 'guard', label: 'Shield the lantern', stance: 'guard', next: 'camp' },
+      ] },
       { id: 'camp', kind: 'camp', next: 'front' },
       { id: 'front', kind: 'encounter', place: 'breach', next: 'ending', seats: 1, rationGrade: 1,
         fighters: [{ id: 'reed', style: 'blade', element: 'flame' }],
@@ -183,12 +202,17 @@ function soloPresentation(newer = false) {
     ] }], presentation: {
       version: 1,
       assets: { regular: swatch(portrait!), smile: swatch(expression!), cafe: swatch(cafe!), opening: swatch(scene!),
-        arena: swatch(arena!), transformed: swatch(newer ? swatches[6]! : fighter!) },
-      portraits: [{ actor: 'reed', base: 'regular', expressions: { smile: 'smile' } }],
+        arena: swatch(arena!), transformed: swatch(newer ? swatches[6]! : fighter!),
+        awakened: swatch(arena!), 'night-dress': swatch(cafe!) },
+      master: { version: '123456abcdef', artSha256: 'a'.repeat(64) },
+      portraits: [{ actor: 'reed', base: 'regular', expressions: { smile: 'smile' }, outfits: {
+        pajamas: { base: 'night-dress', expressions: { smile: 'smile' } },
+        'magical-transformation-var01': { base: 'transformed' },
+        'magical-transformation-var02': { base: 'awakened' },
+      } }],
       places: [{ place: 'cafe', plate: 'cafe' }, { place: 'breach', plate: 'arena' }],
       scenes: [{ chapter: 'first-light', node: 'opening', plate: 'opening', actor: 'reed', expression: 'smile' }],
-      dates: [{ actor: 'reed', beat: 'invitation', plate: 'opening', expression: 'smile' }],
-      fronts: [{ chapter: 'first-light', node: 'front', fighters: { reed: 'transformed' } }],
+      dates: [{ actor: 'reed', beat: 'invitation', plate: 'opening', outfit: 'pajamas', expression: 'smile' }],
     } } })
 }
 
@@ -204,22 +228,19 @@ it('uses exact standard visuals from the pinned Home date and solo Bloom and ret
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
-  let objectId = 0
-  vi.stubGlobal('URL', class extends URL {
-    static override createObjectURL() { return 'blob:fixture-' + ++objectId }
-    static override revokeObjectURL() {}
-  })
-  const art = vi.mocked(readLanternwellAsset)
-  art.mockImplementation(async asset => {
-    const bytes = swatches.find(value => swatch(value).sha256 === asset.sha256)
-    if (!bytes || bytes.length !== asset.bytes) throw new Error('Unexpected fixture asset')
-    return new Uint8Array(bytes)
-  })
-
+  const art = mockStandardSwatches()
   const { choice, manifest } = await fixture(soloPresentation(), 'accepted', 2)
   const { choice: successor } = await fixture(soloPresentation(true), 'accepted', 2)
   const owner = 'lanternwell-normal-presentation'
-  const view = await readyReed(await prepareProfile(owner, choice, offline))
+  let view = await readyReed(await prepareProfile(owner, choice, offline))
+  const advance = async () => { view = await settleProfile(view, { kind: 'home-advance', phase: regionalPhaseKey(view.play.home.turn) }) }
+  while ((view.play.home.bonds.reed?.romance ?? 0) < 7) {
+    await advance()
+    if (view.play.home.turn.phase === 'night' || view.play.home.turn.index === 0) {
+      view = await settleProfile(view, { kind: 'visit', actor: 'reed', visit: 'date', phase: regionalPhaseKey(view.play.home.turn) })
+    }
+  }
+  while (view.play.home.turn.phase !== 'morning' || view.play.home.turn.index !== 0) await advance()
   const home = '/lanternwell/home'
   const cafe = home + '/lantern-house/cafe'
   const well = home + '/lantern-house/well'
@@ -238,6 +259,7 @@ it('uses exact standard visuals from the pinned Home date and solo Bloom and ret
   await click(() => button('Attend date'))
   await mount(await readProfile(view.ref, offline), home + '?service=calendar')
   await visibleAsset('date-invitation', 'opening')
+  await visibleAsset('date-invitation-portrait', 'night-dress')
   await visibleAsset('date-invitation-portrait-expression', 'smile')
   await click(() => button('Yes'))
   await visibleAsset('date-accept', 'cafe')
@@ -253,8 +275,11 @@ it('uses exact standard visuals from the pinned Home date and solo Bloom and ret
   await visibleAsset('scene-opening', 'opening')
   await visibleAsset('scene-opening-portrait-expression', 'smile')
   await click(() => button('Continue'))
+  await click(() => button('Steady the spark'))
   await click(() => button('Enter the Hollow'))
   await visibleAsset('front-front', 'arena')
+  await visibleAsset('fighter-reed', 'regular')
+  await click(() => button('Light the lantern'))
   await visibleAsset('fighter-reed', 'transformed')
   expect(host.querySelector('[data-lw-fallback="foe-test-foe"]')).not.toBeNull()
   const paused = await readProfile(view.ref, offline)
@@ -268,11 +293,12 @@ it('uses exact standard visuals from the pinned Home date and solo Bloom and ret
   expect(art).toHaveBeenCalledWith(swatch(swatches[5]!))
   expect(art).not.toHaveBeenCalledWith(swatch(swatches[6]!))
 
-  await click(() => button('Light the lantern'))
   await click(() => button('Technique · 1 Focus'))
   await click(() => button('Kindle · Reed'))
-  await click(() => button('Technique · 1 Focus'))
-  await click(() => button('Technique · 1 Focus'))
+  await click(() => button('Duo Bloom \u00b7 2 Focus'))
+  await visibleAsset('fighter-reed', 'awakened')
+  await mount(await readProfile(view.ref, offline), bloom)
+  await visibleAsset('fighter-reed', 'awakened')
   await click(() => button('Continue after victory'))
   await click(() => button('Record result and return'))
   expect(host.querySelector('[data-path]')?.getAttribute('data-path')).toBe(well)
@@ -296,7 +322,14 @@ it('takes a fresh resident through authored Home scenes, date and household to a
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
-  const book = homeStoryEdition()
+  const art = mockStandardSwatches()
+  const authored = homeStoryEdition()
+  const book = parseLanternwellEdition({ ...authored, campaign: { ...authored.campaign, presentation: {
+    version: 1, master: { version: '123456abcdef', artSha256: 'd'.repeat(64) },
+    assets: { reed: swatch(swatches[0]!), 'reed-work': swatch(swatches[1]!) },
+    portraits: [{ actor: 'reed', base: 'reed', outfits: { 'farm-work': { base: 'reed-work' } } }],
+    homeScenes: [{ scene: 'reed-intro', outfit: 'farm-work' }],
+  } } })
   const { choice, manifest } = await fixture(book, 'accepted', LANTERNWELL_HOME_STORY_COMMAND_VERSION)
   const alternate = structuredClone(book)
   alternate.campaign!.homeStories![0]!.first.lines[1] = 'A later edition changed this line.'
@@ -343,6 +376,8 @@ it('takes a fresh resident through authored Home scenes, date and household to a
   await mount(reopened, visits)
   await click(() => [...host.querySelectorAll('a')].find(node => node.textContent === 'Continue visit'))
   expect(host.querySelector('[aria-label="Introduce yourself"]')?.textContent).toContain('Let me show you the mark.')
+  await visibleAsset('home-reed-intro-portrait', 'reed-work')
+  expect(art).toHaveBeenCalledWith(swatch(swatches[1]!))
   await choose('Finish scene')
   expect((await read()).play.home.bonds.reed?.trust).toBe(1)
 

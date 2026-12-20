@@ -11,7 +11,7 @@
 //      picture (`Avatar.tsx`);
 //   3. a role no one plays: its lettered disc.
 // While her portraits load, the panel holds her place, so a pilot's bust never flashes blank. Loaded with the players.
-import { CAST, dateDayOf, dressOf, faceFor, isCastId, isSister, sceneSpeaker, sisterOutfit, type CastId, type SceneLook } from '@farm/domain'
+import { ART_NAMES, CAST, dateDayOf, dateOf, dressOf, faceFor, isCastId, isSister, sceneSpeaker, sisterOutfit, type CastId, type SceneLook } from '@farm/domain'
 import { UmaBust } from '@luismlorenzana/uma-kit/album'
 import { useArtUrl, type ArtSource } from '@luismlorenzana/uma-kit/content'
 import { useReducedMotionSetting } from '@luismlorenzana/uma-kit/ui'
@@ -52,7 +52,7 @@ export function useBustPick(who: string | null, emote: unknown): { id: string | 
   const id = useSceneSpeaker(who)
   const portraits = usePortraitsState(id && !isCastId(id) ? id : null)
   const ready = portraits !== 'loading' ? portraits : null
-  return { id, pick: ready && id ? portraitPick(ready, dressOf(look, id), emote) : null, loading: portraits === 'loading' }
+  return { id, pick: ready && id ? portraitPick(ready, dressOf(look, id), emote, ART_NAMES[dateOf(look.day).season]) : null, loading: portraits === 'loading' }
 }
 
 /** Her tint on the blank bust: her character's theme colours from master data (a sister's, her outfit's character's),

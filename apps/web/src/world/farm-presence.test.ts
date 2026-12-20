@@ -46,7 +46,7 @@ describe('the world reads actual crew and household presence', () => {
       expeditions: [{ region: 'old-fort-ruins', party: [departing], supplies: [], left: DAY, back: DAY + 2 }],
     }
     const { actors } = farmPresence(save, pack, talentsD)
-    expect(actors.get(id)).toMatchObject({ door: 'house:1', outfit: 'pajamas' })
+    expect(actors.get(id)).toMatchObject({ door: 'house:1', outfit: 'spring' })
     expect(actors.has(departing)).toBe(false)
     expect(currentTownDay(save, pack).where.has(id)).toBe(false)
     expect(currentTownDay(save, pack).where.has(departing)).toBe(false)

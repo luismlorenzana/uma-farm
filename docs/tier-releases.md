@@ -34,7 +34,7 @@ The publisher archives the outgoing pointer by hash when the roster hash changes
 
 - Use `node scripts/story/tier-preview.mjs` to create an invented Tier 1 candidate. Add `--second` for a cumulative Tier 2 preview. Run it locally with a disposable save and keep owner-private mode off.
 - Compile an approved edition with `node scripts/story/tier-release.mjs --from=<story-edition> --out=<ignored-content> --roster=<annex> --tiers=T1 --master=<scoped-source> --receipt=<approved-art-receipt> --build=<commit>`. When expanding, pass the cumulative tiers and `--previous=<active-roster>`.
-- The approved standard-art receipt contains each exact path, SHA-256, active actors and look coverage. It records the reviewed story scene coverage. Verify dialogues and approved outfit expressions, thumbnails and full-size replays, all three 64×88 walking wardrobes, and the five pajama and five anniversary looks. The runtime scope blocks inactive actors' art and story paths.
+- The approved standard-art receipt contains each exact path, SHA-256, active actors and look coverage. It records the reviewed story scene coverage. Verify dialogues and approved outfit expressions, thumbnails and full-size replays, and the Spring and Farm Work 64×88 walking wardrobes. Seasonal walking variants can be included when approved. The runtime scope blocks inactive actors' art and story paths.
 - The regional pointer supports up to 30,000 immutable files so the 250-resident edition can include dialogue layers, walking atlases and both sizes of scene art.
 - Farm ships only the spring, summer, fall and winter avatar crops. Generate those four profile crops per resident. The tier compiler removes other profile bindings and drops their files when no retained art references them. Dialogue bases and facial expressions keep their own bindings.
 - Run `node scripts/story/tier-promote.mjs --candidate=<staged-directory>` for local readback. For promotion, stage with compatibility revision 2 and deploy the morning cutover baseline first. Run with `--promote --deployed-build=<commit> --expect-generation=<generation>` to verify the immutable files, archive the outgoing edition when the roster changes, and update the pointer with its generation precondition.
@@ -50,11 +50,9 @@ The full edition has 250 authored routes and 602 shared conversations. All 75 cu
 ## Standard wardrobe cutover
 
 Pass `--wardrobe=<staged wardrobe.json>` to compile an edition from the ordered character and outfit catalogs.
-The active roster uses the catalog's stable actor and story IDs. All ten regular outfits require approved dialogue
-crops pinned to the source base. Every selected painting needs its full-size file and Library thumbnail in the
+The active roster uses the catalog's stable actor and story IDs. The required Valley rows are BASE01–06 and BASE09–10. BASE07 is Magical Girl, BASE08 is Awakened, and DATE01 is the optional regular Night outfit. Check any included optional rows with the same exact actor ID, stable slot and approved source digest as required rows. Approved dialogue crops stay pinned to the source base. Every selected painting needs its full-size file and Library thumbnail in the
 master data. Add `wardrobeSourceSha256` to the approved master receipt entries using the source base for a
 dialogue crop and the exact approved painting for its two sizes. Only include values supported by the authoring
 or packing receipts.
 
-Use the existing morning cutover and retained editions for deployed saves. Compare the current and retained game
-indexes with the consolidated art before purging superseded files.
+Use the existing morning cutover and retained editions for deployed saves. The compiler projects seasonal profile crops, removes retired numbered night wardrobes and superseded bases and splashes from the new index, and keeps every object referenced by surviving metadata. Verify coverage and the active and retained references through the [retirement packet](handoff/tasks/farm-base-art-runtime-retirement.md).

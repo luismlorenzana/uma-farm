@@ -17,15 +17,17 @@ const AUTUMN = 61
 const WINTER = 91
 
 describe('outfits by context', () => {
-  it('maps every story id to the art’s name: autumn is fall, work farm-work, pajamas use spring; season the day’s', () => {
+  it('maps every story id to the art’s name: autumn is fall, work farm-work, an explicit Date 01 scene uses pajamas; season the day’s', () => {
     expect(artOutfit('autumn', 'spring')).toBe('fall')
     expect(artOutfit('work', 'spring')).toBe('farm-work')
-    expect(artOutfit('pajamas', 'spring')).toBe('spring')
+    expect(artOutfit('pajamas', 'spring')).toBe('pajamas')
+    expect(dressOf({ moments: ['night-in'], day: SUMMER }, 'a')).toBe('summer')
     expect(['spring', 'summer', 'autumn', 'winter'].map((s) => artOutfit('season', s as never))).toEqual(['spring', 'summer', 'fall', 'winter'])
     for (const id of STORY_OUTFITS) expect(ART_OUTFITS).toContain(artOutfit(id, 'winter'))
   })
   it('the art’s names are master data’s portrait outfits, in Farm Life’s order; its expressions are all on the menu', () => {
-    expect(ART_OUTFITS).toEqual(DIALOGUE_PORTRAIT_OUTFITS.filter(outfit => outfit !== 'pajamas-playful' && outfit !== 'wedding-night'))
+    expect(ART_OUTFITS).toEqual([...DIALOGUE_PORTRAIT_OUTFITS.filter(outfit => outfit !== 'pajamas-playful' && outfit !== 'wedding-night'),
+      'pajamas', 'magical-transformation-var01', 'magical-transformation-var02'])
     for (const e of DIALOGUE_PORTRAIT_EXPRESSIONS) expect(EXPRESSION_IDS).toContain(e)
   })
   it('the scene’s own outfit wins over every moment', () => {
@@ -108,7 +110,7 @@ describe('the story names a scene’s outfit', () => {
     const route = structuredClone(STAND_IN_ROUTE)
     route.events = route.events.map((e) => (e.id === 'f1' ? { ...e, outfit: 'ballgown' as never } : e.id === 'f3' ? { ...e, outfit: 3 as never } : e))
     const read = checkRoute(route, STAND_IN, STAND_IN_BIBLE, ctx)
-    expect(read.notes).toContain('Event f1: the outfit ballgown isn’t one of season, spring, summer, autumn, winter, work, garden-party, kimono, dinner, wedding, wedding-night, pajamas, swimsuit, so the moment’s plays')
+    expect(read.notes).toContain('Event f1: the outfit ballgown isn’t one of season, spring, summer, autumn, winter, work, garden-party, kimono, dinner, wedding, wedding-night, pajamas, swimsuit, magical-transformation-var01, magical-transformation-var02, so the moment’s plays')
     expect(read.errors).toEqual(['Event f3: outfit is one of the story’s outfit ids; skipped'])
     expect(read.value!.events.find((e) => e.id === 'f1')).not.toHaveProperty('outfit')
     expect(read.value!.events.find((e) => e.id === 'f3')).not.toHaveProperty('outfit')

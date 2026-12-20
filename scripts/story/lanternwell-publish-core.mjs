@@ -35,6 +35,10 @@ function scopes(manifest, book, story, art) {
   const perks = new Set(book.campaign.perks?.map(row => row.actor))
   assert(dates.every(date => perks.has(date.actor)), 'An approved Lanternwell date needs all four bond perk lines.')
   assert(presentation, 'The selected book needs approved standard presentation.')
+  if (presentation.master) {
+    assert(art.master?.version === presentation.master.version && art.master?.artSha256 === presentation.master.artSha256,
+      'Standard Art approval does not match the pinned Platform master index.')
+  }
   const portraits = new Set(presentation.portraits.map(row => row.actor))
   const subjects = new Set([...dates.map(date => date.actor), ...(homeStories?.map(row => row.actor) ?? []), ...scripts.flatMap(script => script.nodes.flatMap(node =>
     node.kind === 'encounter' ? node.fighters.map(fighter => fighter.id) : []))])

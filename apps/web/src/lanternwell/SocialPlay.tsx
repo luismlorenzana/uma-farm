@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { BOND_RANKS, bondReadiness, dateBookingReason, dateKey, dateOf, dateStartReason, freeLot, homeDateScript,
-  regionalPhaseKey, SEASON_NAMES, storyFor, type DateBeat, type HomeBond, type LanternwellPerson } from '@farm/domain'
+  regionalPhaseKey, SEASON_NAMES, storyFor, type DateBeat, type FarmBaseOutfit, type HomeBond, type LanternwellPerson } from '@farm/domain'
 import { ActiveHomeStory, HomeStoryLines } from './HomeStoryPlay'
 import { useLanternwellGame } from './GameContext'
-import { placePlate, StandardPicture, StandardPortrait } from './Presentation'
+import { placePlate, seasonalPortrait, StandardPicture, StandardPortrait } from './Presentation'
 import { areaHref, personHref, tabHref } from './model'
 
 export const calendarHref = tabHref('home') + '?service=calendar'
@@ -36,7 +36,8 @@ export function SparkPanel({ person, bond, available, base, authoredVisit, mealS
   const date = day && free.includes(day) ? day : free[0]
   const booking = Object.values(home.dates ?? {}).find(row => row.actor === person.id && row.day >= home.turn.day && !row.result)
   return <>
-    <StandardPortrait presentation={rules.edition.campaign?.presentation} actor={person.id} consumer={'profile-' + person.id} />
+    <StandardPortrait presentation={rules.edition.campaign?.presentation} actor={person.id}
+      outfit={seasonalPortrait(home.turn.day)} consumer={'profile-' + person.id} />
     <span>Spark {ready.spark}/100 · {ready.rank ? ready.rank + ' bond' : 'New bond'} · {ready.cost ? 'Bond charged' : 'Base readiness'}</span>
     {fighter && ready.cost > 0 && <span>Next front · +{ready.hp} HP · +{ready.guard} Guard{ready.rank === 'top' && ' · Duo Bloom'}</span>}
     {perks && ranks.length > 0 && <details className="lw-log"><summary>Bond perks</summary>
@@ -65,15 +66,19 @@ export function SparkPanel({ person, bond, available, base, authoredVisit, mealS
   </>
 }
 
-function DateVisual({ actor, beat, bookedPlace }: { actor: string; beat: DateBeat; bookedPlace: string }) {
+function DateVisual({ actor, beat, bookedPlace, day, homeScene }: {
+  actor: string; beat: DateBeat; bookedPlace: string; day: number; homeScene?: string
+}) {
   const presentation = useLanternwellGame()?.rules.edition.campaign?.presentation
   if (!presentation) return null
   const visual = presentation.dates.find(binding => binding.actor === actor && binding.beat === beat)
+  const portrait = presentation.homeScenes?.find(row => row.scene === homeScene) ?? visual
+  const outfit: FarmBaseOutfit | undefined = portrait?.outfit ?? (portrait?.expression ? undefined : seasonalPortrait(day))
   const plate = visual?.plate ?? placePlate(presentation, visual?.place ?? bookedPlace)
   return <div className="lw-scene-visuals">
     <StandardPicture presentation={presentation} asset={plate} className="lw-scene-plate" consumer={'date-' + beat}
       fallback={<span className="lw-schematic-plate" data-lw-fallback={'date-' + beat} />} />
-    <StandardPortrait presentation={presentation} actor={actor} expression={visual?.expression} consumer={'date-' + beat + '-portrait'} />
+    <StandardPortrait presentation={presentation} actor={actor} outfit={outfit} expression={portrait?.expression} consumer={'date-' + beat + '-portrait'} />
   </div>
 }
 
@@ -116,17 +121,18 @@ export function DateNights({ seasonStart }: { seasonStart: number }) {
               { kind: 'start-date', actor: booking.actor, day: booking.day, phase: regionalPhaseKey(play.home.turn) })}>Attend date</button>}
           {booking.result && !opened && <button type="button" onClick={() => setReplay(replay === key ? '' : key)}>Replay date</button>}
         </div>
-        {opened && <ActiveHomeStory visual={<DateVisual actor={booking.actor} bookedPlace={booking.place}
+        {opened && <ActiveHomeStory visual={<DateVisual actor={booking.actor} bookedPlace={booking.place} day={booking.day} homeScene={opened.scene}
           beat={opened.event === 'stay' ? 'accept' : opened.event === 'decline' ? 'decline' : 'invitation'} />} />}
         {active === key && script && !opened && <div className="lw-dialogue">
-          <DateVisual actor={booking.actor} beat="invitation" bookedPlace={booking.place} />
+          <DateVisual actor={booking.actor} beat="invitation" bookedPlace={booking.place} day={booking.day} />
           <p>{script.invitation}</p>
           <div className="lw-action-row">{(['accept', 'decline'] as const).map(answer => <button key={answer} type="button"
             disabled={pending} onClick={() => { void send({ kind: 'answer-date', actor: booking.actor, day: booking.day, answer })
               .then(ok => { if (ok) setReplay(key) }) }}>{answer === 'accept' ? 'Yes' : 'Not tonight'}</button>)}</div>
         </div>}
         {replay === key && script && booking.result && <div className="lw-dialogue">
-          <DateVisual actor={booking.actor} beat={booking.result === 'accepted' ? 'accept' : 'decline'} bookedPlace={booking.place} />
+          <DateVisual actor={booking.actor} beat={booking.result === 'accepted' ? 'accept' : 'decline'} bookedPlace={booking.place} day={booking.day}
+            homeScene={recorded.find(entry => entry.event === (booking.result === 'accepted' ? 'stay' : 'decline'))?.scene} />
           {recorded.length ? <HomeStoryLines entries={recorded} /> :
             <><p>{script.invitation}</p><p>{booking.result === 'accepted' ? script.accept : script.decline}</p></>}
         </div>}
