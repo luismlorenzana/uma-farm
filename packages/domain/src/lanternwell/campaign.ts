@@ -2,7 +2,7 @@ import { parseLanternwellCatalog, type LanternwellCatalog, type LanternwellChapt
 import { ELEMENTS, STYLES, type Element, type EnemySpec, type Style } from './hollow'
 import { parseLanternwellPresentation, type LanternwellPresentation } from './presentation'
 import type { HomeGrade } from './home'
-import { homeDateArea, parseHomeMemories, parseHomeStories, parseLanternwellOpening, parseNamedDateStory, type HomeMemory, type HomeScene, type HomeStory } from './home-story'
+import { homeDateArea, parseHomeHouseholds, parseHomeMemories, parseHomeStories, parseLanternwellOpening, parseNamedDateStory, type HomeHousehold, type HomeMemory, type HomeScene, type HomeStory } from './home-story'
 import { BOND_RANKS, dateScope, type BondRank, type HomeDateScript, type HomePerks } from './social'
 
 interface LanternwellLine { speaker?: string; speakerLabel?: string; cue?: 'bloom' | 'charm' | 'name'; text: string }
@@ -25,7 +25,7 @@ export interface ChapterScript {
 }
 
 export interface LanternwellEdition extends LanternwellCatalog {
-  campaign?: { version: 1; scripts: ChapterScript[]; dates?: HomeDateScript[]; perks?: HomePerks[]; presentation?: LanternwellPresentation; homeStories?: HomeStory[]; memories?: HomeMemory[]; opening?: HomeScene[] }
+  campaign?: { version: 1; scripts: ChapterScript[]; dates?: HomeDateScript[]; perks?: HomePerks[]; presentation?: LanternwellPresentation; homeStories?: HomeStory[]; memories?: HomeMemory[]; households?: HomeHousehold[]; opening?: HomeScene[] }
 }
 
 export function homeWell(catalog: LanternwellCatalog) {
@@ -311,12 +311,13 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
   for (const date of dates ?? []) {
     if (date.story && !homeStories?.some(story => story.actor === date.actor && story.courtship)) bad(dateScope(date) + ' needs courtship for an authored date')
   }
+  const households = input.households === undefined ? undefined : parseHomeHouseholds(input.households, catalog, homeStories ?? [], sceneIds)
   const memories = input.memories === undefined ? undefined : parseHomeMemories(input.memories, catalog, homeStories ?? [], sceneIds)
   const opening = input.opening === undefined ? undefined : parseLanternwellOpening(input.opening, catalog)
   const presentation = input.presentation === undefined ? undefined :
-    parseLanternwellPresentation(input.presentation, catalog, scripts, dates ?? [], homeStories, memories)
+    parseLanternwellPresentation(input.presentation, catalog, scripts, dates ?? [], homeStories, memories, households)
   return { version: 1, scripts, ...(dates && { dates }), ...(perks && { perks }), ...(presentation && { presentation }),
-    ...(homeStories && { homeStories }), ...(memories && { memories }), ...(opening && { opening }) }
+    ...(homeStories && { homeStories }), ...(memories && { memories }), ...(households && { households }), ...(opening && { opening }) }
 }
 
 export function parseLanternwellEdition(value: unknown): LanternwellEdition {

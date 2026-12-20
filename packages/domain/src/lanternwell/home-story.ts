@@ -36,6 +36,13 @@ export interface HomeMemory {
   scene: HomeScene
 }
 
+export const HOME_NIGHT_KINDS = ['regular', 'birthday', 'anniversary'] as const
+export interface HomeHousehold {
+  actor: string
+  invite: HomeScene
+  nights: { kind: typeof HOME_NIGHT_KINDS[number]; number: number; night: HomeScene; morning: HomeScene }[]
+}
+
 export function homeSceneTree(scene: HomeScene): HomeScene[] {
   return [scene, ...(scene.next ? homeSceneTree(scene.next) : []),
     ...(scene.choices?.flatMap(choice => homeSceneTree(choice.scene)) ?? [])]
@@ -46,6 +53,9 @@ const withChoices = (scenes: HomeScene[]) => scenes.flatMap(homeSceneTree)
 export const homeDateScenes = (date: HomeDateStory) => withChoices([
   date.invitation, date.stay, date.decline, ...(date.nextDay ? [date.nextDay.stay, date.nextDay.decline] : []),
 ])
+
+export const homeHouseholdScenes = (household: HomeHousehold) =>
+  withChoices([household.invite, ...household.nights.flatMap(row => [row.night, row.morning])])
 
 export const homeStoryScenes = (story: HomeStory) => [
   ...withChoices([
@@ -154,6 +164,34 @@ export function parseHomeStories(value: unknown, catalog: LanternwellCatalog, da
       date = readDateStory(input.date, booking.place, scene)
     }
     return { actor, first, visits, ...(venueScope && { venueScope }), ...(courtship && { courtship }), ...(participation && { participation }), ...(date && { date }) }
+  })
+}
+
+export function parseHomeHouseholds(value: unknown, catalog: LanternwellCatalog, stories: HomeStory[],
+  scenes: Set<string>): HomeHousehold[] {
+  if (!Array.isArray(value) || !value.length || value.length > stories.length) return invalid('invalid Home household count')
+  const actors = new Set<string>()
+  const scene = sceneReader(catalog, scenes, area => homeDateArea(catalog, area, true))
+  return value.map(value => {
+    const row = record(value)
+    const actor = key(row.actor)
+    if (actors.has(actor) || !stories.some(story => story.actor === actor && story.courtship)) {
+      return invalid('duplicate or ineligible Home household ' + actor)
+    }
+    actors.add(actor)
+    if (!Array.isArray(row.nights) || !row.nights.length || row.nights.length > 30) return invalid('invalid household night count')
+    const variants = new Set<string>()
+    const nights = row.nights.map(value => {
+      const entry = record(value)
+      const kind = HOME_NIGHT_KINDS.find(kind => kind === entry.kind)
+      const number = entry.number
+      if (!kind || typeof number !== 'number' || !Number.isSafeInteger(number) || number < 1) return invalid('invalid household night')
+      const identity = kind + '/' + number
+      if (variants.has(identity)) return invalid('duplicate household night ' + identity)
+      variants.add(identity)
+      return { kind, number, night: scene(entry.night, false), morning: scene(entry.morning, false) }
+    })
+    return { actor, invite: scene(row.invite), nights }
   })
 }
 

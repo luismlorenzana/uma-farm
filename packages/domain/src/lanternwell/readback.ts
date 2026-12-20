@@ -1,4 +1,4 @@
-import { homeDateScenes, homeSceneTree, homeStoryScenes } from './home-story'
+import { homeDateScenes, homeHouseholdScenes, homeSceneTree, homeStoryScenes } from './home-story'
 import { isLanternwellWebp, lanternwellAssetPath } from './presentation'
 import { LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE } from './catalog'
 import { createRehearsal, parseLanternwellEdition, type LanternwellEdition } from './campaign'
@@ -69,7 +69,8 @@ const describe = ({ edition, identity }: BookCheck) => ({
   ...identity, playableChapters: edition.campaign?.scripts.length ?? 0, dateRoutes: edition.campaign?.dates?.length ?? 0,
   homeScenes: (edition.campaign?.homeStories?.flatMap(homeStoryScenes).length ?? 0) +
     (edition.campaign?.dates?.flatMap(date => date.story ? homeDateScenes(date.story) : []).length ?? 0) +
-    (edition.campaign?.memories?.flatMap(memory => homeSceneTree(memory.scene)).length ?? 0),
+    (edition.campaign?.memories?.flatMap(memory => homeSceneTree(memory.scene)).length ?? 0) +
+    (edition.campaign?.households?.flatMap(homeHouseholdScenes).length ?? 0),
   standardOutfits: edition.campaign?.presentation?.portraits.reduce((count, portrait) =>
     count + Object.keys(portrait.outfits ?? {}).length, 0) ?? 0,
   ...(edition.campaign?.presentation?.master && { master: edition.campaign.presentation.master }),

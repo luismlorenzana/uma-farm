@@ -20,9 +20,11 @@ export interface LanternwellManifest extends LanternwellScope, LanternwellPin {
 export const LANTERNWELL_AUTHORED_COMMAND_VERSION = 4
 export const LANTERNWELL_ROUTE_COMMAND_VERSION = 5
 export const LANTERNWELL_SEQUENCE_COMMAND_VERSION = 6
+export const LANTERNWELL_HOUSEHOLD_COMMAND_VERSION = 7
 
 export function lanternwellCommandsFor(edition: LanternwellEdition): number {
   const campaign = edition.campaign
+  if (campaign?.households) return LANTERNWELL_HOUSEHOLD_COMMAND_VERSION
   const scenes = [...(campaign?.homeStories?.flatMap(homeStoryScenes) ?? []),
     ...(campaign?.dates?.flatMap(date => date.story ? homeDateScenes(date.story) : []) ?? [])]
   const farmAreas = new Set(edition.areas.filter(area => area.kind === 'farms').map(area => area.id))
@@ -59,7 +61,8 @@ export function parseLanternwellPin(value: unknown): LanternwellPin {
   if (typeof pin?.release !== 'string' || !digest.test(pin.release)) throw new Error('Invalid Lanternwell release digest.')
   if (pin.commands !== LANTERNWELL_LEGACY_COMMAND_VERSION && pin.commands !== LANTERNWELL_COMMAND_VERSION &&
     pin.commands !== LANTERNWELL_HOME_STORY_COMMAND_VERSION && pin.commands !== LANTERNWELL_AUTHORED_COMMAND_VERSION &&
-    pin.commands !== LANTERNWELL_ROUTE_COMMAND_VERSION && pin.commands !== LANTERNWELL_SEQUENCE_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
+    pin.commands !== LANTERNWELL_ROUTE_COMMAND_VERSION && pin.commands !== LANTERNWELL_SEQUENCE_COMMAND_VERSION &&
+    pin.commands !== LANTERNWELL_HOUSEHOLD_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
   return { release: pin.release, commands: pin.commands }
 }
 
@@ -105,6 +108,7 @@ export function lanternwellCompatibility(previous: LanternwellEdition, candidate
     ['script', [...playableScripts(previous).values()], [...playableScripts(candidate).values()]],
     ['perk', previous.campaign?.perks ?? [], candidate.campaign?.perks ?? []],
     ['Home story', previous.campaign?.homeStories ?? [], candidate.campaign?.homeStories ?? []],
+    ['Home household', previous.campaign?.households ?? [], candidate.campaign?.households ?? []],
   ] as const
   const identify = (entry: typeof groups[number][1][number]) =>
     'id' in entry ? entry.id : 'chapter' in entry ? entry.chapter : 'actor' in entry ? entry.actor : entry.number
