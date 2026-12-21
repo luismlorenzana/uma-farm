@@ -219,7 +219,9 @@ async function main() {
   if (!apply && !retire) return
   if (expected !== sidecarSha256) throw new Error('The exact Valley sidecar differs from its staged receipt.')
   const ready = async () => {
-    const response = await fetch(host + '/api/ready', { signal: AbortSignal.timeout(25_000), cache: 'no-store' })
+    const get = path => fetch(host + path, { signal: AbortSignal.timeout(25_000), cache: 'no-store' })
+    const valley = await get('/api/ready/valley')
+    const response = valley.status === 404 ? await get('/api/ready') : valley
     if (!response.ok) throw new Error('The hosted Farm archive reader is unavailable.')
     const health = await response.json()
     if (health.build !== build || health.regional !== true) throw new Error('The exact archive-safe Farm reader is not deployed.')

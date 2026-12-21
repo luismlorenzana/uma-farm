@@ -78,6 +78,16 @@ export function parseLanternwellManifest(value: unknown): LanternwellManifest {
   return { version: 1, kind: row.kind, profile: row.profile, bytes: row.bytes, ...pin }
 }
 
+export function requireCanonEdition(edition: LanternwellEdition): void {
+  const campaign = edition.campaign
+  if (edition.source !== 'accepted' || !campaign?.opening?.length) {
+    throw new Error('The Lantern House opening is unavailable.')
+  }
+  if (campaign.homeStories?.some(story => !campaign.homeSchedules?.some(row => row.actor === story.actor))) {
+    throw new Error('The Lanternwell Home schedules are unavailable.')
+  }
+}
+
 export function parseLanternwellBook(text: string, kind?: LanternwellKind, commands?: number): LanternwellEdition {
   const edition = parseLanternwellEdition(JSON.parse(text))
   if (kind && edition.source !== kind) throw new Error('Lanternwell book and profile kinds disagree.')

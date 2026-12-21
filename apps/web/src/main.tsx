@@ -3,7 +3,6 @@ import './index.css'
 import uiIndex from '@luismlorenzana/uma-art/ui/atlas.json'
 import uiUrl from '@luismlorenzana/uma-art/ui/atlas.png?url'
 import { AuthProvider, idToken } from '@luismlorenzana/uma-kit/auth'
-import { ContentProvider } from '@luismlorenzana/uma-kit/content'
 import { watchAppUpdates } from '@luismlorenzana/uma-kit/places'
 import { configureKit, initAppearance, KitArtProvider, MotionRoot, type KitArt } from '@luismlorenzana/uma-kit/ui'
 import { StrictMode } from 'react'
@@ -13,7 +12,6 @@ import { registerSW } from 'virtual:pwa-register'
 import { setTokenProvider } from './api/client'
 import { FIREBASE } from './app/firebase-config'
 import { router } from './app/router'
-import { CONTENT } from './content/client'
 
 // uma-kit, as uma-rpg wires it: this app's device keys, the phone's appearance, uma-art for the bars and the map,
 // the kit's sign-in and the update prompt (a new build waits for Restart).
@@ -34,9 +32,7 @@ createRoot(root).render(
     <MotionRoot>
       <KitArtProvider art={ART}>
         <AuthProvider config={FIREBASE}>
-          <ContentProvider client={CONTENT}>
-            <RouterProvider router={router} />
-          </ContentProvider>
+          <RouterProvider router={router} />
         </AuthProvider>
       </KitArtProvider>
     </MotionRoot>

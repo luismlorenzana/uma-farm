@@ -27,6 +27,8 @@ const options: Parameters<typeof createContentClient>[0] = {
 }
 export type FarmContentClient = ReturnType<typeof createContentClient>
 const transport = createContentClient(options)
+export const readCalendarPack = (...args: Parameters<typeof transport.pack>) => transport.pack(...args)
+
 let current = transport
 
 export function scopedMaster(manifest: ReleaseManifest, objects: ReadonlyMap<string, TierFile>): FarmContentClient {

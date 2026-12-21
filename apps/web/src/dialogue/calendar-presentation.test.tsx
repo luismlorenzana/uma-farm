@@ -1,10 +1,10 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
-import { CONTENT } from '../content/client'
+import { readCalendarPack } from '../content/client'
 import { FullFramePortrait } from './calendar-presentation'
 
-vi.mock('../content/client', () => ({ CONTENT: { pack: vi.fn() } }))
+vi.mock('../content/client', () => ({ readCalendarPack: vi.fn() }))
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -23,7 +23,7 @@ it('uses one full crop across viewport boxes and discards an out-of-order speake
       ...(i >= 3 && { defaultOutfit: true }) })),
   }))
   let first: ((value: Uint8Array) => void) | undefined
-  vi.mocked(CONTENT.pack).mockImplementation(async path => {
+  vi.mocked(readCalendarPack).mockImplementation(async path => {
     if (path.endsWith('.json')) return data
     if (path.endsWith(rows[1]!.path)) return new Promise(resolve => { first = resolve })
     return Uint8Array.of(1, 2)
@@ -58,13 +58,13 @@ it('uses one full crop across viewport boxes and discards an out-of-order speake
     expect(host.querySelector('[data-full-frame]')?.getAttribute('data-full-frame')).toContain('unpublished')
     expect(host.querySelector<HTMLElement>('[data-full-frame]')?.style.aspectRatio).toBe('80 / 90')
     await mount('9900001', 'smile', 667, 375, 'lanternwell')
-    const last = vi.mocked(CONTENT.pack).mock.calls.at(-1)?.[0]
+    const last = vi.mocked(readCalendarPack).mock.calls.at(-1)?.[0]
     expect(last).toContain(rows[4]!.path)
     expect(host.querySelectorAll('img')).toHaveLength(1)
-    const requests = vi.mocked(CONTENT.pack).mock.calls.length
+    const requests = vi.mocked(readCalendarPack).mock.calls.length
     await mount(null, '', 667, 375)
     expect(host.querySelector('img')).toBeNull()
-    expect(CONTENT.pack).toHaveBeenCalledTimes(requests)
+    expect(readCalendarPack).toHaveBeenCalledTimes(requests)
   } finally {
     await act(async () => root.unmount())
   }

@@ -9,7 +9,7 @@ import { publishLanternwell } from './lanternwell-publish-core.mjs'
 import { gcloudEnv } from './ship.mjs'
 import { standardFile } from './tier-release.mjs'
 import { DERIVED_VISUALS_FILE, parseDerivedVisuals } from '../../packages/domain/src/story/derived-visuals.ts'
-import { parseStandardSplashRetirement, SPLASH_RETIREMENT_FILE } from '../../packages/domain/src/story/splash-retirement.ts'
+import { FARM_STANDARD_SPLASH_RETIREMENT_PATH, parseStandardSplashRetirement } from '../../packages/domain/src/story/splash-retirement.ts'
 
 const optionalFile = path => readFile(path).catch(error => {
   if (error.code === 'ENOENT') return null
@@ -173,10 +173,12 @@ async function main() {
       verifyLanternwellOperatorRuntime({ expectedBuild: values['deployed-build'], release: manifest.release })
     const access = storageToken()
     store = cloudStorage(values.bucket, access)
-    const pointers = ['lanternwell/' + DERIVED_VISUALS_FILE, 'regional/' + SPLASH_RETIREMENT_FILE]
+    const pointers = ['lanternwell/' + DERIVED_VISUALS_FILE, FARM_STANDARD_SPLASH_RETIREMENT_PATH]
     const policies = await Promise.all(pointers.map(key => store.readObject(key)))
     const derived = policies[0] && parseDerivedVisuals(JSON.parse(policies[0].bytes), 'lanternwell')
-    splashRetirement = policies[1] && parseStandardSplashRetirement(JSON.parse(policies[1].bytes))
+    const splashPolicy = policies[1]
+    if (!splashPolicy) throw new Error('Farm standard splash policy is missing.')
+    splashRetirement = parseStandardSplashRetirement(JSON.parse(splashPolicy.bytes))
     retiredVisuals = derived?.retired
     retiredAssets = release => new Set([
       ...(derived?.pins.has(release) ? derived.retired : []),

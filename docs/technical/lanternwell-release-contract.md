@@ -4,7 +4,7 @@ LW1 owns the versioned compiler, the authenticated reader and the device journal
 
 ## Canon entry
 
-The installed title reads the owner-guarded accepted manifest at `release.json` for a fresh game. The opening must be present in the verified immutable book. A returning device opens its recorded book and command version before checking for any newer selection. The canon identity and opening command begin together under `[owner, "lanternwell-canon"]`. Completed commands and compatible updates use the existing journal revision and archive guards. The release picker and historical keys stay outside the canon entry. [First session and cutover](../handoff/tasks/farm-canon-entry.md)
+The installed title reads the owner-guarded accepted manifest at `release.json` for a fresh game. The opening must be present in the verified immutable book. A returning device opens its recorded book and command version before checking for any newer selection. The canon identity and opening command begin together under `[owner, "lanternwell-canon"]`. Completed commands and compatible updates use the existing journal revision and archive guards. The release picker and historical keys stay outside the canon entry. Production readiness verifies the accepted Lanternwell selector and immutable book with the same opening and schedule rules as the browser. Archived Valley operator checks use the separate Valley readiness route. [First session and cutover](../handoff/tasks/farm-canon-entry.md)
 
 The canon game stores its journal envelope at the authenticated `/api/save/lanternwell` route. A write carries the last read cloud revision and appends to the known journal. Repeating an identical upload can recover a committed response. A diverging revision keeps the device copy available. Restore verifies the account, family, pinned book and command replay before replacing the local envelope. The retired Valley endpoints continue to serve owner reads and refuse uploads on the cutover build.
 
@@ -185,4 +185,4 @@ retain their original meanings.
 
 Use the publisher's storage-stage mode with the same exact approved receipts and prior generation to prepare
 immutable bytes and verify the canonical rehearsal directly in the private bucket. The mode cannot select
-a release. The production operator verifies the deployed build and exact selection through signed storage before selection.
+a release. The production operator verifies the deployed build and exact selection through signed storage before selection. The operator checks the Farm standard splash policy along with the Lanternwell derived-media policy before it stages or selects a book.

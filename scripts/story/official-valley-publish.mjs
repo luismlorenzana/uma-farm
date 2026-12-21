@@ -70,7 +70,8 @@ async function batch(items, size, run) {
 
 async function ready(build) {
   const get = path => fetch(hosted + path, { cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(25_000) })
-  const readiness = await get('/api/ready')
+  const valley = await get('/api/ready/valley')
+  const readiness = valley.status === 404 ? await get('/api/ready') : valley
   const status = await readiness.json()
   const [entry, content, save] = await Promise.all(['/official-valley', '/api/region-official/active.json', '/api/save/official-valley'].map(get))
   if (!readiness.ok || status.build !== build || status.regional !== true || !entry.ok || content.status !== 401 || save.status !== 401) {
