@@ -19,7 +19,7 @@ An accepted Lanternwell book can open a saved Home introduction. Authored choice
 
 ## New Valley
 
-Open **Menu → New Valley** when the official edition is available. It starts its own farm on Spring 1 of Year 1 with 200 residents across the five towns. It uses the same day, work, Calendar and relationship rules as Valley. Where a resident has no compatible published Valley route, her introduction and relationship play use the farm’s built-in scenes. Direct dates still require the chosen route’s authored outcomes.
+Open **Menu → New Valley** when the official edition is available. It starts its own farm on Spring 1 of Year 1 with 200 residents across the five towns. It uses the same day, work, Calendar and relationship rules as Valley. Where a resident has no compatible published Valley route, her introduction and relationship play use the farm’s built-in scenes. Direct dates use the chosen route’s authored stay and goodnight outcomes. Outfit outings keep their own scene and activity. A paused date and its read-only replay use the edition recorded with that date.
 
 Use **Menu → Previous Valley** to open the original farm and its saved edition. Each has its own device save, cloud revision and recovery copies. Lanternwell opens its own book from the same menu.
 

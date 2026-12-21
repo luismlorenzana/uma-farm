@@ -23,9 +23,10 @@ export function valleyDateRoutes(pack: StoryPack, actor: string, route: Route | 
   const authored = pack.scripted.get(actor)
   return route?.events.flatMap(event => {
     const date = outfitDate(event.id, event.outing)
-    const venue = event.steps.find(step => 'place' in step)?.place
-    if (!authored?.has(event.id) || !date || !venue || !event.steps.length) return []
-    return [{ ...date, venue, ready: hasInvitation(event.steps), steps: illustrateOutfitDate(event.id, event.steps) }]
+    const steps = event.directDate ?? event.steps
+    const venue = steps.find(step => 'place' in step)?.place
+    if (!authored?.has(event.id) || !date || !venue || !steps.length) return []
+    return [{ ...date, venue, ready: hasInvitation(steps), steps: illustrateOutfitDate(event.id, steps) }]
   }) ?? []
 }
 export type ValleyDateRoute = ReturnType<typeof valleyDateRoutes>[number]

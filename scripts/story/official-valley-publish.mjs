@@ -2,8 +2,10 @@
 import { createHash } from 'node:crypto'
 import { realpath, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { realGcloud } from './ship.mjs'
 import { standardFile } from './tier-release.mjs'
+import { applyApprovedDates, assertStoryOnly, readDateApproval, same, verifiedJson } from './official-valley-dates.mjs'
 import { parseFarmPlates, parseTierRelease, OFFICIAL_VALLEY_POINTER, tierFiles, validateTierIndexes } from '../../packages/domain/src/region/tier-release.ts'
 
 const farm = 'uma-farm-content'
@@ -76,23 +78,78 @@ async function ready(build) {
   return status
 }
 
+export function composeOfficialStoryPointer(release, previousBytes, approval) {
+  const previous = parseTierRelease(parse(previousBytes))
+  const sha256 = hash(previousBytes)
+  if (previous.family !== 'official' || sha256 !== approval.previous.sha256 ||
+      previous.roster.sha256 !== approval.previous.edition || previous.roster.sha256 === release.roster.sha256) {
+    throw new Error('The exact approved official predecessor is unavailable.')
+  }
+  const ref = { path: 'editions/snapshot.' + sha256 + '.json', sha256, bytes: previousBytes.length, edition: previous.roster.sha256 }
+  const pointer = parseTierRelease({ ...release, retained: [ref, ...(previous.retained ?? [])] })
+  return { previous, snapshot: { ref, bytes: previousBytes }, bytes: Buffer.from(JSON.stringify(pointer) + '\n') }
+}
+
+export async function prepareStorySelection(storage, selected, current, release, approval, roster, story, data) {
+  if (!selected || !current) throw new Error('The official Valley predecessor is missing.')
+  const isPrior = selected.generation === approval.previous.generation && hash(current) === approval.previous.sha256
+  let previous = current
+  if (!isPrior) {
+    const actual = parseTierRelease(parse(current))
+    const archive = actual.retained?.find(row => row.edition === approval.previous.edition && row.sha256 === approval.previous.sha256)
+    if (!archive) throw new Error('The official selector changed since Story approval.')
+    const stored = await storage.meta(farm, key(archive.path))
+    if (!stored) throw new Error('The approved official predecessor archive is missing.')
+    previous = await storage.read(farm, key(archive.path), stored.generation)
+  }
+  const plan = composeOfficialStoryPointer(release, previous, approval)
+  if (!isPrior && hash(plan.bytes) !== hash(current)) throw new Error('A different official Valley selector is already live.')
+  const read = async ref => {
+    const stored = await storage.meta(farm, key(ref.path))
+    if (!stored) throw new Error('A pinned official predecessor file is missing.')
+    return verifiedJson(await storage.read(farm, key(ref.path), stored.generation), ref)
+  }
+  const [priorRoster, priorIndex] = await Promise.all([plan.previous.roster, plan.previous.story].map(read))
+  const verified = validateTierIndexes(plan.previous, priorRoster, priorIndex)
+  assertStoryOnly(plan.previous, release, verified.roster, roster, verified.story, story, approval)
+  await batch([...approval.byActor], 12, async ([actor, changes]) => {
+    const name = 'route-' + actor
+    const old = await read(verified.story.files[name])
+    const next = verifiedJson(await data(story.files[name].path), story.files[name])
+    if (!same(applyApprovedDates(verified.story, actor, old, changes), next)) {
+      throw new Error('The staged Story route differs from the exact accepted date events.')
+    }
+  })
+  await batch(plan.previous.retained ?? [], 12, async ref => {
+    const archived = parseTierRelease(await read(ref))
+    if (archived.family !== 'official' || archived.roster.sha256 !== ref.edition) throw new Error('The retained official chain is invalid.')
+  })
+  return { ...plan, priorGeneration: isPrior ? selected.generation : null }
+}
+
 async function main() {
-  const [operation, dir, artFile, expectedLegacy] = process.argv.slice(2)
+  const [operation, dir, artFile, expectedLegacy, approvalFile, approvalSha] = process.argv.slice(2)
   if (!['stage', 'select'].includes(operation) || !dir || !artFile || !/^[a-f0-9]{64}$/.test(expectedLegacy ?? '')) {
-    throw new Error('Use stage|select <official candidate> <approved art receipt> <previous Valley pointer SHA-256>.')
+    throw new Error('Use stage|select <official candidate> <approved art receipt> <previous Valley pointer SHA-256> [<accepted Story receipt> <receipt SHA-256>].')
   }
   const root = await realpath(resolve(dir))
   const data = name => standardFile(root, name)
-  const bytes = await data('active.json'), release = parseTierRelease(parse(bytes))
-  if (release.family !== 'official' || release.retained?.length) throw new Error('Expected the first official Valley edition.')
+  const candidate = await data('active.json'), release = parseTierRelease(parse(candidate))
+  if (release.family !== 'official' || release.retained?.length) throw new Error('Expected an unselected official Valley candidate.')
   const receipt = parse(await data('official-valley-receipt.json'))
+  const approval = approvalFile && approvalSha ? await readDateApproval(approvalFile, approvalSha) : null
+  if (approval || receipt.storyApproval || approvalFile || approvalSha) {
+    if (!approval || !same(receipt.storyApproval, { previous: approval.previous, sha256: approval.sha256, dates: approval.events.length })) {
+      throw new Error('The candidate needs its exact independently pinned Story approval.')
+    }
+  }
   const mediaDir = await realpath(resolve(artFile, '..'))
   const media = parse(await standardFile(mediaDir, resolve(artFile).split(/[\\/]/).at(-1)))
   if (receipt.edition !== release.roster.sha256 || receipt.source.ranker.sha256 !== media.sourcePins.find(row => row.key === 'ranker/plan.json')?.sha256) {
     throw new Error('Exact official Valley candidate approvals differ.')
   }
   const [rosterJson, storyJson, platesJson] = await Promise.all([release.roster, release.story, release.plates].map(async file => parse(await data(file.path))))
-  const { roster } = validateTierIndexes(release, rosterJson, storyJson)
+  const { roster, story } = validateTierIndexes(release, rosterJson, storyJson)
   parseFarmPlates(platesJson, release, roster)
   const signed = realGcloud(['auth', 'print-access-token'])
   if (!signed.ok || !signed.stdout.trim()) throw new Error('The signed Farm operator is unavailable.')
@@ -101,10 +158,12 @@ async function main() {
   if (!outgoingBefore || hash(await storage.read(farm, key('active.json'), outgoingBefore.generation)) !== expectedLegacy) {
     throw new Error('The previous Valley selector changed.')
   }
-  const selectedBefore = await storage.meta(farm, key(OFFICIAL_VALLEY_POINTER))
-  if (selectedBefore && hash(await storage.read(farm, key(OFFICIAL_VALLEY_POINTER), selectedBefore.generation)) !== hash(bytes)) {
-    throw new Error('A different official Valley selector is already live.')
-  }
+  const pointer = key(OFFICIAL_VALLEY_POINTER)
+  const selectedBefore = await storage.meta(farm, pointer)
+  const currentBytes = selectedBefore && await storage.read(farm, pointer, selectedBefore.generation)
+  const successor = approval && await prepareStorySelection(storage, selectedBefore, currentBytes, release, approval, roster, story, data)
+  const bytes = successor?.bytes ?? candidate
+  if (!approval && currentBytes && hash(currentBytes) !== hash(bytes)) throw new Error('A different official Valley selector is already live.')
   if (operation === 'select') {
     if (release.build === 'development') throw new Error('A development candidate cannot be selected.')
     await ready(release.build)
@@ -157,17 +216,31 @@ async function main() {
     if (!matched(row, value)) throw new Error('The immutable Farm object failed readback: ' + ref.path)
     staged.push({ key: key(ref.path), generation: row.generation, sha256: ref.sha256 })
   })
-  const pointer = key(OFFICIAL_VALLEY_POINTER)
+  if (successor) {
+    const { ref, bytes: prior } = successor.snapshot
+    let archived = await storage.meta(farm, key(ref.path))
+    if (!archived) {
+      await storage.put(key(ref.path), prior, 0, 'private,max-age=31536000,immutable')
+      archived = await storage.meta(farm, key(ref.path))
+    }
+    if (!matched(archived, prior) || hash(await storage.read(farm, key(ref.path), archived.generation)) !== ref.sha256) {
+      throw new Error('The exact official predecessor failed archive readback.')
+    }
+  }
   const previousStill = await storage.meta(farm, key('active.json'))
   if (previousStill?.generation !== outgoingBefore.generation) throw new Error('The prior Valley selector changed while staging.')
   const stageReceipt = { edition: release.roster.sha256, build: release.build, pointerSha256: hash(bytes),
     priorValley: { generation: outgoingBefore.generation, sha256: expectedLegacy },
-    artSlots: platesJson.plates.length, selectedPlates, immutableJson: staged, selectorGeneration: selectedBefore?.generation ?? null }
+    artSlots: platesJson.plates.length, selectedPlates, immutableJson: staged, selectorGeneration: selectedBefore?.generation ?? null,
+    ...(successor && { storyApproval: receipt.storyApproval, archivedPredecessor: successor.snapshot.ref }) }
   if (operation === 'select') {
     await ready(release.build)
     const actual = await storage.meta(farm, pointer)
     if (actual?.generation !== selectedBefore?.generation) throw new Error('The official selector moved while verifying.')
-    if (!actual && !await storage.put(pointer, bytes, 0, 'private,no-store')) throw new Error('The official selector changed before the write.')
+    const generation = successor ? successor.priorGeneration : actual ? null : '0'
+    if (generation !== null && !await storage.put(pointer, bytes, generation, 'private,no-store')) {
+      throw new Error('The official selector changed before the generation-checked write.')
+    }
     const current = await storage.meta(farm, pointer)
     if (!matched(current, bytes) || hash(await storage.read(farm, pointer, current.generation)) !== hash(bytes)) {
       throw new Error('The selected official Valley pointer failed exact readback.')
@@ -180,10 +253,11 @@ async function main() {
     }
     if ((await storage.meta(farm, pointer))?.generation !== current.generation ||
       (await storage.meta(farm, key('active.json')))?.generation !== outgoingBefore.generation) throw new Error('A Valley selector changed during hosted verification.')
+    await writeFile(join(root, 'official-valley-selected-pointer.json'), bytes)
   }
   await writeFile(join(root, 'official-valley-' + operation + '-readback.json'), JSON.stringify(stageReceipt) + '\n')
   console.log(JSON.stringify({ operation, build: stageReceipt.build, edition: stageReceipt.edition, artSlots: stageReceipt.artSlots,
     immutableJson: staged.length, selectorGeneration: stageReceipt.selectorGeneration, priorValley: stageReceipt.priorValley }))
 }
 
-await main()
+if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) await main()
