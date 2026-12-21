@@ -185,33 +185,42 @@ export async function verifyInputs(sourceRoot, closureBytes, receiptBytes) {
     enemies: decode(await read('registers/enemies.json')).slots }
 }
 
-function homeSequence(steps, firstPlace, key, mark) {
+function homeSequence(steps, firstPlace, key, mark, speakerFor) {
   const lines = []
+  const speakers = []
+  const frame = place => ({ id: key, place, lines, ...(speakerFor && { speakers }) })
   let place = firstPlace
   for (const [index, step] of steps.entries()) {
     const tail = () => steps.slice(index + 1)
     const line = homeText(step)
-    if (line) { lines.push(line); continue }
+    if (line) {
+      lines.push(line)
+      if (speakerFor) speakers.push(speakerFor(step))
+      continue
+    }
     if (step.place) {
       if (!lines.length || step.place === place) { place = step.place; continue }
-      return { id: key, place, lines, next: homeSequence(tail(), step.place, key + '-next', mark) }
+      return { ...frame(place), next: homeSequence(tail(), step.place, key + '-next', mark, speakerFor) }
     }
     if (step.play || step.choice) {
       const activity = step.play
-      if (activity) lines.push(activity.prompt)
+      if (activity) {
+        lines.push(activity.prompt)
+        if (speakerFor) speakers.push(null)
+      }
       expect(lines.length && (!activity || (Array.isArray(activity.good) && Array.isArray(activity.miss))), key + ' has an empty choice')
       const options = activity ? [{ answer: 'good', text: 'Complete activity', then: activity.good },
         { answer: 'miss', text: 'Continue without finishing', then: activity.miss }] : step.choice
-      return { id: key, place, lines, choices: options.map((option, i) => {
+      return { ...frame(place), choices: options.map((option, i) => {
         const choice = option.answer ?? 'answer-' + (i + 1)
-        return { id: choice, label: option.text, scene: homeSequence([...option.then, ...tail()], place, key + '-' + choice, mark),
+        return { id: choice, label: option.text, scene: homeSequence([...option.then, ...tail()], place, key + '-' + choice, mark, speakerFor),
           ...(mark && option.answer && { grantsCourtship: option.answer === 'yes' }) }
       }) }
     }
     fail(key + ' has an unsupported Home step')
   }
   expect(place && lines.length, key + ' needs a venue and dialogue')
-  return { id: key, place, lines }
+  return frame(place)
 }
 
 function makeHome(actor, authored, checked, base, dateScenes, memories, outfits) {
@@ -554,6 +563,13 @@ export function compilePinnedLanternwellEndings(prior, sources) {
   expect(prior.source === 'accepted' && prior.campaign?.presentation, 'personal endings need an accepted predecessor')
   const campaign = structuredClone(prior.campaign)
   const cast = new Set()
+  const people = new Set(prior.people.map(row => row.id))
+  const speakerFor = step => {
+    if (!step.say) return null
+    if (people.has(step.say)) return { actor: step.say, ...(step.emote && { expression: step.emote }) }
+    expect(step.speakerLabel, 'an authored personal scene needs a registered speaker or a text name')
+    return { label: step.speakerLabel }
+  }
   const wardrobe = new Map(campaign.presentation.portraits.map(row => [row.actor, row.outfits]))
   let wardrobeBeats = 0
   for (const { actor, home, ending, venue } of sources) {
@@ -562,7 +578,7 @@ export function compilePinnedLanternwellEndings(prior, sources) {
     const story = campaign.homeStories.find(row => row.actor === actor)
     expect(story?.courtship && !story.lifecycle?.ending, 'no eligible pinned Home route for ' + actor)
     expect(ending.id === 'personal-ending' && ending.steps[0]?.place === venue, 'ending venue differs for ' + actor)
-    const project = event => homeSequence(event.steps, home.schedule.home, actor + '-' + event.id)
+    const project = (event, speakers) => homeSequence(event.steps, home.schedule.home, actor + '-' + event.id, false, speakers)
     const event = id => home.events.find(row => row.id === id) ?? fail(actor + ' has no accepted ' + id)
     for (const [source, track, rank] of [['wedding-night', 'wedding-night', 1], ['s5', 'spouse', 5]]) {
       const pinned = campaign.memories.find(row => row.actor === actor && row.track === track && row.rank === rank)
@@ -570,7 +586,7 @@ export function compilePinnedLanternwellEndings(prior, sources) {
     }
     const scenes = { ...story.lifecycle }
     for (const [key, raw] of [['proposal', event('proposal')], ['wedding', event('wedding')], ['movingIn', event('moving-in')], ['ending', ending]]) {
-      const scene = project(raw)
+      const scene = project(raw, speakerFor)
       expect(!Object.hasOwn(scenes, key) || same(scenes[key], scene), actor + ' would change its prior ' + key + ' scene')
       scenes[key] = scene
       const outfit = currentFarmOutfit(raw.outfit === 'work' ? 'farm-work' : raw.outfit === 'autumn' ? 'fall' : raw.outfit)

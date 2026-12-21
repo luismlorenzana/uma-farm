@@ -1,10 +1,13 @@
 import type { LanternwellCatalog } from './catalog'
 import type { HomeDateScript } from './social'
 
+export type HomeSpeaker = { actor: string; expression?: string } | { label: string }
+
 export interface HomeScene {
   id: string
   place: string
   lines: string[]
+  speakers?: (HomeSpeaker | null)[]
   next?: HomeScene
   choices?: { id: string; label: string; scene: HomeScene; grantsCourtship?: boolean }[]
 }
@@ -86,12 +89,23 @@ function sceneReader(catalog: LanternwellCatalog, seen: Set<string>, validArea: 
     if (!area || !validArea(area)) invalid(id + ' needs a registered Home venue')
     if (!Array.isArray(row.lines) || !row.lines.length || row.lines.length > 40) invalid(id + ' needs dialogue')
     const lines = (row.lines as unknown[]).map(line => words(line, id + ' contains invalid dialogue'))
+    const speakers = row.speakers
+    if (speakers !== undefined && (!Array.isArray(speakers) || speakers.length !== lines.length)) invalid(id + ' has invalid speaker cues')
+    const cues = (speakers as unknown[] | undefined)?.map(value => {
+      if (value === null) return null
+      const speaker = record(value)
+      if (speaker.actor === undefined) return { label: words(speaker.label, id + ' needs a speaker name') }
+      const actor = key(speaker.actor)
+      if (!catalog.people.some(person => person.id === actor) || speaker.label !== undefined) invalid(id + ' has an unknown speaker')
+      return { actor, ...(speaker.expression !== undefined && { expression: key(speaker.expression) }) }
+    })
+    const frame = { id, place, lines, ...(cues && { speakers: cues }) }
     seen.add(id)
     if (row.next !== undefined) {
       if (!allowBranches || row.choices !== undefined) invalid(id + ' has an invalid continuation')
-      return { id, place, lines, next: scene(row.next, true, depth + 1) }
+      return { ...frame, next: scene(row.next, true, depth + 1) }
     }
-    if (row.choices === undefined) return { id, place, lines }
+    if (row.choices === undefined) return frame
     if (!allowBranches || !Array.isArray(row.choices) || row.choices.length < 2 || row.choices.length > 6) invalid(id + ' has invalid choices')
     const choices = (row.choices as unknown[]).map(value => {
       const choice = record(value)
@@ -101,7 +115,7 @@ function sceneReader(catalog: LanternwellCatalog, seen: Set<string>, validArea: 
         ...(typeof grants === 'boolean' && { grantsCourtship: grants }) }
     })
     if (new Set(choices.map(choice => choice.id)).size !== choices.length) invalid(id + ' repeats a choice')
-    return { id, place, lines, choices }
+    return { ...frame, choices }
   }
   return scene
 }

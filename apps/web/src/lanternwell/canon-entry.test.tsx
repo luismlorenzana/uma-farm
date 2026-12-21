@@ -43,7 +43,7 @@ async function openingFixture(added = false) {
     areaMaps: [{ area: 'lantern-house', plate: 'house-map', width: 1846, height: 852,
       anchors: [{ place: 'cafe', x: 0.25, y: 0.64 }, { place: 'well', x: 0.39, y: 0.53 }] }],
   }, opening: [
-    { id: 'rain', place: 'cafe', lines: ['The glass is wet.', 'Welcome, {farmer}.'] },
+    { id: 'rain', place: 'cafe', lines: ['The glass is wet.', 'Welcome, {farmer}.'], speakers: [{ label: 'Porter' }, null] },
     { id: 'light', place: 'well', lines: ['A light comes on.'] },
   ], ...(added && { perks: [...base.campaign!.perks!, { actor: 'ivy', lines: {
       early: 'A new morning.', middle: 'By the light.', romance: 'Here together.', top: 'Follow the path.',
@@ -118,6 +118,7 @@ it('opens canon through the actual root, saves identity before the opening, and 
   await click(() => button('Begin'))
   await vi.waitFor(() => expect(host.textContent).toContain('The glass is wet.'))
   expect(host.querySelector('nav')).toBeNull()
+  expect(host.querySelector('.lw-dialogue strong')?.textContent).toBe('Porter')
   expect(host.querySelector('.lw-dialogue .lw-standard-portrait')).toBeNull()
   await vi.waitFor(() => expect(host.querySelector('[data-lw-consumer="home-rain"]')?.getAttribute('data-lw-asset')).toBe('house-map'))
   await click(() => button('Continue scene'))

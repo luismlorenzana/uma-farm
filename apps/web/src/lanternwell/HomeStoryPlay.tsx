@@ -23,11 +23,15 @@ export function ActiveHomeStory({ visual, firstMorning }: { visual?: ReactNode; 
   const { rules, pending, send } = game
   const scene = homeSceneFor(rules.edition, run.actor, run.scene)
   if (!scene) return null
-  const person = rules.people.get(run.actor)
+  const speaker = scene.speakers?.[run.line]
+  const person = rules.people.get(speaker && 'actor' in speaker ? speaker.actor : scene.speakers ? '' : run.actor)
+  const name = speaker && 'label' in speaker ? speaker.label : person?.name
   const place = rules.places.get(scene.place)
   const area = place && rules.edition.areas.find(row => row.id === place.area)
   const presentation = rules.edition.campaign?.presentation
-  const art = presentation?.homeScenes?.find(row => row.scene === scene.id)
+  const art = person?.id === run.actor ? presentation?.homeScenes?.find(row => row.scene === scene.id) : undefined
+  const expression = speaker && 'actor' in speaker ? speaker.expression ?? art?.expression : art?.expression
+  const portrait = person && (!scene.speakers || presentation?.portraits.some(row => row.actor === person.id))
   const done = run.line === scene.lines.length - 1
   const lastOpening = firstMorning && rules.edition.campaign?.opening?.at(-1)?.id === scene.id
   const bookingKey = homeStoryBooking(run)
@@ -36,11 +40,11 @@ export function ActiveHomeStory({ visual, firstMorning }: { visual?: ReactNode; 
   return <section className="lw-dialogue" aria-label={homeStoryLabel(run)}>
     {visual ?? <div className="lw-scene-visuals">
       <StandardBackdrop presentation={presentation} place={scene.place} consumer={'home-' + scene.id} />
-      {person && <StandardPortrait dialogue presentation={presentation} actor={person.id}
+      {portrait && <StandardPortrait dialogue presentation={presentation} actor={person.id}
         outfit={art?.outfit ?? (art?.expression ? undefined : seasonalPortrait(game.play.home.turn.day))}
-        expression={art?.expression} consumer={'home-' + scene.id + '-portrait'} />}
+        expression={expression} consumer={'home-' + scene.id + '-portrait'} />}
     </div>}
-    {person && <strong>{person.name}</strong>}
+    {name && <strong>{name}</strong>}
     {place && (firstMorning ? <div>{place.name}</div> : area && <div><Link to={areaHref(area, place.id)}>{place.name}</Link></div>)}
     <p>{game.words(scene.lines[run.line] ?? '')}</p>
     <div className="lw-action-row">
@@ -77,9 +81,14 @@ export function HomeStoryLines({ entries }: { entries: HomeStoryReceipt[] }) {
   const game = useLanternwellGame()
   if (!game) return null
   const edition = game.rules.edition
-  return <>{entries.map(entry => <div key={entry.key}>
-    {homeSceneFor(edition, entry.actor, entry.scene)?.lines.map((line, index) => <p key={index}>{game.words(line)}</p>)}
-  </div>)}</>
+  return <>{entries.map(entry => {
+    const scene = homeSceneFor(edition, entry.actor, entry.scene)
+    return scene && <div key={entry.key}>{scene.lines.map((line, index) => {
+      const speaker = scene.speakers?.[index]
+      const name = speaker && ('actor' in speaker ? game.rules.people.get(speaker.actor)?.name : speaker.label)
+      return <p key={index}>{name && <><strong>{name}</strong>{' '}</>}{game.words(line)}</p>
+    })}</div>
+  })}</>
 }
 
 export function FirstMorningReplay() {
