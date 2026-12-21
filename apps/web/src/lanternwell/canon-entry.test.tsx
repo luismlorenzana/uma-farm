@@ -158,6 +158,7 @@ it('isolates the canon journal, gates the Bloom on the exact meeting, and preser
   view = accepted.view
   const phase = regionalPhaseKey(view.play.home.turn)
   const meeting = { kind: 'start-home-story', actor: 'reed', scene: 'reed-intro', phase } as const
+  await expect(send({ kind: 'spark-visit', actor: 'reed', phase })).rejects.toThrow('introduction')
   await expect(send(meeting)).rejects.toThrow('meeting place')
   await send({ ...meeting, place: 'cafe' })
   await expect(send(start)).rejects.toThrow('introduction')

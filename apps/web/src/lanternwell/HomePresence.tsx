@@ -1,4 +1,4 @@
-import { activeQuarter, dateOf, homeStoryOptions, isHomeParticipant, type LanternwellEdition, type LanternwellHome } from '@farm/domain'
+import { activeQuarter, dateOf, homeIntroductionComplete, homeStoryOptions, isHomeParticipant, type LanternwellEdition, type LanternwellHome } from '@farm/domain'
 import { Link, useNavigate } from 'react-router'
 import { ActorLayer } from '../hd2d/ActorLayer'
 import type { FootPoint } from '../hd2d/actor-route'
@@ -23,8 +23,8 @@ export function lanternwellPresence(edition: LanternwellEdition, home: Lanternwe
     if (dateActor) return person.id === dateActor
     if (home.turn.phase === 'night') return area.kind === 'house' && commons?.id === placeId &&
       (isHomeParticipant(home, person.id) || (home.bonds[person.id]?.spouse ?? 0) > 0)
-    if (canon && !home.storyLog?.some(receipt => receipt.actor === person.id && receipt.event === 'first')) {
-      return homeStoryOptions(edition, home, person.id).some(option => option.event === 'first' && option.scene.place === placeId)
+    if (canon && !homeIntroductionComplete(home, person.id)) {
+      return homeStoryOptions(edition, home, person.id, true).some(option => option.event === 'first' && option.scene.place === placeId)
     }
     if (person.quarter !== quarter) return false
     return atFarm ? isHomeParticipant(home, person.id) && home.turn.phase === 'morning'

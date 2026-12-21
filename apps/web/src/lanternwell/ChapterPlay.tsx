@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { FARM_COMBAT_OUTFITS, activeNode, beginHollow, canFullBloom, chapterAccess, chapterPrerequisites, fighterPreview, freeLot, hollowIntent, hollowStep,
+import { FARM_COMBAT_OUTFITS, activeNode, beginHollow, canFullBloom, chapterAccess, chapterPrerequisites, fighterPreview, freeLot, homeIntroductionComplete, hollowIntent, hollowStep,
   lanternwellReturnPath, LANTERNWELL_COMMAND_VERSION, OPPOSED_ELEMENT,
   type ChapterNode, type ChapterReceipt, type ChapterRun, type LanternwellChapter } from '@farm/domain'
 import { useLanternwellGame, type GameContextValue } from './GameContext'
-import { areaHref, chapterHref, chapterTitle, tabHref, type CatalogIndex } from './model'
+import { areaHref, chapterHref, chapterTitle, tabHref, personHref, type CatalogIndex } from './model'
 
 import { chapterVisual, seasonalPortrait, StandardBackdrop, StandardPicture, StandardPortrait } from './Presentation'
 import { FrontPrepare } from './FrontPrepare'
@@ -287,7 +287,7 @@ export function PlayChapter({ chapter, index }: { chapter: LanternwellChapter; i
   const entry = script && destination(game, script.entry, index)
   const sceneEntry = script?.sceneEntry && script.sceneEntry !== script.entry ? rules.places.get(script.sceneEntry) : undefined
   const heroine = status === 'Meet her first' ? chapter.leads.find(id =>
-    !play.home.storyLog?.some(receipt => receipt.actor === id && receipt.event === 'first')) : undefined
+    !homeIntroductionComplete(play.home, id)) : undefined
   const meeting = heroine && rules.edition.campaign?.homeStories?.find(row => row.actor === heroine)?.first.place
   const meetingPlace = meeting ? destination(game, meeting, index) : undefined
   return <>
@@ -301,7 +301,7 @@ export function PlayChapter({ chapter, index }: { chapter: LanternwellChapter; i
           { kind: 'start', chapter: chapter.id })}>Start chapter</button>}
       {status === 'Travel required' && entry && <button type="button" disabled={pending}
         onClick={() => void send({ kind: 'travel', place: entry.place.id })}>Travel to {entry.place.name}</button>}
-      {heroine && <Link to={meetingPlace?.href ?? '/lanternwell/people/' + heroine}>
+      {heroine && <Link to={meetingPlace?.href ?? personHref(heroine)}>
         Meet {rules.people.get(heroine)?.name}{meetingPlace ? ' at ' + meetingPlace.place.name : ''}</Link>}
       {entry && status !== 'Meet her first' && <Link to={entry.href}>Open {entry.place.name}</Link>}
       {status === 'Other chapter active' && play.active && <Link to={chapterHref(play.active.chapter)}>Continue active chapter</Link>}

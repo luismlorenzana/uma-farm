@@ -2,7 +2,7 @@ import { regionalPhaseKey } from '../region/turn'
 import { chapterCity, playableScripts, type ChapterNode, type ChapterScript, type LanternwellEdition, type Stance } from './campaign'
 import type { LanternwellChapter } from './catalog'
 import { LANTERNWELL_COMMAND_VERSION, LANTERNWELL_HOME_STORY_COMMAND_VERSION, LANTERNWELL_LEGACY_COMMAND_VERSION, LANTERNWELL_ROUTE_COMMAND_VERSION } from './release'
-import { homeStoryOptions, settleHomeStory, type HomeStoryCommand } from './home-story-play'
+import { homeIntroductionComplete, homeStoryOptions, settleHomeStory, type HomeStoryCommand } from './home-story-play'
 import { bondReadiness, settleHomeSocial, type HomeSocialCommand } from './social'
 import { beginHollow, hollowStep, type HollowAction, type HollowInput, type HollowState } from './hollow'
 import { advanceHome, bondBonus, EMPTY_BOND, farmWork, lotId, newLanternwellHome, reserveHomeLot, setCrewJob, takeHomeLot,
@@ -110,7 +110,7 @@ export function chapterAccess(rules: LanternwellRules, play: LanternwellPlay, ch
   const script = rules.scripts.get(chapter.id)
   if (!script) return 'Planned'
   if (rules.family === 'canon' && chapter.kind === 'bloom' && chapter.leads.some(actor =>
-    !play.home.storyLog?.some(receipt => receipt.actor === actor && receipt.event === 'first'))) return 'Meet her first'
+    !homeIntroductionComplete(play.home, actor))) return 'Meet her first'
   if (chapterPrerequisites(play, chapter).length > 0) return 'Needs chapters'
   if (play.active) return 'Other chapter active'
   return atEntrance(rules, play, chapter, script) ? 'Ready here' : 'Travel required'
@@ -314,11 +314,13 @@ export function reduceLanternwell(rules: LanternwellRules, play: LanternwellPlay
   if (command.kind === 'choose-home-date' || command.kind === 'start-home-story' || command.kind === 'next-home-story' || command.kind === 'answer-home-story') {
     if (rules.commandVersion < LANTERNWELL_HOME_STORY_COMMAND_VERSION) throw new Error('This book cannot run authored Home scenes.')
     if (rules.family === 'canon' && command.kind === 'start-home-story') {
-      const first = homeStoryOptions(rules.edition, play.home, command.actor).find(option => option.event === 'first' && option.scene.id === command.scene)
+      const first = homeStoryOptions(rules.edition, play.home, command.actor, true).find(option => option.event === 'first' && option.scene.id === command.scene)
       if (first && command.place !== first.scene.place) throw new Error('Open the introduction at her meeting place.')
     }
     return { ...play, home: settleHomeStory(rules.edition, play.home, command, rules.family === 'canon') }
   }
+  if (rules.family === 'canon' && (command.kind === 'spark-visit' || command.kind === 'visit') &&
+    !homeIntroductionComplete(play.home, command.actor)) throw new Error('Finish her introduction before another visit.')
   if (play.home.activeStory?.booking && (command.kind === 'work' || command.kind === 'spark-visit' ||
     command.kind === 'visit' || command.kind === 'followup')) throw new Error('Finish the open date before spending more Home actions.')
   switch (command.kind) {

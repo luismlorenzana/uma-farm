@@ -63,7 +63,10 @@ export function homeSceneFor(edition: LanternwellEdition, actor: string, id: str
 export const isHomeParticipant = (home: LanternwellHome, actor: string) => home.homeParticipants?.includes(actor) === true
 const storyReceipts = (home: LanternwellHome, actor: string) => (home.storyLog ?? []).filter(entry => entry.actor === actor)
 
-export function homeStoryOptions(edition: LanternwellEdition, home: LanternwellHome, actor: string): HomeStoryOption[] {
+export const homeIntroductionComplete = (home: LanternwellHome, actor: string) =>
+  !!home.storyLog?.some(receipt => receipt.actor === actor && receipt.event === 'first')
+
+export function homeStoryOptions(edition: LanternwellEdition, home: LanternwellHome, actor: string, canon = false): HomeStoryOption[] {
   const story = storyFor(edition, actor)
   if (!story || home.activeStory || home.activeDate || !regionalActionsLeft(home.turn)) return []
   const bond = home.bonds[actor] ?? EMPTY_BOND
@@ -71,7 +74,7 @@ export function homeStoryOptions(edition: LanternwellEdition, home: LanternwellH
   const person = edition.people.find(row => row.id === actor)
   if (!person || bond.visited === regionalPhaseKey(home.turn) ||
     (night ? !bond.trust : person.quarter !== activeQuarter(edition, home.turn))) return []
-  if (!bond.trust) return [{ event: 'first', scene: story.first }]
+  if (canon ? !homeIntroductionComplete(home, actor) : !bond.trust) return night ? [] : [{ event: 'first', scene: story.first }]
   const receipts = storyReceipts(home, actor)
   const visits = receipts.filter(receipt => receipt.event === 'visit').length
   const options: HomeStoryOption[] = [{ event: 'visit', scene: story.visits[visits % story.visits.length]! }]
@@ -123,7 +126,7 @@ export function homeStoryOptions(edition: LanternwellEdition, home: LanternwellH
 }
 
 function start(edition: LanternwellEdition, home: LanternwellHome,
-  command: Extract<HomeStoryCommand, { kind: 'start-home-story' }>): LanternwellHome {
+  command: Extract<HomeStoryCommand, { kind: 'start-home-story' }>, canon: boolean): LanternwellHome {
   const { actor, scene, phase, day, meal } = command
   if (home.activeStory || home.activeDate) throw new Error('Finish the open Home scene first.')
   const booking = day === undefined ? undefined : home.dates?.[dateKey(actor, day)]
@@ -142,7 +145,7 @@ function start(edition: LanternwellEdition, home: LanternwellHome,
     return { ...booked, activeStory: { actor, key, scene, day, event: 'invitation', line: 0 } }
   }
   const earlierInvite = storyFor(edition, actor)?.participation?.invite.id
-  const option = homeStoryOptions(edition, home, actor).find(row => row.day === day && row.booking === command.booking &&
+  const option = homeStoryOptions(edition, home, actor, canon).find(row => row.day === day && row.booking === command.booking &&
     (row.scene.id === scene || (row.event === 'invite' && earlierInvite === scene)))
   const canShare = option?.event === 'visit' || option?.event === 'gathering' || option?.event === 'memory'
   if (!option || (meal !== undefined && !canShare)) throw new Error('This Home scene is unavailable now.')
@@ -187,7 +190,7 @@ const stepKey = (home: LanternwellHome, run: HomeStoryRun, id: string) =>
   (run.booking ?? regionalPhaseKey(home.turn)) + '/' + id
 
 export function settleHomeStory(edition: LanternwellEdition, home: LanternwellHome, command: HomeStoryCommand, canon = false): LanternwellHome {
-  if (command.kind === 'start-home-story') return start(edition, home, command)
+  if (command.kind === 'start-home-story') return start(edition, home, command, canon)
   if (command.kind === 'choose-home-date') return chooseDate(edition, home, command, canon)
   const run = home.activeStory
   const scene = run && homeSceneFor(edition, run.actor, run.scene)

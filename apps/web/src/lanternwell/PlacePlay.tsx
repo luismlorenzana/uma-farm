@@ -54,7 +54,7 @@ export function PlacePlay({ area, place, index }: {
       const assembly = rules.places.get('willowmere-assembly')
       const quarter = assembly && index.areas.get(assembly.area)
       const next = rules.edition.campaign?.homeStories?.find(story =>
-        homeStoryOptions(rules.edition, play.home, story.actor).some(option => option.event === 'first'))
+        homeStoryOptions(rules.edition, play.home, story.actor, true).some(option => option.event === 'first'))
       const meeting = next && rules.places.get(next.first.place)
       const meetingArea = meeting && index.areas.get(meeting.area)
       return <div className="lw-action-row">

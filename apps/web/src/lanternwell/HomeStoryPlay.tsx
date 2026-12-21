@@ -104,7 +104,7 @@ export function ResidentHomeStories({ actor }: { actor: string }) {
   const { rules, play, pending, send } = game
   const { home } = play
   const active = home.activeStory
-  const options = homeStoryOptions(rules.edition, home, actor)
+  const options = homeStoryOptions(rules.edition, home, actor, !!game.identity)
   const history = (home.storyLog ?? []).filter(entry => entry.actor === actor).reverse()
   const recorded = history.find(entry => entry.key === replay) ?? history[0]
   const replayBeats = recorded?.root ? history.filter(entry => entry.root === recorded.root).reverse() : recorded ? [recorded] : []
