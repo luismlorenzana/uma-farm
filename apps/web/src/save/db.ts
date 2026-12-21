@@ -1,6 +1,7 @@
 // The device save (copied from uma-rpg at 30a322a): one Dexie row holding the whole save, its last synced
 // revision and a dirty flag. Safety copies sit beside it: a save kept on this device before anything replaced it, the
 // newest five for each account. Dexie loads only when device I/O starts.
+import { officialValley } from '../app/valley-profile'
 import type { Dexie, Table } from 'dexie'
 import { parseStored, SAVE_VERSION, versionOf, type StoredSave } from '@farm/domain'
 
@@ -37,7 +38,7 @@ let databasePromise: Promise<Dexie> | null = null
 function database(): Promise<Dexie> {
   databasePromise ??= (async () => {
     const { default: DexieDb } = await import('dexie')
-    const opened = new DexieDb('uma-farm')
+    const opened = new DexieDb(officialValley ? 'uma-farm-valley-official' : 'uma-farm')
     opened.version(1).stores({ save: 'id', safety: '++id, uid' })
     return opened
   })().catch((error: unknown) => { databasePromise = null; throw error })

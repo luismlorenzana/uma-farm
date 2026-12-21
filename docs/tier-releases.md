@@ -83,3 +83,11 @@ Choose **Uma Library → resident → Profile → Wardrobe** to see her selected
 current season when present. A scene can show the exact matching plate when it has no portrait for that outfit.
 The independently approved portrait, expressions, avatar crops, walking sprites and scene illustrations keep their
 existing bindings. The full-body PNG carries no Neutral frame or expression approval.
+
+## Official Valley
+
+The official 200-resident edition uses the same regional artifacts with an explicit `official` release family and the separate `regional/official-active.json` selector. The private `/api/region-official` reader verifies only that family's edition and immutable objects. The previous selector and its retained editions use the established reader. Both families may reference the same exact standard object in the Farm bucket.
+
+New Valley starts with an empty account in the official edition. The PWA path is `/official-valley`. It uses the same farm, town, relationships and Calendar routes under that path. The device save uses `uma-farm-valley-official` and the cloud endpoint uses `/api/save/official-valley`. The saved family is checked before writing. The existing device and cloud paths keep the original farm. Compatible dawn adoption remains inside the current family.
+
+Run `scripts/story/official-valley.mjs` with the verified private previous-edition files, exact current standard plate receipt and signed Ranker identity crosswalk. Use the existing Node Story resolver. A candidate requires every one of the 11 Base Art slots for every resident. The candidate receipt records exact published Valley routes carried forward and the residents who use the native baseline. Incoming residents get stable local IDs recorded beside their exact Ranker picks. Subsequent editions preserve those assignments. The official edition does not take Lanternwell story files as input.

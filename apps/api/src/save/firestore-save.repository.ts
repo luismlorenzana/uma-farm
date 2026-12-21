@@ -13,7 +13,11 @@ import { EMPTY_ENVELOPE, RevisionConflict, type SaveRepository } from './save.re
 
 
 export class FirestoreSaveRepository implements SaveRepository {
-  constructor(private readonly databaseId: string) {}
+  constructor(private readonly databaseId: string, private readonly family?: 'official') {}
+
+  private collection(kind: 'saves' | 'saveBackups' | 'saveRescues') {
+    return this.family === 'official' ? 'officialValley' + kind[0]!.toUpperCase() + kind.slice(1) : kind
+  }
 
   private db(): Firestore {
     return getFirestore(getApps()[0] ?? initializeApp(), this.databaseId)
@@ -26,12 +30,12 @@ export class FirestoreSaveRepository implements SaveRepository {
   }
 
   async load(uid: string): Promise<SaveEnvelope> {
-    return FirestoreSaveRepository.envelope(await this.db().collection('saves').doc(uid).get())
+    return FirestoreSaveRepository.envelope(await this.db().collection(this.collection('saves')).doc(uid).get())
   }
 
   put(uid: string, baseRevision: number, save: SaveV4): Promise<SaveEnvelope> {
     const db = this.db()
-    const ref = db.collection('saves').doc(uid)
+    const ref = db.collection(this.collection('saves')).doc(uid)
     return db.runTransaction(async (tx) => {
       const snapshot = await tx.get(ref)
       const current = FirestoreSaveRepository.envelope(snapshot)
@@ -46,7 +50,7 @@ export class FirestoreSaveRepository implements SaveRepository {
       if ((current.save && !isOlderSave(current.save) && current.save.version !== 5) && (save.calendar.expandedAt !== current.save.calendar.expandedAt
         || save.calendar.finishingContest !== current.save.calendar.finishingContest)) throw new RevisionConflict(current)
       if (snapshot.exists && save.version > storedVersion) {
-        tx.set(db.collection('saveBackups').doc(`${uid}-v${storedVersion}`), { ...snapshot.data(), backedUpAt: FieldValue.serverTimestamp() })
+        tx.set(db.collection(this.collection('saveBackups')).doc(`${uid}-v${storedVersion}`), { ...snapshot.data(), backedUpAt: FieldValue.serverTimestamp() })
       }
       const next = { revision: baseRevision + 1, save }
       tx.set(ref, { revision: next.revision, save: cloudJsonValue(save), updatedAt: FieldValue.serverTimestamp() })
@@ -55,6 +59,6 @@ export class FirestoreSaveRepository implements SaveRepository {
   }
 
   async rescue(uid: string, upload: unknown, reason: string): Promise<void> {
-    await this.db().collection('saveRescues').doc(uid).set({ upload: cloudJsonValue(upload), reason, rescuedAt: FieldValue.serverTimestamp() })
+    await this.db().collection(this.collection('saveRescues')).doc(uid).set({ upload: cloudJsonValue(upload), reason, rescuedAt: FieldValue.serverTimestamp() })
   }
 }

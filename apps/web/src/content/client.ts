@@ -6,6 +6,8 @@ import { openContentCache } from './cache'
 import type { ReleaseManifest } from '@luismlorenzana/uma-data'
 import type { TierFile } from '@farm/domain'
 
+import { regionApi } from '../app/valley-profile'
+
 const options: Parameters<typeof createContentClient>[0] = {
   token: () => idToken(FIREBASE),
   cache: openContentCache(),
@@ -15,8 +17,9 @@ const options: Parameters<typeof createContentClient>[0] = {
       path.pathname = path.pathname.replace('/api/content/calendar-art/', '/api/calendar-art/')
       return fetch(path, { ...init, cache: 'no-store', signal: AbortSignal.timeout?.(12_000) })
     }
-    if (path.pathname.startsWith('/api/content/regional/')) {
-      path.pathname = path.pathname.replace('/api/content/regional/', '/api/region/')
+    const regional = /^\/api\/content\/regional(-official)?\//.exec(path.pathname)
+    if (regional) {
+      path.pathname = (regional[1] ? '/api/region-official/' : '/api/region/') + path.pathname.slice(regional[0].length)
       return fetch(path, { ...init, cache: 'no-store', signal: AbortSignal.timeout?.(12_000) })
     }
     return path.pathname.startsWith('/api/master/files/') ? fetch(url, { ...init, cache: 'no-store' }) : fetch(url, init)
@@ -41,7 +44,7 @@ export function scopedMaster(manifest: ReleaseManifest, objects: ReadonlyMap<str
       if (!route.pathname.startsWith(prefix)) return options.fetch!(url, init)
       const object = files.get(decodeURIComponent(route.pathname.slice(prefix.length)))
       if (!object) return Promise.resolve(new Response(null, { status: 404 }))
-      route.pathname = '/api/region/' + object
+      route.pathname = regionApi + object
       return fetch(route, { ...init, cache: 'no-store', signal: AbortSignal.timeout?.(12_000) })
     },
   })

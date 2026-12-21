@@ -1,7 +1,7 @@
-import { BadRequestException, Body, ConflictException, Controller, Get, Inject, Logger, Put } from '@nestjs/common'
+import { BadRequestException, Body, ConflictException, Controller, Get, Inject, Logger, NotFoundException, Put } from '@nestjs/common'
 import { parseSavePut, SaveParseError, versionOf, type SaveEnvelope } from '@farm/domain'
 import { CurrentUid } from '@luismlorenzana/uma-server/auth'
-import { RevisionConflict, SAVE_REPOSITORY, type SaveRepository } from './save.repository'
+import { OFFICIAL_VALLEY_SAVE_REPOSITORY, RevisionConflict, SAVE_REPOSITORY, type SaveRepository } from './save.repository'
 
 // GET and PUT /api/save, behind the owner guard (copied from uma-rpg at 30a322a).
 // GET reads v5–v9 in full and v1–v4 as version and account. PUT accepts v6–v9.
@@ -10,48 +10,70 @@ import { RevisionConflict, SAVE_REPOSITORY, type SaveRepository } from './save.r
 export class SaveController {
   private readonly logger = new Logger(SaveController.name)
 
-  constructor(@Inject(SAVE_REPOSITORY) private readonly saves: SaveRepository) {}
+  constructor(@Inject(SAVE_REPOSITORY) private readonly saves: SaveRepository,
+    @Inject(OFFICIAL_VALLEY_SAVE_REPOSITORY) private readonly official?: SaveRepository) {}
+
+  private officialSaves(): SaveRepository {
+    if (!this.official) throw new NotFoundException()
+    return this.official
+  }
 
   @Get()
   load(@CurrentUid() uid: string): Promise<SaveEnvelope> {
     return this.saves.load(uid)
   }
 
+  @Get('official-valley')
+  loadOfficial(@CurrentUid() uid: string): Promise<SaveEnvelope> {
+    return this.officialSaves().load(uid)
+  }
+
+  @Put('official-valley')
+  putOfficial(@CurrentUid() uid: string, @Body() body: unknown): Promise<SaveEnvelope> {
+    return this.store(this.officialSaves(), uid, body, 'official')
+  }
+
   /** 409 carries the stored envelope so the client can reconcile and retry. */
   @Put()
-  async put(@CurrentUid() uid: string, @Body() body: unknown): Promise<SaveEnvelope> {
+  put(@CurrentUid() uid: string, @Body() body: unknown): Promise<SaveEnvelope> {
+    return this.store(this.saves, uid, body)
+  }
+
+  private async store(saves: SaveRepository, uid: string, body: unknown, family?: 'official'): Promise<SaveEnvelope> {
     let request: ReturnType<typeof parseSavePut>
     try {
       request = parseSavePut(body)
     } catch (err) {
-      await this.keepRefused(uid, body, err)
+      await this.keepRefused(saves, uid, body, err)
       if (err instanceof SaveParseError) throw new BadRequestException(err.message)
       throw err
     }
     if (request.save.account.uid !== uid) {
-      await this.keepRefused(uid, body, new Error('save belongs to another account'))
+      await this.keepRefused(saves, uid, body, new Error('save belongs to another account'))
       throw new BadRequestException('save belongs to another account')
     }
+    const savedFamily = request.save.version === 9 ? request.save.region?.family : undefined
+    if (savedFamily !== family) throw new BadRequestException('save belongs to another Valley profile')
     try {
-      return await this.saves.put(uid, request.baseRevision, request.save)
+      return await saves.put(uid, request.baseRevision, request.save)
     } catch (err) {
       if (err instanceof RevisionConflict) {
         // A stale revision just syncs again; an older version may hold play that can never be uploaded, so it's kept.
-        if (request.save.version < versionOf(err.current.save)) await this.keepRefused(uid, body, new Error(`save version ${request.save.version} is older than the stored ${versionOf(err.current.save)}`))
+        if (request.save.version < versionOf(err.current.save)) await this.keepRefused(saves, uid, body, new Error(`save version ${request.save.version} is older than the stored ${versionOf(err.current.save)}`))
         throw new ConflictException({ message: 'revision conflict', current: err.current })
       }
-      await this.keepRefused(uid, body, err)
+      await this.keepRefused(saves, uid, body, err)
       throw err
     }
   }
 
   /** A refused upload may be the only copy of days of play, so it's kept, and failing to keep it never
    * hides why. */
-  private async keepRefused(uid: string, body: unknown, err: unknown): Promise<void> {
+  private async keepRefused(saves: SaveRepository, uid: string, body: unknown, err: unknown): Promise<void> {
     const reason = err instanceof Error ? err.message : String(err)
     this.logger.error(`Save upload refused: ${reason}`)
     try {
-      await this.saves.rescue(uid, body, reason)
+      await saves.rescue(uid, body, reason)
     } catch (failure) {
       this.logger.error(`Save rescue failed: ${failure instanceof Error ? failure.message : String(failure)}`)
     }

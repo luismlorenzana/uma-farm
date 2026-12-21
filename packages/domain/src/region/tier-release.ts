@@ -1,11 +1,12 @@
 import { activeTierMembers, CONTENT_SHA, parseTierRoster, type TierRoster } from './tier'
 import { parseStoryIndex, type StoryIndex } from '../story/release'
-import { isFarmBaseOutfit, type FarmBaseOutfit } from '../story/farm-base-art'
+import { FARM_BASE_SLOTS, isFarmBaseOutfit, type FarmBaseOutfit } from '../story/farm-base-art'
 
 export const TIER_PROTOCOL = 1
 /** Revision 2 retains the outgoing edition for a morning cutover. Revision 1 is the existing launch pointer. */
 export const TIER_COMPATIBILITY = 2
 export const TIER_POINTER = 'active.json'
+export const OFFICIAL_VALLEY_POINTER = 'official-active.json'
 // A full valley includes 250 portraits, three walking atlases per resident and full-size and preview scene art.
 const MAX_TIER_FILES = 30_000
 export interface TierFile { path: string; sha256: string; bytes: number }
@@ -15,6 +16,9 @@ export interface TierRelease {
   build: string
   compatibility?: 1 | typeof TIER_COMPATIBILITY
   save: 9
+  family?: 'official'
+  /** Actors whose routes come from the native Valley baseline. */
+  nativeBaseline?: string[]
   roster: TierFile
   story: TierFile
   master: TierFile
@@ -59,6 +63,12 @@ export function parseTierRelease(raw: unknown): TierRelease {
     || row.splashHashes.some(hash => !images.has(hash))) {
     throw new Error('Invalid or duplicate Farm release index path.')
   }
+  if (row.family !== undefined && (row.family !== 'official' || !plates || !Array.isArray(row.nativeBaseline)
+    || row.nativeBaseline.length > 200 || row.nativeBaseline.some(id => typeof id !== 'string' || !/^s?[1-9]\d*$/.test(id))
+    || new Set(row.nativeBaseline).size !== row.nativeBaseline.length)) {
+    throw new Error('The official Valley release needs standard Base Art and a native Story register.')
+  }
+  if (row.family === undefined && row.nativeBaseline !== undefined) throw new Error('Unexpected native Story register.')
   let retained: RetainedEdition[] | undefined
   if (row.retained !== undefined) {
     if (!Array.isArray(row.retained) || row.retained.length > 32
@@ -77,7 +87,7 @@ export function parseTierRelease(raw: unknown): TierRelease {
       return { ...snapshot, edition }
     })
   }
-  return { version: 1, save: 9, build: row.build, compatibility: row.compatibility, roster, story, master, ...(plates ? { plates } : {}), files, splashHashes: row.splashHashes, retained }
+  return { ...(row.family ? { family: row.family, nativeBaseline: row.nativeBaseline } : {}), version: 1, save: 9, build: row.build, compatibility: row.compatibility, roster, story, master, ...(plates ? { plates } : {}), files, splashHashes: row.splashHashes, retained }
 }
 
 /** Legacy staged pointers are build-pinned. Development pointers can never open in production. */
@@ -125,17 +135,28 @@ export function parseFarmPlates(raw: unknown, release: TierRelease, roster: Tier
     selected.set(outfit, image)
     result.set(storyId, selected)
   }
+  if (release.family === 'official' && (result.size !== members.size ||
+    [...result.values()].some(outfits => outfits.size !== Object.keys(FARM_BASE_SLOTS).length))) {
+    throw new Error('The official Valley requires every Base Art slot for every resident.')
+  }
   return result
 }
 
 export function validateTierIndexes(release: TierRelease, rosterJson: unknown, storyJson: unknown): { roster: TierRoster; story: StoryIndex } {
   const roster = parseTierRoster(rosterJson), story = parseStoryIndex(storyJson)
   const active = new Set(roster.members.filter(member => roster.tiers.includes(member.tier)).map(member => member.storyId))
+  const scripted = Object.keys(story.scripted)
+  const nativeBaseline = release.nativeBaseline ?? []
+  if (release.family === 'official' && (active.size !== 200 || roster.members.length !== 200 ||
+      nativeBaseline.some(id => !active.has(id)) || nativeBaseline.some(id => scripted.includes(id)) ||
+      roster.tiers.join(',') !== 'T1,T2,T3,T4')) {
+    throw new Error('The official Valley roster or native Story register differs from its release.')
+  }
   const allow = new Map(release.files.map(entry => [entry.path, entry]))
   if (Object.values(story.files).some(entry => {
     const listed = allow.get(entry.path)
     return !listed || listed.sha256 !== entry.sha256 || listed.bytes !== entry.bytes
-  }) || Object.keys(story.scripted).length !== active.size || Object.keys(story.scripted).some(id => !active.has(id))
+  }) || scripted.length + nativeBaseline.length !== active.size || scripted.some(id => !active.has(id))
     || Object.keys(story.pairs).some(key => !key.split('-').every(id => active.has(id)))
     || Object.keys(story.files).some(name => name.startsWith('uma-') && !active.has(name.slice(4)))) {
     throw new Error('The story index does not match the active Farm roster and release.')

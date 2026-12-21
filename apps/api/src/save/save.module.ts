@@ -4,7 +4,7 @@ import { ConfigService } from '@nestjs/config'
 import { FirestoreSaveRepository } from './firestore-save.repository'
 import { LocalSaveRepository } from './local-save.repository'
 import { SaveController } from './save.controller'
-import { SAVE_REPOSITORY, type SaveRepository } from './save.repository'
+import { OFFICIAL_VALLEY_SAVE_REPOSITORY, SAVE_REPOSITORY, type SaveRepository } from './save.repository'
 
 @Module({
   controllers: [SaveController],
@@ -16,6 +16,14 @@ import { SAVE_REPOSITORY, type SaveRepository } from './save.repository'
         (config.get<string>('PERSISTENCE') ?? 'local') === 'firestore'
           ? new FirestoreSaveRepository(config.get<string>('FIRESTORE_DATABASE') ?? 'farm')
           : new LocalSaveRepository(resolve(process.cwd(), config.get<string>('LOCAL_SAVE_FILE') ?? '.data/save.json')),
+    },
+    {
+      provide: OFFICIAL_VALLEY_SAVE_REPOSITORY,
+      inject: [ConfigService],
+      useFactory: (config: ConfigService): SaveRepository =>
+        (config.get<string>('PERSISTENCE') ?? 'local') === 'firestore'
+          ? new FirestoreSaveRepository(config.get<string>('FIRESTORE_DATABASE') ?? 'farm', 'official')
+          : new LocalSaveRepository(resolve(process.cwd(), (config.get<string>('LOCAL_SAVE_FILE') ?? '.data/save.json') + '.official')),
     },
   ],
   exports: [SAVE_REPOSITORY],

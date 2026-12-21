@@ -52,6 +52,7 @@ export interface RegionalState {
   stay?: true
   /** When present, homeTown is the active roster. Unlisted records are retained for a later edition. */
   edition?: string
+  family?: 'official'
 }
 
 export const regionalActorActive = (state: RegionalState, id: string): boolean => !state.edition || Object.hasOwn(state.homeTown, id)

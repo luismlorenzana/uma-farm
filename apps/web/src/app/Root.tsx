@@ -15,6 +15,7 @@ import { openPrivatePreference } from '../dialogue/private-preference'
 import { ALBUM_ART } from '../master/album-art'
 import { boot, NEWER_SAVE_WORDS, startSyncTriggers, useGame } from '../save/game'
 import { signInEnabled } from './firebase-config'
+import { officialValley } from './valley-profile'
 import { Upright } from './Upright'
 
 const StartOverCard = lazy(() => import('./StartOverCard').then(module => ({ default: module.StartOverCard })))
@@ -35,6 +36,7 @@ export function Root() {
   // The gate says why it stopped at a newer save, beside the update prompt,
   // instead of the kit's generic "couldn't open".
   const [newer, setNewer] = useState(false)
+  const [unavailable, setUnavailable] = useState(false)
   useEffect(() => startSyncTriggers(), [])
   const owner = import.meta.env.PROD && auth.authRequired ? auth.user?.uid ?? null : null
   const ownerKnown = import.meta.env.PROD && auth.authRequired && auth.ready
@@ -45,10 +47,12 @@ export function Root() {
       result = await boot(uid)
     } catch (error) {
       setNewer(isNewerSave(error))
+      setUnavailable(true)
       if (isNewerSave(error)) checkForUpdate()
       throw error
     }
     setNewer(false)
+    setUnavailable(false)
     // A save from before v5: the start-over card is the first-launch step.
     return { firstLaunch: result.startOver }
   }, [])
@@ -64,6 +68,7 @@ export function Root() {
             words={{ name: 'Uma Farm', tagline: 'Gather, process, make.', ...(newer ? { bootFailed: NEWER_SAVE_WORDS } : {}) }}>
             <AlbumArtProvider key={edition} art={ALBUM_ART}><Outlet /></AlbumArtProvider>
           </BootGates>
+          {officialValley && unavailable && <a className="fixed left-4 top-4 z-50 flex min-h-11 items-center rounded-md bg-surface px-3" href="/">Previous Valley</a>}
         </KitStage>
       </div>
       <Upright />

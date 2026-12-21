@@ -27,7 +27,7 @@ function containsId(value: unknown, excluded: ReadonlySet<string>): boolean {
 }
 
 /** Project graph edges before passing the edition to the game's usual story validator. */
-export function projectTierStory(source: PackFiles, roster: TierRoster): PackFiles {
+export function projectTierStory(source: PackFiles, roster: TierRoster, nativeBaseline: ReadonlySet<string> = new Set()): PackFiles {
   const active = activeTierMembers(roster)
   const ids = new Set(active.map(member => member.storyId))
   const neighbors = active.filter(member => member.town !== PRIMARY_TOWN).map(member => member.storyId)
@@ -50,7 +50,7 @@ export function projectTierStory(source: PackFiles, roster: TierRoster): PackFil
   }
   const umas = active.map((member): Row & { town: StoryTown } => {
     const entry = castById.get(member.storyId)
-    if (!entry || (entry.town ?? PRIMARY_TOWN) !== member.town || !source.umas[member.storyId] || !source.routes[member.storyId]) {
+    if (!entry || (entry.town ?? PRIMARY_TOWN) !== member.town || (!nativeBaseline.has(member.storyId) && (!source.umas[member.storyId] || !source.routes[member.storyId]))) {
       throw new Error(`Missing or misplaced Tier story for ${member.storyId}.`)
     }
     return { ...entry, town: member.town, routine: rows(entry.routine).filter(stop => stop.host === undefined || ids.has(String(stop.host))) }
@@ -246,4 +246,12 @@ export function regionalPresence(state: RegionalPlay, storyFor: (town: RegionTow
   // A free host follows the authored appointment rather than the ordinary stop for her day off.
   for (const [id, meeting] of meetings) presence.set(id, meeting)
   return presence
+}
+
+/** Recover the compiler inputs from a verified released story index. */
+export function tierStoryParts(index: import('../story/release').StoryIndex, read: (name: string) => unknown): PackFiles {
+  const family = (prefix: string) => Object.fromEntries(Object.keys(index.files).filter(name => name.startsWith(prefix))
+    .map(name => [name.slice(prefix.length), read(name)]))
+  return { cast: read('cast'), ties: read('ties'), town: read('town'), world: read('world'),
+    opening: read('opening'), household: read('household'), umas: family('uma-'), routes: family('route-'), pairs: family('pair-') }
 }
