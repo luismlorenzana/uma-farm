@@ -4,7 +4,7 @@ import { activeQuarter, bondBonus, dateOf, EMPTY_BOND, freeLot, regionalActionsL
   SEASON_NAMES, LANTERNWELL_COMMAND_VERSION, homeStoryOptions, isHomeParticipant, storyFor, type CrewJob, type FarmJob, type LanternwellPerson, type HomeVisit } from '@farm/domain'
 import { useLanternwellGame } from './GameContext'
 import { ResidentHomeStories } from './HomeStoryPlay'
-import { calendarHref, DateNights, SparkPanel } from './SocialPlay'
+import { calendarHref, DateNights, DatesPicker, datesHref, SparkPanel } from './SocialPlay'
 import { areaHref, personHref, tabHref } from './model'
 
 const homeUrl = tabHref('home')
@@ -36,6 +36,7 @@ export function HomeLinks({ farm }: { farm?: string }) {
   if (!game) return null
   return <nav className="lw-action-row" aria-label="Home services">
     <Link to={homeService('calendar')}>Calendar</Link>
+    <Link to={datesHref()}>Dates</Link>
     <Link to={homeService('work', farm)}>Farm work</Link>
     <Link to={homeService('stock', farm)}>Stock</Link>
     <Link to={homeService('visits')}>Visits</Link>
@@ -219,13 +220,14 @@ function Visits() {
   </>
 }
 
-export function HomeService({ service, farm }: { service: string; farm?: string }) {
-  const titles: Record<string, string> = { calendar: 'Home calendar', work: 'Farm work', stock: 'Farm stock', visits: 'Home visits' }
+export function HomeService({ service, farm, actor, place }: { service: string; farm?: string; actor?: string; place?: string }) {
+  const titles: Record<string, string> = { calendar: 'Home calendar', dates: 'Dates', work: 'Farm work', stock: 'Farm stock', visits: 'Home visits' }
   return <>
     <div className="lw-crumb"><Link to={homeUrl}>‹ Home map</Link></div>
     <header className="lw-title"><h1>{titles[service] ?? 'Home'}</h1></header>
     <HomeLinks farm={farm} />
     {service === 'calendar' && <Calendar />}
+    {service === 'dates' && <DatesPicker key={(actor ?? '') + '/' + (place ?? '')} actor={actor} place={place} />}
     {service === 'work' && <FarmWork key={farm ?? 'active'} farm={farm} />}
     {service === 'stock' && <Stock farm={farm} />}
     {service === 'visits' && <Visits />}

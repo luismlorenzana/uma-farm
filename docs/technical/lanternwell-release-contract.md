@@ -110,6 +110,9 @@ pnpm lanternwell:publish --candidate <staging-dir> --story-receipt <story-receip
 
 ## Named dates and surface encounters
 
+The native `choose-home-date` command opens a released route from **Home → Calendar → Dates** or **People → resident → Dates**. It validates the exact actor, route, invitation, venue and phase on the recorded book. Direct instances have their own increasing key and keep their presentation revision. The invitation and closing lines advance by their recorded event and line. The action and the allowed relationship effect post together at the terminal line. Scheduled commands and their receipts retain their original meaning. See the [calendar presentation reader](calendar-presentation.md) for standard Art and the shared fixture check.
+
+
 Command version 5 supports named date rows and separates a chapter's scene entry from its gameplay checkpoint. Existing command and book projections retain their hashes and date behavior.
 
 - A named date row requires an actor-scoped `id`, a player-facing `label` and a registered quarter, estate or farm venue. The existing default date keeps its implicit scope and can coexist with named rows. The date row can carry its own `story` with invitation, stay, decline, optional next-day scenes and choice labels. An authored date needs the actor's courtship scene. The invitation must use the booked place. Scene IDs remain unique across resident and date stories.

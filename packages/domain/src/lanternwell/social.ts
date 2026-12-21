@@ -32,6 +32,9 @@ export interface DateBooking {
   day: number
   place: string
   result?: 'accepted' | 'declined'
+  instance?: number
+  visuals?: string
+  phase?: string
 }
 
 export type HomeSocialCommand =
@@ -42,6 +45,10 @@ export type HomeSocialCommand =
 
 const weekOf = (day: number) => Math.floor((day - 1) / 7)
 export const dateKey = (actor: string, day: number) => actor + ':' + day
+export const selectedDateKey = (instance: number) => 'chosen:' + instance
+export const dateBookingKey = (booking: DateBooking) => booking.instance === undefined ?
+  dateKey(booking.actor, booking.day) : selectedDateKey(booking.instance)
+
 
 export function bondReadiness(bond: HomeBond) {
   const rank: BondRank | undefined = bond.spouse >= 3 || bond.romance >= 8 ? 'top' :
@@ -85,6 +92,7 @@ export function dateBookingReason(edition: LanternwellEdition, home: Lanternwell
   if (!Number.isSafeInteger(day) || day < home.turn.day || day > home.turn.day + 6 ||
     (day === home.turn.day && home.turn.phase === 'night')) return 'Choose one of the next seven nights before it starts.'
   for (const booking of Object.values(home.dates ?? {})) {
+    if (booking.instance !== undefined) continue
     if (booking.actor === actor && weekOf(booking.day) === weekOf(day)) return 'She already has a date in that week.'
     if (booking.day === day) return 'That night already has a date.'
   }
@@ -93,6 +101,7 @@ export function dateBookingReason(edition: LanternwellEdition, home: Lanternwell
 export function dateStartReason(home: LanternwellHome, booking: DateBooking): string | undefined {
   if (booking.result) return 'This date is recorded.'
   if (home.activeDate) return 'Finish the open date first.'
+  if (booking.instance !== undefined) return 'Resume the selected date.'
   if (booking.day !== home.turn.day || home.turn.phase !== 'night') return 'Open this date on its booked night.'
   if (!regionalActionsLeft(home.turn)) return 'There are no night visits left.'
   if (home.bonds[booking.actor]?.visited === regionalPhaseKey(home.turn)) return 'You already met this phase.'
@@ -131,8 +140,17 @@ export function settleHomeSocial(edition: LanternwellEdition, home: LanternwellH
   if (home.activeDate !== key || (command.answer !== 'accept' && command.answer !== 'decline')) {
     throw new Error('This date choice is unavailable.')
   }
-  const accepted = command.answer === 'accept'
-  return { ...home, activeDate: undefined,
-    dates: { ...bookings, [key]: { ...booking, result: accepted ? 'accepted' : 'declined' } },
-    bonds: accepted ? { ...home.bonds, [command.actor]: { ...bond, spark: MAX_SPARK, romance: Math.min(10, bond.romance + 1) } } : home.bonds }
+  return completeHomeDate(home, booking, command.answer === 'accept')
+}
+
+export function completeHomeDate(home: LanternwellHome, booking: DateBooking, accepted: boolean): LanternwellHome {
+  const key = dateBookingKey(booking)
+  if (home.activeDate !== key || booking.result) throw new Error('This date has already ended.')
+  const bond = home.bonds[booking.actor] ?? EMPTY_BOND
+  const turn = booking.phase === undefined ? home.turn : spendRegionalActions(home.turn, booking.phase, 1)
+  const visited = booking.phase === undefined ? bond : { ...bond, visited: booking.phase }
+  const reward = accepted ? { ...visited, spark: MAX_SPARK, romance: Math.min(10, bond.romance + 1) } : visited
+  const bonds = accepted || booking.phase !== undefined ? { ...home.bonds, [booking.actor]: reward } : home.bonds
+  return { ...home, turn, activeDate: undefined, dates: { ...home.dates,
+    [key]: { ...booking, result: accepted ? 'accepted' : 'declined' } }, bonds }
 }

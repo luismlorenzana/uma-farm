@@ -276,7 +276,7 @@ export default function RegionPage({ account, entry }: { account?: { save: SaveV
           </Link>}
           {mode === 'estate' && state.turn.phase === 'night' && !tonight && <>
             <span className="region-visit-count">{state.visitors.length} visits tonight</span>
-            {left === 0 && <button type="button" className="region-control" disabled={state.stay || pending}
+            {left === 0 && state.visitors.length > 0 && <button type="button" className="region-control" disabled={state.stay || pending}
               onClick={() => void change(stayAtEstate)}>{state.stay ? 'Staying tonight' : 'Stay after the last visit'}</button>}
           </>}
           {mode === 'estate' && state.turn.phase === 'night' && <Link className="region-control" to={path + '?view=estate' + (tonight ? '&rooms=1' : '')}>{tonight ? 'Rooms' : 'Tonight'}</Link>}

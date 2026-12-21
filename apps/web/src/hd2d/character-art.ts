@@ -1,5 +1,7 @@
-import { ART_NAMES, withoutStandaloneNightWalking, type Season } from '@farm/domain'
-import type { ArtIndex, CharacterSpriteVariant, ReleaseManifest } from '@luismlorenzana/uma-data'
+import { ART_NAMES, calendarWalking, withoutStandaloneNightWalking, type CalendarArtScope, type Season } from '@farm/domain'
+import type { ArtIndex, CharacterSpriteVariant } from '@luismlorenzana/uma-data'
+import { readCalendarArt, readCalendarImage } from '../dialogue/calendar-presentation'
+import { useGame } from '../save/game'
 import { CONTENT } from '../content/client'
 import { castArtIdentity, castArtKey } from '../dialogue/art-identity'
 import { masterReady, retiredMasterVisual } from '../master/master'
@@ -27,9 +29,7 @@ async function limited<T>(run: () => Promise<T>): Promise<T> {
   }
 }
 
-async function atlas(manifest: ReleaseManifest, sprite: CharacterSpriteVariant): Promise<WalkingArt> {
-  const client = await CONTENT.release()
-  const bytes = await client.file(manifest, sprite.page.path)
+async function atlas(bytes: Uint8Array, sprite: CharacterSpriteVariant): Promise<WalkingArt> {
   const url = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: 'image/webp' }))
   const image = new Image()
   try {
@@ -43,10 +43,31 @@ async function atlas(manifest: ReleaseManifest, sprite: CharacterSpriteVariant):
 }
 
 /** A scene keeps this lease only for the lifetime of the visible figure. */
-export function acquireWalkingArt(id: string, outfit: WalkingOutfit, season: Season = 'spring'): { ready: Promise<WalkingArt | null>; release: () => void } {
+export function acquireWalkingArt(id: string, outfit: WalkingOutfit, season: Season = 'spring', consumer = 'room',
+  supplied?: CalendarArtScope): { ready: Promise<WalkingArt | null>; release: () => void } {
   let get: (() => void) | undefined
   let gone = false
+  const retain = async (hash: string, sprite: CharacterSpriteVariant, load: () => Promise<Uint8Array>) => {
+    if (gone) return null
+    const page = pages.get(hash) ?? { users: 0, loading: limited(async () => atlas(await load(), sprite)) }
+    page.users += 1
+    pages.set(hash, page)
+    get = () => {
+      page.users -= 1
+      if (page.users === 0) pages.delete(hash)
+    }
+    const found = await page.loading
+    return { sprite, image: found.image }
+  }
   const ready = (async (): Promise<WalkingArt | null> => {
+    const release = useGame.getState().save?.region?.edition
+    const pinned = supplied ?? (release ? { mode: 'valley' as const, release } : undefined)
+    const outfitId = outfit === 'spring' ? ART_NAMES[season] : outfit
+    if (pinned) {
+      const art = await readCalendarArt()
+      const set = calendarWalking(art, { ...pinned, actorId: id, outfitId, consumer })
+      return set && art ? retain(set.asset.sha256, set.sprite, () => readCalendarImage(set.asset, art.revision)) : null
+    }
     const view = await masterReady()
     const identity = castArtIdentity(id, view.outfits)
     const key = castArtKey(id)
@@ -54,24 +75,12 @@ export function acquireWalkingArt(id: string, outfit: WalkingOutfit, season: Sea
     const client = await CONTENT.release()
     const original = await client.characterSprites(view.manifest, view.art, identity.characterId, identity.outfitId)
     const set = original && withoutStandaloneNightWalking(original)
-    const sprite = [set?.variants[outfit === 'spring' ? ART_NAMES[season] : outfit], set?.variants.spring]
+    const sprite = [set?.variants[outfitId], set?.variants.spring]
       .find(candidate => candidate && !retiredMasterVisual(view, candidate.page.path))
     if (gone || !sprite) return null
     const hash = view.manifest.files.find(file => file.path === sprite.page.path)?.sha256
     if (!hash) return null
-    const page = pages.get(hash) ?? { users: 0, loading: limited(() => atlas(view.manifest, sprite)) }
-    page.users += 1
-    pages.set(hash, page)
-    get = () => {
-      page.users -= 1
-      if (page.users === 0) pages.delete(hash)
-    }
-    try {
-      const found = await page.loading
-      return { sprite, image: found.image }
-    } catch {
-      return null
-    }
+    return retain(hash, sprite, () => client.file(view.manifest, sprite.page.path))
   })().catch(() => null)
   return { ready, release() {
     if (gone) return

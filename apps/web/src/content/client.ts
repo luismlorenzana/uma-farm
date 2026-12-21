@@ -11,6 +11,10 @@ const options: Parameters<typeof createContentClient>[0] = {
   cache: openContentCache(),
   fetch: (url, init) => {
     const path = new URL(url)
+    if (path.pathname.startsWith('/api/content/calendar-art/')) {
+      path.pathname = path.pathname.replace('/api/content/calendar-art/', '/api/calendar-art/')
+      return fetch(path, { ...init, cache: 'no-store', signal: AbortSignal.timeout?.(12_000) })
+    }
     if (path.pathname.startsWith('/api/content/regional/')) {
       path.pathname = path.pathname.replace('/api/content/regional/', '/api/region/')
       return fetch(path, { ...init, cache: 'no-store', signal: AbortSignal.timeout?.(12_000) })

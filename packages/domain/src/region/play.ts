@@ -37,6 +37,8 @@ import { regionalPairPresent, regionalPresence } from './tier-story'
 import { onFarmToday } from '../town/town'
 import { expireFestivalPlan, releaseFestivalPlan } from '../festivals/journal'
 
+import type { ValleyDates } from './date-state'
+
 export interface RegionalState {
   turn: RegionalTurn
   farms: TownFarms
@@ -46,6 +48,7 @@ export interface RegionalState {
   homeTown: Record<string, RegionTown>
   estate: Estate
   visitors: Visit[]
+  dates?: ValleyDates
   stay?: true
   /** When present, homeTown is the active roster. Unlisted records are retained for a later edition. */
   edition?: string
@@ -224,6 +227,7 @@ function recordFarm(state: RegionalPlay, town: RegionTown, farm: FarmSave): Regi
 export function playRegionalFarmAction(
   state: RegionalPlay, expectedPhase: string, town: RegionTown, act: (farm: FarmSave) => FarmSave,
 ): RegionalPlay {
+  if (state.dates?.open) throw new SaveRuleError('not-ready', 'Finish the open date first.')
   if (town !== townInPlay(state.turn)) throw new SaveRuleError('not-ready', 'This farm’s daytime pass is closed.')
   const before = regionalActionView(state)
   const after = act(before)
@@ -299,6 +303,7 @@ const FARM_NIGHT = [payTheBin, farmhandsWork, growCrops, tendAnimals, ranchNight
 export function finishRegionalPlayPhase(
   state: RegionalPlay, expectedPhase: string, storyFor?: (town: RegionTown) => StoryPack, talentOf: TalentOf = talentsD,
 ): RegionalPlay {
+  if (state.dates?.open) throw new SaveRuleError('not-ready', 'Finish the open date first.')
   let requestRevenue = 0
   let restaurantRevenue = 0
   let upkeep = 0
@@ -386,7 +391,7 @@ export function skipRegionalDaytime(
 
 /** Forecast the next settlement using the same remaining shifts and bills as live play. */
 export function forecastRegionalNight(state: RegionalPlay, storyFor?: (town: RegionTown) => StoryPack, talentOf: TalentOf = talentsD): FarmSave {
-  let forecast = state
+  let forecast = state.dates?.open ? { ...state, dates: { ...state.dates, open: undefined } } : state
   while (forecast.turn.day === state.turn.day) {
     forecast = finishRegionalPlayPhase(forecast, regionalPhaseKey(forecast.turn), storyFor, talentOf)
   }
@@ -439,6 +444,7 @@ export function estateVisitBlock(state: RegionalPlay, id: string, pack: StoryPac
 export function spendEstateVisit(
   state: RegionalPlay, expectedPhase: string, visit: Visit, slot: number, pack = noPack(), birthdays: Birthdays = NO_BIRTHDAYS,
 ): RegionalPlay {
+  if (state.dates?.open) throw new SaveRuleError('not-ready', 'Finish the open date first.')
   const projected = forEstateVisit(state, visit.who)
   if (!projected) throw new SaveRuleError('locked', 'Visit an estate resident during the shared night.')
   const turn = spendRegionalActions(state.turn, expectedPhase, 1)
@@ -449,7 +455,7 @@ export function spendEstateVisit(
 }
 
 export function stayAtEstate(state: RegionalPlay): RegionalPlay {
-  if (state.turn.phase !== 'night' || state.visitors.length !== REGION_BUDGETS[state.turn.budget].night) {
+  if (state.turn.phase !== 'night' || !state.visitors.length || state.turn.spent !== REGION_BUDGETS[state.turn.budget].night) {
     throw new SaveRuleError('not-ready', 'Stay after the last visit.')
   }
   return { ...state, stay: true }

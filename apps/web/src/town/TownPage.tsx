@@ -179,7 +179,7 @@ function Town({ save, social, pack, master, view }: { save: SaveV4; social: Save
               <Place key={here.loc.id} view={here} save={save} pack={pack} nameOf={nameOf} onOpen={id => open(id)} />
             </div>
           </> : <div className="relative h-full min-h-0">
-            <TownMap district={district} views={views} onDistrict={goDistrict} onGo={go} />
+            <TownMap district={district} views={views} onDistrict={goDistrict} onGo={go} nameOf={nameOf} onPerson={open} />
             {festival && <Link to={withTownScope(agendaLink(save.calendar.day, '/town'), save.farmScope)} state={{ back: true }} data-town-festival
               className="absolute bottom-2 right-2 inline-flex min-h-11 items-center rounded-md bg-panel px-2.5 text-sm font-semibold text-accent shadow-2">🏆 {festival.name} ›</Link>}
           </div>}

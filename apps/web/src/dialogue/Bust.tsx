@@ -23,12 +23,13 @@ import { useStory } from '../story/story'
 import { HerPicture } from './Avatar'
 import { BaseArtPlate, useBaseArt } from './BaseArtPlate'
 import { BLANK_BASE, BlankBust, blankTint, type BlankTint } from './blank'
+import { FullFramePortrait, PreloadFullFrame } from './calendar-presentation'
 import { DerivedNeutralBust } from './DerivedNeutral'
 import { portraitArt, portraitPick, usePortraitsState, usePreload, type PortraitPick } from './portraits'
 
 // --- The scene's look ---------------------------------------------------------------------------------------------------
 
-type WebSceneLook = SceneLook & { resilientPortrait?: boolean }
+type WebSceneLook = SceneLook & { resilientPortrait?: boolean; presentationRelease?: string; visualRevision?: string }
 const LookContext = createContext<WebSceneLook>({ day: 1 })
 /** Each player gives its scene's look: the story's outfit for it, its moments, the day and its own Umas. */
 export function SceneLookProvider({ value, children }: { value: WebSceneLook; children: ReactNode }) {
@@ -58,11 +59,12 @@ export function useBustPick(who: string | null, emote: unknown) {
   const ready = portraits !== 'loading' ? portraits : null
   const outfit = id ? currentFarmOutfit(dressOf(look, id)) : undefined
   const season = ART_NAMES[dateOf(look.day).season]
-  const pick = ready && outfit ? portraitPick(ready, outfit, emote, season, path => !retiredMasterVisual(view, path)) : null
+  const release = useGame(state => state.save?.region?.edition)
+  const pick = ready && outfit ? portraitPick(ready, outfit, release ? null : emote, season, path => !retiredMasterVisual(view, path)) : null
   const layers = id ? view?.derived?.portraits.get(id) : undefined
   const seasonKey = currentFarmOutfit(season)
   const neutral = outfit && pick?.outfit !== outfit ? layers?.get(outfit) : undefined
-  return { id, pick, neutral: neutral ?? (!pick && seasonKey ? layers?.get(seasonKey) ?? layers?.get('spring') : undefined),
+  return { id, outfit, pick, neutral: neutral ?? (!pick && seasonKey ? layers?.get(seasonKey) ?? layers?.get('spring') : undefined),
     loading: portraits === 'loading' }
 }
 
@@ -77,9 +79,13 @@ export function useBlankTint(id: string): BlankTint {
 
 /** The next line's base and face, loaded and decoded while this line shows. */
 export function PreloadLine({ who, emote }: { who: string | null; emote: unknown }) {
-  const { pick, neutral } = useBustPick(who, emote)
-  usePreload(pick && !neutral ? [pick.base.path, ...(pick.face ? [pick.face.path] : [])] : [])
-  return null
+  const { id, outfit, pick, neutral } = useBustPick(who, emote)
+  const { presentationRelease: recorded, visualRevision } = useSceneLook()
+  const current = useGame(state => state.save?.region?.edition)
+  const release = recorded ?? current
+  usePreload(!release && pick && !neutral ? [pick.base.path, ...(pick.face ? [pick.face.path] : [])] : [])
+  return release && id && outfit ? <PreloadFullFrame revision={visualRevision} request={{ mode: 'valley', release, actorId: id,
+    outfitId: outfit, expressionId: faceFor(emote, () => true), consumer: 'dialogue' }} /> : null
 }
 
 // --- The bust ------------------------------------------------------------------------------------------------------------
@@ -97,16 +103,24 @@ export function RoleDisc({ id, size }: { id: CastId; size: number }) {
 /** Anyone's bust as she speaks: her portrait (as tall as its panel) in the scene's outfit with the line's face, else the
  * blank bust in that outfit with the line's face, else a role's disc. */
 export function SceneBust({ who, name, emote = null, size }: { who: string; name: string; emote?: string | null; size: number }) {
-  const { id, pick, loading, neutral } = useBustPick(who, emote)
+  const { id, outfit, pick, loading, neutral } = useBustPick(who, emote)
   const look = useSceneLook()
   const plates = useBaseArt(id)
+  const current = useGame(state => state.save?.region?.edition)
+  const release = look.presentationRelease ?? current
   if (id === null) return null
   if (isCastId(id)) return <RoleDisc id={id} size={Math.round(size * 0.74)} />
   const blank = <SceneBlank id={id} name={name} emote={emote} />
-  const outfit = currentFarmOutfit(dressOf(look, id))
   const plate = outfit && plates?.get(outfit)
   const portrait = pick ? <Portrait key={`${id}:${pick.base.path}`} pick={pick} art={portraitArt()} label={name} height="100%"
     fallback={look.resilientPortrait || plate ? blank : undefined} /> : blank
+  if (release && outfit) {
+    const fallback = neutral ? <DerivedNeutralBust file={neutral} label={name} fallback={portrait} /> :
+      plate && pick?.outfit !== outfit ? <BaseArtPlate file={plate} label={name} fallback={portrait}
+        className="block h-full w-auto max-w-full object-contain select-none" /> : portrait
+    return <FullFramePortrait revision={look.visualRevision} label={name} request={{ mode: 'valley', release, actorId: id, outfitId: outfit,
+      expressionId: faceFor(emote, () => true), consumer: 'dialogue' }} fallback={fallback} />
+  }
   if (neutral && !loading) return <DerivedNeutralBust file={neutral} label={name} fallback={portrait} />
   if (plate && pick?.outfit !== outfit && !loading) return <BaseArtPlate file={plate} label={name} fallback={portrait}
     className="block h-full w-auto max-w-full object-contain select-none" />

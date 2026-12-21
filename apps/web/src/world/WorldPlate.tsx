@@ -1,5 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import type { FarmSave } from '@farm/domain'
+import { ActorLayer } from '../hd2d/ActorLayer'
 import { Avatar } from '../dialogue/Avatar'
 import { SceneBackground } from '../dialogue/SceneBackground'
 import { environment } from '../dialogue/scene-context'
@@ -30,7 +31,11 @@ export function WorldPlate({ save, place, art, cast, open, room = isRoom(place) 
   const scene = environment(save,place)
   const fallback = <>
     {art ? <img src={art} alt="" className="absolute inset-0 size-full object-cover" /> : <SceneBackground environment={scene} />}
-    <WorldProfiles figures={cast.slice(0,6).map((actor,i)=>({...actor,x:.2+(i%3)*.3,y:i<3?.68:.94}))} open={open} />
+    {room ? <WorldProfiles figures={cast.slice(0, 6).map((actor, i) => ({ ...actor, x: .2 + (i % 3) * .3, y: i < 3 ? .68 : .94 }))}
+      open={open} /> : <ActorLayer actors={cast.slice(0, 6).map((actor, i) => {
+        const stop = [.2 + (i % 3) * .3, i < 3 ? .68 : .94] as const
+        return { ...actor, start: stop, stop, anchor: place + '-feet-' + (i + 1) }
+      })} outfit="spring" standing consumer={place === 'pond' ? 'pond' : 'town'} onActivate={open} />}
   </>
   return <div className="relative min-h-0 flex-1 overflow-hidden rounded-lg bg-sunken" data-world-plate={place}>
     {active && (room && typeof WebGL2RenderingContext !== 'undefined'

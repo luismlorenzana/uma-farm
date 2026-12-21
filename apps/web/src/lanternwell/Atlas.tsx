@@ -5,6 +5,7 @@ import { areaHref, chapterFilter, cityGroups, isHomeArea, peopleFilter, tabHref,
 
 import { useLanternwellGame } from './GameContext'
 import { placePlate, StandardPicture } from './Presentation'
+import { HomePresence } from './HomePresence'
 import { PlacePlay } from './PlacePlay'
 
 export type RenderMode = 'balanced' | 'saver'
@@ -191,6 +192,7 @@ function LocationStage({ area, place, tone, mode }: { area: LanternwellArea; pla
       consumer={'place-' + place.id}
       fallback={<div className="lw-location-facade" aria-hidden="true" data-lw-fallback="venue"><i /><i /><i /></div>} />
     <div className="lw-stage-title"><small>{placeType(place)}</small><h1>{place.name}</h1></div>
+    {isHomeArea(area) && <HomePresence place={place.id} />}
   </div>
 }
 

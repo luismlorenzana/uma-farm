@@ -31,6 +31,7 @@ export interface LanternwellHome {
   orders: Record<string, BaseOrder>
   dates?: Record<string, DateBooking>
   activeDate?: string
+  dateSerial?: number
   activeStory?: HomeStoryRun
   storyLog?: HomeStoryReceipt[]
   homeParticipants?: string[]

@@ -264,3 +264,7 @@ export * from './lanternwell/release'
 export * from './lanternwell/social'
 export * from './lanternwell/readback'
 export * from './lanternwell/presentation'
+
+export * from './region/valley-dates'
+export type { ValleyDateRun, ValleyDates } from './region/date-state'
+export * from './story/calendar-art'
