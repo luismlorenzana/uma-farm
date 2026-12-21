@@ -35,6 +35,7 @@ const master = fileSource({ bucket: process.env.MASTER_BUCKET, dir: resolve(proc
     }),
     storyPackModule(),
     regionalContentModule(),
+    regionalContentModule('official'),
     lanternwellContentModule(),
     calendarArtModule(),
     PrivateSplashModule,

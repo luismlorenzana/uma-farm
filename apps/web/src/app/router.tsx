@@ -6,6 +6,8 @@
 import { lazy, Suspense, type ReactNode } from 'react'
 import { createBrowserRouter, Navigate, useLocation, type RouteObject } from 'react-router'
 
+import { officialValley, OFFICIAL_VALLEY_PATH } from './valley-profile'
+
 const Root = lazy(() => import('./Root').then(module => ({ default: module.Root })))
 const Shell = lazy(() => import('../shell/Shell').then(module => ({ default: module.Shell })))
 const Lanternwell = lazy(() => import('../lanternwell/Lanternwell'))
@@ -53,7 +55,7 @@ export const ROUTES: RouteObject[] = [
 ]
 
 export const router = createBrowserRouter([
-  { path: 'lanternwell/*', element: loading(<Lanternwell />) },
+  ...(!officialValley ? [{ path: 'lanternwell/*', element: loading(<Lanternwell />) }] : []),
   ...(RegionPreview ? [{ path: 'region', element: loading(<RegionPreview />) }] : []),
   {
     element: loading(<Root />),
@@ -62,4 +64,4 @@ export const router = createBrowserRouter([
       { element: loading(<Shell />), children: ROUTES },
     ],
   },
-])
+], officialValley ? { basename: OFFICIAL_VALLEY_PATH } : undefined)

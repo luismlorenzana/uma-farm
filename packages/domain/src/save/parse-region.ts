@@ -13,10 +13,13 @@ import { CONTENT_SHA } from '../region/tier'
 const ACTOR_ID = /^s?[1-9]\d*$/
 
 export function readRegionalHeader(value: unknown, path: string) {
-  const row = object(value, path, ['turn', 'homeTown', 'farms', 'days', 'shipments', 'farmMilestones', 'estate', 'visitors', 'edition', 'stay', 'dates'])
+  const row = object(value, path, ['turn', 'homeTown', 'farms', 'days', 'shipments', 'farmMilestones', 'estate', 'visitors', 'edition', 'stay', 'dates', 'family'])
   const edition = row.edition
   if (edition !== undefined && (typeof edition !== 'string' || !CONTENT_SHA.test(edition))) {
     throw new SaveParseError(path + '.edition', 'expected a verified roster digest')
+  }
+  if (row.family !== undefined && (row.family !== 'official' || !edition)) {
+    throw new SaveParseError(path + '.family', 'expected the official Valley and a pinned edition')
   }
   const turn = parseRegionalTurn(row.turn, path + '.turn')
   const homeTown: RegionalState['homeTown'] = {}
@@ -115,5 +118,5 @@ export function parseRegionalSave(header: ReturnType<typeof readRegionalHeader>,
     throw new SaveParseError(path + '.stay', 'expected a completed night at the estate')
   }
   return { turn, farms, days, shipments, homeTown, estate, visitors, farmMilestones,
-    ...(dates ? { dates } : {}), ...(edition ? { edition } : {}), ...(row.stay ? { stay: true as const } : {}) }
+    ...(row.family === 'official' ? { family: row.family } : {}), ...(dates ? { dates } : {}), ...(edition ? { edition } : {}), ...(row.stay ? { stay: true as const } : {}) }
 }

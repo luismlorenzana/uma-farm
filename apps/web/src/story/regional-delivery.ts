@@ -4,7 +4,7 @@ import {
   type FarmPlates, type RegionTown, type StoryPack, type TierFile, type TierRelease, type TierRoster,
 } from '@farm/domain'
 import { parseReleaseManifest, verifyReleaseVersion } from '@luismlorenzana/uma-data'
-import { CONTENT, scopedMaster } from '../content/client'
+import { CONTENT, regionalPackPath, scopedMaster } from '../content/client'
 import { openContentCache } from '../content/cache'
 import { loadDerivedVisuals } from '../content/derived-visuals'
 
@@ -17,10 +17,18 @@ export interface RegionalEdition {
   forTown(town: RegionTown): StoryPack
 }
 
-const CACHE_KEY = 'farm.regional-pointer.v1'
-const pointerCacheUrl = 'https://uma-kit.invalid/farm/regional-pointer'
+import { officialValley } from '../app/valley-profile'
+
+const CACHE_KEY = officialValley ? 'farm.official-valley-pointer.v1' : 'farm.regional-pointer.v1'
+const pointerCacheUrl = 'https://uma-kit.invalid/farm/' + (officialValley ? 'official-valley-pointer' : 'regional-pointer')
+
+function editionPointer(raw: unknown): TierRelease {
+  const release = parseTierRelease(raw)
+  if (officialValley !== (release.family === 'official')) throw new Error('This release belongs to another Valley profile.')
+  return release
+}
 const read = async (file: TierFile) => {
-  const path = 'regional/' + file.path
+  const path = regionalPackPath(file.path)
   return JSON.parse(new TextDecoder().decode(await CONTENT.pack(path, { ...file, path }))) as unknown
 }
 
@@ -40,7 +48,7 @@ async function open(release: TierRelease) {
   const [[rosterJson, storyJson, masterJson], derived] = await Promise.all([
     Promise.all([release.roster, release.story, release.master].map(read)),
     loadDerivedVisuals('valley', release.master.sha256, async () =>
-      JSON.parse(new TextDecoder().decode(await CONTENT.pack('regional/' + DERIVED_VISUALS_FILE))) as unknown),
+      JSON.parse(new TextDecoder().decode(await CONTENT.pack(regionalPackPath(DERIVED_VISUALS_FILE)))) as unknown),
   ])
   const { roster, story } = validateTierIndexes(release, rosterJson, storyJson)
   const plates = release.plates ? parseFarmPlates(await read(release.plates), release, roster) : undefined
@@ -61,9 +69,9 @@ async function open(release: TierRelease) {
 async function cached(): Promise<TierRelease | null> {
   try {
     const stored = await (await openContentCache())?.match(pointerCacheUrl)
-    if (stored) return parseTierRelease(await stored.json())
+    if (stored) return editionPointer(await stored.json())
   } catch { /* Older app builds stored their pointer in localStorage. */ }
-  try { return parseTierRelease(JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null')) } catch { return null }
+  try { return editionPointer(JSON.parse(localStorage.getItem(CACHE_KEY) ?? 'null')) } catch { return null }
 }
 
 async function remember(release: TierRelease) {
@@ -79,7 +87,7 @@ const authFailed = (error: unknown) => statusOf(error) === 401 || statusOf(error
 
 async function activeRelease(): Promise<TierRelease | null> {
   try {
-    return parseTierRelease(JSON.parse(new TextDecoder().decode(await CONTENT.pack('regional/active.json'))))
+    return editionPointer(JSON.parse(new TextDecoder().decode(await CONTENT.pack(regionalPackPath('active.json')))))
   } catch (error) {
     if (authFailed(error)) throw error
     const previous = await cached()
@@ -92,7 +100,7 @@ async function activeRelease(): Promise<TierRelease | null> {
 
 async function retainedEdition(active: TierRelease | null, id: string): Promise<TierRelease> {
   const file = active?.retained?.find(row => row.edition === id)
-  const release = file ? parseTierRelease(await read(file)) : null
+  const release = file ? editionPointer(await read(file)) : null
   if (!release || release.roster.sha256 !== id) throw new Error('Connect to load this farm’s regional edition.')
   return release
 }

@@ -1,6 +1,6 @@
 import { derivedNeutralPath, type DerivedNeutral } from '@farm/domain'
 import { useEffect, useState, type ReactNode } from 'react'
-import { CONTENT } from '../content/client'
+import { CONTENT, regionalPackPath } from '../content/client'
 
 export function DerivedNeutralBust({ file, fallback, label }: {
   file: DerivedNeutral; fallback: ReactNode; label: string
@@ -9,7 +9,7 @@ export function DerivedNeutralBust({ file, fallback, label }: {
   const [failed, setFailed] = useState<string>()
   const { sha256, bytes } = file
   useEffect(() => {
-    const path = 'regional/' + derivedNeutralPath(sha256)
+    const path = regionalPackPath(derivedNeutralPath(sha256))
     let mounted = true
     let url: string | undefined
     void CONTENT.pack(path, { path, sha256, bytes }).then(data => {

@@ -2,6 +2,8 @@
 // Firebase Hosting in production, with the kit's ID token.
 import type { SaveEnvelope, StoredSave } from '@farm/domain'
 
+import { officialValley } from '../app/valley-profile'
+
 let tokenProvider: () => Promise<string | null> = async () => null
 export function setTokenProvider(fn: () => Promise<string | null>): void {
   tokenProvider = fn
@@ -52,9 +54,10 @@ export const accountPreferencesApi = {
   save: (value: AccountPreferences) => request<AccountPreferences>('/api/account/preferences', { method: 'PATCH', cache: 'no-store', body: JSON.stringify(value) }),
 }
 
+const savePath = officialValley ? '/api/save/official-valley' : '/api/save'
 export const saveApi = {
-  load: () => request<SaveEnvelope>('/api/save'),
-  put: (baseRevision: number, save: StoredSave) => request<SaveEnvelope>('/api/save', { method: 'PUT', body: JSON.stringify({ baseRevision, save }) }),
+  load: () => request<SaveEnvelope>(savePath),
+  put: (baseRevision: number, save: StoredSave) => request<SaveEnvelope>(savePath, { method: 'PUT', body: JSON.stringify({ baseRevision, save }) }),
 }
 
 /** The stored envelope a 409 carries, or null when the error isn't a revision conflict. */

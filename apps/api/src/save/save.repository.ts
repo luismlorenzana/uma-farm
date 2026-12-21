@@ -23,6 +23,7 @@ export interface SaveRepository {
   rescue(uid: string, upload: unknown, reason: string): Promise<void>
 }
 
+export const OFFICIAL_VALLEY_SAVE_REPOSITORY = Symbol('OFFICIAL_VALLEY_SAVE_REPOSITORY')
 export const SAVE_REPOSITORY = Symbol('SAVE_REPOSITORY')
 
 export const EMPTY_ENVELOPE: SaveEnvelope = { revision: 0, save: null }

@@ -1,6 +1,6 @@
 import type { TierFile } from '@farm/domain'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { CONTENT } from '../content/client'
+import { CONTENT, regionalPackPath } from '../content/client'
 import { useMaster } from '../master/master'
 
 export function useBaseArt(id: string | null) {
@@ -22,7 +22,7 @@ export function BaseArtPlate({ file, label, fallback, className }: {
   useEffect(() => {
     let mounted = true
     let objectUrl: string | undefined
-    const path = 'regional/' + file.path
+    const path = regionalPackPath(file.path)
     void CONTENT.pack(path, { ...file, path }).then(bytes => {
       if (!mounted) return
       objectUrl = URL.createObjectURL(new Blob([Uint8Array.from(bytes)], { type: 'image/png' }))

@@ -1,7 +1,7 @@
 // A refused upload is kept: a server that sends every upload back and keeps nothing leaves days of play on
 // one phone. Uploads are v6 only. Invented data only.
 import { BadRequestException, ConflictException } from '@nestjs/common'
-import { newSave } from '@farm/domain'
+import { migrateRegionalSave, newSave, upgradeRoster } from '@farm/domain'
 import { describe, expect, it, vi } from 'vitest'
 import { SaveController } from './save.controller'
 import { EMPTY_ENVELOPE, RevisionConflict, type SaveRepository } from './save.repository'
@@ -14,6 +14,21 @@ function fake(put: SaveRepository['put'], rescue: SaveRepository['rescue'] = vi.
 }
 
 describe('the save upload', () => {
+  it('routes the official Valley to a distinct revision and rejects either cross-profile upload', async () => {
+    const previous = migrateRegionalSave(upgradeRoster(newSave('u', NOW)), {}, 'a'.repeat(64))
+    const official = { ...previous, region: { ...previous.region, family: 'official' as const, edition: 'b'.repeat(64) } }
+    const old = fake(async (_uid, revision, save) => ({ revision: revision + 1, save })).repo
+    const fresh = fake(async (_uid, revision, save) => ({ revision: revision + 1, save })).repo
+    old.load = async () => ({ revision: 7, save: previous })
+    const controller = new SaveController(old, fresh)
+    await expect(controller.load('u')).resolves.toEqual({ revision: 7, save: previous })
+    await expect(controller.loadOfficial('u')).resolves.toEqual(EMPTY_ENVELOPE)
+    await expect(controller.putOfficial('u', { baseRevision: 0, save: previous })).rejects.toBeInstanceOf(BadRequestException)
+    await expect(controller.put('u', { baseRevision: 7, save: official })).rejects.toBeInstanceOf(BadRequestException)
+    await expect(controller.putOfficial('u', { baseRevision: 0, save: official })).resolves.toEqual({ revision: 1, save: official })
+    await expect(controller.load('u')).resolves.toEqual({ revision: 7, save: previous })
+  })
+
   it('stores a v6 as sent and keeps nothing aside', async () => {
     const { repo, controller } = fake(async (_uid, revision, save) => ({ revision: revision + 1, save }))
     const body = upload()

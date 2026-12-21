@@ -10,6 +10,7 @@ import {
   type FarmSave, type OlderSave, type SaveEnvelope, type SaveV9, type StoredSave,
 } from '@farm/domain'
 import { create } from 'zustand'
+import { officialValley } from '../app/valley-profile'
 import { conflictEnvelope, saveApi } from '../api/client'
 import { forgetArrived } from '../story/news'
 import { currentEdition, keepOnCast, prepareRosterSave, prepareStorySave, prepareTownRequests, selectStoryEdition, setRegionalStoryTown, storyReady } from '../story/story'
@@ -60,6 +61,12 @@ function gameplaySave(save: FarmSave | null): FarmSave | null {
 }
 export const currentLoopSave = (): FarmSave | null => gameplaySave(useGame.getState().save)
 export const useLoopSave = (): FarmSave | null => useGame(s => gameplaySave(s.save))
+
+const validateProfile = (save: StoredSave) => {
+  if (officialValley !== (save.version === 9 && save.region?.family === 'official')) {
+    throw new Error('This save belongs to another Valley profile.')
+  }
+}
 
 const editionOf = (save: StoredSave | null | undefined) => save?.version === 9 ? save.region?.edition : undefined
 const stageEdition = async (preferred?: string, unchanged?: string) =>
@@ -121,6 +128,7 @@ function playable(save: StoredSave): FarmSave {
 /** A server envelope as the farm plays it, and whether its save changed on the way (an older save made new). */
 function playableEnvelope(envelope: SaveEnvelope): { revision: number; save: FarmSave | null; migrated: boolean; original?: StoredSave } {
   if (!envelope.save) return { revision: envelope.revision, save: null, migrated: false }
+  validateProfile(envelope.save)
   const save = playable(envelope.save)
   const edition = editionOf(save)
   const prepared = !edition || edition === currentEdition()?.id ? prepareStorySave(save) : save
@@ -168,6 +176,7 @@ export async function boot(uid: string): Promise<{ startOver: boolean }> {
     const remote = row ? null : await saveApi.load()
     const stored = row?.save ?? remote?.save
     if (stored && versionOf(stored) > SAVE_VERSION) throw new Error(NEWER_SAVE_WORDS)
+    if (stored) validateProfile(stored)
     await storyReady(editionOf(stored))
     if (editionOf(stored) && currentEdition()?.id !== editionOf(stored)) throw new Error('Connect to load this farm’s regional edition.')
     if (currentEdition()) regionalRuntime ??= await import('./regional-game')
@@ -207,8 +216,16 @@ export async function boot(uid: string): Promise<{ startOver: boolean }> {
     useGame.setState({ status: 'ready', revision: remote.revision })
     // A new farm meets the story in its opening: no "New story arrived" the first morning.
     forgetArrived()
-    await commit(freshSave(uid))
-    await openCurrentEdition()
+    const fresh = freshSave(uid)
+    if (officialValley) {
+      const edition = currentEdition()
+      if (!edition || !regionalRuntime) throw new Error('The new Valley edition is unavailable.')
+      const opened = regionalRuntime.activateRegionalTier(fresh, edition.roster, edition.id)
+      await commit({ ...opened, region: { ...opened.region, family: 'official' } })
+    } else {
+      await commit(fresh)
+      await openCurrentEdition()
+    }
     return { startOver: false }
   } catch (err) {
     olderFound = null
@@ -259,6 +276,7 @@ export async function commit(save: FarmSave): Promise<void> {
     if (!regionalRuntime) throw new Error('The regional game is still loading.')
     save = regionalRuntime.applyRegionalView(before, save, currentLoopSave())
   }
+  validateProfile(save)
   if (before && save.version < before.version) throw new Error(NEWER_SAVE_WORDS)
   if (loadingShift) throw new Error('The morning shift is still loading. Try again in a moment.')
   if (save.version === 9) {
@@ -421,6 +439,7 @@ export async function restoreSafetyCopy(id: number): Promise<boolean> {
   let restored: FarmSave
   try {
     const stored = parseStored(copy.save)
+    validateProfile(stored)
     // A copy from before v5 would only start over again: it isn't restored.
     if (isOlderSave(stored) || (save.version >= 8 && stored.version < save.version)) return false
     const { start, expandedAt } = save.calendar

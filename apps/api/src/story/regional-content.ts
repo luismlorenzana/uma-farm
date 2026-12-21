@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { DirectoryFileSource, BucketFileSource, PrivatePackModule, type FileSource } from '@luismlorenzana/uma-server/content'
-import { acceptsTierBuild, DERIVED_NEUTRAL_PATH, DERIVED_VISUALS_FILE, derivedNeutralPath, isTierPath, nightRetirementPath, outingRetirementPath,
+import { acceptsTierBuild, activeTierMembers, DERIVED_NEUTRAL_PATH, DERIVED_VISUALS_FILE, derivedNeutralPath, isTierPath, nightRetirementPath, OFFICIAL_VALLEY_POINTER, outingRetirementPath,
   parseDerivedVisuals, parseFarmPlates, parseNightRetirement, parseStandardSplashRetirement, parseTierRelease,
   SPLASH_RETIREMENT_FILE, tierFiles, TIER_POINTER, validateTierIndexes,
   type RetainedEdition, type TierFile, type TierRelease } from '@farm/domain'
@@ -24,13 +24,14 @@ export class RegionalContent {
   }
   private derived?: { fingerprint: string; sha256: string; read: ReturnType<RegionalContent['openDerived']> }
   private splash?: { fingerprint: string; read: ReturnType<RegionalContent['openSplash']> }
-  constructor(private readonly source: FileSource | null, private readonly build: string, private readonly now = Date.now) {}
+  constructor(private readonly source: FileSource | null, private readonly build: string, private readonly now = Date.now, private readonly family?: 'official') {}
   get enabled(): boolean { return this.source !== null }
 
   private async open() {
     const raw = await this.source?.read(TIER_POINTER)
     if (!raw) return null
     const release = parseTierRelease(json(raw))
+    if (release.family !== this.family) throw new Error('This release belongs to another Valley profile.')
     if (!acceptsTierBuild(release, this.build)) throw new Error('Regional content needs a compatible app build.')
     const [roster, story, master] = await Promise.all([release.roster, release.story, release.master].map(file => this.verified(file)))
     if (!roster || !story || !master) throw new Error('Regional release indexes are missing.')
@@ -61,7 +62,7 @@ export class RegionalContent {
       ...(baseProjection ?? { version: 1, scope: 'valley', pins: splash.masters, portraits: [] }),
       retired: [...new Set([...(baseProjection?.retired ?? []), ...splash.hashes])],
     }) } : derived
-    return { raw, release, files, master, masterFiles, derived: projection,
+    return { raw, release, residents: activeTierMembers(selection).length, files, master, masterFiles, derived: projection,
       detached: new Set([...detached, ...(derived?.detached ?? []), ...(splash?.paths ?? [])]), version: manifest.version, createdAt: manifest.createdAt }
   }
 
@@ -125,6 +126,12 @@ export class RegionalContent {
     return !this.enabled || (await this.current()) !== null
   }
 
+  async officialEdition() {
+    if (this.family !== 'official') return null
+    const current = await this.current()
+    return current ? { edition: current.release.roster.sha256, residents: current.residents } : null
+  }
+
   async detachedStandardVisuals(): Promise<number> {
     return (await this.current())?.detached.size ?? 0
   }
@@ -177,7 +184,7 @@ export class RegionalContent {
     const raw = await this.verified(ref)
     if (!raw) throw new Error('A retained Farm edition is missing.')
     const release = parseTierRelease(json(raw))
-    if (release.roster.sha256 !== ref.edition || !acceptsTierBuild(release, this.build)) {
+    if (release.family !== this.family || release.roster.sha256 !== ref.edition || !acceptsTierBuild(release, this.build)) {
       throw new Error('The retained Farm edition does not match its release.')
     }
     return { raw, release, files: new Map(tierFiles(release).map(entry => [entry.path, entry])), splashes: new Set(release.splashHashes) }
@@ -243,17 +250,20 @@ export class RegionalContent {
   }
 }
 
-export function regionalContent(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd()): RegionalContent {
+export function regionalContent(env: NodeJS.ProcessEnv = process.env, cwd = process.cwd(), family?: 'official'): RegionalContent {
   const built = env.BUILD_ID ?? 'development'
   if (env.REGIONAL_RELEASE_ENABLED === '1' && env.STORY_BUCKET) {
     const bucket = new BucketFileSource(env.STORY_BUCKET)
-    return new RegionalContent({ read: path => bucket.read('regional/' + path) }, built)
+    return new RegionalContent({ read: path => bucket.read('regional/' +
+      (family === 'official' && path === TIER_POINTER ? OFFICIAL_VALLEY_POINTER : path)) }, built, Date.now, family)
   }
-  return new RegionalContent(env.REGIONAL_RELEASE_DIR ? new DirectoryFileSource(resolve(cwd, env.REGIONAL_RELEASE_DIR)) : null, built)
+  const dir = family === 'official' ? env.OFFICIAL_VALLEY_RELEASE_DIR : env.REGIONAL_RELEASE_DIR
+  return new RegionalContent(dir ? new DirectoryFileSource(resolve(cwd, dir)) : null, built, Date.now, family)
 }
 
 export const REGIONAL_CONTENT = regionalContent()
-export const regionalContentModule = () => PrivatePackModule.forRoot({
-  route: 'region', source: REGIONAL_CONTENT, allow: [TIER_POINTER, DERIVED_VISUALS_FILE, /(?:roster|story|master)\/[a-z0-9-]+\.[a-f0-9]{8,64}\.(?:json|webp|png)/,
+export const OFFICIAL_VALLEY_CONTENT = regionalContent(process.env, process.cwd(), 'official')
+export const regionalContentModule = (family?: 'official') => PrivatePackModule.forRoot({
+  route: family === 'official' ? 'region-official' : 'region', source: family === 'official' ? OFFICIAL_VALLEY_CONTENT : REGIONAL_CONTENT, allow: [TIER_POINTER, DERIVED_VISUALS_FILE, /(?:roster|story|master)\/[a-z0-9-]+\.[a-f0-9]{8,64}\.(?:json|webp|png)/,
     /editions\/snapshot\.[a-f0-9]{64}\.json/],
 })

@@ -18,6 +18,7 @@ export { refreshTownRequests, upgradeRoster } from '@farm/domain'
 import { keepArrived } from './news'
 import { unknownName } from './story'
 import { loadRegionalEdition, type RegionalEdition } from './regional-delivery'
+import { officialValley } from '../app/valley-profile'
 
 /** Keeps a roster's Umas on the cast (`story.ts`'s `keepOnCast`), and the year's festivals (`story.ts`'s
  * `useStoryYear`), loaded with the seam. */
@@ -64,6 +65,7 @@ export async function loadStoryPack(launch?: readonly string[], preferred?: stri
       regional.install()()
       return regional.pack
     }
+    if (officialValley) throw new Error('The new Valley edition is unavailable.')
   }
   const arrived = (index: { number?: number }) => { if (index.number) keepArrived({ number: index.number }) }
   const readLegacy = () => loadReleasedPack(CONTENT, deviceIndexStore(), { missing: async () => null, arrived })

@@ -14,6 +14,7 @@ import { farmHref, isTownSector, regionalHref, townScope, useFarmScope, useValle
 import { placeSymbol, townSymbol, ValleyIcon, type ValleySymbol } from '../world/ValleyIcon'
 
 const LanternwellLink = lazy(() => import('../lanternwell/LanternwellLink'))
+const ValleyProfileLink = lazy(() => import('./ValleyProfileLink'))
 const ACCOUNT = { key: 'account', name: 'Account', to: '/account' }
 const NEXT = { key: 'next', name: 'What Next?', to: '/?sheet=next' }
 const GUIDES = { key: 'guide', name: 'Farm guides', to: '/guide' }
@@ -23,7 +24,7 @@ export function MenuSheet({ open, onClose }: { open: boolean; onClose: () => voi
   return (
     <Sheet open={open} onClose={onClose} title={valley ? 'Valley menu' : 'Every place'}>
       <LoopMenu />
-      {open && <Suspense fallback={null}><LanternwellLink /></Suspense>}
+      {open && <Suspense fallback={null}><ValleyProfileLink /><LanternwellLink /></Suspense>}
       <p className="mt-4 text-center text-[12px] text-ink-faint">Build {APP_BUILD_ID}</p>
     </Sheet>
   )

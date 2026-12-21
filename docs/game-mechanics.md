@@ -17,6 +17,12 @@ A retired standard splash leaves its cue and scene steps in place. The story pla
 
 An accepted Lanternwell book can open a saved Home introduction. Authored choices stay with their scene, and postponing courtship leaves the romance rank in place. A chapter can run while the Home scene is paused.
 
+## New Valley
+
+Open **Menu → New Valley** when the official edition is available. It starts its own farm on Spring 1 of Year 1 with 200 residents across the five towns. It uses the same day, work, Calendar and relationship rules as Valley. Where a resident has no compatible published Valley route, her introduction and relationship play use the farm’s built-in scenes. Direct dates still require the chosen route’s authored outcomes.
+
+Use **Menu → Previous Valley** to open the original farm and its saved edition. Each has its own device save, cloud revision and recovery copies. Lanternwell opens its own book from the same menu.
+
 ## Lanternwell
 
 Open **Menu → Lanternwell** in the installed Uma Farm app. **Home** has five quarters, the Green Belt and Lantern House. **Road** has the rail network, five city maps, the Tidecross ferry, and the Hollow mirrors. Map markers and directories open the same locations. **Chapters** browses the foundation plan by act, city, team, person, and nearby area, with links to declared prerequisites and maps. **People** links Home quarters and Road teams. **Menu** has Balanced and Saver rendering.
