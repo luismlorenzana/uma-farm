@@ -189,6 +189,9 @@ export const LAZY_MODULES = [
   'domain/src/story/contest.ts',
   'src/loop/Contest.tsx',
   'src/loop/ContestJudging.tsx',
+  // The new edition loads only at /next.
+  'uma-engine/dist/esm/react/NextApp.js',
+  'src/next/NextGame.tsx',
 ]
 
 /** Modules no production build may hold at all: the invented stand-in pack and the stove's bots are the tests' only. A

@@ -24,8 +24,8 @@ importers:
         specifier: ^7.22.0
         version: 7.22.0
       '@luismlorenzana/uma-server':
-        specifier: 0.2.0
-        version: 0.2.0(@google-cloud/storage@7.22.0)(@nestjs/common@11.2.8(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.8)(firebase-admin@13.10.0(@firebase/app-compat@0.5.18)(@firebase/app@0.16.2))(rxjs@7.8.2)
+        specifier: 0.3.0
+        version: 0.3.0(@google-cloud/storage@7.22.0)(@nestjs/common@11.2.8(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.8)(firebase-admin@13.10.0(@firebase/app-compat@0.5.18)(@firebase/app@0.16.2))(rxjs@7.8.2)
       '@nestjs/common':
         specifier: ^11.2.4
         version: 11.2.8(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -84,6 +84,9 @@ importers:
       '@luismlorenzana/uma-data':
         specifier: 1.12.0
         version: 1.12.0
+      '@luismlorenzana/uma-engine':
+        specifier: 0.2.0
+        version: 0.2.0(dexie@4.4.7)(react-router@7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       '@luismlorenzana/uma-kit':
         specifier: 0.20.0
         version: 0.20.0(@luismlorenzana/uma-data@1.12.0)(@luismlorenzana/uma-work@0.1.0)(firebase@12.19.0)(motion@12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(phaser@4.2.1)(react-dom@19.3.1(react@19.3.1))(react-router@7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
@@ -94,7 +97,7 @@ importers:
         specifier: 0.1.0
         version: 0.1.0
       dexie:
-        specifier: ^4.4.6
+        specifier: ^4.4.7
         version: 4.4.7
       firebase:
         specifier: ^12.19.0
@@ -112,16 +115,16 @@ importers:
         specifier: ^19.3.0
         version: 19.3.1(react@19.3.1)
       react-router:
-        specifier: ^7.18.3
+        specifier: ^7.18.5
         version: 7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       three:
         specifier: 0.187.0
         version: 0.187.0
       workbox-window:
-        specifier: ^7.4.0
+        specifier: ^7.4.1
         version: 7.4.1
       zustand:
-        specifier: ^5.0.15
+        specifier: ^5.1.0
         version: 5.1.0(@types/react@19.3.0)(react@19.3.1)
     devDependencies:
       '@fontsource-variable/inter':
@@ -149,7 +152,7 @@ importers:
         specifier: ^5.2.0
         version: 5.2.0(vite@7.3.7(@types/node@22.20.5)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2))
       fake-indexeddb:
-        specifier: ^6.2.5
+        specifier: ^6.2.8
         version: 6.2.8
       jsdom:
         specifier: ^26.1.0
@@ -1169,11 +1172,26 @@ packages:
   '@firebase/webchannel-wrapper@1.0.7':
     resolution: {integrity: sha512-phBFwieDLvkZGYN9CE9ZFNEIoBVksprzsnCzQejCmCHtgwCXReeuRpoEGN9C4EbhONztv8NRV1tau6Rb9pONwQ==}
 
+  '@fontsource-variable/alegreya@5.3.1':
+    resolution: {integrity: sha512-1aL3S6FZfgg6ITpoqMmYz726j9AbE/ShtDuDsMCWYqPasdKIjMZ8dAQCI3rHHL0K8dMxyUNBWXUarbXkCmhqDQ==}
+
+  '@fontsource-variable/cinzel@5.3.1':
+    resolution: {integrity: sha512-EdOgkXcXp7MlKfFRgZlP3no40zPPrqKqj62BdAgs/Qs/WYbioooIbiRvZABodFpvTUvqmZVTRt61uacaudZHIg==}
+
+  '@fontsource-variable/fraunces@5.3.2':
+    resolution: {integrity: sha512-OGyiJOTaae2Wf6PO26LGuXTAgZTV11gb0vqs+F6xpmk5OkUvnCArlIT//2yV78XgYGvrgDPUJzC4Gq9jdso7DQ==}
+
   '@fontsource-variable/inter@5.3.0':
     resolution: {integrity: sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==}
 
+  '@fontsource-variable/nunito@5.3.1':
+    resolution: {integrity: sha512-u19JtI1Qw2Hn0875WF1a3ggiLj+hy5pgS+/JDuYOh/YpzK9cOa4M+DyIWXveA23BMaPKXzacelgz7RSswOXjPQ==}
+
   '@fontsource-variable/outfit@5.3.0':
     resolution: {integrity: sha512-fPb5XnYK0k7SbR++HEmm4+ZqDszmLKQ+sPRUr8oQ/KNC0vy6r6hazJFe8iYozv4cqlHbvJ/JECkJWrfDodUMVQ==}
+
+  '@fontsource/chakra-petch@5.3.1':
+    resolution: {integrity: sha512-iaiiswPq+z+jp4eNJBheTqhEnU3ykOHTqHBVYqk/g1qOJBfWAFdzTR7d1iFGmL38ZEFdNIPw7PbYkADYdwb7UA==}
 
   '@google-cloud/firestore@7.11.6':
     resolution: {integrity: sha512-EW/O8ktzwLfyWBOsNuhRoMi8lrC3clHM5LVFhGvO1HCsLozCOOXRAlHrYBoE6HL42Sc8yYMuCb2XqcnJ4OOEpw==}
@@ -1542,6 +1560,14 @@ packages:
     resolution: {integrity: sha512-Wlr5LcDv0yw/Usicle53uuz1Qrl5xb6J2bvNfgMjR3rev7bPDJ33sTi2p+0WWBt/9VFmbnZWxTfWbTRN3ao++A==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-data/1.12.0/d530cb0cb1d9155b025d86d9521f18e86cf9d8d1}
     engines: {node: '>=20'}
 
+  '@luismlorenzana/uma-engine@0.2.0':
+    resolution: {integrity: sha512-pjsHnVhftn0ZbQeZjJBkpY9KjahCBf3w/Dx4qw0Q2BJrkec3hbHYNa40IRu3p8sKpPsj9HOtDDAuax0+0Ma33w==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-engine/0.2.0/4a1e677827d2393fe9d9ec6d02cb2fc2837a82d1}
+    engines: {node: '>=20'}
+    peerDependencies:
+      dexie: ^4.4.6
+      react: ^19.3.0
+      react-router: ^7.18.3
+
   '@luismlorenzana/uma-kit@0.20.0':
     resolution: {integrity: sha512-qDLsDDGsf3GTsMSS6s0NiLCXYMKSHEGgIdRLM5LRCtvaTgVRTlljNynp9fafH1uXWQMBIXca8U9P80f6XQLTLw==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-kit/0.20.0/27d858e03f530daaf54437e4fc7ba98912b25e05}
     peerDependencies:
@@ -1563,8 +1589,8 @@ packages:
       phaser:
         optional: true
 
-  '@luismlorenzana/uma-server@0.2.0':
-    resolution: {integrity: sha512-oU3EFFy2Q3cGpWWt0HwKaUJfgwWxpdNHXyhOXIahfT3Ra9G4gNMkCgSupX9/yDVMb9gZo0/jK2tESC1EmToW6w==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-server/0.2.0/f63b474d50618e16ea23cba7f8e1145509539951}
+  '@luismlorenzana/uma-server@0.3.0':
+    resolution: {integrity: sha512-63aGXXljNytCZ/D+FqiX0yiEpnu6epvBnBpFbyXyjq8wiQN3TTmwWD9kIbu5sA9HrD5GzRYrkk84kMQsjuH4jg==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-server/0.3.0/d1cbe8249a90a8b8c925c6f64b90bfd42577858a}
     engines: {node: '>=20'}
     peerDependencies:
       '@google-cloud/storage': ^7.22.0
@@ -1572,9 +1598,6 @@ packages:
       '@nestjs/core': ^11.2.4
       firebase-admin: ^13.10.0
       rxjs: ^7.8.2
-    peerDependenciesMeta:
-      '@google-cloud/storage':
-        optional: true
 
   '@luismlorenzana/uma-stage@0.10.0':
     resolution: {integrity: sha512-k6Irw7hfadi75pnqw7rdFw5mh5CVBpmEjzvrZreC/P6Gj74kXX4LFcpGAK0jmIKuC6fvrZR55F4EcZIwMtuEpA==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-stage/0.10.0/4851fed8ac72d5d01bde74aee369a336dbbfc4e5}
@@ -1584,6 +1607,15 @@ packages:
       '@luismlorenzana/uma-kit': '>=0.18.0 <1.0.0'
       react: ^19.3.0
       three: 0.187.0
+    peerDependenciesMeta:
+      '@luismlorenzana/uma-data':
+        optional: true
+      '@luismlorenzana/uma-kit':
+        optional: true
+      react:
+        optional: true
+      three:
+        optional: true
 
   '@luismlorenzana/uma-work@0.1.0':
     resolution: {integrity: sha512-Xma63ehhlKM3mkRVJ118MX90iOXhHxnZPpCYWnVRsuOn0hC5p2UkdLzeI6RR0RZMeVnAqNOypoqVRtYP3VwvvQ==, tarball: https://npm.pkg.github.com/download/@luismlorenzana/uma-work/0.1.0/e31be269e4b6a9191ce9a8d32fe33f7fbf2b8c0c}
@@ -5886,9 +5918,19 @@ snapshots:
 
   '@firebase/webchannel-wrapper@1.0.7': {}
 
+  '@fontsource-variable/alegreya@5.3.1': {}
+
+  '@fontsource-variable/cinzel@5.3.1': {}
+
+  '@fontsource-variable/fraunces@5.3.2': {}
+
   '@fontsource-variable/inter@5.3.0': {}
 
+  '@fontsource-variable/nunito@5.3.1': {}
+
   '@fontsource-variable/outfit@5.3.0': {}
+
+  '@fontsource/chakra-petch@5.3.1': {}
 
   '@google-cloud/firestore@7.11.6':
     dependencies:
@@ -6226,6 +6268,17 @@ snapshots:
 
   '@luismlorenzana/uma-data@1.12.0': {}
 
+  '@luismlorenzana/uma-engine@0.2.0(dexie@4.4.7)(react-router@7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
+    dependencies:
+      '@fontsource-variable/alegreya': 5.3.1
+      '@fontsource-variable/cinzel': 5.3.1
+      '@fontsource-variable/fraunces': 5.3.2
+      '@fontsource-variable/nunito': 5.3.1
+      '@fontsource/chakra-petch': 5.3.1
+      dexie: 4.4.7
+      react: 19.3.1
+      react-router: 7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+
   '@luismlorenzana/uma-kit@0.20.0(@luismlorenzana/uma-data@1.12.0)(@luismlorenzana/uma-work@0.1.0)(firebase@12.19.0)(motion@12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(phaser@4.2.1)(react-dom@19.3.1(react@19.3.1))(react-router@7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)':
     dependencies:
       motion: 12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
@@ -6238,17 +6291,16 @@ snapshots:
       firebase: 12.19.0
       phaser: 4.2.1
 
-  '@luismlorenzana/uma-server@0.2.0(@google-cloud/storage@7.22.0)(@nestjs/common@11.2.8(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.8)(firebase-admin@13.10.0(@firebase/app-compat@0.5.18)(@firebase/app@0.16.2))(rxjs@7.8.2)':
+  '@luismlorenzana/uma-server@0.3.0(@google-cloud/storage@7.22.0)(@nestjs/common@11.2.8(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@11.2.8)(firebase-admin@13.10.0(@firebase/app-compat@0.5.18)(@firebase/app@0.16.2))(rxjs@7.8.2)':
     dependencies:
+      '@google-cloud/storage': 7.22.0
       '@nestjs/common': 11.2.8(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core': 11.2.8(@nestjs/common@11.2.8(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/platform-express@11.2.8)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       firebase-admin: 13.10.0(@firebase/app-compat@0.5.18)(@firebase/app@0.16.2)
       rxjs: 7.8.2
-    optionalDependencies:
-      '@google-cloud/storage': 7.22.0
 
   '@luismlorenzana/uma-stage@0.10.0(@luismlorenzana/uma-data@1.12.0)(@luismlorenzana/uma-kit@0.20.0(@luismlorenzana/uma-data@1.12.0)(@luismlorenzana/uma-work@0.1.0)(firebase@12.19.0)(motion@12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(phaser@4.2.1)(react-dom@19.3.1(react@19.3.1))(react-router@7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1))(react@19.3.1)(three@0.187.0)':
-    dependencies:
+    optionalDependencies:
       '@luismlorenzana/uma-data': 1.12.0
       '@luismlorenzana/uma-kit': 0.20.0(@luismlorenzana/uma-data@1.12.0)(@luismlorenzana/uma-work@0.1.0)(firebase@12.19.0)(motion@12.43.0(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(phaser@4.2.1)(react-dom@19.3.1(react@19.3.1))(react-router@7.18.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       react: 19.3.1

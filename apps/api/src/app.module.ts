@@ -1,6 +1,7 @@
 import { resolve } from 'node:path'
 import { AuthModule, authMode } from '@luismlorenzana/uma-server/auth'
 import { DirectoryReleaseSource, fileSource, ReleaseProxyModule } from '@luismlorenzana/uma-server/content'
+import { NextModule } from '@luismlorenzana/uma-server/next'
 import { Module } from '@nestjs/common'
 import { calendarArtModule } from './art/calendar-art'
 import { PrivateSplashModule } from './art/private-splashes'
@@ -40,6 +41,14 @@ const master = fileSource({ bucket: process.env.MASTER_BUCKET, dir: resolve(proc
     calendarArtModule(),
     PrivateSplashModule,
     AccountPreferencesModule,
+    // The new edition's own saves and content at /api/next/… (uma-platform P263), apart from every live route: its packs are
+    // under `next/` in the game's private bucket, or in the ignored `content/next/` folder locally.
+    NextModule.forRoot({
+      game: 'farm',
+      content: { bucket: process.env.STORY_BUCKET, dir: resolve(process.cwd(), process.env.NEXT_DIR ?? '../../content/next') },
+      saves: process.env.PERSISTENCE === 'firestore' ? { database: process.env.FIRESTORE_DATABASE }
+        : { file: resolve(process.cwd(), `${process.env.LOCAL_SAVE_FILE ?? '.data/save.json'}.next`) },
+    }),
     SaveModule,
     PushModule,
   ],
