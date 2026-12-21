@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router'
+import { Link, useLocation, useNavigate } from 'react-router'
 import { BOND_RANKS, bondReadiness, dateBookingKey, dateBookingReason, dateOf, dateStartReason, freeLot, homeDateScript,
   homeDateScenes, homeDateScripts, homeDateStoryFor, homeSceneFor, homeStoryBooking, selectedHomeDateReason, regionalPhaseKey, SEASON_NAMES, type DateBeat, type DateBooking, type FarmBaseOutfit, type HomeBond, type LanternwellPerson } from '@farm/domain'
 import { readCalendarArt, useCalendarSplash } from '../dialogue/calendar-presentation'
@@ -7,7 +7,7 @@ import { HomePresence } from './HomePresence'
 import { ActiveHomeStory, HomeStoryLines } from './HomeStoryPlay'
 import { useLanternwellGame } from './GameContext'
 import { seasonalPortrait, StandardBackdrop, StandardPortrait } from './Presentation'
-import { areaHref, personHref, tabHref } from './model'
+import { areaHref, homeOrigin, personHref, tabHref, withHomeReturn } from './model'
 
 export const calendarHref = tabHref('home') + '?service=calendar'
 export const datesHref = (actor?: string, place?: string) => tabHref('home') + '?service=dates' +
@@ -15,17 +15,19 @@ export const datesHref = (actor?: string, place?: string) => tabHref('home') + '
 
 export function DatesPicker({ actor, place }: { actor?: string; place?: string }) {
   const game = useLanternwellGame()
+  const location = useLocation()
   const [partner, setPartner] = useState(actor ?? '')
   const [venue, setVenue] = useState(place ?? '')
   if (!game) return null
   const { play, rules, pending, send } = game
   const { home } = play
   const dates = rules.edition.campaign?.dates ?? []
+  const calendar = withHomeReturn(calendarHref, game.identity ? homeOrigin(location.pathname + location.search, rules.edition)?.href : undefined)
   const partners = rules.edition.people.filter(person => dates.some(date => date.actor === person.id))
   const places = rules.edition.places.filter(row => dates.some(date => date.place === row.id && (!partner || date.actor === partner)))
   const routes = partner || venue ? dates.filter(date => (!partner || date.actor === partner) && (!venue || date.place === venue)) : []
   return <section className="lw-board-section" aria-label="Dates">
-    {home.activeDate && <Link className="lw-inline" to={calendarHref}>Resume date</Link>}
+    {home.activeDate && <Link className="lw-inline" to={calendar}>Resume date</Link>}
     <div className="lw-action-row">
       <label className="lw-field">Partner<select value={partner} onChange={event => { setPartner(event.target.value); setVenue('') }}>
         <option value="">All partners</option>
@@ -45,7 +47,7 @@ export function DatesPicker({ actor, place }: { actor?: string; place?: string }
         <strong>{label}</strong>
         <span>{rules.people.get(date.actor)?.name} · {rules.places.get(date.place)?.name}</span>
         <span>{reason ?? '1 Home action when the date ends'}</span>
-        {scene && <StartDateButton disabled={pending || !!reason} label={label} onStart={async () => send({
+        {scene && <StartDateButton calendar={calendar} disabled={pending || !!reason} label={label} onStart={async () => send({
           kind: 'choose-home-date', actor: date.actor, route: date.id, place: date.place, scene,
           instance: (home.dateSerial ?? 0) + 1, phase: regionalPhaseKey(home.turn), visuals: (await readCalendarArt())?.revision ?? 'base',
         })} />}
@@ -54,10 +56,10 @@ export function DatesPicker({ actor, place }: { actor?: string; place?: string }
   </section>
 }
 
-function StartDateButton({ disabled, label, onStart }: { disabled: boolean; label: string; onStart: () => Promise<boolean> }) {
+function StartDateButton({ calendar, disabled, label, onStart }: { calendar: string; disabled: boolean; label: string; onStart: () => Promise<boolean> }) {
   const navigate = useNavigate()
   return <button type="button" disabled={disabled} aria-label={'Start date: ' + label}
-    onClick={() => void onStart().then(ok => { if (ok) navigate(calendarHref) })}>Start date</button>
+    onClick={() => void onStart().then(ok => { if (ok) navigate(calendar) })}>Start date</button>
 }
 
 function dateLabel(day: number) {
@@ -69,6 +71,7 @@ export function SparkPanel({ person, bond, available, base, authoredVisit, mealS
   person: LanternwellPerson; bond: HomeBond; available: boolean; base?: string; authoredVisit: boolean; mealScene?: string
 }) {
   const game = useLanternwellGame()
+  const location = useLocation()
   const [day, setDay] = useState<number>()
   const [dateSelection, setDateSelection] = useState<{ actor: string; route?: string }>()
   const [mealId, setMealId] = useState('')
@@ -93,6 +96,7 @@ export function SparkPanel({ person, bond, available, base, authoredVisit, mealS
   const selectedRoute = availableRoutes.find(row => row.route.id === routeId) ?? availableRoutes[0]
   const free = selectedRoute?.nights ?? []
   const date = day && free.includes(day) ? day : free[0]
+  const from = game.identity ? homeOrigin(location.pathname + location.search, rules.edition)?.href : undefined
   const booking = Object.values(home.dates ?? {}).find(row => row.actor === person.id && row.instance === undefined && row.day >= home.turn.day && !row.result)
   return <>
     <StandardPortrait presentation={rules.edition.campaign?.presentation} actor={person.id}
@@ -112,8 +116,8 @@ export function SparkPanel({ person, bond, available, base, authoredVisit, mealS
           { kind: 'start-home-story', phase, actor: person.id, meal: meal.id, scene: mealScene } :
           { kind: 'spark-visit', phase, actor: person.id, meal: meal.id, base }) }}>Share meal</button>
     </div>}
-    {person.romance && <Link className="lw-inline" to={datesHref(person.id)}>Dates</Link>}
-    {booking && <Link className="lw-inline" to={calendarHref}>Date booked · {dateLabel(booking.day)}</Link>}
+    {person.romance && <Link className="lw-inline" to={withHomeReturn(datesHref(person.id), from)}>Dates</Link>}
+    {booking && <Link className="lw-inline" to={withHomeReturn(calendarHref, from)}>Date booked · {dateLabel(booking.day)}</Link>}
     {person.romance && selectedRoute && date !== undefined && <div className="lw-action-row">
       {availableRoutes.length > 1 && <label className="lw-field">Date plan
         <select value={selectedRoute.route.id ?? ''} onChange={event => setDateSelection({ actor: person.id, route: event.target.value || undefined })}>

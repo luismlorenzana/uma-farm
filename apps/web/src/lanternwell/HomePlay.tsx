@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { activeQuarter, bondBonus, dateOf, EMPTY_BOND, freeLot, regionalActionsLeft, regionalPhaseKey, REGION_BUDGETS,
   SEASON_NAMES, LANTERNWELL_COMMAND_VERSION, homeStoryOptions, isHomeParticipant, storyFor, type CrewJob, type FarmJob, type LanternwellPerson, type HomeVisit } from '@farm/domain'
 import { useLanternwellGame } from './GameContext'
 import { ResidentHomeStories } from './HomeStoryPlay'
 import { calendarHref, DateNights, DatesPicker, datesHref, SparkPanel } from './SocialPlay'
-import { areaHref, personHref, tabHref } from './model'
+import { areaHref, homeOrigin, personHref, tabHref, withHomeReturn } from './model'
 
 const homeUrl = tabHref('home')
 export const homeService = (service: string, farm?: string) => homeUrl + '?service=' + service + (farm ? '&farm=' + farm : '')
@@ -33,13 +33,15 @@ export function HomeClock({ controls = false }: { controls?: boolean }) {
 
 export function HomeLinks({ farm }: { farm?: string }) {
   const game = useLanternwellGame()
+  const location = useLocation()
   if (!game) return null
+  const from = game.identity ? homeOrigin(location.pathname + location.search, game.rules.edition)?.href : undefined
   return <nav className="lw-action-row" aria-label="Home services">
-    <Link to={homeService('calendar')}>Calendar</Link>
-    <Link to={datesHref()}>Dates</Link>
-    <Link to={homeService('work', farm)}>Farm work</Link>
-    <Link to={homeService('stock', farm)}>Stock</Link>
-    <Link to={homeService('visits')}>Visits</Link>
+    <Link to={withHomeReturn(homeService('calendar'), from)}>Calendar</Link>
+    <Link to={withHomeReturn(datesHref(), from)}>Dates</Link>
+    <Link to={withHomeReturn(homeService('work', farm), from)}>Farm work</Link>
+    <Link to={withHomeReturn(homeService('stock', farm), from)}>Stock</Link>
+    <Link to={withHomeReturn(homeService('visits'), from)}>Visits</Link>
   </nav>
 }
 
@@ -249,8 +251,11 @@ function Visits() {
 
 export function HomeService({ service, farm, actor, place }: { service: string; farm?: string; actor?: string; place?: string }) {
   const titles: Record<string, string> = { calendar: 'Home calendar', dates: 'Dates', work: 'Farm work', stock: 'Farm stock', visits: 'Home visits' }
+  const game = useLanternwellGame()
+  const location = useLocation()
+  const origin = game?.identity ? homeOrigin(location.pathname + location.search, game.rules.edition) : undefined
   return <>
-    <div className="lw-crumb"><Link to={homeUrl}>‹ Home map</Link></div>
+    <div className="lw-crumb"><Link to={origin?.href ?? homeUrl}>‹ {origin?.label ?? 'Home map'}</Link></div>
     <header className="lw-title"><h1>{titles[service] ?? 'Home'}</h1></header>
     <HomeLinks farm={farm} />
     {service === 'calendar' && <Calendar />}

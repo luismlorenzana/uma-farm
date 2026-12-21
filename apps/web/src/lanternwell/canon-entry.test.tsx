@@ -3,7 +3,7 @@ import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
-import { homeScheduledPlace, homeStoryOptions, lanternwellCommandsFor, nextHomeMeeting, parseLanternwellEdition, regionalPhaseKey, reduceLanternwell, type LanternwellCommand } from '@farm/domain'
+import { FRONT_SPARK, homeScheduledPlace, homeStoryOptions, lanternwellCommandsFor, nextHomeMeeting, parseLanternwellEdition, regionalPhaseKey, reduceLanternwell, type LanternwellCommand } from '@farm/domain'
 import { ROUTES } from '../app/router'
 import { readLanternwellAsset } from './art-load'
 import { loadCanonRelease } from './delivery'
@@ -490,3 +490,113 @@ it.each(['direct', 'booked', 'legacy-booked'] as const)(
   expect(fromVisit.state.location.pathname + fromVisit.state.location.search).toBe('/lanternwell/people/reed?at=cafe')
   expect((await readCanonProfile(account.uid, offline))?.play).toEqual(homeVisit.play)
 }, 25000)
+
+
+it.each([[844, 390], [667, 375]] as const)(
+  'keeps the exact map, date, Journal and Hollow return routes at %i × %i', async (width, height) => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    vi.stubGlobal('innerWidth', width)
+    vi.stubGlobal('innerHeight', height)
+    vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+    account.uid = 'canon-map-navigation-' + width
+    const original = (await openingFixture()).choice.book.edition
+    const book = structuredClone(original)
+    const quarter = book.areas.find(row => row.id === 'plot-1')!
+    quarter.id = 'rookhaven'
+    quarter.name = 'Rookhaven'
+    book.people.filter(row => row.quarter === 'plot-1').forEach(row => { row.quarter = quarter.id })
+    const place = 'juniper-terraces'
+    book.places.push({ id: place, name: 'Juniper Terraces', kind: 'home', area: quarter.id },
+      { id: 'crest-turn', name: 'Crest Turn', kind: 'plaza', area: quarter.id })
+    book.campaign!.presentation!.areaMaps!.push({ area: quarter.id, plate: 'house-map', width: 1846, height: 852,
+      anchors: [{ place: 'crest-turn', x: .17, y: .73 }] })
+    const generic = book.campaign!.homeStories![0]!.date!
+    const native = (scene: typeof generic.invitation) => ({ ...scene, id: 'terrace-' + scene.id, place })
+    book.campaign!.dates!.push({ ...book.campaign!.dates![0]!, id: 'terrace-tea', label: 'Terrace tea', place,
+      story: { invitation: native(generic.invitation), stay: native(generic.stay), decline: native(generic.decline) } })
+    const edition = parseLanternwellEdition(book)
+    const { choice } = await fixture(edition, 'map-navigation', lanternwellCommandsFor(edition))
+    vi.mocked(loadCanonRelease).mockResolvedValue(choice)
+    let view = await prepareCanonProfile(account.uid, choice.book, { name: 'River', pronouns: 'they' }, offline)
+    const send = async (cmd: LanternwellCommand) => { view = await settleProfile(view, cmd) }
+    const finishHome = async () => {
+      while (view.play.home.activeStory) {
+        const { key, line } = view.play.home.activeStory
+        await send({ kind: 'next-home-story', key, line })
+      }
+    }
+    await finishHome()
+    for (const event of ['first', 'visit', 'visit', 'courtship'] as const) {
+      let option = homeStoryOptions(edition, view.play.home, 'reed', true).find(row => row.event === event)
+      for (let check = 0; !option && check < 24; check++) {
+        await send({ kind: 'home-advance', phase: regionalPhaseKey(view.play.home.turn) })
+        option = homeStoryOptions(edition, view.play.home, 'reed', true).find(row => row.event === event)
+      }
+      expect(option).toBeDefined()
+      await send({ kind: 'start-home-story', actor: 'reed', scene: option!.scene.id, place: option!.scene.place,
+        calendar: 1, atVenue: true, phase: regionalPhaseKey(view.play.home.turn) })
+      await finishHome()
+    }
+    const open = (label: string) => click(() => [...host.querySelectorAll('a')].find(a => a.textContent?.trim() === label))
+    const press = (label: string) => click(() => button(label))
+    const path = (router: Awaited<ReturnType<typeof mount>>) => router.state.location.pathname + router.state.location.search
+    const rookhaven = '/lanternwell/home/rookhaven'
+    const terraces = rookhaven + '/' + place
+    const router = await mount('/')
+    await press('Continue')
+    await act(async () => { await router.navigate(rookhaven + '/terrace-walk') })
+    expect(host.querySelector('h1')?.textContent).toBe('Location unavailable')
+    await open('Back to map')
+    expect(path(router)).toBe(rookhaven)
+    expect(host.querySelector('.lw-map-target[href$="/crest-turn"]')).not.toBeNull()
+    expect(host.querySelector('.lw-map-target[href$="/juniper-terraces"]')).toBeNull()
+    await click(() => host.querySelector<HTMLAnchorElement>('[aria-label="Rookhaven directory"] a[href$="/juniper-terraces"]') ?? undefined)
+    expect(path(router)).toBe(terraces)
+    await open('Dates here')
+    expect(new URLSearchParams(router.state.location.search).get('place')).toBe(place)
+    await click(() => host.querySelector<HTMLButtonElement>('[aria-label="Start date: Terrace tea"]') ?? undefined)
+    await press('Continue scene')
+    const invitation = (await readCanonProfile(account.uid, offline))!
+    expect(invitation.play.home.activeStory).toMatchObject({ scene: 'terrace-reed-date-invitation', line: 1 })
+    const resumed = await mount('/')
+    await press('Continue')
+    expect(new URLSearchParams(resumed.state.location.search).get('from')).toBe(terraces)
+    expect((await readCanonProfile(account.uid, offline))?.play).toEqual(invitation.play)
+    await press('Not tonight')
+    await press('Continue scene')
+    await press('Finish scene')
+    const settled = (await readCanonProfile(account.uid, offline))!
+    expect(settled.play.home.dates?.['chosen:1']).toMatchObject({ route: 'terrace-tea', place, result: 'declined' })
+    await press('Replay date')
+    await press('Menu')
+    await press('Journal')
+    await click(() => [...host.querySelectorAll('summary')].find(entry => entry.textContent?.endsWith(' · Not tonight')))
+    await press('Close')
+    expect((await readCanonProfile(account.uid, offline))?.revision).toBe(settled.revision)
+    await open('‹ Juniper Terraces')
+    expect(path(resumed)).toBe(terraces)
+
+    const well = '/lanternwell/home/lantern-house/well'
+    await act(async () => { await resumed.navigate(well) })
+    await click(() => host.querySelector<HTMLAnchorElement>('[aria-label="Around this stop"] a[href*="area=lantern-house"]') ?? undefined)
+    await click(() => host.querySelector<HTMLAnchorElement>('[aria-label="Chapter results"] a[href*="/first-light"]') ?? undefined)
+    await press('Start chapter')
+    await press('Enter the Hollow')
+    await press('Light the lantern')
+    const inHollow = (await readCanonProfile(account.uid, offline))!
+    expect(inHollow.play.active?.entry.returnTo).toBe(well)
+    expect(inHollow.play.active?.battle).toBeDefined()
+    expect(inHollow.play.home).toMatchObject({ turn: settled.play.home.turn, dates: settled.play.home.dates,
+      storyLog: settled.play.home.storyLog })
+    expect(inHollow.play.home.bonds.reed?.spark).toBe(settled.play.home.bonds.reed!.spark! - FRONT_SPARK)
+    await open('Pause and return')
+    expect(path(resumed)).toBe(well)
+    const duringHollow = await mount('/')
+    await press('Continue')
+    expect(duringHollow.state.location.pathname).toBe('/lanternwell/chapters/first-light')
+    expect((await readCanonProfile(account.uid, offline))?.play).toEqual(inHollow.play)
+    await open('Pause and return')
+    expect(path(duringHollow)).toBe(well)
+  }, 25000,
+)
