@@ -9,7 +9,7 @@ import { readLanternwellAsset } from './art-load'
 import { loadCanonRelease } from './delivery'
 import { syncCanonSave } from './cloud-save'
 import { mayorIdentity as validateIdentity } from './identity'
-import { adoptProfile, prepareCanonProfile, prepareProfile, readCanonProfile, readProfile, settleProfile } from './profile'
+import { adoptProfile, prepareCanonProfile, prepareProfile, readCanonProfile, readProfile, rememberCanonLocation, settleProfile } from './profile'
 import { fixture, homeStoryEdition } from './release-fixtures'
 
 const account = vi.hoisted(() => ({ uid: 'canon-root-test', cloud: false }))
@@ -474,4 +474,18 @@ it.each(['direct', 'booked', 'legacy-booked'] as const)(
   expect(finished.play.home.bonds.reed?.romance).toBe(mode === 'booked' ? 2 : 1)
   await press('Replay date')
   expect((await readCanonProfile(account.uid, offline))?.revision).toBe(finished.revision)
+  if (mode !== 'direct') return
+  let homeVisit = finished
+  let option = homeStoryOptions(edition, homeVisit.play.home, 'reed', true).find(row => row.event === 'visit')
+  while (!option) {
+    homeVisit = await settleProfile(homeVisit, { kind: 'home-advance', phase: regionalPhaseKey(homeVisit.play.home.turn) })
+    option = homeStoryOptions(edition, homeVisit.play.home, 'reed', true).find(row => row.event === 'visit')
+  }
+  homeVisit = await settleProfile(homeVisit, { kind: 'start-home-story', actor: 'reed', scene: option.scene.id,
+    phase: regionalPhaseKey(homeVisit.play.home.turn), place: option.scene.place, calendar: 1 })
+  await rememberCanonLocation(homeVisit.ref, '/lanternwell/people/reed?at=cafe')
+  const fromVisit = await mount('/')
+  await press('Continue')
+  expect(fromVisit.state.location.pathname + fromVisit.state.location.search).toBe('/lanternwell/people/reed?at=cafe')
+  expect((await readCanonProfile(account.uid, offline))?.play).toEqual(homeVisit.play)
 }, 25000)

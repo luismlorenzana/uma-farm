@@ -23,9 +23,11 @@ export const LANTERNWELL_ROUTE_COMMAND_VERSION = 5
 export const LANTERNWELL_SEQUENCE_COMMAND_VERSION = 6
 export const LANTERNWELL_HOUSEHOLD_COMMAND_VERSION = 7
 export const LANTERNWELL_LIFECYCLE_COMMAND_VERSION = 8
+export const LANTERNWELL_ENDING_COMMAND_VERSION = 9
 
 export function lanternwellCommandsFor(edition: LanternwellEdition): number {
   const campaign = edition.campaign
+  if (campaign?.homeStories?.some(story => story.lifecycle?.ending)) return LANTERNWELL_ENDING_COMMAND_VERSION
   if (campaign?.homeStories?.some(story => story.lifecycle)) return LANTERNWELL_LIFECYCLE_COMMAND_VERSION
   if (campaign?.households) return LANTERNWELL_HOUSEHOLD_COMMAND_VERSION
   const scenes = [...(campaign?.homeStories?.flatMap(homeStoryScenes) ?? []),
@@ -65,7 +67,8 @@ export function parseLanternwellPin(value: unknown): LanternwellPin {
   if (pin.commands !== LANTERNWELL_LEGACY_COMMAND_VERSION && pin.commands !== LANTERNWELL_COMMAND_VERSION &&
     pin.commands !== LANTERNWELL_HOME_STORY_COMMAND_VERSION && pin.commands !== LANTERNWELL_AUTHORED_COMMAND_VERSION &&
     pin.commands !== LANTERNWELL_ROUTE_COMMAND_VERSION && pin.commands !== LANTERNWELL_SEQUENCE_COMMAND_VERSION &&
-    pin.commands !== LANTERNWELL_HOUSEHOLD_COMMAND_VERSION && pin.commands !== LANTERNWELL_LIFECYCLE_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
+    pin.commands !== LANTERNWELL_HOUSEHOLD_COMMAND_VERSION && pin.commands !== LANTERNWELL_LIFECYCLE_COMMAND_VERSION &&
+    pin.commands !== LANTERNWELL_ENDING_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
   return { release: pin.release, commands: pin.commands }
 }
 

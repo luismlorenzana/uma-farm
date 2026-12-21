@@ -17,8 +17,8 @@ function resumeLocation(view: ProfileView) {
   if (!canonOpeningComplete(view.play)) return tabHref('home')
   const story = view.play.home.activeStory
   if (view.play.home.activeDate || isHomeDateScene(story)) return calendarHref
-  if (view.play.active) return chapterHref(view.play.active.chapter)
-  if (!story) return view.location ?? tabHref('home')
+  const chapter = view.play.active && chapterHref(view.play.active.chapter)
+  if (!story || (chapter && chapter === view.location?.split('?')[0])) return chapter ?? view.location ?? tabHref('home')
   const venue = homeSceneFor(view.rules.edition, story.actor, story.scene)?.place
   return personHref(story.actor, venue ? '?at=' + encodeURIComponent(venue) : '')
 }

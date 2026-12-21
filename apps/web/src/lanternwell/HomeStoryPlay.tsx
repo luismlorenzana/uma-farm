@@ -145,8 +145,8 @@ export function ResidentHomeStories({ actor }: { actor: string }) {
       }
       return <button key={key} type="button" disabled={pending} onClick={() => void send({ kind: 'start-home-story',
         actor, scene: option.scene.id, day: option.day, booking: option.booking, phase: regionalPhaseKey(home.turn),
-        ...(game.identity && { calendar: 2 }),
-        ...(here && place && { place: place.id }),
+        ...(game.identity && { calendar: 1 }),
+        ...(here && place && { place: place.id, atVenue: true }),
       })}>{label}</button>
     })}</div>}
     {active?.actor === actor && !isHomeDateScene(active) && <ActiveHomeStory />}

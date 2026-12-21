@@ -12,7 +12,7 @@ export interface HomeStoryReceipt { key: string; actor: string; scene: string; e
 export interface HomeStoryRun extends HomeStoryReceipt { line: number; meal?: true; courtDeclined?: true }
 
 export type HomeStoryCommand =
-  | { kind: 'start-home-story'; actor: string; scene: string; place?: string; phase: string; day?: number; meal?: string; booking?: string; calendar?: 1 | 2 }
+  | { kind: 'start-home-story'; actor: string; scene: string; place?: string; phase: string; day?: number; meal?: string; booking?: string; calendar?: 1; atVenue?: true }
   | { kind: 'choose-home-date'; actor: string; route?: string; place: string; scene: string; phase: string; instance: number; visuals?: string }
   | { kind: 'next-home-story'; key: string; line: number }
   | { kind: 'answer-home-story'; key: string; line: number; answer: string }
@@ -180,8 +180,10 @@ function start(edition: LanternwellEdition, home: LanternwellHome,
   const { actor, scene, phase, day, meal } = command
   // Older journals record early booking settlement and permissive Home visits. Replaying an
   // unmarked command must keep those outcomes and keys, even on a compatible successor book.
-  if (command.calendar !== undefined && command.calendar !== 1 && command.calendar !== 2) throw new Error('Unknown Home calendar rules.')
-  const calendar = command.calendar !== undefined
+  if ((command.calendar !== undefined && command.calendar !== 1) || (command.atVenue !== undefined && command.atVenue !== true)) {
+    throw new Error('Unknown Home calendar rules.')
+  }
+  const calendar = command.calendar === 1
   if (home.activeStory || home.activeDate) throw new Error('Finish the open Home scene first.')
   const booking = day === undefined ? undefined : home.dates?.[dateKey(actor, day)]
   const invitation = homeDateStoryFor(edition, booking)?.invitation
@@ -204,7 +206,7 @@ function start(edition: LanternwellEdition, home: LanternwellHome,
     (row.scene.id === scene || (row.event === 'invite' && earlierInvite === scene)))
   const canShare = option?.event === 'visit' || option?.event === 'gathering' || option?.event === 'memory'
   if (!option || (meal !== undefined && !canShare)) throw new Error('This Home scene is unavailable now.')
-  if (command.calendar === 2 && homeStoryNeedsVenue(option.event) && command.place !== option.scene.place) {
+  if (command.atVenue && homeStoryNeedsVenue(option.event) && command.place !== option.scene.place) {
     throw new Error('Open this scene at its Home venue.')
   }
   const result = visitHome(edition, home, phase, actor, option.event === 'courtship' ? 'court' : 'talk')
