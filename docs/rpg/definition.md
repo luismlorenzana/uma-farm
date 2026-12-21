@@ -1,0 +1,554 @@
+# The Hollow · Uma Farm's RPG
+
+> **Status: the definition, 21 December 2026. Nothing here is built yet.** It says what the night half of the new Uma
+> Farm is, before the playable slice at `/next/rpg`. The live game's Hollow stays as it is. Calls are numbered HR1–HR30
+> so you can answer by number. The numbers are starting points, checked with a small model (`node docs/rpg/model.mjs`),
+> not with a player.
+
+## The short answer
+
+- **By night you explore the city's grey mirror with five Heroines, and fight in turns.** Hit what hurts a foe and go
+  again, pass that extra turn to a friend, dazzle them all and strike together.
+- **You're the wild card.** You never fight. You carry a lantern with coloured **glass** in it, and once a round you
+  shine a colour on a Heroine so she can hit any weakness. It's this game's answer to Persona's main character, who can
+  switch Personas.
+- **One bar says when to go home: the lantern's Light.** Foes attack it, shining glass spends it, and lamps you mended by
+  day restore it.
+- **The city and its mirror change each other.** What you mend by day stands by night. What you free by night comes back
+  by day.
+- **All 200 Heroines stay different** through five choices each from shared lists, plus one flourish of her own. Nobody
+  writes 200 kits, and nobody levels 200 women: they all fight at your lantern's rank.
+- **A boss wears masks.** Each one is a phase with its own colour, and it cracks with a Full Bloom.
+- **The menus are stained glass.** The Hollow is grey, and every bit of colour on screen is something your side did.
+
+<!-- figure: battle -->
+
+## Why change it
+
+I ran a simple player through all 120 fights in the live book, using the live rules. It hits a weakness when it can, takes
+every extra turn, and otherwise hits whoever is weakest. It never guards, passes the light or uses a technique.
+
+| Today's Hollow | One Heroine (50 fights) | Five Heroines (70 fights) |
+|---|---|---|
+| **Won** | 50 | 70 |
+| **Won within two rounds** | 27 | 64 |
+| **Won without losing any health or light** | 27 | 68 |
+
+So the ideas are right and the game isn't there yet. There's no reason to guard, pass or spend anything, because hitting
+the weakness once is the whole fight.
+
+**The second problem is colour.** Each Heroine has one element and a five has five different ones, but there are ten. A
+random five can hit one given foe's weakness about half the time, and every foe in a group of three 13% of the time. In
+the live book, five of the first ten parties can't hit at least one of their own city's two covens. One can't hit either.
+
+## What makes Persona work
+
+| What it does | Why it feels good | What we take |
+|---|---|---|
+| **One More.** Knock a foe down through her weakness and act again | A right answer pays at once, and pays in turns, which are worth more than damage | Dazzle and Kindle, for every foe you knock down |
+| **Baton Pass and Shift.** Hand the extra turn to a friend. In Persona 5 it makes her stronger, and in Royal the chain builds up | The team feels like a team, and order becomes the puzzle | Pass the light, to anyone standing, brighter each time |
+| **All-Out Attack.** Everyone down, everyone strikes | The fight ends on a picture, not on the last health bar | Full Bloom, free, whenever they're all Dazzled |
+| **The wild card.** The hero swaps Personas to cover every weakness | You always have an answer if you prepared | The lantern's glass |
+| **Hold Up.** Talk to a foe you've cornered: four tempers, and answers that suit each | A fight can end in a conversation, and it's funny | Asking |
+| **Technical hits.** An ailment opens a foe to other attacks | A second way in, when you lack the element | Openings |
+| **Theurgy** (Persona 3 Reload). Each friend's big move charges by doing what she's like: healing, buffing, landing criticals | Character becomes a rule | Her Colour |
+| **Running low.** Skill points run out before the dungeon does | "One more room?" is a real question | The lantern's Light |
+| **Friends power it.** Bonds unlock battle moves | The day and the night are one game | Four perks, lit by Spark |
+| **The menus perform.** One strong colour, big shapes, no dead frames | You spend the game in menus, so they're part of the show | Stained glass |
+
+**What we don't take:** the hero's death ending the run, foes that kill you before you act, misses that waste a good turn,
+long corridors, grinding, and a day spent on every dungeon trip.
+
+**From other games:**
+
+| Game | What it teaches |
+|---|---|
+| **Metaphor: ReFantazio** | Foes far below you fall on the map, with no battle. Its makers nearly broke the turn-based game by letting players do too much of that, so ours pays little |
+| **Persona 5: The Phantom X** | A big cast works on a phone if each woman brings one rule of her own. An early preview complained about its many currencies, so the Hollow has none |
+| **Honkai: Star Rail** | Show who acts next, always. It makes a turn-based fight readable at a glance |
+
+## The night, as a loop
+
+<!-- figure: loop -->
+
+A night down takes **10 to 15 minutes**, or about 20 with a boss. You can put the phone away at any moment, even in the middle of a fight, and
+come back to the same spot. It never costs a day, and the Hollow has no clock (UC32).
+
+### Why go down
+
+| Reason | What it is | What you bring back |
+|---|---|---|
+| **The story** | Her opening, a party's chapters, a coven woman at the end of a region | The next chapter |
+| **The lost list** | People in the city have lost something. Each evening the list names three things and where they might be | The thing, and a person who's glad: a small scene by day |
+| **Glass** | Colours for your lantern | An answer to the next fight |
+| **Keepsakes** | Small things for her charm, each with one rule | A new way to play her |
+
+The list is the everyday reason. It's always three things, so "one more" is easy to say and easy to finish.
+
+### Exploring
+
+**HR1. The streets are made by hand, and what's in them changes.** The Hollow mirrors real places in the city, so you
+have to recognise them. A region is three **streets** and a **heart**. Each street takes one to two minutes to cross.
+Where the foes, the lost things and the side doors are changes each night, from a seed.
+
+**HR2. One control decides everything on the map: the lantern, raised or lowered.**
+
+<!-- figure: explore -->
+
+| | Lowered | Raised |
+|---|---|---|
+| **You see** | About three tiles, in grey | About seven, in colour |
+| **You find** | The main way | Lost things, hidden doors, glass in the walls |
+| **Foes notice you from** | Two tiles | Six tiles |
+
+It fits the story and it works with one thumb. Sneaking and searching are opposites, and you choose between them every few
+seconds.
+
+**HR3. Catching and getting caught.**
+
+| What happens | How the fight starts |
+|---|---|
+| **You catch them:** flash the lantern at a foe that hasn't seen you (2 Light) | They're all startled. Your five act first, and the first hit on each counts as a weakness |
+| **You meet head on** | The turn line decides |
+| **They catch you:** one touches you from behind | They act first, and the lantern loses 10 Light |
+| **You flash a foe far below your lantern's rank** | She's freed on the spot. No battle, and a small reward |
+
+**HR4. Ten regions, then the Court below.** Five are mirrors of Lanternwell's quarters and five are mirrors of the road
+cities. Each city has two covens, so its region has two halves, one with each coven's rule. That rule also changes the
+streets: lightning strikes whoever holds a raised lantern too long in Storm's half, and in Shade's half your lantern only
+reaches half as far.
+
+### When to turn back
+
+**HR5. The lantern's Light is the only thing that ends a night.** It starts at 100 and carries from fight to fight.
+
+| Spends Light | Restores Light |
+|---|---|
+| A foe hits the lantern: about 11 | A lamp you reach: 12, once a night each |
+| Shining a pane of glass: 4 to 8 | A packed supper: 15, up to three carried |
+| Bringing back a guttered Heroine: 12 | Going home: all of it |
+| Flashing a foe on the map: 2 | |
+
+**HR6. You can always go home, for free,** from anywhere outside a fight. What you give up is the **run**: each lamp you
+pass without going home makes what you find better. So staying is greed, never a trap.
+
+**HR7. Lamps are where you rest.** At a lamp you change your five, eat, save and hear two of them talk. Some lamps stand
+there from the start. The rest are ones you mended by day.
+
+## A fight, moment by moment
+
+<!-- figure: round -->
+
+### Turn order
+
+**HR8. A visible turn line, by pace.** Heroines and foes act in one mixed order, and the next eight show along the top.
+Today your whole side acts and then theirs does. A mixed line makes order matter: you can knock a foe down *before* she
+moves. It also keeps the Farm apart from Quest, where each side takes its turn (the canon's combat page asks for that).
+
+### On her turn
+
+| She can | What it costs | What it does |
+|---|---|---|
+| **Strike** | Nothing. Gives back 2 Breath | A plain hit with no colour. It can use an opening |
+| **A skill** (three, then four) | 4 to 10 Breath | Her colour, her part, her flourish |
+| **Guard** | Nothing. Gives back 4 Breath | Takes half damage, can't be Dazzled, and covers the lantern or one friend |
+
+**HR9. Focus goes. Each Heroine has her own Breath.** A shared pool of three made every turn "is there a Focus?", and it's
+Quest's mechanic too. Breath is hers, it carries through the night, and it's why you change your five at a lamp.
+
+**HR10. Nothing misses.** Damage varies by 5%, and a critical only happens when a rule says so. On a phone, losing your
+extra turn to bad luck is the worst moment there is.
+
+### Weakness and one more
+
+<!-- figure: elements -->
+
+**HR11. Her colour is her weakness key, and you can always see it.** Every foe shows her element as a colour and a shape.
+Its opposite is her weakness: half as much damage again, and it **Dazzles** her, so she loses her next move. Her own
+element does half.
+
+**HR12. Every foe you Dazzle gives a Kindle,** not one a round. The striker acts again, or passes the light. Hitting a foe
+who's already Dazzled does a quarter more damage and gives no Kindle.
+
+**HR13. A foe who's just been Dazzled is Wary.** Until she has acted once more, a weakness still hurts her but can't Dazzle
+her. Without it, one good hit a round means she never moves, which is what happens today.
+
+**HR14. Foes can do it too.** Hit a Heroine with her opposite and she's Dazzled, and the foe acts again. She still gets her
+own turn, but until then she can't take the light or cover anyone. If all five are Dazzled, the dark closes in and the
+lantern loses 20 Light. That's what guarding is for.
+
+### Openings
+
+**HR15. A second way in, by how she fights.** Each pair of elements leaves one trouble on a foe, and each trouble is opened
+by one of the three ways of fighting. The matching hit Dazzles her like a weakness, then the trouble is gone. An open foe
+shows the shape that opens her, so there's nothing to memorise.
+
+| Trouble | From | What it does until then | Opened by |
+|---|---|---|---|
+| **Cracked** | Flame, Frost | Loses a little health each turn | Blade |
+| **Blinded** | Radiance, Shade | Hits someone at random | Shot |
+| **Drenched** | Storm, Tide | Her troubles spread to the foe beside her | Spell |
+| **Snared** | Gale, Thorn | Acts last | Shot |
+| **Dozing** | Steel, Dream | Skips her move; any hit wakes her | Anything |
+
+**Lifts and drops** last three turns, and there are three of each: **Bright** or **Dim** (hits 30% harder or softer),
+**Veiled** or **Bare** (takes 30% less or more), **Swift** or **Slow** (moves up or down the line). They don't stack. Using
+one again starts its three turns over.
+
+### Passing the light
+
+**HR16. She can pass a Kindle to anyone standing.** Today it only goes to a friend who has already acted. The friend acts
+at once and keeps her own turn too. Each Heroine holds the light once in a chain.
+
+| In the chain | The first | After one pass | After two | After three | After four |
+|---|---|---|---|---|---|
+| **Her hit** | As normal | +20% | +40% | +60% | +80%, and her skill is free |
+| **She gets back** | | 3 Breath | 3 Breath | 3 Breath | 3 Breath |
+
+A perfect chain takes all five of them. Finding it is the puzzle of every fight.
+
+### The lantern
+
+**HR17. You get one lantern act a round,** at any moment on your side's turns.
+
+| Act | Light | What it does |
+|---|---|---|
+| **Shine a pane** | 4 to 8 | Her next hit is that colour, whatever her own is |
+| **Rekindle** | 12 | A guttered Heroine stands up at half health |
+| **Draw in** | 0 | The lantern takes half damage until the next round |
+
+**HR18. Glass is what you collect.** Your lantern holds three panes at first and six later. Each of the ten elements has
+four: a **clear** one colours the next hit, a **wide** one colours the whole team's for a round at less strength, a **ward**
+turns away one attack of that colour, and a **deep** one leaves its trouble. Every coven woman you free gives you one of
+her own, with a rule nobody else has. At the Lantern House you melt two panes into a third.
+
+It costs Light, so the answer to every fight is also a step towards home. In the model, glass triples how often good play
+reaches a Full Bloom.
+
+### Full Bloom
+
+**HR19. Every standing foe Dazzled: the light floods in.** You get three choices, and all are free.
+
+| Choice | What happens |
+|---|---|
+| **Full Bloom** | All standing Heroines strike every foe at once. Whoever Dazzled the last one finishes it, with her own picture. Foes still standing get up, Wary |
+| **Ask** | Talk to one of them (below) |
+| **Not yet** | Keep the Kindle and carry on |
+
+It needs two Heroines on their feet. Today it costs two Focus and works once a fight, which makes the best moment in the
+game a rare one.
+
+### Asking
+
+**HR20. Asking is this game's negotiation.** The Hollow's ordinary foes are made of things people lost, so what you're
+talking to is an umbrella that nobody came back for. Each has a mood: **proud**, **shy**, **cross** or **wistful**. You get
+three answers, in the Mayor's warm, teasing way: a kind one, a cheeky one and a practical one. Each mood likes one of them.
+
+| You answer | Then |
+|---|---|
+| **Well** | She goes home happy. You choose her glass, her thing, or 15 Light |
+| **Badly** | She's startled, and all of them stand up and act |
+| **With a friend beside you** | If the Heroine who Dazzled her is a Friend or closer, she whispers which answer she'd try |
+
+**A coven woman asks you.** When one of her masks cracks, she makes the Mayor an offer. That part is in
+[the bosses](#the-ten-covens).
+
+### When someone falls
+
+**HR21. A Heroine at zero is guttered.** Her colour goes out and she kneels. A rekindle brings her back, and after the
+fight she stands up anyway at a quarter health. **You lose when all of them gutter or the lantern goes out.** The
+eight-round limit goes.
+
+## What each Heroine brings
+
+**HR22. Five choices from shared lists, and a flourish.** Her page is a row of data, checked by a script, so any of the 200
+works the day her row is filled in.
+
+<!-- figure: kit -->
+
+| Choice | How many | What it decides |
+|---|---|---|
+| **Element** | 10 | Her colour, her weakness, the trouble she leaves |
+| **How she fights** | 3 | **Blade:** one foe, hard. **Shot:** any foe, twice. **Spell:** all of them, softer. And which troubles she opens |
+| **Her part** | 6 | What she does for the team |
+| **Her habit** | 12 | What fills her Colour |
+| **Her flourish** | 48 | One rule that's hers |
+
+The first three alone make 180 kinds of fighter. Each part has eight flourishes, and each flourish goes to about four women,
+who never share an element. The script refuses two Heroines with the same row. It also checks each of the 40 parties: five elements, at
+least four different parts, someone who protects and someone who hits hard.
+
+| Part | Her part's skill | On a passed turn |
+|---|---|---|
+| **Star** | A heavy hit, stronger the longer the chain | Hits 10% harder still |
+| **Trickster** | Leaves her trouble on a foe | Leaves it on two |
+| **Shield** | Covers a friend or the lantern, and answers the hit | Covers both |
+| **Healer** | Heals one Heroine, or all of them a little | Also lifts a trouble |
+| **Muse** | Gives a lift | Gives it to two |
+| **Spoiler** | Gives a drop | Lasts a turn longer |
+
+**Some of the 48 flourishes,** to show the size of one:
+
+| Part | Flourishes |
+|---|---|
+| **Star** | Her last hit in a chain hits twice · She hits harder for each friend who's guttered · Finishing a foe gives her a Kindle |
+| **Trickster** | A trouble she leaves jumps when its foe falls · She may use an opening without spending it · Dozing foes she hits stay asleep |
+| **Shield** | A hit she covers fills her friend's Breath · She can't gutter while the lantern is above half · Covering the lantern lights a free pane |
+| **Healer** | Heals more, the lower the lantern · Healing a full Heroine becomes a small shield · Once a fight, her heal brings someone back |
+| **Muse** | Her lift goes to whoever she passes to · Her Swift moves two friends · Her lifts last until the chain ends |
+| **Spoiler** | Her drops stay when a mask cracks · Bare foes lose their own-colour resistance · She steals a foe's lift |
+
+**HR23. Her Colour fills when she's being herself.** Every Heroine has a ring around her picture. Her habit fills it:
+covering, healing, finishing foes, passing, being passed to, going last, being the only one standing. When it's full, her
+next skill comes out **in full colour**, stronger and different. It's Theurgy's idea, and it means you feel who she is
+before you read a word about her.
+
+### Growing
+
+**HR24. The lantern has the rank, not the women.** Fights raise your lantern's rank, from 1 to 50, and every Heroine
+fights at it. With 200 of them, levels one by one would punish you for liking someone new.
+
+**HR25. What's hers is five petals.** Each petal is a choice between two changes to one of her skills, so there are 32
+ways to build her. She earns them by going down with you and in her own story. You can change your mind for free at the
+Lantern House.
+
+**HR26. No weapons, no gear ladder.** Her charm holds two **keepsakes**, then three. A keepsake is a rule, never a bigger
+number: "starts the night Swift", "her first pass costs nothing". You find them in the Hollow, make them in the city, and
+some come from her. They're shared, so a new Heroine is never undressed.
+
+## Bonds in a fight
+
+The Life track owns what a bond is. This is what it does here (UC34). The four perks are hers for good once earned, and
+her Spark lights them. An empty Spark leaves her at her base and never below it.
+
+| Tier | Its perk in the Hollow |
+|---|---|
+| **Friend** | **She's got you.** Once a round, a Star, Trickster or Spoiler adds a hit when a friend Dazzles someone. Once a fight, a Shield, Healer or Muse takes the blow for a friend about to gutter. She also whispers when you ask |
+| **Trusted** | **Two steps.** A pass to her or from her counts twice in the chain |
+| **Dating** | **Radiant.** She has 15% more health and hits 15% harder |
+| **True Love** | **Duo Bloom.** When her Colour is full, she can spend it with your lantern: one enormous strike, her picture and yours together, once a fight |
+
+**HR27. Anyone can pass the light from the first night.** Today's code already allows it. Trusted makes it better instead
+of unlocking it, because the best part of the fight shouldn't wait for the middle of a romance.
+
+**HR28. What a night costs her:** 2 Spark a fight, 10 for a boss, 20 for a Duo Bloom. A full night with a boss is about 22,
+so a talk and a meal (30 today) cover it, and one evening together covers four or five nights. It never costs more than
+she has.
+
+**What the night gives back:** moments, not points. "She covered the lantern three times", "her first Full Bloom", "she
+guttered and you brought her back". Life can turn those into something she says over breakfast.
+
+## The day and the night
+
+**HR29. The mirror works both ways.**
+
+<!-- figure: mirror -->
+
+| By day | By night |
+|---|---|
+| You mend a street lamp | A lamp stands there, and you can rest |
+| You reopen a gate or a footbridge | A shortcut opens |
+| You get the trams running | You ride from the well to any lamp you've lit |
+| You cook, or the café packs supper | One boon for the whole night, and three suppers to carry |
+| You meet a coven woman in public and notice what she misses | You can answer her offer |
+| You spend time with a Heroine | Her Spark is full and her perks are lit |
+
+| By night | By day |
+|---|---|
+| You free a lost thing | Someone gets it back, and says so |
+| You clear a street | Its real street gets its colour back: a mural, a shop, music |
+| You free a coven woman | The city changes, and so does she |
+
+This is the reason to be both the Mayor and the one with the lantern. The budget meeting about lamp posts is boss
+preparation.
+
+## The ten covens
+
+**HR30. A boss has masks, not a long health bar.** A Lieutenant wears two, a Herald three, a Queen four. Each mask is a
+phase with its own health, its own colour and its own mood.
+
+<!-- figure: masks -->
+
+1. **The public one.** She's charming. She tries to win you over, and she teaches her coven's rule gently.
+2. **The pact one.** Her dark Bloom, with the rule at full strength, and a new colour to answer.
+3. **Her own face.** She's losing and it shows. The rule breaks down, and she's at her most dangerous and most honest.
+
+**When a mask cracks, all five strike together,** straight into the next one. Then she makes you an **offer**: rest the
+lantern, for the glass in it; save one Heroine, for another. If you met her by day and noticed what she lost, there's one
+more answer, and it cracks the next mask halfway. She acts twice a round, and Wary applies to her too.
+
+**Each coven has one rule, and all nine of its women use it.** Learn it on a Lieutenant, face it whole on the Queen.
+
+| Coven | Its rule | How you beat it |
+|---|---|---|
+| **Storm** | Lightning falls on whoever last held the light | End your chains on a Shield, or on someone guarding |
+| **Steel** | She buys a Heroine's skill, and it's locked | Dazzle her, or pay its price in Light |
+| **Tide** | The turn line runs forwards at high tide and backwards at low | Watch the tide mark, and plan for the slow ones to go first |
+| **Dream** | Three of her, one real | Hit them all, or raise the lantern and see which one has colour |
+| **Flame** | She heats up: she hits harder and guards less each turn | Hold on, then strike while she's white-hot |
+| **Radiance** | A spotlight on one Heroine: everything hits her, and she hits double | Cover her, and pass her the light |
+| **Shade** | She puts out the turn line and hides who she's looking at | Draw in, or shine any pane to bring it back |
+| **Frost** | Whoever does the same thing twice running freezes | Vary what you do |
+| **Gale** | Every pass you make gives her a step up the line too | Short chains, big hits |
+| **Thorn** | Roots grow and heal her | Weed them first. A Spell reaches them all |
+
+A coven woman is this rule, her rank's masks, one twist of her own and her offer. That's how 90 bosses stay fights and
+not a list. Beaten, she's freed, never killed (UC11), and gives you her glass.
+
+## Difficulty, and losing
+
+| | |
+|---|---|
+| **Three settings** | **Stroll** for the story, **Normal**, and **Hard**. Change it at any lamp |
+| **When you lose** | **Try again** from the start of the fight or from the mask you'd reached, exactly as you were. Or go back to the last lamp. Everything you found stays yours; only the run starts over |
+| **What it never costs** | A day, a bond, a thing you found, or a Heroine |
+| **Easy fights** | **Rush:** double speed, and they strike on their own until something needs you |
+| **After two losses to the same boss** | One of your five says what she's noticed. A real hint, in words |
+
+**The model's numbers.** 2,000 nights for each kind of player: three streets of two fights, then a boss with three masks.
+It leaves out openings, lifts, keepsakes, suppers and bonds, so a real player has more help. It also leaves out foes who
+Dazzle a Heroine and act again, so a real player has more trouble.
+
+| | Plain play | Good play, no glass | Good play, with glass |
+|---|---|---|---|
+| **Rounds in an ordinary fight** | 3.4 | 3.3 | 2.2 |
+| **Fights that reach a Full Bloom** | 12% | 12% | 36% |
+| **Nights that reach the boss** | 63% | 68% | 94% |
+| **Light left on arrival** | 50 | 51 | 64 |
+| **Boss beaten, once there** | 33% | 56% | 84% |
+
+"Plain" hits the weaknesses it holds and nothing else: the player who beats everything today. That's the change I want.
+Playing well should matter, and preparing should matter more. Solo fights, like her opening, have one Heroine against one or two
+foes: she Kindles herself, and your lantern is her partner.
+
+## How it looks, sounds and feels
+
+**The idea: colour is what you win.** The Hollow is grey, with ink lines and paper-pale light. Your side is stained glass:
+panes with dark leading, lit from behind. When a Heroine acts, her colour floods the frame. When a fight ends, the street
+keeps some of it.
+
+| | The rule |
+|---|---|
+| **Colour** | Grey, ink, cream and lantern amber. The only other colour on screen belongs to whoever is acting |
+| **Shape** | Panes cut on a slant. Never a rounded card, never a plain grid |
+| **Type** | One heavy, narrow, slanted face for names, numbers and calls. A plain one for anything you read |
+| **Motion** | Panes snap in within 120 ms and settle. No menu ever makes you wait, and a second tap skips anything |
+| **Never** | Colour as the only sign: every element has a shape, and every state has a word |
+
+### The screen
+
+- **Your thumbs stay at the edges.** Her commands fan out under the right thumb, the lantern sits under the left, and the
+  fight has the whole middle.
+- **Two taps for most turns.** Tap a skill, and the best target is already marked: tap again to confirm, or tap another
+  foe. A foe your skill would Dazzle glows before you choose.
+- **What you always see:** the turn line, the lantern's Light, five pictures with health, Breath and the Colour ring, and
+  each foe's colour and who she's looking at.
+- **What you see by holding a finger on it:** everything else, in one sentence.
+- **Sizes:** nothing to tap under 44 points, nothing to read under 12. The smaller phone (667×375) drops labels, never
+  buttons.
+
+### The camera
+
+| Moment | The camera |
+|---|---|
+| **Choosing** | Low, behind and beside her, the lantern glowing at the edge. It drifts slightly, so nothing's ever still |
+| **A strike** | Cuts to the side as she runs in. 0.8 seconds |
+| **A Dazzle** | Snaps in and tilts, and holds for a sixth of a second |
+| **A pass** | Whips from one Heroine to the next, following the light |
+| **Full Bloom** | The world goes flat white, then her finishing picture as a window of coloured glass, which shatters |
+| **A mask cracks** | Slow, close, silent. Then everything at once |
+
+### The hit
+
+| | Plain hit | Weakness | Dazzle | Full Bloom |
+|---|---|---|---|---|
+| **The frame holds for** | 50 ms | 90 ms | 160 ms | 350 ms |
+| **The screen shakes** | No | 3 px | 6 px | 10 px |
+| **The number** | White, small | Her colour, large | Her colour, with the word | One total for them all |
+| **The sound** | A knock | A glass chime | The chime, a step higher with each pass | The music drops out, then lands |
+
+An iPhone web app can't use the phone's vibration, so sound and the held frame have to carry the weight. With reduced
+motion on, holds stay and shakes and tilts go.
+
+### The sound
+
+- **By day** the city has radio pop. **In the streets** it's a slow music box over a soft beat. **In a fight** the same tune
+  comes back fast, with a voice.
+- **Each pass in a chain adds a layer** and lifts the chime one note, so a perfect chain sounds like a phrase finishing.
+- **Everything works with the sound off.** Most phones are muted.
+
+## Kept, changed and dropped
+
+| | Today's Hollow and the canon | Here | Why |
+|---|---|---|---|
+| **Kept** | Ten elements in five opposed pairs; each foe's weakness is her opposite | The same | It's clear, and the covens are built on it |
+| **Kept** | Dazzled, Kindle, pass the light, Full Bloom, Duo Bloom, guttered, rekindle | The same words | They're good words |
+| **Kept** | The player carries the lantern and never fights; foes go for it | The same, and now you have something to do | You're the heart of the fight, never a spectator |
+| **Kept** | Foes show who they're looking at | The same | Guarding needs it |
+| **Kept** | Blade, spell and shot | Now decide openings | They had no job in the new fights |
+| **Changed** | Kindle once a round | For every foe Dazzled | Chains need links |
+| **Changed** | Pass only to someone who has acted | To anyone standing | It's the heart of the game |
+| **Changed** | Your side, then theirs | One mixed turn line | Order matters, and it isn't Quest |
+| **Changed** | Full Bloom: two Focus, once a fight | Free, whenever they're all Dazzled | The best moment should come often |
+| **Changed** | Duo Bloom: two Focus | Her full Colour, once a fight | She charges it by being herself |
+| **Changed** | A standing friend rekindles, for one Focus | You do, for 12 Light | Every Bloom is lit from the lantern |
+| **Changed** | 25 Spark at the door | 2 a fight, 10 a boss, 20 a Duo Bloom | Long nights, small costs |
+| **Dropped** | Focus | Breath and Light | It's Quest's mechanic, and it blocked the fun |
+| **Dropped** | "Light the lantern" as a button | It's how the fight opens | A tap with only one answer isn't a choice |
+| **Dropped** | Eight rounds and out | The lantern's Light | One reason to lose, and you can see it |
+| **Dropped** | Shields to break | Masks, on bosses only | Shields are Quest's |
+| **Dropped** | Blades and charms from farm iron | Keepsakes and suppers | No gear ladder for 200 women |
+| **New** | Nothing like them today | Glass, openings, Wary, asking, Colour, exploring, lamps, the mirror | They turn one trick into a game |
+
+## What I need from the other tracks
+
+| Track | What | Why |
+|---|---|---|
+| **Engine** | Room in a save for a night in progress: health, Breath, Light, seed, place. The journal keeps what happened (a fight entered, a thing found), never each step | The shared `Battle` shape covers one fight, and here state carries between fights |
+| **Engine** | A few more fields in the report: what was found, who was freed, the lantern's rank | Life and the city need them |
+| **Life** | Lit perks as four yes-or-no values, as the contract has them. My suggestion: Friend above 0, Trusted from 25, Dating from 50, True Love from 75 | The top one dims first (UC34) |
+| **Life** | A home for the lost list, mended lamps and the coven women by day | The mirror needs a day side, and no track owns the Mayor's work yet |
+| **Stand-in story** | Asks (four moods, three answers), offers, lamp talk, hints after a loss | They're short, funny and many |
+| **Stand-in art** | Battle figures with five poses (ready, strike, cast, hurt, kneel), a finishing picture, ten element shapes | The fight reads by pose |
+| **The program** | Who makes the music | No track owns sound. The slice will use simple made sounds |
+| **The Farm's book** | Each Heroine's element, way of fighting and part, for all 200 | The live book has 50 |
+| **The canon** | The combat page, once you've reacted | It describes today's Focus, once-a-round Kindle and eight rounds |
+
+## The first playable piece
+
+At `/next/rpg`, loaded on demand and not linked from the live game, with invented names and stand-in art:
+
+- one region to explore: three short streets and a heart, with the lantern raised or lowered, catching and being caught;
+- three different fights: one that teaches the chain, one your five can't answer without glass, one that goes for the
+  lantern;
+- a boss with three masks and Storm's rule, and an offer when a mask cracks;
+- five Heroines with different parts, a flourish and two petals to choose for each;
+- six panes of glass, asking, one lamp to mend, and a small "how was your evening?" that sets their bonds, so you can feel
+  the difference;
+- winning, losing, trying again, and closing the app in the middle.
+
+The rules are pure and seeded, `(state, command) → state`, and every fight can be replayed from its commands in a test.
+
+## What needs your taste
+
+1. **The glass (HR17, HR18).** You colour the fight without fighting. I'd build on it: it's what makes you the Persona hero
+   while keeping your promise that the Mayor never throws a punch. The other way is simpler: your five's own colours, and
+   some fights you can't answer.
+2. **The look.** Stained glass on grey. Does the frame at the top feel like yours, or should it be louder?
+3. **How hard.** On Normal, I'd have a careful player beat a new boss about three times in four, with an instant retry. Tell
+   me if you'd rather win nearly always.
+
+## Where this came from
+
+Persona 3 to 5 from general knowledge, checked against what I could reach. The main series wiki refused my reads, so some
+details come from guides' summaries.
+
+- Passing turns and chains: [Shift in Persona 3 Reload](https://samurai-gamers.com/persona-3-reload/p3re-how-to-use-shift/), [Baton Pass in Persona 5](https://twinfinite.net/guides/persona-5-baton-pass-how-to/)
+- Moods and answers: [Persona 5 Royal's hold-up guide](https://www.rpgsite.net/feature/13327-persona-5-royal-demon-negotiation-answers-hold-up-guide)
+- Big moves charged by character: [Persona 3 Reload's Theurgy](https://www.rpgsite.net/guide/15334-persona-3-reload-theurgy-guide)
+- Dungeon length and running low: [a Persona 5 retrospective](https://prismatictyrant.substack.com/p/persona-5-retrospective-part-4)
+- Menus as part of the game, and making them readable: [an interview with Persona's director](https://www.gamesradar.com/games/jrpg/persona-director-and-jrpg-veteran-says-the-amazing-menus-in-metaphor-refantazio-were-really-annoying-to-make-just-as-persona-5s-were-impossible-to-read-at-first)
+- Clearing weak foes on the map: [Metaphor's battle planner](https://www.pcgamer.com/games/rpg/metaphor-refantazio-tried-to-make-you-love-turn-based-combat-again-but-it-almost-broke-the-game-during-development)
+- Persona on a phone: [a Phantom X preview](https://www.animenewsnetwork.com/feature/2025-05-29/persona-5-the-phantom-x-makes-smart-changes-to-the-traditional-persona-formula/.224773)
+- The canon, private: UC11, UC31 to UC34, and the combat, flavor, voice, duality, player, antagonists, peoples and homes
+  pages in uma-platform.
