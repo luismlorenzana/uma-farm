@@ -14,19 +14,20 @@ function fake(put: SaveRepository['put'], rescue: SaveRepository['rescue'] = vi.
 }
 
 describe('the save upload', () => {
-  it('keeps both Valley endpoints read-only after canon cutover, including invalid clients that would create rescues', async () => {
+  it('closes either retired Valley route before a repo read, write or rescue', () => {
     const record = { revision: 7, save: newSave('u', NOW) }
     const repo = (): SaveRepository => ({ load: vi.fn(async () => record), put: vi.fn(), rescue: vi.fn() })
     const old = repo(), official = repo()
     const controller = new SaveController(old, official, false)
     expect(() => controller.put('u', upload())).toThrow(GoneException)
     expect(() => controller.putOfficial('u', { invalid: true })).toThrow(GoneException)
+    expect(() => controller.load('u')).toThrow(GoneException)
+    expect(() => controller.loadOfficial('u')).toThrow(GoneException)
     for (const saves of [old, official]) {
+      expect(saves.load).not.toHaveBeenCalled()
       expect(saves.put).not.toHaveBeenCalled()
       expect(saves.rescue).not.toHaveBeenCalled()
     }
-    await expect(controller.load('u')).resolves.toEqual(record)
-    await expect(controller.loadOfficial('u')).resolves.toEqual(record)
   })
 
   it('routes the official Valley to a distinct revision and rejects either cross-profile upload', async () => {

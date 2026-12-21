@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
+import { homeSceneFor, isHomeDateScene } from '@farm/domain'
 import { useLocation, useNavigate } from 'react-router'
 import { syncCanonSave, useCanonCloudSave } from './cloud-save'
 import { FARM_DEVICE_ORIGIN } from '../save/device-storage'
@@ -14,10 +15,12 @@ import { chapterHref, personHref, tabHref } from './model'
 
 function resumeLocation(view: ProfileView) {
   if (!canonOpeningComplete(view.play)) return tabHref('home')
-  if (view.play.home.activeDate) return calendarHref
-  if (view.play.active) return chapterHref(view.play.active.chapter)
   const story = view.play.home.activeStory
-  return story ? personHref(story.actor) : view.location ?? tabHref('home')
+  if (view.play.home.activeDate || isHomeDateScene(story)) return calendarHref
+  if (view.play.active) return chapterHref(view.play.active.chapter)
+  if (!story) return view.location ?? tabHref('home')
+  const venue = homeSceneFor(view.rules.edition, story.actor, story.scene)?.place
+  return personHref(story.actor, venue ? '?at=' + encodeURIComponent(venue) : '')
 }
 
 function MayorFields({ name, pronouns, setName, setPronouns }: {

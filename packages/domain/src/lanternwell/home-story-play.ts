@@ -12,10 +12,22 @@ export interface HomeStoryReceipt { key: string; actor: string; scene: string; e
 export interface HomeStoryRun extends HomeStoryReceipt { line: number; meal?: true; courtDeclined?: true }
 
 export type HomeStoryCommand =
-  | { kind: 'start-home-story'; actor: string; scene: string; place?: string; phase: string; day?: number; meal?: string; booking?: string; calendar?: 1 }
+  | { kind: 'start-home-story'; actor: string; scene: string; place?: string; phase: string; day?: number; meal?: string; booking?: string; calendar?: 1 | 2 }
   | { kind: 'choose-home-date'; actor: string; route?: string; place: string; scene: string; phase: string; instance: number; visuals?: string }
   | { kind: 'next-home-story'; key: string; line: number }
   | { kind: 'answer-home-story'; key: string; line: number; answer: string }
+
+export const isHomeDateScene = (run: HomeStoryReceipt | undefined) =>
+  run?.event === 'invitation' || run?.event === 'stay' || run?.event === 'decline'
+
+const venueEvents: readonly Event[] = ['first', 'courtship', 'invite', 'memory', 'proposal', 'wedding', 'moving-in', 'personal-ending']
+export const homeStoryNeedsVenue = (event: Event) => venueEvents.includes(event)
+
+function courtshipCompleted(scene: HomeScene, completed: ReadonlySet<string>): boolean {
+  if (scene.choices) return scene.choices.some(choice =>
+    choice.grantsCourtship !== false && courtshipCompleted(choice.scene, completed))
+  return scene.next ? courtshipCompleted(scene.next, completed) : completed.has(scene.id)
+}
 
 export const storyFor = (edition: LanternwellEdition, actor: string) =>
   edition.campaign?.homeStories?.find(row => row.actor === actor)
@@ -104,16 +116,24 @@ export function homeStoryOptions(edition: LanternwellEdition, home: LanternwellH
     if (lifecycle.proposal && bond.romance >= 5 && !bond.spouse && bond.wedding === undefined) {
       options.push({ event: 'proposal', scene: lifecycle.proposal, root: lifecycle.proposal.id })
     }
-    if (lifecycle.wedding && night && bond.wedding !== undefined && bond.wedding <= home.turn.day) {
-      options.push({ event: 'wedding', scene: lifecycle.wedding, root: lifecycle.wedding.id })
+    const sawWedding = lifecycle.wedding && receipts.some(row => row.event === 'wedding' && row.root === lifecycle.wedding?.id)
+    const due = bond.wedding !== undefined && bond.wedding <= home.turn.day
+    const recalledWedding = bond.spouse > 0 && bond.marriedOn !== undefined && !sawWedding
+    if (lifecycle.wedding && night && (due || recalledWedding)) {
+      options.push({ event: 'wedding', scene: lifecycle.wedding, root: lifecycle.wedding.id,
+        ...(recalledWedding && { label: 'Remember the wedding' }) })
     }
     const weddingNight = edition.campaign?.memories?.find(row => row.actor === actor && row.track === 'wedding-night')
     const sawMemory = (id: string) => receipts.some(row => row.event === 'memory' && row.root === id)
-    if (lifecycle.movingIn && bond.spouse && !bond.movedIn && (!weddingNight || sawMemory(weddingNight.scene.id))) {
+    if (lifecycle.movingIn && bond.spouse && !bond.movedIn && (!lifecycle.wedding || sawWedding) &&
+      (!weddingNight || sawMemory(weddingNight.scene.id))) {
       options.push({ event: 'moving-in', scene: lifecycle.movingIn, root: lifecycle.movingIn.id })
     }
     const s5 = edition.campaign?.memories?.find(row => row.actor === actor && row.track === 'spouse' && row.rank === 5)
-    if (lifecycle.ending && bond.spouse === 5 && bond.movedIn && s5 && sawMemory(s5.scene.id) && !receipts.some(row => row.event === 'personal-ending')) {
+    const ended = receipts.some(row => row.event === 'personal-ending')
+    const movedIn = lifecycle.movingIn && receipts.some(row => row.event === 'moving-in' && row.root === lifecycle.movingIn?.id)
+    if (lifecycle.ending && !ended && bond.spouse === 5 && movedIn && sawWedding && s5 && sawMemory(s5.scene.id) && story.courtship &&
+      courtshipCompleted(story.courtship, new Set(receipts.filter(row => row.event === 'courtship').map(row => row.scene)))) {
       options.push({ event: 'personal-ending', scene: lifecycle.ending, root: lifecycle.ending.id })
     }
   }
@@ -160,8 +180,8 @@ function start(edition: LanternwellEdition, home: LanternwellHome,
   const { actor, scene, phase, day, meal } = command
   // Older journals record early booking settlement and permissive Home visits. Replaying an
   // unmarked command must keep those outcomes and keys, even on a compatible successor book.
-  if (command.calendar !== undefined && command.calendar !== 1) throw new Error('Unknown Home calendar rules.')
-  const calendar = command.calendar === 1
+  if (command.calendar !== undefined && command.calendar !== 1 && command.calendar !== 2) throw new Error('Unknown Home calendar rules.')
+  const calendar = command.calendar !== undefined
   if (home.activeStory || home.activeDate) throw new Error('Finish the open Home scene first.')
   const booking = day === undefined ? undefined : home.dates?.[dateKey(actor, day)]
   const invitation = homeDateStoryFor(edition, booking)?.invitation
@@ -184,6 +204,9 @@ function start(edition: LanternwellEdition, home: LanternwellHome,
     (row.scene.id === scene || (row.event === 'invite' && earlierInvite === scene)))
   const canShare = option?.event === 'visit' || option?.event === 'gathering' || option?.event === 'memory'
   if (!option || (meal !== undefined && !canShare)) throw new Error('This Home scene is unavailable now.')
+  if (command.calendar === 2 && homeStoryNeedsVenue(option.event) && command.place !== option.scene.place) {
+    throw new Error('Open this scene at its Home venue.')
+  }
   const result = visitHome(edition, home, phase, actor, option.event === 'courtship' ? 'court' : 'talk')
   const paid = meal ? takeHomeLot(result, meal, 'ration') : result
   const previous = home.bonds[actor]
@@ -273,6 +296,7 @@ export function settleHomeStory(edition: LanternwellEdition, home: LanternwellHo
   const current = home.bonds[run.actor] ?? EMPTY_BOND
   if (run.event === 'proposal' || run.event === 'wedding' || run.event === 'moving-in') {
     const bond = run.event === 'moving-in' ? { ...current, movedIn: true as const } :
+      run.event === 'wedding' && current.spouse ? current :
       homeVisitBond(person, current, home.turn, regionalPhaseKey(home.turn), run.event === 'proposal' ? 'propose' : 'vows')
     return { ...home, bonds: { ...home.bonds, [run.actor]: bond }, activeStory: undefined,
       storyLog: [...(home.storyLog ?? []), receipt(run)] }

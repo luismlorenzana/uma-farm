@@ -1,9 +1,9 @@
 import { useState, type ReactNode } from 'react'
-import { homeStoryBooking, homeDateStoryFor, homeSceneFor, homeStoryOptions, dateOf, homeIntroductionComplete, nextHomeMeeting, SEASON_NAMES, isHomeParticipant, LANTERNWELL_OPENING_ACTOR, regionalPhaseKey,
+import { homeStoryBooking, homeDateStoryFor, homeSceneFor, homeStoryOptions, homeStoryNeedsVenue, isHomeDateScene, dateOf, homeIntroductionComplete, nextHomeMeeting, SEASON_NAMES, isHomeParticipant, LANTERNWELL_OPENING_ACTOR, regionalPhaseKey,
   type HomeStoryReceipt } from '@farm/domain'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useLanternwellGame } from './GameContext'
-import { areaHref } from './model'
+import { areaHref, personHref } from './model'
 import { seasonalPortrait, StandardBackdrop, StandardPortrait } from './Presentation'
 
 const labels: Record<HomeStoryReceipt['event'], string> = {
@@ -99,6 +99,20 @@ export function FirstMorningReplay() {
   </details> : null
 }
 
+export function HomeSceneTargets({ place }: { place: string }) {
+  const game = useLanternwellGame()
+  if (!game?.identity) return null
+  const { rules, play } = game
+  const actors = rules.edition.campaign?.homeStories?.filter(({ actor }) =>
+    homeStoryOptions(rules.edition, play.home, actor, true).some(row => row.scene.place === place && homeStoryNeedsVenue(row.event))) ?? []
+  if (!actors.length) return null
+  return <nav className="lw-action-row" aria-label="Home scenes here">
+    {actors.map(({ actor }) => <Link key={actor} to={personHref(actor, '?at=' + encodeURIComponent(place))}>
+      Visit {rules.people.get(actor)?.name}
+    </Link>)}
+  </nav>
+}
+
 export function ResidentHomeStories({ actor }: { actor: string }) {
   const game = useLanternwellGame()
   const [replay, setReplay] = useState('')
@@ -124,16 +138,18 @@ export function ResidentHomeStories({ actor }: { actor: string }) {
       const key = option.booking ?? option.scene.id
       const place = rules.places.get(option.scene.place)
       const area = place && rules.edition.areas.find(row => row.id === place.area)
-      if (game.identity && option.event === 'first' && params.get('at') !== place?.id && place && area) {
-        return <Link key={key} to={areaHref(area, place.id)}>Meet at {place.name}</Link>
+      const here = game.identity && homeStoryNeedsVenue(option.event)
+      const label = option.label ?? labels[option.event]
+      if (here && params.get('at') !== place?.id && place && area) {
+        return <Link key={key} to={areaHref(area, place.id)}>{option.event === 'first' ? 'Meet at ' + place.name : label + ' · ' + place.name}</Link>
       }
       return <button key={key} type="button" disabled={pending} onClick={() => void send({ kind: 'start-home-story',
         actor, scene: option.scene.id, day: option.day, booking: option.booking, phase: regionalPhaseKey(home.turn),
-        ...(game.identity && { calendar: 1 }),
-        ...(game.identity && option.event === 'first' && place && { place: place.id }),
-      })}>{option.label ?? labels[option.event]}</button>
+        ...(game.identity && { calendar: 2 }),
+        ...(here && place && { place: place.id }),
+      })}>{label}</button>
     })}</div>}
-    {active?.actor === actor && active.event !== 'invitation' && active.event !== 'stay' && active.event !== 'decline' && <ActiveHomeStory />}
+    {active?.actor === actor && !isHomeDateScene(active) && <ActiveHomeStory />}
     {recorded && <details className="lw-log"><summary>Home scenes</summary>
       <label className="lw-field">Replay<select value={recorded.key} onChange={event => setReplay(event.target.value)}>
         {history.map(entry => <option key={entry.key} value={entry.key}>{labels[entry.event]} · {rules.places.get(

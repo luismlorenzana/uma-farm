@@ -6,7 +6,7 @@ import { LocalSaveRepository } from './local-save.repository'
 import { CanonSaveController } from './canon-save.controller'
 import { CANON_SAVE_REPOSITORY, FirestoreCanonSaves, LocalCanonSaves } from './canon-save.repository'
 import { SaveController } from './save.controller'
-import { OFFICIAL_VALLEY_SAVE_REPOSITORY, SAVE_REPOSITORY, VALLEY_SAVE_WRITES, type SaveRepository } from './save.repository'
+import { OFFICIAL_VALLEY_SAVE_REPOSITORY, SAVE_REPOSITORY, VALLEY_SAVE_ACCESS, type SaveRepository } from './save.repository'
 
 @Module({
   controllers: [SaveController, CanonSaveController],
@@ -18,7 +18,7 @@ import { OFFICIAL_VALLEY_SAVE_REPOSITORY, SAVE_REPOSITORY, VALLEY_SAVE_WRITES, t
         ? new FirestoreCanonSaves(config.get<string>('FIRESTORE_DATABASE') ?? 'farm')
         : new LocalCanonSaves(resolve(process.cwd(), (config.get<string>('LOCAL_SAVE_FILE') ?? '.data/save.json') + '.lanternwell-canon')),
     },
-    { provide: VALLEY_SAVE_WRITES, useValue: false },
+    { provide: VALLEY_SAVE_ACCESS, useValue: false },
     {
       provide: SAVE_REPOSITORY,
       inject: [ConfigService],
