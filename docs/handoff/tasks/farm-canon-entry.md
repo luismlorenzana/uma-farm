@@ -4,7 +4,7 @@ The installed title opens Lanternwell. A new game names the Mayor and starts the
 
 ## First session
 
-Start with the exact accepted W134 opening. Its place order is Upstairs Landing, House Café, Courtyard Well, then House Café. Finishing opens Lantern House without spending time. A first introduction starts from the heroine's accepted venue during her own Home pass and costs one action. Its completion opens her solo Bloom even when the chapter has no Road prerequisites. The Chapter board shows scripts in the selected book. Unreleased Road cities remain closed.
+Start with the exact accepted W134 opening. Its place order is Upstairs Landing, House Café, Courtyard Well, then House Café. Approved environmental art follows those place IDs, including both scenes in the House Café. Named NPC dialogue shows the speaker’s name and line in text. Finishing opens Lantern House without spending time. A first introduction starts from the heroine's accepted venue during her own Home pass and costs one action. Its completion opens her solo Bloom even when the chapter has no Road prerequisites. The Chapter board shows scripts in the selected book. Unreleased Road cities remain closed.
 
 The normal sequence is **Play → name and pronouns → first morning → Lantern House → scheduled introduction → Chapters or the Courtyard Well → Hollow → return**. **Calendar** and **Heroines** lead to the same date reader and weekly eligibility. The Chapter journal replays the opening and completed fights. Arrival and battle receipts preserve Home time and bookings.
 

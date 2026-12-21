@@ -175,8 +175,10 @@ function SceneLog({ game, chapter, seen, choices }: {
       const node = script.nodes.find(node => node.id === key)
       if (node?.kind === 'choice' && choices[key]) return <p key={key}>{game.words(node.options.find(option => option.id === choices[key])?.label ?? '')}</p>
       if (node?.kind !== 'scene') return null
-      return <div key={key}>{node.lines.map((line, index) => <p key={index}>
-        {line.speaker && <strong>{game.rules.people.get(line.speaker)?.name} · </strong>}{game.words(line.text)}</p>)}</div>
+      return <div key={key}>{node.lines.map((line, index) => {
+        const name = line.speakerLabel ?? (line.speaker && game.rules.people.get(line.speaker)?.name)
+        return <p key={index}>{name && <strong>{name} · </strong>}{game.words(line.text)}</p>
+      })}</div>
     })}
   </details>
 }
@@ -220,7 +222,8 @@ function Scene({ node, run, game }: { node: Extract<ChapterNode, { kind: 'scene'
   const line = node.lines[run.line]
   const presentation = game.rules.edition.campaign?.presentation
   const visual = chapterVisual(presentation, run.chapter, node.id)
-  const actor = line?.speaker ?? visual?.actor
+  const actor = line?.speakerLabel ? undefined : line?.speaker ?? (game.identity ? undefined : visual?.actor)
+  const speaker = line?.speakerLabel ?? (line?.speaker && game.rules.people.get(line.speaker)?.name)
   const script = game.rules.scripts.get(run.chapter)
   const place = node.place ?? (script?.start === node.id ? script?.sceneEntry : undefined)
   return <div className="lw-dialogue">
@@ -232,7 +235,7 @@ function Scene({ node, run, game }: { node: Extract<ChapterNode, { kind: 'scene'
         expression={visual?.actor === actor ? visual?.expression : undefined} consumer={'scene-' + node.id + '-portrait'} />}
     </div>
     {place && <small>{game.rules.places.get(place)?.name}</small>}
-    {(line?.speaker || line?.speakerLabel) && <strong>{line.speakerLabel ?? game.rules.people.get(line.speaker ?? '')?.name}</strong>}
+    {speaker && <strong>{speaker}</strong>}
     {line?.cue && <small>{line.cue === 'bloom' ? 'Bloom' : line.cue === 'charm' ? 'Charm' : 'Name'}</small>}
     <p>{game.words(line?.text ?? '')}</p>
     <div className="lw-action-row">

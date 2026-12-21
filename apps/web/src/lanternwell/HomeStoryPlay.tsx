@@ -33,11 +33,11 @@ export function ActiveHomeStory({ visual, firstMorning }: { visual?: ReactNode; 
   return <section className="lw-dialogue" aria-label={labels[run.event]}>
     {visual ?? <div className="lw-scene-visuals">
       <StandardBackdrop presentation={presentation} place={scene.place} consumer={'home-' + scene.id} />
-      <StandardPortrait dialogue presentation={presentation} actor={run.actor}
+      {person && <StandardPortrait dialogue presentation={presentation} actor={person.id}
         outfit={art?.outfit ?? (art?.expression ? undefined : seasonalPortrait(game.play.home.turn.day))}
-        expression={art?.expression} consumer={'home-' + scene.id + '-portrait'} />
+        expression={art?.expression} consumer={'home-' + scene.id + '-portrait'} />}
     </div>}
-    <strong>{person?.name}</strong>
+    {person && <strong>{person.name}</strong>}
     {place && (firstMorning ? <div>{place.name}</div> : area && <div><Link to={areaHref(area, place.id)}>{place.name}</Link></div>)}
     <p>{game.words(scene.lines[run.line] ?? '')}</p>
     <div className="lw-action-row">

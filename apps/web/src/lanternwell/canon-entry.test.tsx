@@ -110,6 +110,7 @@ it('opens canon through the actual root, saves identity before the opening, and 
   await click(() => button('Begin'))
   await vi.waitFor(() => expect(host.textContent).toContain('The glass is wet.'))
   expect(host.querySelector('nav')).toBeNull()
+  expect(host.querySelector('.lw-dialogue .lw-standard-portrait')).toBeNull()
   await vi.waitFor(() => expect(host.querySelector('[data-lw-consumer="home-rain"]')?.getAttribute('data-lw-asset')).toBe('house-map'))
   await click(() => button('Continue scene'))
   await vi.waitFor(() => expect(host.textContent).toContain('Welcome, Alba $&.'))

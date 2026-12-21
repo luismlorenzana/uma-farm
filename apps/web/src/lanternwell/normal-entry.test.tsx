@@ -367,7 +367,10 @@ it.each([false, true])('takes a fresh resident through Home to the recorded solo
     } })
     const script = campaign.scripts[0]!
     script.sceneEntry = 'glasshouse'
-    script.nodes.unshift({ id: 'opening', kind: 'scene', next: script.start, lines: [{ text: 'The glasshouse is lit.' }] })
+    script.nodes.unshift({ id: 'opening', kind: 'scene', next: script.start, lines: [
+      { speakerLabel: 'The Glasskeeper', text: 'The glasshouse is lit.' },
+      { speaker: 'reed', text: 'I can see the lamp.' },
+    ] })
     script.start = 'opening'
     const front = script.nodes.find(node => node.kind === 'encounter')!
     front.place = 'floodgate'
@@ -378,7 +381,7 @@ it.each([false, true])('takes a fresh resident through Home to the recorded solo
     assets: { reed: swatch(swatches[0]!), 'reed-work': swatch(swatches[1]!) },
     portraits: [{ actor: 'reed', base: 'reed', outfits: { 'farm-work': { base: 'reed-work' } } }],
     homeScenes: [{ scene: 'reed-intro', outfit: 'farm-work' }],
-    ...(named && { dates: [
+    ...(named && { scenes: [{ chapter: 'first-light', node: 'opening', actor: 'reed' }], dates: [
       { actor: 'reed', beat: 'invitation', plate: 'reed' },
       { actor: 'reed', route: 'garden-night', beat: 'invitation', plate: 'reed-work' },
     ] }),
@@ -533,7 +536,12 @@ it.each([false, true])('takes a fresh resident through Home to the recorded solo
   await choose('Start chapter')
   if (named) {
     expect(host.textContent).toContain('The glasshouse is lit.')
-    await choose('Skip scene')
+    expect(host.querySelector('.lw-dialogue strong')?.textContent).toBe('The Glasskeeper')
+    expect(host.querySelector('.lw-dialogue .lw-standard-portrait')).toBeNull()
+    await choose('Continue')
+    expect(host.querySelector('.lw-dialogue strong')?.textContent).toBe('Reed')
+    await visibleAsset('scene-opening-portrait', 'reed')
+    await choose('Continue')
   }
   const beforeFront = await read()
   await selectValue('Fit equipment', iron)
