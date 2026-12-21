@@ -112,7 +112,7 @@ export const EVENING_SCENES = [
 /** Every event a route may write: the rungs, her life's events, her occasions and the evenings' scenes. Each one it
  * leaves out plays the default story's (`default-story.ts`). */
 export const PERSONAL_ENDING = 'personal-ending'
-export const STORY_EVENTS: readonly string[] = [...RUNGS, ...LIFE_EVENTS, ...OCCASIONS, ...EVENING_SCENES, PERSONAL_ENDING]
+export const STORY_EVENTS: readonly string[] = [...RUNGS, ...LIFE_EVENTS, ...OCCASIONS, ...EVENING_SCENES]
 
 export type StoryPlace = typeof STORY_PLACES[number]
 export type Festival = typeof FESTIVALS[number]
@@ -1696,7 +1696,7 @@ export function checkRoute(raw: unknown, id: string, bible: UmaBible | null, ctx
       return []
     }
     const slot = outfitDate(e.id)
-    if (!slot && !STORY_EVENTS.includes(e.id) && !ctx.days?.has(e.id)) f.notes.push(`${where}: not one of the game’s events (its rungs, her life’s, her occasions, the evenings’ scenes); kept for the story`)
+    if (!slot && e.id !== PERSONAL_ENDING && !STORY_EVENTS.includes(e.id) && !ctx.days?.has(e.id)) f.notes.push(`${where}: not one of the game’s events (its rungs, her life’s, her occasions, the evenings’ scenes); kept for the story`)
     f.notes.push(...eventNotes(e.id, e.steps, bible))
     const outfit = readOutfit(e.outfit, where, f)
     if (!slot) return [kept<Route['events'][number]>(e, { outfit })]
