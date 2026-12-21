@@ -173,4 +173,52 @@ export function report(runs = 2000) {
   })
 }
 
+/**
+ * The first fight: one Heroine and your lantern, against two lost things of her opposite colour. The small one nips. The
+ * big one takes a turn to swing back, then hits the lantern hard. Knock it down in between and the blow never lands.
+ */
+export const FIRST = { light: 40, health: 52, power: 11, small: { health: 60, power: 8 }, big: { health: 90, power: 32 } }
+export function firstFight(player, seed) {
+  const random = seeded(seed)
+  const small = { ...FIRST.small }, big = { ...FIRST.big, swing: false }
+  const up = () => [small, big].filter(foe => foe.health > 0)
+  let light = FIRST.light, health = FIRST.health, breath = N.breath, rounds = 0, actions = 0
+  const move = foe => {
+    if (foe.health <= 0) return
+    if (foe.dazzled) { foe.dazzled = false; foe.wary = true; foe.swing = false; return }
+    foe.wary = false
+    if (foe === small) { if (random() < 0.5) light -= foe.power; else health -= foe.power }
+    else { if (foe.swing) light -= foe.power; foe.swing = !foe.swing }
+  }
+  while (up().length && light > 0 && health > 0 && rounds < 30) {
+    rounds++
+    move(small)
+    for (let again = light > 0; again && up().length;) {
+      again = false; actions++
+      const [foe, skill] = player({ up: up(), open: up().filter(one => !one.dazzled && !one.wary), big, random })
+      const colour = skill && breath >= N.skillCost
+      breath = colour ? breath - N.skillCost : Math.min(N.breath, breath + N.strikeBreath)
+      foe.health -= Math.round(FIRST.power * (colour ? 1.5 * N.weakness : 1) * (foe.dazzled ? N.dazzledTarget : 1))
+      if (colour && !foe.dazzled && !foe.wary) { foe.dazzled = true; again = true }
+    }
+    if (light > 0) move(big)
+  }
+  return { won: !up().length && light > 0 && health > 0, rounds, actions, light: Math.max(0, light) }
+}
+export const FIRST_PLAYERS = {
+  'Only strikes': ({ up }) => [up[0], false],
+  'Taps anything': ({ up, random }) => [pick(random, up), random() < 0.5],
+  'Her colour, on the nearest foe': ({ up }) => [up[0], true],
+  'Her colour, on anyone': ({ up, random }) => [pick(random, up), true],
+  'Knocks both down': ({ up, open, big }) => [open.includes(big) ? big : open[0] ?? up[0], true],
+}
+export function firstReport(runs = 2000) {
+  return Object.fromEntries(Object.entries(FIRST_PLAYERS).map(([name, player]) => {
+    const all = Array.from({ length: runs }, (_, seed) => firstFight(player, seed + 1)), won = all.filter(one => one.won)
+    const mean = (list, key) => list.length ? Number((list.reduce((sum, one) => sum + one[key], 0) / list.length).toFixed(1)) : '-'
+    return [name, { won: won.length / runs, rounds: mean(all, 'rounds'), actions: mean(all, 'actions'), lightLeft: mean(won, 'light') }]
+  }))
+}
+
+if (process.argv[1]?.endsWith('model.mjs')) console.table(firstReport())
 if (process.argv[1]?.endsWith('model.mjs')) console.table(Object.fromEntries(report().map(({ name, ...row }) => [name, row])))

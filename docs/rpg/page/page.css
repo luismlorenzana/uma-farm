@@ -19,7 +19,7 @@ li{margin:5px 0}
 .table{margin:18px 0}table{border-collapse:collapse;width:100%;font-size:16px;line-height:1.42}
 th{text-align:left;font:700 18px/1.2 var(--big);color:var(--soft);padding:6px 14px 6px 0;border-bottom:2px solid var(--ink)}
 td{padding:9px 14px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
-.bare thead{display:none}.made{color:var(--soft);font-size:14px;margin-top:60px}
+td code{white-space:nowrap}.bare thead{display:none}.made{color:var(--soft);font-size:14px;margin-top:60px}
 figure{margin:26px 0}figcaption{font-size:16px;margin-top:10px;max-width:70ch}
 svg{display:block;width:100%;height:auto}
 svg text{font-family:var(--big)}

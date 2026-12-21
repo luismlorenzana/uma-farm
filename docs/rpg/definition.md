@@ -1,7 +1,7 @@
 # The Hollow · Uma Farm's RPG
 
 > **Status: the definition, 21 December 2026. Nothing here is built yet.** It says what the night half of the new Uma
-> Farm is, before the playable slice at `/next/rpg`. The live game's Hollow stays as it is. Calls are numbered HR1–HR30
+> Farm is, before the playable slice At `/next/rpg`, loaded on demand. The live game's Hollow stays as it is. Calls are numbered HR1–HR34
 > so you can answer by number. The numbers are starting points, checked with a small model (`node docs/rpg/model.mjs`),
 > not with a player.
 
@@ -19,6 +19,7 @@
 - **All 200 Heroines stay different** through four choices from shared lists and a flourish. Nobody writes 200 kits, and
   nobody levels 200 women: they all fight at your lantern's rank.
 - **A boss wears masks.** Each one is a phase with its own colour, and it cracks with a Full Bloom.
+- **The first fight can be lost,** and it teaches the whole trick with two buttons, before minute five.
 - **The menus are stained glass.** The Hollow is grey, and your side brings the colour.
 
 <!-- figure: battle -->
@@ -260,6 +261,71 @@ three answers, in the Mayor's warm, teasing way: a kind one, a cheeky one and a 
 fight she stands up anyway at a quarter health. **You lose when all of them gutter or the lantern goes out.** The
 eight-round limit goes.
 
+## The first fight
+
+Every new game is held to [its first ten minutes](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/program.md#the-first-ten-minutes):
+by minute five you've won a fight you could have lost, against a foe you can see, using the game's own trick. Today no
+foe is drawn, the first fights win themselves, and nothing explains a word.
+
+**HR31. The first fight is her opening, and she's alone with you.** It works for any Heroine you start with, because the
+foes take the opposite of whatever colour she has.
+
+<!-- figure: first -->
+
+| Minute | What happens |
+|---|---|
+| **2:00** | Mid-scene, the radio cuts out and the colour drains from the street. The Hollow has broken in where she is |
+| **2:10** | You walk, for twenty seconds. One thumb moves, the other raises the lantern, and its light finds her |
+| **2:40** | Two lost things have her cornered: a small quick one and a big slow one. One button: **Raise the lantern**. She blooms |
+| **2:50** | The fight, about a minute. She has **two** buttons, Strike and her colour |
+| **4:00** | They go home. The street gets its colour back, and you keep your first pane of glass |
+| **4:20** | Back in the scene. If you lost once on the way, you're still inside five minutes |
+
+**The trap and the trick.** The small one nips. The big one spends a turn swinging back, in plain sight, then hits the
+lantern for most of its Light. She can't kill it in time. But her colour is the opposite of both, so one hit knocks it down
+before the blow lands and gives her another turn, for the other one. That's the whole game in one move: *knock it down, go
+again.*
+
+2,000 tries for each way of playing it, in the model:
+
+| What you do | You win | Lantern left, of 40 |
+|---|---|---|
+| **Only Strike** | Never | |
+| **Tap anything** | 23% | 23 |
+| **Use her colour, always on the nearest one** | 50% | 8 |
+| **Use her colour on either** | 82% | 30 |
+| **Knock both down** | Always | 36 |
+
+Nothing is marked for you in this one fight, or the game would be playing it. If the lantern goes out, she tells you what
+she saw ("It winds up first. Get it *then*"), and the fight starts again in two seconds.
+
+**HR32. One new idea a fight, and never a lesson.** No pop-ups, no locked screens, no arrows.
+
+- **You see it, then you do it, then you need it.** The third time, you can lose without it.
+- **A button appears the first time it's useful.** Nobody meets eight on the first night.
+- **The word comes after the deed.** You knock something down, and *then* DAZZLED is stamped on it.
+- **Opposites are drawn as two halves of one piece of glass.** Her button and the foe's pane pulse together and fit. You
+  learn the first pair by looking, and the other four the same way.
+- **She does the talking,** in one short line of her own, once.
+- **Hold a finger on anything** and it says what it is. The menu's Handbook lists only what you've already met.
+
+| When | The new idea | How you meet it | The word it leaves |
+|---|---|---|---|
+| **Her opening** | Opposites, and going again | The big one winds up at your lantern, and she can stop it | Dazzled, Kindle |
+| **Her second chapter** | Glass | A foe's pane doesn't fit hers. The one you won last time does | Shine |
+| **The same chapter** | Guarding | Two wind up at once, and she can only stop one | Guard |
+| **Her five gather** | Passing | She knocks one down and can't hurt the other. A friend who can holds out her hand | Pass the light |
+| **The end of that fight** | Striking together | They're all down, the music stops, and there's one big button | Full Bloom |
+| **Your first night out** | Raise and lower, catching, lamps, going home | The first foe on the street has its back to you | Caught, lamp |
+| **The first time a foe does it to you** | Your own weaknesses | One of the five goes down, and a friend says why | |
+| **The first time a ring fills** | Her Colour | Her next button is lit from behind | In full colour |
+| **The third night** | Troubles and openings | A dozing foe, and any hit at all | The trouble's name |
+| **After your third Full Bloom** | Talking | One of them speaks first | Ask |
+| **The first Lieutenant** | Masks, and her coven's rule | Her first mask does the rule gently | Her coven's name |
+
+**HR33. No fight has a lone foe, unless she's a boss.** With one foe there's nobody to go again on. Today 63 of the 120
+fights have one. And every foe is drawn, always: a stand-in picture until hers is ready, never a card with a name.
+
 ## What each Heroine brings
 
 **HR22. Four choices from shared lists, and a flourish.** Her page is a row of data, checked by a script, so any of the 200
@@ -478,7 +544,66 @@ motion on, holds stay and shakes and tilts go.
 - **By day** the city has radio pop. **In the streets** it's a slow music box over a soft beat. **In a fight** the same tune
   comes back fast, with a voice.
 - **Each pass in a chain adds a layer** and lifts the chime one note, so a perfect chain sounds like a phrase finishing.
-- **Everything works with the sound off.** Most phones are muted.
+- **Everything works with the sound off.** Plenty of phones are muted.
+
+**HR34. These are the moments that need a sound.** The engine plays them and Stand-in Art makes them. "First" means the
+playable piece needs it. Every chime is a note of D minor pentatonic, and the fight music stays in D minor, so they always
+fit together. Nobody speaks: there are no recorded voices.
+
+| Music | What it is | Length | First |
+|---|---|---|---|
+| `music.street` | The tune, slow, on a music box over a soft beat. A warm second layer joins while the lantern is raised | 60–90 s loop, 2 layers | Yes |
+| `music.fight` | The same tune, fast. Drums and bass, then chords, then the melody, then a wordless voice: one layer joins with each link in a chain | 60–90 s loop, 4 layers | Yes |
+| `music.boss` | One part a mask: a polite waltz, the full storm, then the music box alone | 3 loops of 60 s | Yes |
+| `music.win` | The tune resolves, in daylight | 6 s, then a quiet loop | Yes |
+| `music.lamp` | Somebody humming, and a guitar | 40 s loop | Yes |
+| `music.bloom` | Her first Bloom: the tune's first four notes, enormous | 8 s | Yes |
+
+| The lantern and the map | The moment | First |
+|---|---|---|
+| `city.fades`, `city.returns` | The radio and the street cut out, and come back | Yes |
+| `lantern.raise`, `lantern.lower` | A shutter opening and closing, with a breath of flame | Yes |
+| `lantern.flash` | A bright snap | Yes |
+| `lantern.hit`, `lantern.low`, `lantern.out` | Cracked glass; a slow heartbeat under 25 Light; the flame going | Yes |
+| `lantern.shine` | A pane clicks into place and rings | Yes |
+| `lantern.rekindle`, `lantern.draw-in` | A flame catching; shutters half closed | Yes |
+| `map.step` | Footsteps, two kinds of ground | Yes |
+| `map.noticed`, `map.caught-them`, `map.caught-you` | A sharp "?!"; a gasp and a head start; a lurch | Yes |
+| `map.find`, `map.glass`, `map.door` | A lost thing, a pane, a way through | Yes |
+| `map.lamp`, `map.home` | A lamp lighting; the well taking you back up | Yes |
+
+| In a fight | The moment | First |
+|---|---|---|
+| `turn.hers`, `turn.pick`, `turn.confirm`, `turn.no` | Her turn starts; a button; the go; not now | Yes |
+| `hit.blade`, `hit.shot`, `hit.spell` | The three ways of fighting | Yes |
+| `cast.flame` and nine more | One for each element, under a second | Yes, all ten |
+| `hit.weak`, `hit.dull` | A glass chime; a thud on her own colour | Yes |
+| `dazzle.1` to `dazzle.5` | The chime, one note higher with each link. The fifth resolves the tune | Yes |
+| `kindle`, `pass` | A match struck; the light flying from hand to hand | Yes |
+| `guard.up`, `guard.hit` | Boots planted; a hit taken well | Yes |
+| `foe.windup`, `foe.blow` | A long creak that climbs, then the hit. You can hear it coming without looking | Yes |
+| `foe.small`, `foe.big` | How the two sizes move | Yes |
+| `foe.shut` | A pane clicking shut: she's Wary | Yes |
+| `foe.proud`, `foe.shy`, `foe.cross`, `foe.wistful` | Four moods of a talking umbrella, with no words | Yes |
+| `foe.home` | It goes back to someone | Yes |
+| `hurt`, `hurt.dazzled`, `guttered` | She's hit; she's knocked down; her colour goes out | Yes |
+| `heal`, `lift`, `drop` | Warm; up; down | Yes |
+| `trouble`, `opening` | Something sticks; something gives | Yes |
+| `colour.full`, `colour.go` | Her ring closes; her skill in full colour | Yes |
+
+| The big moments | The moment | First |
+|---|---|---|
+| `bloom.ready` | They're all down. The music stops on one held note | Yes |
+| `bloom.full` | A breath, then a window of glass going at once, and the music lands | Yes |
+| `bloom.duo` | Her tune and your lantern's bell together | Yes |
+| `mask.crack` | Silence, one crack, then everything | Yes |
+| `offer`, `offer.taken`, `offer.refused` | She leans in; a deal; a laugh | Yes |
+| `freed` | The pact breaks | Yes |
+| `won`, `lost`, `again` | The end, either way, and the two-second restart | Yes |
+| `keepsake`, `petal`, `rank`, `melt` | Something new for her or the lantern | Later |
+
+**If only ten can be ready at first:** `music.street`, `music.fight`, `foe.windup`, `foe.blow`, `hit.blade`, `hit.weak`,
+`dazzle.1` to `dazzle.5` as one sound at five pitches, `lantern.hit`, `bloom.full` and `won`. That's the first fight.
 
 ## Kept, changed and dropped
 
@@ -508,12 +633,15 @@ motion on, holds stay and shakes and tilts go.
 | Track | What | Why |
 |---|---|---|
 | **Engine** | Room in a save for a night in progress: health, Breath, Light, seed, place. The journal keeps what happened (a fight entered, a thing found), never each step | The shared `Battle` shape covers one fight, and here state carries between fights |
+| **Engine** | Sounds by name, ready before the fight opens, with music in layers that can join and leave on the beat | A hit's sound has to land with its frame |
+| **Engine** | A new game that goes straight into her opening | The first fight has to end before minute five |
 | **Engine** | A few more fields in the report: what was found, who was freed, the lantern's rank | Life and the city need them |
 | **Life** | Lit perks as four yes-or-no values, as the contract has them. My suggestion: Friend above 0, Trusted from 25, Dating from 50, True Love from 75 | The top one dims first (UC34) |
 | **Life** | A home for the lost list, mended lamps and the coven women by day | The mirror needs a day side, and no track owns the Mayor's work yet |
-| **Stand-in story** | Asks (four moods, three answers), offers, lamp talk, hints after a loss | They're short, funny and many |
-| **Stand-in art** | Battle figures with five poses (ready, strike, cast, hurt, kneel), a finishing picture, ten element shapes | The fight reads by pose |
-| **The program** | Who makes the music | No track owns sound. The slice will use simple made sounds |
+| **Stand-in story** | The first fight's few lines, then asks (four moods, three answers), offers, lamp talk, hints after a loss | They're short, funny and many |
+| **Stand-in art** | Battle figures with five poses (ready, strike, cast, hurt, kneel), her day clothes and her Bloom, a finishing picture, ten element shapes | The fight reads by pose |
+| **Stand-in art** | Six lost things to fight, small and big, each able to wind up, fall and go home | No foe is ever a card with a name |
+| **Stand-in art** | [The sounds](#the-sound), after the battle figures | |
 | **The Farm's book** | Each Heroine's element, way of fighting and part, for all 200 | The live book has 50 |
 | **The canon** | The combat page, once you've reacted | It describes today's Focus, once-a-round Kindle and eight rounds |
 
@@ -521,6 +649,7 @@ motion on, holds stay and shakes and tilts go.
 
 At `/next/rpg`, loaded on demand and not linked from the live game, with invented names and stand-in art:
 
+- [the first fight](#the-first-fight), from a grey street to a win, inside three minutes of opening it;
 - one region to explore: three short streets and a heart, with the lantern raised or lowered, catching and being caught;
 - three different fights: one that teaches the chain, one your five can't answer without glass, one that goes for the
   lantern;
