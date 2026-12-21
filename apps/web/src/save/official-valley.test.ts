@@ -8,7 +8,7 @@ import { RegionalContent } from '../../../api/src/story/regional-content'
 import { tierFixture, tierStoryFixture } from '../../../../packages/domain/src/region/tier.fixture'
 
 vi.mock('../app/valley-profile', () => ({
-  officialValley: true, regionApi: '/api/region-official/', regionPart: 'regional-official',
+  officialValley: true, regionApi: '/api/region-official/', regionalPackPath: (path: string) => 'regional-official/' + path,
 }))
 
 it('starts the independent official Valley at dawn, plays a day, and reads the same profile on reload', async () => {

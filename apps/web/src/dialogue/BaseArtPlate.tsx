@@ -1,6 +1,7 @@
 import type { TierFile } from '@farm/domain'
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { CONTENT, regionalPackPath } from '../content/client'
+import { regionalPackPath } from '../app/valley-profile'
+import { CONTENT } from '../content/client'
 import { useMaster } from '../master/master'
 
 export function useBaseArt(id: string | null) {

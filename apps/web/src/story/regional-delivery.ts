@@ -4,7 +4,7 @@ import {
   type FarmPlates, type RegionTown, type StoryPack, type TierFile, type TierRelease, type TierRoster,
 } from '@farm/domain'
 import { parseReleaseManifest, verifyReleaseVersion } from '@luismlorenzana/uma-data'
-import { CONTENT, regionalPackPath, scopedMaster } from '../content/client'
+import { CONTENT, scopedMaster } from '../content/client'
 import { openContentCache } from '../content/cache'
 import { loadDerivedVisuals } from '../content/derived-visuals'
 
@@ -17,7 +17,7 @@ export interface RegionalEdition {
   forTown(town: RegionTown): StoryPack
 }
 
-import { officialValley } from '../app/valley-profile'
+import { officialValley, regionalPackPath } from '../app/valley-profile'
 
 const CACHE_KEY = officialValley ? 'farm.official-valley-pointer.v1' : 'farm.regional-pointer.v1'
 const pointerCacheUrl = 'https://uma-kit.invalid/farm/' + (officialValley ? 'official-valley-pointer' : 'regional-pointer')

@@ -1,6 +1,7 @@
 import { derivedNeutralPath, type DerivedNeutral } from '@farm/domain'
 import { useEffect, useState, type ReactNode } from 'react'
-import { CONTENT, regionalPackPath } from '../content/client'
+import { regionalPackPath } from '../app/valley-profile'
+import { CONTENT } from '../content/client'
 
 export function DerivedNeutralBust({ file, fallback, label }: {
   file: DerivedNeutral; fallback: ReactNode; label: string

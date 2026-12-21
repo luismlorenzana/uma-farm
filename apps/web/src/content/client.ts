@@ -6,7 +6,7 @@ import { openContentCache } from './cache'
 import type { ReleaseManifest } from '@luismlorenzana/uma-data'
 import type { TierFile } from '@farm/domain'
 
-import { regionApi, regionPart } from '../app/valley-profile'
+import { regionApi } from '../app/valley-profile'
 
 const options: Parameters<typeof createContentClient>[0] = {
   token: () => idToken(FIREBASE),
@@ -55,8 +55,6 @@ export function setScopedMaster(next: FarmContentClient) {
   current = next
   if (previous !== transport) previous.dispose()
 }
-
-export const regionalPackPath = (path: string) => regionPart + '/' + path
 
 export const CONTENT = {
   release: () => current.release(),
