@@ -1,23 +1,29 @@
 import Dexie, { type Table } from 'dexie'
-import { canonicalLanternwell, lanternwellCompatibility, LANTERNWELL_LEGACY_COMMAND_VERSION, LANTERNWELL_SAVE_VERSION, makeLanternwellRules, newLanternwellPlay,
-  parseLanternwellPin, reduceLanternwell, type LanternwellCommand, type LanternwellEdition, type LanternwellPin,
+import { canonicalLanternwell, CANON_SAVE_FAMILY, LANTERNWELL_OPENING_ACTOR, lanternwellReturnPath, regionalPhaseKey, lanternwellCompatibility, LANTERNWELL_LEGACY_COMMAND_VERSION, LANTERNWELL_SAVE_VERSION, makeLanternwellRules, newLanternwellPlay,
+  parseLanternwellPin, reduceLanternwell, type CanonEnvelope, type CanonSave, type LanternwellCommand, type LanternwellEdition, type LanternwellPin,
   type LanternwellPlay, type LanternwellRules, type LanternwellScope } from '@farm/domain'
-import { legacyBook, verifyBook, type ReleaseChoice, type VerifiedBook } from './book'
+import { legacyBook, requireCanonBook, verifyBook, type ReleaseChoice, type VerifiedBook } from './book'
+
+import { mayorIdentity, type MayorIdentity } from './identity'
 
 const LEGACY_VERSION = 1
 
 interface LegacyRow { id: string; version: number; commands: LanternwellCommand[] }
 interface LegacyBook { id: string; edition: LanternwellEdition }
-export interface ProfileRef extends LanternwellScope { id: string; owner: string; restoredFrom?: string }
+export interface ProfileRef extends LanternwellScope { id: string; owner: string; restoredFrom?: string; family?: 'canon' }
 export interface ProfileListing extends ProfileRef { release?: string; commands?: number }
 export interface CheckpointListing extends LanternwellScope { id: string; release: string; revision: number }
-interface ProfileRow extends LegacyRow, ProfileRef { pin: LanternwellPin }
+interface ProfileRow extends LegacyRow, ProfileRef { pin: LanternwellPin; identity?: MayorIdentity; location?: string; journalKey?: string;
+  syncEpoch?: number; syncedEpoch?: number; cloudRevision?: number }
 interface BookRow { id: string; text: string }
 
 export interface ProfileView {
   ref: ProfileRef
   pin: LanternwellPin
   revision: number
+  identity?: MayorIdentity
+  location?: string
+  journalKey?: string
   play: LanternwellPlay
   rules: LanternwellRules
 }
@@ -38,8 +44,12 @@ export function profileRef(owner: string, { kind, profile }: LanternwellScope): 
   return { id: JSON.stringify([owner, 'lanternwell', kind, profile]), owner, kind, profile }
 }
 
-function refOf({ id, owner, kind, profile, restoredFrom }: ProfileRow): ProfileRef {
-  return { id, owner, kind, profile, ...(restoredFrom && { restoredFrom }) }
+function canonRef(owner: string): ProfileRef {
+  return { id: JSON.stringify([owner, 'lanternwell-canon']), owner, family: 'canon', kind: 'accepted', profile: 'canon' }
+}
+
+function refOf({ id, owner, kind, profile, family, restoredFrom }: ProfileRow): ProfileRef {
+  return { id, owner, kind, profile, ...(family && { family }), ...(restoredFrom && { restoredFrom }) }
 }
 
 const legacyId = (owner: string, pin: LanternwellPin) => JSON.stringify([owner, pin.release])
@@ -47,11 +57,11 @@ const bookId = (owner: string, pin: LanternwellPin) => JSON.stringify([owner, pi
 const samePin = (a: LanternwellPin, b: LanternwellPin) => a.release === b.release && a.commands === b.commands
 
 export async function listProfiles(owner: string): Promise<ProfileListing[]> {
-  return (await profiles.where('owner').equals(owner).toArray()).map(row => ({ ...refOf(row), release: row.pin?.release, commands: row.pin?.commands }))
+  return (await profiles.where('owner').equals(owner).toArray()).filter(row => row.family !== 'canon').map(row => ({ ...refOf(row), release: row.pin?.release, commands: row.pin?.commands }))
 }
 
 export async function listCheckpoints(owner: string): Promise<CheckpointListing[]> {
-  return (await checkpoints.where('owner').equals(owner).toArray()).map(row => ({
+  return (await checkpoints.where('owner').equals(owner).toArray()).filter(row => row.family !== 'canon').map(row => ({
     id: row.id, kind: row.kind, profile: row.profile, release: row.pin.release, revision: row.commands.length,
   }))
 }
@@ -66,10 +76,30 @@ function assertJournal(row: LegacyRow, version: number) {
   if (row.version !== version || !Array.isArray(row.commands)) throw new Error('This Lanternwell save could not be read.')
 }
 
+export const canonOpeningComplete = (play: LanternwellPlay) => play.home.activeStory?.event !== 'opening' &&
+  !!play.home.storyLog?.some(row => row.event === 'opening')
+
+function canonOpening(rules: LanternwellRules, play: LanternwellPlay): LanternwellCommand {
+  return { kind: 'start-home-story', actor: LANTERNWELL_OPENING_ACTOR,
+    scene: rules.edition.campaign!.opening![0]!.id, phase: regionalPhaseKey(play.home.turn) }
+}
+
+function applyProfileCommand(rules: LanternwellRules, play: LanternwellPlay, command: LanternwellCommand, canon: boolean) {
+  if (canon && !canonOpeningComplete(play)) {
+    const expected = play.home.activeStory ? command.kind === 'next-home-story'
+      : canonicalLanternwell(command) === canonicalLanternwell(canonOpening(rules, play))
+    if (!expected) throw new Error('Finish your first morning at the Lantern House.')
+  }
+  return reduceLanternwell(rules, play, command)
+}
+
 function replay(row: ProfileRow, book: VerifiedBook): ProfileView {
-  const rules = makeLanternwellRules(book.edition, row.pin.commands)
-  const play = row.commands.reduce((state, command) => reduceLanternwell(rules, state, command), newLanternwellPlay(rules))
-  return { ref: refOf(row), pin: row.pin, revision: row.commands.length, rules, play }
+  const canon = row.family === 'canon'
+  if (canon) requireCanonBook(book)
+  const identity = canon ? mayorIdentity(row.identity) : undefined
+  const rules = makeLanternwellRules(book.edition, row.pin.commands, row.family)
+  const play = row.commands.reduce((state, command) => applyProfileCommand(rules, state, command, canon), newLanternwellPlay(rules))
+  return { ref: refOf(row), pin: row.pin, revision: row.commands.length, rules, play, ...(identity && { identity, location: lanternwellReturnPath(row.location), journalKey: row.journalKey }) }
 }
 
 function keepBook(owner: string, book: VerifiedBook) {
@@ -95,7 +125,7 @@ export async function importLegacyProfile(owner: string, choice: ReleaseChoice) 
 
 export async function readProfile(ref: ProfileRef, archive: ReadArchive): Promise<ProfileView> {
   const row = await profiles.get(ref.id)
-  if (!row || row.owner !== ref.owner) throw new Error('This Lanternwell profile is unavailable.')
+  if (!row || row.owner !== ref.owner || row.family !== ref.family) throw new Error('This Lanternwell profile is unavailable.')
   return readPinnedRow(row, archive)
 }
 
@@ -118,7 +148,7 @@ async function readPinnedRow(row: ProfileRow, archive: ReadArchive): Promise<Pro
 /** Continue the archived pin in its own profile, leaving both the archive and newer save intact. */
 export async function restoreCheckpoint(owner: string, checkpointId: string, archive: ReadArchive): Promise<ProfileView> {
   const checkpoint = await checkpoints.get(checkpointId)
-  if (!checkpoint || checkpoint.owner !== owner) throw new Error('This Lanternwell checkpoint is unavailable.')
+  if (!checkpoint || checkpoint.owner !== owner || checkpoint.family === 'canon') throw new Error('This Lanternwell checkpoint is unavailable.')
   const id = JSON.stringify([owner, 'lanternwell', 'checkpoint', checkpointId])
   const restored = await profiles.get(id)
   if (restored) return readPinnedRow(restored, archive)
@@ -147,24 +177,118 @@ export async function prepareProfile(owner: string, choice: ReleaseChoice, archi
   return readProfile(ref, archive)
 }
 
+export async function readCanonProfile(owner: string, archive: ReadArchive) {
+  const ref = canonRef(owner)
+  const row = await profiles.get(ref.id)
+  return row ? readProfile(ref, archive) : undefined
+}
+
+export async function prepareCanonProfile(owner: string, book: VerifiedBook, input: MayorIdentity, archive: ReadArchive) {
+  requireCanonBook(book)
+  const ref = canonRef(owner)
+  const identity = mayorIdentity(input)
+  const rules = makeLanternwellRules(book.edition, book.pin.commands, ref.family)
+  const opening = canonOpening(rules, newLanternwellPlay(rules))
+  await database.transaction('rw', profiles, pinnedBooks, async () => {
+    if (await profiles.get(ref.id)) return
+    const row = { ...ref, identity, pin: book.pin, version: LANTERNWELL_SAVE_VERSION, commands: [opening], syncEpoch: 1 }
+    replay(row, book)
+    await keepBook(owner, book)
+    await profiles.add(row)
+  })
+  return readProfile(ref, archive)
+}
+
+export interface CanonLocal {
+  save: CanonSave
+  epoch: number
+  syncedEpoch: number
+  cloudRevision: number
+}
+
+export async function canonLocal(owner: string): Promise<CanonLocal | undefined> {
+  const ref = canonRef(owner)
+  const row = await profiles.get(ref.id)
+  if (!row) return
+  if (row.family !== 'canon' || row.owner !== owner) throw new Error('This Lanternwell profile is unavailable.')
+  return { save: { version: 1, family: CANON_SAVE_FAMILY, owner, identity: mayorIdentity(row.identity),
+    pin: row.pin, commands: row.commands, ...(row.location && { location: row.location }) },
+    epoch: row.syncEpoch ?? 1, syncedEpoch: row.syncedEpoch ?? 0, cloudRevision: row.cloudRevision ?? 0 }
+}
+
+export async function acknowledgeCanonCloud(owner: string, local: CanonLocal, revision: number) {
+  const ref = canonRef(owner)
+  await database.transaction('rw', profiles, async () => {
+    const row = await profiles.get(ref.id)
+    if (!row || row.owner !== owner || row.family !== 'canon' || (row.cloudRevision ?? 0) !== local.cloudRevision ||
+        (row.syncEpoch ?? 1) < local.epoch) return
+    await profiles.put({ ...row, cloudRevision: revision, syncedEpoch: local.epoch })
+  })
+}
+
+/** Verify and replay the cloud copy before the transaction. It can never replace writes made while it was loading. */
+export async function openCanonCloud(owner: string, envelope: CanonEnvelope, local: CanonLocal | undefined, archive: ReadArchive,
+  keepDeviceCopy = false) {
+  const save = envelope.save
+  if (!save || save.owner !== owner) throw new Error('This Lanternwell cloud save is unavailable.')
+  const ref = canonRef(owner)
+  const epoch = (local?.epoch ?? 0) + 1
+  const row = { ...ref, identity: save.identity, pin: save.pin, location: save.location, commands: save.commands,
+    version: LANTERNWELL_SAVE_VERSION, cloudRevision: envelope.revision, syncEpoch: epoch, syncedEpoch: epoch,
+    journalKey: crypto.randomUUID() }
+  const view = await readPinnedRow(row, archive)
+  await database.transaction('rw', profiles, checkpoints, async () => {
+    const current = await profiles.get(ref.id)
+    if (current && (current.owner !== owner || current.family !== 'canon') ||
+        (current ? current.syncEpoch ?? 1 : undefined) !== local?.epoch ||
+        (current?.cloudRevision ?? 0) !== (local?.cloudRevision ?? 0)) throw new StaleLanternwell()
+    if (current && keepDeviceCopy) {
+      const id = JSON.stringify([ref.id, 'sync-conflict', local?.epoch, envelope.revision])
+      await checkpoints.put({ ...current, id })
+    }
+    await profiles.put(row)
+  })
+  return view
+}
+
 export class StaleLanternwell extends Error {
   constructor() { super('Another tab changed this Lanternwell save. It has been refreshed.') }
 }
 
 async function checkedRow(view: ProfileView) {
   const row = await profiles.get(view.ref.id)
-  if (!row) throw new StaleLanternwell()
+  if (!row || row.owner !== view.ref.owner || row.family !== view.ref.family) throw new StaleLanternwell()
   assertJournal(row, LANTERNWELL_SAVE_VERSION)
-  if (row.commands.length !== view.revision || !samePin(row.pin, view.pin)) throw new StaleLanternwell()
+  if (row.commands.length !== view.revision || row.journalKey !== view.journalKey || !samePin(row.pin, view.pin)) throw new StaleLanternwell()
   return row
+}
+
+export async function renameCanonMayor(view: ProfileView, input: MayorIdentity): Promise<ProfileView> {
+  if (view.ref.family !== 'canon') throw new Error('This profile is unavailable.')
+  const identity = mayorIdentity(input)
+  await database.transaction('rw', profiles, async () => {
+    const row = await checkedRow(view)
+    await profiles.put({ ...row, identity, syncEpoch: (row.syncEpoch ?? 1) + 1 })
+  })
+  return { ...view, identity }
+}
+
+export async function rememberCanonLocation(ref: ProfileRef, value: string) {
+  const location = lanternwellReturnPath(value)
+  if (ref.family !== 'canon' || !location) return
+  await database.transaction('rw', profiles, async () => {
+    const row = await profiles.get(ref.id)
+    if (row?.family === 'canon' && row.owner === ref.owner && row.location !== location) await profiles.put({ ...row, location, syncEpoch: (row.syncEpoch ?? 1) + 1 })
+  })
 }
 
 /** Settle one command for the loaded revision and book in a single local transaction. */
 export async function settleProfile(view: ProfileView, command: LanternwellCommand): Promise<ProfileView> {
-  const play = reduceLanternwell(view.rules, view.play, command)
+  const play = applyProfileCommand(view.rules, view.play, command, view.ref.family === 'canon')
   await database.transaction('rw', profiles, async () => {
     const row = await checkedRow(view)
-    await profiles.put({ ...row, commands: [...row.commands, command] })
+    await profiles.put({ ...row, commands: [...row.commands, command],
+      ...(row.family === 'canon' && { syncEpoch: (row.syncEpoch ?? 1) + 1 }) })
   })
   return { ...view, play, revision: view.revision + 1 }
 }
@@ -174,8 +298,16 @@ export type Adoption =
   | { kind: 'busy' | 'incompatible'; reason: string }
 
 export async function adoptProfile(view: ProfileView, candidate: ReleaseChoice): Promise<Adoption> {
-  if (profileRef(view.ref.owner, candidate).id !== view.ref.id || candidate.book.pin.commands < view.pin.commands) {
+  const canon = view.ref.family === 'canon'
+  const target = canon ? canonRef(view.ref.owner) : profileRef(view.ref.owner, candidate)
+  if (target.id !== view.ref.id || candidate.book.pin.commands < view.pin.commands ||
+      (canon && candidate.kind !== 'accepted')) {
     return { kind: 'incompatible', reason: 'This release belongs to a different profile or game build.' }
+  }
+  if (canon) {
+    try { requireCanonBook(candidate.book) } catch (error) {
+      return { kind: 'incompatible', reason: error instanceof Error ? error.message : 'The Story update is unavailable.' }
+    }
   }
   if (samePin(view.pin, candidate.book.pin)) return { kind: 'current', view }
   if (view.play.active || view.play.home.activeDate || view.play.home.activeStory) {
@@ -186,7 +318,7 @@ export async function adoptProfile(view: ProfileView, candidate: ReleaseChoice):
 
   return database.transaction('rw', profiles, pinnedBooks, checkpoints, async () => {
     const row = await checkedRow(view)
-    const next = { ...row, pin: candidate.book.pin }
+    const next = { ...row, pin: candidate.book.pin, ...(canon && { syncEpoch: (row.syncEpoch ?? 1) + 1 }) }
     let adopted: ProfileView
     try {
       adopted = replay(next, candidate.book)

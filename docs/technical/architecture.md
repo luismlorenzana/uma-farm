@@ -37,9 +37,9 @@ story bucket. [Tier release staging](../tier-releases.md#build-and-readback)
 
 ### Lanternwell
 
-The lazy Lanternwell route uses the existing owner sign-in and landscape stage. Its Menu entry lists Accepted Story and Rehearsal separately. The owner-guarded reader serves validated versioned manifests and immutable books from the private Farm bucket and still reads the deployed catalog and rehearsal projections.
+The installed app routes to the Lanternwell canon title. Fresh play reads only the selected accepted manifest, verifies the immutable book and opens its authored Lantern House sequence. Resume reads the book recorded by the canon journal. Owner sign-in guards the existing content path.
 
-Lanternwell stores account-scoped profiles in its own IndexedDB database. A profile records its exact book and command version. A transaction compares the release pin and command revision before appending. The device can reconstruct a paused chapter and its frozen fight from the verified book cached locally or fetched by its immutable archive address. Compatible updates become available between chapters and archive the previous journal in the same transaction. The profile picker can open that checkpoint as a separate profile. [Reader and save contract](lanternwell-release-contract.md)
+The device stores one canon profile per account under the stable account and family key. The same row holds the exact book, command version, Mayor identity, location and journal. Creation writes the opening command in the same transaction as the identity. Appending and compatible adoption check the previous command revision and book. The authenticated canon save endpoint uses its own account document and revision. It stores the submitted journal, and the device verifies the recorded book and runs the journal when it restores progress. Valley and earlier Lanternwell readers stay available for recovery work. The retired Valley endpoints reject uploads before any save or rescue write. [Reader and save contract](lanternwell-release-contract.md)
 
 ### Private splash delivery
 

@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
-import { activeNode, chapterAccess, homeWell, type LanternwellArea, type LanternwellPlace } from '@farm/domain'
+import { activeNode, chapterAccess, homeStoryOptions, homeWell, type LanternwellArea, type LanternwellPlace } from '@farm/domain'
 import { useLanternwellGame } from './GameContext'
 import { datesHref } from './SocialPlay'
 import { homeService } from './HomePlay'
-import { areaHref, chapterFilter, chapterHref, chapterTitle, type CatalogIndex } from './model'
+import { areaHref, chapterFilter, chapterHref, chapterTitle, personHref, type CatalogIndex } from './model'
 
 function CityBase({ area }: { area: LanternwellArea }) {
   const game = useLanternwellGame()
@@ -50,6 +50,19 @@ export function PlacePlay({ area, place, index }: {
       <Link to={homeService('stock', quarter.id)}>Farm stock</Link></div>
   }
   if (area.kind === 'house') {
+    if (game.identity && !place) {
+      const assembly = rules.places.get('willowmere-assembly')
+      const quarter = assembly && index.areas.get(assembly.area)
+      const next = rules.edition.campaign?.homeStories?.find(story =>
+        homeStoryOptions(rules.edition, play.home, story.actor, true).some(option => option.event === 'first'))
+      const meeting = next && rules.places.get(next.first.place)
+      const meetingArea = meeting && index.areas.get(meeting.area)
+      return <div className="lw-action-row">
+        {assembly && quarter && <Link to={areaHref(quarter, assembly.id)}>{assembly.name}</Link>}
+        {next && <Link to={meeting && meetingArea ? areaHref(meetingArea, meeting.id) : personHref(next.actor)}>
+          Meet {rules.people.get(next.actor)?.name}{meeting ? ' · ' + meeting.name : ''}</Link>}
+      </div>
+    }
     const well = !!place && place.id === homeWell(rules.edition)?.id
     if (!well && place?.kind !== 'cafe' && !chapterLinks.length) return null
     return <div className="lw-action-row">

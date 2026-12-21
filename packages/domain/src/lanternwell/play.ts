@@ -2,7 +2,7 @@ import { regionalPhaseKey } from '../region/turn'
 import { chapterCity, playableScripts, type ChapterNode, type ChapterScript, type LanternwellEdition, type Stance } from './campaign'
 import type { LanternwellChapter } from './catalog'
 import { LANTERNWELL_COMMAND_VERSION, LANTERNWELL_HOME_STORY_COMMAND_VERSION, LANTERNWELL_LEGACY_COMMAND_VERSION, LANTERNWELL_ROUTE_COMMAND_VERSION } from './release'
-import { settleHomeStory, type HomeStoryCommand } from './home-story-play'
+import { homeIntroductionComplete, homeStoryOptions, settleHomeStory, type HomeStoryCommand } from './home-story-play'
 import { bondReadiness, settleHomeSocial, type HomeSocialCommand } from './social'
 import { beginHollow, hollowStep, type HollowAction, type HollowInput, type HollowState } from './hollow'
 import { advanceHome, bondBonus, EMPTY_BOND, farmWork, lotId, newLanternwellHome, reserveHomeLot, setCrewJob, takeHomeLot,
@@ -74,8 +74,8 @@ interface FrontFitting { actor: string; lot: string; gear: 'blade' | 'charm' }
 interface FrontRation { lot: string; grade: HomeGrade }
 type Encounter = Extract<ChapterNode, { kind: 'encounter' }>
 
-export function makeLanternwellRules(edition: LanternwellEdition, commandVersion = LANTERNWELL_LEGACY_COMMAND_VERSION) {
-  return { edition, commandVersion, scripts: playableScripts(edition), chapters: new Map(edition.chapters.map(chapter => [chapter.id, chapter])),
+export function makeLanternwellRules(edition: LanternwellEdition, commandVersion = LANTERNWELL_LEGACY_COMMAND_VERSION, family?: 'canon') {
+  return { edition, commandVersion, family, scripts: playableScripts(edition), chapters: new Map(edition.chapters.map(chapter => [chapter.id, chapter])),
     places: new Map(edition.places.map(place => [place.id, place])), people: new Map(edition.people.map(person => [person.id, person])),
     cities: new Set(edition.areas.filter(area => area.kind === 'city').map(area => area.id)),
     teams: new Map(edition.teams.map(team => [team.number, team])) }
@@ -95,7 +95,7 @@ export function chapterPrerequisites(play: LanternwellPlay, chapter: Lanternwell
   return chapter.needs.filter(need => !Object.hasOwn(play.journal, need))
 }
 
-export type ChapterAccess = 'Planned' | 'Needs chapters' | 'Travel required' | 'Ready here' | 'Continue' | 'Other chapter active' | 'Completed'
+export type ChapterAccess = 'Planned' | 'Meet her first' | 'Needs chapters' | 'Travel required' | 'Ready here' | 'Continue' | 'Other chapter active' | 'Completed'
 
 function atEntrance(rules: LanternwellRules, play: LanternwellPlay, chapter: LanternwellChapter, script: ChapterScript) {
   const city = chapterCity(rules.edition, chapter)
@@ -109,9 +109,16 @@ export function chapterAccess(rules: LanternwellRules, play: LanternwellPlay, ch
   if (play.active?.chapter === chapter.id) return 'Continue'
   const script = rules.scripts.get(chapter.id)
   if (!script) return 'Planned'
+  if (rules.family === 'canon' && chapter.kind === 'bloom' && chapter.leads.some(actor =>
+    !homeIntroductionComplete(play.home, actor))) return 'Meet her first'
   if (chapterPrerequisites(play, chapter).length > 0) return 'Needs chapters'
   if (play.active) return 'Other chapter active'
   return atEntrance(rules, play, chapter, script) ? 'Ready here' : 'Travel required'
+}
+
+export function roadCityReleased(rules: LanternwellRules, city: string) {
+  return rules.family !== 'canon' || rules.edition.chapters.some(chapter =>
+    chapter.act >= 2 && rules.scripts.has(chapter.id) && chapterCity(rules.edition, chapter) === city)
 }
 
 export function activeNode(rules: LanternwellRules, run: ChapterRun) {
@@ -125,7 +132,9 @@ function go(run: ChapterRun, node: string): ChapterRun {
 function beginChapter(play: LanternwellPlay, rules: LanternwellRules, id: string, returnTo?: string): LanternwellPlay {
   const chapter = rules.chapters.get(id)
   const script = rules.scripts.get(id)
-  if (!chapter || !script || chapterAccess(rules, play, chapter) !== 'Ready here') throw new Error('This chapter cannot start here.')
+  const access = chapter && chapterAccess(rules, play, chapter)
+  if (access === 'Meet her first') throw new Error('Finish her introduction in Lanternwell before her Bloom.')
+  if (!chapter || !script || access !== 'Ready here') throw new Error('This chapter cannot start here.')
   const surface = chapterCity(rules.edition, chapter) ? 'road' : 'home'
   const entry: Checkpoint = { surface, place: surface === 'road' ? play.road.stop ?? script.entry : script.entry,
     phase: regionalPhaseKey(play.home.turn), spent: play.home.turn.spent, ...(returnTo && { returnTo }) }
@@ -304,8 +313,14 @@ export function reduceLanternwell(rules: LanternwellRules, play: LanternwellPlay
   if (!command || typeof command !== 'object') throw new Error('Invalid saved command.')
   if (command.kind === 'choose-home-date' || command.kind === 'start-home-story' || command.kind === 'next-home-story' || command.kind === 'answer-home-story') {
     if (rules.commandVersion < LANTERNWELL_HOME_STORY_COMMAND_VERSION) throw new Error('This book cannot run authored Home scenes.')
-    return { ...play, home: settleHomeStory(rules.edition, play.home, command) }
+    if (rules.family === 'canon' && command.kind === 'start-home-story') {
+      const first = homeStoryOptions(rules.edition, play.home, command.actor, true).find(option => option.event === 'first' && option.scene.id === command.scene)
+      if (first && command.place !== first.scene.place) throw new Error('Open the introduction at her meeting place.')
+    }
+    return { ...play, home: settleHomeStory(rules.edition, play.home, command, rules.family === 'canon') }
   }
+  if (rules.family === 'canon' && (command.kind === 'spark-visit' || command.kind === 'visit') &&
+    !homeIntroductionComplete(play.home, command.actor)) throw new Error('Finish her introduction before another visit.')
   if (play.home.activeStory?.booking && (command.kind === 'work' || command.kind === 'spark-visit' ||
     command.kind === 'visit' || command.kind === 'followup')) throw new Error('Finish the open date before spending more Home actions.')
   switch (command.kind) {
@@ -324,7 +339,7 @@ export function reduceLanternwell(rules: LanternwellRules, play: LanternwellPlay
         const city = person && rules.teams.get(person.team)?.city
         if (city !== command.base || !Object.hasOwn(play.road.opened, city)) throw new Error('This base cannot host the visit.')
       }
-      return { ...play, home: settleHomeSocial(rules.edition, play.home, command) }
+      return { ...play, home: settleHomeSocial(rules.edition, play.home, command, rules.family === 'canon') }
     }
     case 'work': return { ...play, home: farmWork(rules.edition, play.home, command.phase, command.farm, command.job, command.lot) }
     case 'crew': return { ...play, home: setCrewJob(play.home, command.farm, command.job) }
@@ -353,7 +368,7 @@ export function reduceLanternwell(rules: LanternwellRules, play: LanternwellPlay
     }
     case 'travel': {
       const place = rules.places.get(command.place)
-      if (!place || !rules.cities.has(place.area)) throw new Error('Choose a public Road stop.')
+      if (!place || !rules.cities.has(place.area) || !roadCityReleased(rules, place.area)) throw new Error('Choose an open Road stop.')
       return { ...play, road: { ...play.road, stop: place.id } }
     }
     case 'start': return beginChapter(play, rules, command.chapter)

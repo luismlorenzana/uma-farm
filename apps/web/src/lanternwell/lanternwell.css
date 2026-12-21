@@ -86,3 +86,11 @@
 .lw-profile small { display: block; color: var(--lw-muted); overflow-wrap: anywhere; }
 .lw-profile .lw-chapter-meta { margin: 0; }
 .lw-profile-actions { margin-top: 10px; }
+
+.lw-canon-map { position: relative; min-width: 0; width: 100%; background: var(--lw-panel); }
+.lw-canon-map:not(:has(.lw-map-image)) { display: none; }
+.lw-map-image { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.lw-map-targets { position: absolute; inset: 0; }
+.lw-map-target { position: absolute; display: grid; place-items: center; transform: translate(-50%, -50%);
+  min-width: 44px; min-height: 44px; max-width: 118px; padding: 3px 5px; text-align: center; font-size: 11px; line-height: 1.15;
+  color: var(--lw-ink); background: #192623eb; border: 1px solid var(--lw-accent); border-radius: 6px; }

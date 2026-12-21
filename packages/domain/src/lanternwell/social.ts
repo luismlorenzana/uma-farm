@@ -82,8 +82,16 @@ export function homeDateScripts(edition: LanternwellEdition, actor: string): Hom
   return rehearsal ? [rehearsal] : []
 }
 
+export function homeDateSlotConflict(home: LanternwellHome, actor: string, day: number, canon = false) {
+  for (const booking of Object.values(home.dates ?? {})) {
+    if (!canon && booking.instance !== undefined) continue
+    if (booking.actor === actor && weekOf(booking.day) === weekOf(day)) return 'She already has a date in that week.'
+    if (booking.day === day) return canon ? 'That day already has a date.' : 'That night already has a date.'
+  }
+}
+
 export function dateBookingReason(edition: LanternwellEdition, home: LanternwellHome, actor: string, day: number,
-  route?: string): string | undefined {
+  route?: string, canon = false): string | undefined {
   const person = edition.people.find(row => row.id === actor)
   if (person?.romance !== true) return 'This resident has a friendship route.'
   const script = homeDateScript(edition, actor, route)
@@ -91,11 +99,7 @@ export function dateBookingReason(edition: LanternwellEdition, home: Lanternwell
   if ((home.bonds[actor]?.romance ?? 0) < script.minRomance) return 'Build the relationship before booking.'
   if (!Number.isSafeInteger(day) || day < home.turn.day || day > home.turn.day + 6 ||
     (day === home.turn.day && home.turn.phase === 'night')) return 'Choose one of the next seven nights before it starts.'
-  for (const booking of Object.values(home.dates ?? {})) {
-    if (booking.instance !== undefined) continue
-    if (booking.actor === actor && weekOf(booking.day) === weekOf(day)) return 'She already has a date in that week.'
-    if (booking.day === day) return 'That night already has a date.'
-  }
+  return homeDateSlotConflict(home, actor, day, canon)
 }
 
 export function dateStartReason(home: LanternwellHome, booking: DateBooking): string | undefined {
@@ -107,7 +111,7 @@ export function dateStartReason(home: LanternwellHome, booking: DateBooking): st
   if (home.bonds[booking.actor]?.visited === regionalPhaseKey(home.turn)) return 'You already met this phase.'
 }
 
-export function settleHomeSocial(edition: LanternwellEdition, home: LanternwellHome, command: HomeSocialCommand): LanternwellHome {
+export function settleHomeSocial(edition: LanternwellEdition, home: LanternwellHome, command: HomeSocialCommand, canon = false): LanternwellHome {
   const bond = Object.hasOwn(home.bonds, command.actor) ? home.bonds[command.actor]! : EMPTY_BOND
   if (command.kind === 'spark-visit') {
     if (home.activeDate) throw new Error('Finish the open date first.')
@@ -122,7 +126,7 @@ export function settleHomeSocial(edition: LanternwellEdition, home: LanternwellH
   const booking = Object.hasOwn(bookings, key) ? bookings[key] : undefined
   if (command.kind === 'book-date') {
     const script = homeDateScript(edition, command.actor, command.route)
-    const reason = dateBookingReason(edition, home, command.actor, command.day, command.route)
+    const reason = dateBookingReason(edition, home, command.actor, command.day, command.route, canon)
     if (reason || !script) throw new Error(reason ?? 'This date is unavailable.')
     spendRegionalActions(home.turn, command.phase, 0)
     return { ...home, dates: { ...bookings, [key]: {

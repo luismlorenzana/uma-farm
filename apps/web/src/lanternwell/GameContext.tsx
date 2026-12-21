@@ -1,10 +1,14 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { DerivedVisuals, LanternwellCommand, LanternwellPlay, LanternwellRules } from '@farm/domain'
-import { loadLanternwellVisuals, readLanternwellArchive } from './delivery'
+import { loadLanternwellVisuals, readCanonArchive, readLanternwellArchive } from './delivery'
 import { readProfile, settleProfile, StaleLanternwell, type ProfileView } from './profile'
+
+import { mayorWords, type MayorIdentity } from './identity'
 
 export interface GameContextValue {
   release: string
+  identity?: MayorIdentity
+  words: (text: string) => string
   play: LanternwellPlay
   rules: LanternwellRules
   pending: boolean
@@ -45,7 +49,7 @@ export function GameProvider({ view, changeView, chooseProfile, children }: {
       return true
     } catch (reason) {
       if (reason instanceof StaleLanternwell) {
-        try { changeView(await readProfile(view.ref, readLanternwellArchive)) }
+        try { changeView(await readProfile(view.ref, view.ref.family === 'canon' ? readCanonArchive : readLanternwellArchive)) }
         catch (failure) {
           setBlocked(true)
           setError(failure instanceof Error ? failure.message : 'The Lanternwell save could not load.')
@@ -60,10 +64,10 @@ export function GameProvider({ view, changeView, chooseProfile, children }: {
     }
   }
 
-  return <GameContext.Provider value={blocked ? null : { release, play: view.play, rules: view.rules, pending, send,
+  return <GameContext.Provider value={blocked ? null : { release, identity: view.identity, words: text => mayorWords(text, view.identity), play: view.play, rules: view.rules, pending, send,
     visuals: art?.release === release ? art.visual : 'loading' }}>
     {error && <div className="lw-status" role="alert"><span>{error}</span>
-      {blocked ? <button type="button" onClick={chooseProfile}>Choose profile</button> :
+      {blocked ? <button type="button" onClick={chooseProfile}>{view.identity ? 'Reload game' : 'Choose profile'}</button> :
         <button type="button" onClick={() => setError('')}>Dismiss</button>}</div>}
     {!blocked && children}
   </GameContext.Provider>

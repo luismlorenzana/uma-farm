@@ -1,17 +1,18 @@
-import { BadRequestException, Body, ConflictException, Controller, Get, Inject, Logger, NotFoundException, Put } from '@nestjs/common'
+import { BadRequestException, Body, ConflictException, Controller, Get, GoneException, Inject, Logger, NotFoundException, Put } from '@nestjs/common'
 import { parseSavePut, SaveParseError, versionOf, type SaveEnvelope } from '@farm/domain'
 import { CurrentUid } from '@luismlorenzana/uma-server/auth'
-import { OFFICIAL_VALLEY_SAVE_REPOSITORY, RevisionConflict, SAVE_REPOSITORY, type SaveRepository } from './save.repository'
+import { OFFICIAL_VALLEY_SAVE_REPOSITORY, RevisionConflict, SAVE_REPOSITORY, VALLEY_SAVE_WRITES, type SaveRepository } from './save.repository'
 
 // GET and PUT /api/save, behind the owner guard (copied from uma-rpg at 30a322a).
-// GET reads v5–v9 in full and v1–v4 as version and account. PUT accepts v6–v9.
-// Refused uploads go to saveRescues. On upgrade the repository backs up the original document.
+// Retired Valley records stay readable for the owner. The canon cutover closes both write routes
+// before validation, so an old client cannot recreate a save or a rescue.
 @Controller('save')
 export class SaveController {
   private readonly logger = new Logger(SaveController.name)
 
   constructor(@Inject(SAVE_REPOSITORY) private readonly saves: SaveRepository,
-    @Inject(OFFICIAL_VALLEY_SAVE_REPOSITORY) private readonly official?: SaveRepository) {}
+    @Inject(OFFICIAL_VALLEY_SAVE_REPOSITORY) private readonly official?: SaveRepository,
+    @Inject(VALLEY_SAVE_WRITES) private readonly valleyWrites = false) {}
 
   private officialSaves(): SaveRepository {
     if (!this.official) throw new NotFoundException()
@@ -30,12 +31,14 @@ export class SaveController {
 
   @Put('official-valley')
   putOfficial(@CurrentUid() uid: string, @Body() body: unknown): Promise<SaveEnvelope> {
+    if (!this.valleyWrites) throw new GoneException('This Valley save is read-only.')
     return this.store(this.officialSaves(), uid, body, 'official')
   }
 
   /** 409 carries the stored envelope so the client can reconcile and retry. */
   @Put()
   put(@CurrentUid() uid: string, @Body() body: unknown): Promise<SaveEnvelope> {
+    if (!this.valleyWrites) throw new GoneException('This Valley save is read-only.')
     return this.store(this.saves, uid, body)
   }
 

@@ -86,25 +86,30 @@ export function filterChapters(chapters: readonly LanternwellChapter[], index: C
   })
 }
 
+const archivedCityIds: Readonly<Record<string, string>> = {
+  highbridge: 'silverbank', solmere: 'amberdune', greenhallow: 'fernbrook', wintercrown: 'whitepeak', tidecross: 'harbourlight',
+}
+export const currentCity = (id: string) => Object.hasOwn(archivedCityIds, id) ? archivedCityIds[id]! : id
+
 type District = { id: string; title: string; places: readonly string[] }
 const CITY_DISTRICTS: Record<string, readonly District[]> = {
-  highbridge: [
+  silverbank: [
     { id: 'heights', title: 'Copper Heights', places: ['copper-height-tower', 'margin-rooms', 'ledger-steps', 'span-overlook'] },
     { id: 'gantry', title: 'Gantry District', places: ['rook-bolt-garage', 'bellweight-gym', 'sidebell-arena', 'span-workers-hall', 'gantry-walk', 'rivet-corner'] },
   ],
-  solmere: [
+  amberdune: [
     { id: 'foundry', title: 'Foundry Quarter', places: ['kiln-stack-tower', 'hearth-exchange', 'ochre-foundry', 'ash-tram-yard', 'dune-rail-promenade'] },
     { id: 'night', title: 'Night District', places: ['flint-arcade', 'evening-glass', 'stillroom-wing', 'silicate-pool', 'saffron-court', 'shadecloth-lane'] },
   ],
-  greenhallow: [
+  fernbrook: [
     { id: 'relay', title: 'Relay Paths', places: ['relay-square', 'pack-exchange', 'long-grass-courts', 'tulip-steps', 'leafhook-lane'] },
     { id: 'gardens', title: 'Garden District', places: ['crown-glass-gardens', 'seed-registry', 'sprig-house', 'common-root-park', 'moss-gate'] },
   ],
-  wintercrown: [
+  whitepeak: [
     { id: 'pass', title: 'North Pass', places: ['north-key-hall', 'fir-snow-depot', 'pass-safety-cabin', 'frost-court-rooms', 'plough-terrace', 'granite-walk'] },
     { id: 'lower', title: 'Lower Bell', places: ['night-cut-works', 'lower-bell-junction', 'low-note-club', 'old-cable-steps'] },
   ],
-  tidecross: [
+  harbourlight: [
     { id: 'waterfront', title: 'Waterfront', places: ['ledger-pier', 'hush-quay', 'salt-apron', 'morning-jetty'] },
     { id: 'theatre', title: 'Theatre District', places: ['harbour-chord-rooms', 'echoline-theatre', 'mirror-ticket-agency', 'glass-fitting-rooms', 'finch-lane'] },
   ],
@@ -117,7 +122,7 @@ export interface PlaceGroup {
 }
 
 export function cityGroups(city: string, places: LanternwellPlace[]): PlaceGroup[] {
-  const knownDistricts = CITY_DISTRICTS[city] ?? []
+  const knownDistricts = CITY_DISTRICTS[currentCity(city)] ?? []
   const arrival = places.filter(p => ['east-jetty-station', 'seagate-ferry-hall'].includes(p.id) ||
     (p.kind === 'station' && !knownDistricts.some(group => group.places.includes(p.id))))
   const base = places.filter(p => p.kind === 'base')

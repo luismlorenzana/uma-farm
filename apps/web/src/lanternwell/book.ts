@@ -36,3 +36,15 @@ export async function legacyBook(value: unknown): Promise<ReleaseChoice | undefi
   const pin = { release: await digest(new TextEncoder().encode(text)), commands: LANTERNWELL_LEGACY_COMMAND_VERSION }
   return { kind: edition.source, profile: edition.source, book: await verifyBook(pin, text, edition.source) }
 }
+
+/** Fresh canon play starts from a selected, authored Lantern House opening. */
+export function requireCanonBook(book: VerifiedBook) {
+  const campaign = book.edition.campaign
+  if (book.edition.source !== 'accepted' || !campaign?.opening?.length) {
+    throw new Error('The Lantern House opening is unavailable.')
+  }
+  if (campaign.homeStories?.some(story => !campaign.homeSchedules?.some(row => row.actor === story.actor))) {
+    throw new Error('The Lanternwell Home schedules are unavailable.')
+  }
+  return book
+}

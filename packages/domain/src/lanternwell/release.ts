@@ -108,6 +108,7 @@ export function lanternwellCompatibility(previous: LanternwellEdition, candidate
     ['script', [...playableScripts(previous).values()], [...playableScripts(candidate).values()]],
     ['perk', previous.campaign?.perks ?? [], candidate.campaign?.perks ?? []],
     ['Home story', previous.campaign?.homeStories ?? [], candidate.campaign?.homeStories ?? []],
+    ['Home schedule', previous.campaign?.homeSchedules ?? [], candidate.campaign?.homeSchedules ?? []],
     ['Home household', previous.campaign?.households ?? [], candidate.campaign?.households ?? []],
   ] as const
   const identify = (entry: typeof groups[number][1][number]) =>

@@ -17,12 +17,21 @@ export interface LanternwellPortrait extends LanternwellPortraitLayer {
 }
 interface OutfitBinding { outfit?: FarmBaseOutfit; expression?: string }
 export type DateBeat = 'invitation' | 'accept' | 'decline'
+export interface LanternwellAreaMap {
+  area: string
+  plate: string
+  width: number
+  height: number
+  anchors: { place: string; x: number; y: number }[]
+}
+
 export interface LanternwellPresentation {
   version: 1
   assets: Record<string, LanternwellAsset>
   portraits: LanternwellPortrait[]
   master?: { version: string; artSha256: string }
   homeScenes?: ({ scene: string } & OutfitBinding)[]
+  areaMaps?: LanternwellAreaMap[]
   places: { place: string; plate: string }[]
   scenes: ({ chapter: string; node: string; plate?: string; actor?: string } & OutfitBinding)[]
   dates: ({ actor: string; route?: string; beat: DateBeat; place?: string; plate?: string } & OutfitBinding)[]
@@ -138,6 +147,21 @@ export function parseLanternwellPresentation(value: unknown, catalog: Lanternwel
     const actor = sceneActors.get(scene) ?? fail('unknown Home scene ' + scene)
     return { scene, ...binding(actor, row) }
   }), row => row.scene, 'Home scene binding'))
+  const areaMaps = optional(input.areaMaps, value => unique(list(value, 'area maps').map(item => {
+    const row = record(item, 'area map')
+    const area = key(row.area, 'map area')
+    if (!catalog.areas.some(entry => entry.id === area)) return fail('unknown map area ' + area)
+    const dimension = (value: unknown) => typeof value === 'number' && Number.isSafeInteger(value) && value > 0 && value <= 8192
+      ? value : fail('invalid map dimensions')
+    const coordinate = (value: unknown) => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1
+      ? value : fail('invalid map anchor')
+    const anchors = unique(list(row.anchors, 'map anchors').map(item => {
+      const value = record(item, 'map anchor')
+      return { place: venue(value.place), x: coordinate(value.x), y: coordinate(value.y) }
+    }), anchor => anchor.place, 'map destination')
+    if (!anchors.length || anchors.length > 32) return fail('invalid map destinations')
+    return { area, plate: assetKey(row.plate), width: dimension(row.width), height: dimension(row.height), anchors }
+  }), row => row.area, 'area map'))
   const places = unique(list(input.places, 'places').map(value => {
     const row = record(value, 'place binding')
     return { place: venue(row.place), plate: assetKey(row.plate) }
@@ -178,5 +202,5 @@ export function parseLanternwellPresentation(value: unknown, catalog: Lanternwel
   }), row => row.chapter + '/' + row.node, 'front binding')
   const unused = Object.keys(assets).find(id => !used.has(id))
   if (unused) fail('unbound asset ' + unused)
-  return { version: 1, assets, portraits, places, scenes, dates, fronts, ...(master && { master }), ...(homeScenes && { homeScenes }) }
+  return { version: 1, assets, portraits, places, scenes, dates, fronts, ...(areaMaps && { areaMaps }), ...(master && { master }), ...(homeScenes && { homeScenes }) }
 }

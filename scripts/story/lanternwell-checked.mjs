@@ -366,12 +366,13 @@ export function appendCheckedStandardArt(presentation, standard, actorIds, revie
   const bindings = standard.bindings ?? {}
   for (const [id, { sha256, bytes }] of Object.entries(bindings.assets ?? {})) addAsset(id, { sha256, bytes })
   for (const [field, identify] of [
+    ['areaMaps', row => row.area],
     ['places', row => row.place],
     ['scenes', row => row.chapter + '/' + row.node],
     ['dates', row => dateScope({ actor: row.actor, id: row.route }) + '/' + row.beat],
     ['fronts', row => row.chapter + '/' + row.node],
   ]) {
-    if (bindings[field]) presentation[field] = checkedSuccessorRows(presentation[field], bindings[field], identify, field)
+    if (bindings[field]) presentation[field] = checkedSuccessorRows(presentation[field] ?? [], bindings[field], identify, field)
   }
   return missing
 }
@@ -404,6 +405,7 @@ export function compileCheckedLanternwell(prior, verified, standard, previousSou
   const compiledDates = []
   const compiledMemories = []
   const compiledHouseholds = []
+  const compiledSchedules = []
   const outfits = new Map()
   let authoredSceneEntries = 0
   let inheritedChapters = 0
@@ -414,6 +416,11 @@ export function compileCheckedLanternwell(prior, verified, standard, previousSou
       const path = 'text/home/' + row.actor + '.json'
       if (previousHomeActors.has(row.actor)) inherited(path)
       const authored = source(path)
+      if (authored.schedule) {
+        const stop = ({ at, days, seasons }) => ({ at, ...(days && { days }), ...(seasons && { seasons }) })
+        const { home, job, routine } = authored.schedule
+        compiledSchedules.push({ actor: row.actor, home, job: stop(job), routine: routine.map(stop) })
+      }
       const story = campaign.homeStories.find(story => story.actor === row.actor)
       const projected = makeHome(row.actor, authored, row, story, compiledDates, compiledMemories, outfits)
       if (!story) campaign.homeStories.push(projected)
@@ -434,6 +441,8 @@ export function compileCheckedLanternwell(prior, verified, standard, previousSou
       }
     }
   }
+  if (compiledSchedules.length) campaign.homeSchedules = checkedSuccessorRows(campaign.homeSchedules ?? [],
+    compiledSchedules, row => row.actor, 'Home schedule')
   campaign.dates = checkedSuccessorRows(campaign.dates, compiledDates, dateScope, 'date')
   campaign.memories = checkedSuccessorRows(memories, compiledMemories, row => row.actor + '/' + row.track + '/' + row.rank, 'Home memory')
   if (compiledHouseholds.length) {

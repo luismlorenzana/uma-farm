@@ -1,6 +1,6 @@
 // A refused upload is kept: a server that sends every upload back and keeps nothing leaves days of play on
 // one phone. Uploads are v6 only. Invented data only.
-import { BadRequestException, ConflictException } from '@nestjs/common'
+import { BadRequestException, ConflictException, GoneException } from '@nestjs/common'
 import { migrateRegionalSave, newSave, upgradeRoster } from '@farm/domain'
 import { describe, expect, it, vi } from 'vitest'
 import { SaveController } from './save.controller'
@@ -10,17 +10,32 @@ const NOW = '2026-11-08T12:00:00.000Z'
 const upload = (uid = 'u') => ({ baseRevision: 3, save: JSON.parse(JSON.stringify(newSave(uid, NOW))) as unknown })
 function fake(put: SaveRepository['put'], rescue: SaveRepository['rescue'] = vi.fn(async () => undefined)) {
   const repo: SaveRepository = { load: async () => EMPTY_ENVELOPE, put, rescue }
-  return { repo, controller: new SaveController(repo) }
+  return { repo, controller: new SaveController(repo, undefined, true) }
 }
 
 describe('the save upload', () => {
+  it('keeps both Valley endpoints read-only after canon cutover, including invalid clients that would create rescues', async () => {
+    const record = { revision: 7, save: newSave('u', NOW) }
+    const repo = (): SaveRepository => ({ load: vi.fn(async () => record), put: vi.fn(), rescue: vi.fn() })
+    const old = repo(), official = repo()
+    const controller = new SaveController(old, official, false)
+    expect(() => controller.put('u', upload())).toThrow(GoneException)
+    expect(() => controller.putOfficial('u', { invalid: true })).toThrow(GoneException)
+    for (const saves of [old, official]) {
+      expect(saves.put).not.toHaveBeenCalled()
+      expect(saves.rescue).not.toHaveBeenCalled()
+    }
+    await expect(controller.load('u')).resolves.toEqual(record)
+    await expect(controller.loadOfficial('u')).resolves.toEqual(record)
+  })
+
   it('routes the official Valley to a distinct revision and rejects either cross-profile upload', async () => {
     const previous = migrateRegionalSave(upgradeRoster(newSave('u', NOW)), {}, 'a'.repeat(64))
     const official = { ...previous, region: { ...previous.region, family: 'official' as const, edition: 'b'.repeat(64) } }
     const old = fake(async (_uid, revision, save) => ({ revision: revision + 1, save })).repo
     const fresh = fake(async (_uid, revision, save) => ({ revision: revision + 1, save })).repo
     old.load = async () => ({ revision: 7, save: previous })
-    const controller = new SaveController(old, fresh)
+    const controller = new SaveController(old, fresh, true)
     await expect(controller.load('u')).resolves.toEqual({ revision: 7, save: previous })
     await expect(controller.loadOfficial('u')).resolves.toEqual(EMPTY_ENVELOPE)
     await expect(controller.putOfficial('u', { baseRevision: 0, save: previous })).rejects.toBeInstanceOf(BadRequestException)

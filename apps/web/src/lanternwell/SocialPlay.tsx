@@ -39,7 +39,7 @@ export function DatesPicker({ actor, place }: { actor?: string; place?: string }
     {!routes.length && <p className="lw-note">{partner || venue ? 'No released dates for this selection.' : 'Choose a partner or venue.'}</p>}
     <div className="lw-game-grid">{routes.map(date => {
       const scene = homeDateStoryFor(rules.edition, { ...date, route: date.id, day: home.turn.day })?.invitation.id
-      const reason = selectedHomeDateReason(rules.edition, home, date.actor, date.id)
+      const reason = selectedHomeDateReason(rules.edition, home, date.actor, date.id, rules.family === 'canon')
       const label = date.label ?? rules.places.get(date.place)?.name ?? 'Date night'
       return <article className="lw-game-card" key={date.actor + '/' + (date.id ?? '')} data-lw-date-route={date.id}>
         <strong>{label}</strong>
@@ -86,7 +86,7 @@ export function SparkPanel({ person, bond, available, base, authoredVisit, mealS
   const nights = Array.from({ length: 7 }, (_, index) => home.turn.day + index)
   const routes = homeDateScripts(rules.edition, person.id)
   const availableRoutes = routes.flatMap(route => {
-    const nightsForRoute = nights.filter(night => !dateBookingReason(rules.edition, home, person.id, night, route.id))
+    const nightsForRoute = nights.filter(night => !dateBookingReason(rules.edition, home, person.id, night, route.id, rules.family === 'canon'))
     return nightsForRoute.length ? [{ route, nights: nightsForRoute }] : []
   })
   const routeId = dateSelection?.actor === person.id ? dateSelection.route : undefined
@@ -100,7 +100,7 @@ export function SparkPanel({ person, bond, available, base, authoredVisit, mealS
     <span>Spark {ready.spark}/100 · {ready.rank ? ready.rank + ' bond' : 'New bond'} · {ready.cost ? 'Bond charged' : 'Base readiness'}</span>
     {fighter && ready.cost > 0 && <span>Next front · +{ready.hp} HP · +{ready.guard} Guard{ready.rank === 'top' && ' · Duo Bloom'}</span>}
     {perks && ranks.length > 0 && <details className="lw-log"><summary>Bond perks</summary>
-      {ranks.map(rank => <p key={rank}>{perks[rank]}</p>)}</details>}
+      {ranks.map(rank => <p key={rank}>{game.words(perks[rank])}</p>)}</details>}
     {rations.length > 0 && (!authoredVisit || mealScene) && <div className="lw-action-row">
       <label className="lw-field">Meal lot<select value={meal?.id} onChange={event => setMealId(event.target.value)}>
         {rations.map(lot => <option key={lot.id} value={lot.id}>
@@ -131,7 +131,7 @@ export function SparkPanel({ person, bond, available, base, authoredVisit, mealS
         })}>Book date night</button>
     </div>}
     {person.romance && bond.romance > 0 && !booking && !free.length &&
-      <span>{dateBookingReason(rules.edition, home, person.id, home.turn.day + 1, routes[0]?.id)}</span>}
+      <span>{dateBookingReason(rules.edition, home, person.id, home.turn.day + 1, routes[0]?.id, rules.family === 'canon')}</span>}
   </>
 }
 
@@ -204,7 +204,7 @@ export function DateNights({ seasonStart }: { seasonStart: number }) {
           beat={opened.event === 'stay' ? 'accept' : opened.event === 'decline' ? 'decline' : 'invitation'} />} />}
         {active === key && script && !opened && <div className="lw-dialogue">
           <DateVisual booking={booking} beat="invitation" />
-          <p>{script.invitation}</p>
+          <p>{game.words(script.invitation)}</p>
           <div className="lw-action-row">{(['accept', 'decline'] as const).map(answer => <button key={answer} type="button"
             disabled={pending} onClick={() => { void send({ kind: 'answer-date', actor: booking.actor, day: booking.day, answer })
               .then(ok => { if (ok) setReplay(key) }) }}>{answer === 'accept' ? 'Yes' : 'Not tonight'}</button>)}</div>
@@ -213,7 +213,7 @@ export function DateNights({ seasonStart }: { seasonStart: number }) {
           <DateVisual booking={booking} beat={booking.result === 'accepted' ? 'accept' : 'decline'}
             homeScene={recorded.find(entry => entry.event === (booking.result === 'accepted' ? 'stay' : 'decline'))?.scene} />
           {recorded.length ? <HomeStoryLines entries={recorded} /> :
-            <><p>{script.invitation}</p><p>{booking.result === 'accepted' ? script.accept : script.decline}</p></>}
+            <><p>{game.words(script.invitation)}</p><p>{game.words(booking.result === 'accepted' ? script.accept : script.decline)}</p></>}
         </div>}
       </article>
     })}</div>

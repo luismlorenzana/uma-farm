@@ -27,7 +27,7 @@ const { useGame, resetGame } = await import('../save/game')
 const { storyReady } = await import('../story/story')
 const { castLens } = await import('../story/load')
 const { FarmRail } = await import('../shell/Bars')
-const { ROUTES } = await import('../app/router')
+const { ROUTES } = await import('../app/legacy-router')
 const { default: HeartsPage } = await import('./HeartsPage')
 const { default: LibraryPage } = await import('../library/LibraryPage')
 

@@ -161,7 +161,8 @@ export function ResidentVisit({ person }: { person: LanternwellPerson }) {
   const currentRules = rules.commandVersion >= LANTERNWELL_COMMAND_VERSION
   const story = storyFor(rules.edition, person.id)
   const authoredVisit = !!story && !base
-  const mealScene = homeStoryOptions(rules.edition, home, person.id).find(option => option.event === 'visit')?.scene.id
+  if (game.identity && !story) return null
+  const mealScene = homeStoryOptions(rules.edition, home, person.id, !!game.identity).find(option => option.event === 'visit')?.scene.id
   const bonus = bondBonus(bond)
   const actions: { visit: HomeVisit; label: string; available: boolean }[] = [{ visit: 'talk', label: night ? 'Spend a night visit' : 'Visit', available: true }]
   if (authoredVisit) actions.length = 0

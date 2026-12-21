@@ -2,6 +2,14 @@
 
 LW1 owns the versioned compiler, the authenticated reader and the device journal. LW2 uses the journal to run Home, Road and Hollow. LW3 owns the accepted Story and standard Art cutover.
 
+## Canon entry
+
+The installed title reads the owner-guarded accepted manifest at `release.json` for a fresh game. The opening must be present in the verified immutable book. A returning device opens its recorded book and command version before checking for any newer selection. The canon identity and opening command begin together under `[owner, "lanternwell-canon"]`. Completed commands and compatible updates use the existing journal revision and archive guards. The release picker and historical keys stay outside the canon entry. [First session and cutover](../handoff/tasks/farm-canon-entry.md)
+
+The canon game stores its journal envelope at the authenticated `/api/save/lanternwell` route. A write carries the last read cloud revision and appends to the known journal. Repeating an identical upload can recover a committed response. A diverging revision keeps the device copy available. Restore verifies the account, family, pinned book and command replay before replacing the local envelope. The retired Valley endpoints continue to serve owner reads and refuse uploads on the cutover build.
+
+Home schedules project the job and routine places from scoped accepted Story. A matching routine takes precedence on its exact season and day. An introduction uses the same schedule and current Home pass in the map, profile and command reducer. The optional `presentation.areaMaps` rows bind an approved image, its intrinsic size and place IDs at normalized positions. The venue directory provides the same destinations through text.
+
 ## Release input and owner reader
 
 Manifest v1 describes one playable release. `kind` is `accepted` or `rehearsal`. Local development also allows `draft`. `profile` is a stable lowercase slug of up to 64 characters. Use `accepted` and `rehearsal` for their respective default profiles. `commands` names the command semantics and accepts 1 for retained journals, 2 for the Home Calendar and prepared fronts, and 3 for authored Home scenes. `release` is the lowercase SHA-256 of the UTF-8 payload and `bytes` is its exact length.
