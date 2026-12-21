@@ -334,6 +334,9 @@ it('keeps the exact active Home date and Hollow front open through the canonical
   const opening = await openingFixture()
   const authored = structuredClone(opening.choice.book.edition)
   const campaign = authored.campaign!
+  const route = campaign.scripts[0]!
+  route.nodes.unshift({ id: 'pause-approach', kind: 'scene', lines: [{ speaker: 'reed', text: 'The lantern is ready.' }], next: route.start })
+  route.start = 'pause-approach'
   const original = campaign.homeStories![0]!.date!
   const from = campaign.dates![0]!
   const copy = (scene: typeof original.invitation) => ({ ...scene, id: 'pause-' + scene.id })
@@ -369,10 +372,8 @@ it('keeps the exact active Home date and Hollow front open through the canonical
   const date = view.play.home.activeStory!
   await send({ kind: 'next-home-story', key: date.key, line: date.line })
   await send({ kind: 'open-route', chapter: 'first-light', returnTo: '/lanternwell/home/lantern-house/well' })
-  await send({ kind: 'enter-front', node: 'camp', fighters: ['reed'] })
-  await send({ kind: 'fight', node: 'front', action: { kind: 'light' } })
-  expect(view.play.active?.battle).toBeDefined()
-  const expected = view
+  expect(view.play.active?.node).toBe('pause-approach')
+  let expected = view
   const router = await mount('/')
   const press = (name: string) => click(() => button(name))
   const check = async () => {
@@ -394,6 +395,18 @@ it('keeps the exact active Home date and Hollow front open through the canonical
   await check()
   await click(() => [...host.querySelectorAll('a')].find(link => link.textContent === 'Continue chapter'))
   expect(router.state.location.pathname).toBe('/lanternwell/chapters/first-light')
+  expect(host.textContent).toContain('The lantern is ready.')
+  await press('Auto')
+  await press('Menu')
+  await act(async () => { await new Promise(resolve => setTimeout(resolve, 2400)) })
+  await check()
+  await press('Close')
+  await press('Auto')
+  await press('Continue')
+  await press('Enter the Hollow')
+  await press('Light the lantern')
+  expected = (await readCanonProfile(account.uid, offline))!
+  expect(expected.play.active?.battle).toBeDefined()
   expect(host.querySelector('.lw-hollow')).not.toBeNull()
   await press('Menu')
   await press('Settings')
