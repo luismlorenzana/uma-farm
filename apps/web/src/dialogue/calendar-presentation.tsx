@@ -1,5 +1,7 @@
-import { calendarArtArchive, calendarPortrait, calendarSplash, parseCalendarArt, type CalendarArt, type CalendarImage, type CalendarPortraitRequest, type CalendarSplashRequest } from '@farm/domain'
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { calendarArtArchive, calendarSplash, parseCalendarArt, type CalendarArt, type CalendarImage, type CalendarPortraitRequest, type CalendarSplashRequest } from '@farm/domain'
+import { createDialoguePortraitResolver, FullFramePortrait as SharedPortrait,
+  type DialogueFrame, type DialoguePortraitOutfit } from '@luismlorenzana/uma-stage/dialogue'
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { CONTENT } from '../content/client'
 
 const selections = new Map<string | undefined, { until: number; result: Promise<CalendarArt | undefined> }>()
@@ -67,23 +69,58 @@ export function useFullFrame(files: readonly CalendarImage[], identity: string, 
   return picture?.identity === identity && picture.key === key ? picture : undefined
 }
 
+const portraitResolvers = new WeakMap<CalendarArt, Partial<Record<CalendarPortraitRequest['mode'], ReturnType<typeof createDialoguePortraitResolver>>>>()
+
+function resolvePortrait(art: CalendarArt | undefined, request: CalendarPortraitRequest | undefined) {
+  if (!art || !request) return []
+  let resolvers = portraitResolvers.get(art)
+  if (!resolvers) {
+    resolvers = {}
+    portraitResolvers.set(art, resolvers)
+  }
+  let resolve = resolvers[request.mode]
+  if (!resolve) {
+    const native = [...art.portraits.values()].filter(row => row.mode === request.mode)
+    const key = ({ release, actorId, consumer, outfitId }: CalendarPortraitRequest) => [release, actorId, consumer, outfitId].join('/')
+    const outfits = new Map<string, DialoguePortraitOutfit & { expressions: Record<string, DialogueFrame> }>()
+    for (const row of native) {
+      if (row.expressionId !== 'neutral') continue
+      const { release, actorId, consumer, outfitId, asset, defaultOutfit } = row
+      outfits.set(key(row), { release, actorId, consumer, outfitId, neutral: asset, expressions: {},
+        ...(defaultOutfit && { defaultNeutral: true }) })
+    }
+    for (const row of native) {
+      if (row.expressionId !== 'neutral') outfits.get(key(row))!.expressions[row.expressionId] = row.asset
+    }
+    resolve = createDialoguePortraitResolver([...outfits.values()])
+    resolvers[request.mode] = resolve
+  }
+  return resolve(request).filter(choice => !art.revoked.has(choice.frame.path))
+}
+
 export function FullFramePortrait({ request, label, fallback, revision }: {
   request?: CalendarPortraitRequest; label: string; fallback: ReactNode; revision?: string;
 }) {
   const art = useCalendarArt(request?.release, revision)
-  const candidates = request ? calendarPortrait(art, request) : []
   const identity = request ? [request.mode, request.release, request.actorId, request.outfitId, request.expressionId, request.consumer].join('/') : ''
-  const picture = useFullFrame(candidates, identity + '/' + (art?.revision ?? ''), art?.revision)
-  const [failed, setFailed] = useState<string>()
-  if (!picture || failed === picture.url) return fallback
-  return <img alt={label} draggable={false} src={picture.url} onError={() => setFailed(picture.url)}
-    className="block h-full w-auto max-w-full object-contain select-none" data-full-frame={identity}
-    width={picture.file.width} height={picture.file.height} />
+  const choices = useMemo(() => resolvePortrait(art, request), [art, identity]) // eslint-disable-line react-hooks/exhaustive-deps
+  const read = useCallback(async (frame: DialogueFrame) => {
+    const file = art?.files.get(frame.path)
+    if (!art || !file || art.revoked.has(file.path)) throw new Error('The selected dialogue frame is unavailable.')
+    return readCalendarImage(file, art.revision)
+  }, [art])
+  const first = choices[0]?.frame
+  if (!first) return fallback
+  return <span className="block h-full max-w-full shrink-0" style={{ aspectRatio: first.width + ' / ' + first.height }} data-full-frame={identity}>
+    <SharedPortrait identity={identity + '/' + art!.revision} label={label} choices={choices} read={read}
+      fallback={fallback} className="grid size-full place-items-center overflow-hidden" />
+  </span>
 }
 
 export function PreloadFullFrame({ request, revision }: { request?: CalendarPortraitRequest; revision?: string }) {
   const art = useCalendarArt(request?.release, revision)
-  const file = request && calendarPortrait(art, request)[0]
+  const frame = resolvePortrait(art, request)[0]?.frame
+  const file = frame && art?.files.get(frame.path)
   useEffect(() => {
     if (file && art) void readCalendarImage(file, art.revision).catch(() => undefined)
   }, [file, art])

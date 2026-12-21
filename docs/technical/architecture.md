@@ -76,7 +76,7 @@ uma-platform, never in a copy here.
 | `@luismlorenzana/uma-kit` | 0.20.0 | web | Theme and appearance, the landscape stage (`KitStage`), the app frame with its left rail and top bar (0.20.0's landscape variants), its side panels (regular and wide) and the quick look's panel, boot gates, Google sign-in, the content client, the update prompt, the Hub map, the album |
 | `@luismlorenzana/uma-art` | 2.31.0 | web | The bar's, map's, item and emote art |
 | `@luismlorenzana/uma-data` | 1.12.0 web, 1.10.0 domain | web, domain | Master data, portrait and illustration manifests, walking sprites and gallery thumbnails. Synthetic fixtures from `/testing`. |
-| `@luismlorenzana/uma-stage` | 0.9.0 | web | Shared HD-2D rendering, fixed room cameras and walking sprite atlases |
+| `@luismlorenzana/uma-stage` | 0.10.0 | web | Shared HD-2D rendering, fixed room cameras, walking sprite atlases and full-frame dialogue |
 | `@luismlorenzana/uma-work` | 0.1.0 | web, domain | The Warehouse's stock types (the work engine's screens are retired with the work board) |
 | `@luismlorenzana/uma-server` | 0.2.0 | api | The owner guard, the master data proxy, the private pack route |
 
