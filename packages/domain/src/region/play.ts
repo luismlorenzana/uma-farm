@@ -38,6 +38,7 @@ import { onFarmToday } from '../town/town'
 import { expireFestivalPlan, releaseFestivalPlan } from '../festivals/journal'
 
 import type { ValleyDates } from './date-state'
+import type { ValleyEndings } from './ending-state'
 
 export interface RegionalState {
   turn: RegionalTurn
@@ -49,6 +50,7 @@ export interface RegionalState {
   estate: Estate
   visitors: Visit[]
   dates?: ValleyDates
+  endings?: ValleyEndings
   stay?: true
   /** When present, homeTown is the active roster. Unlisted records are retained for a later edition. */
   edition?: string

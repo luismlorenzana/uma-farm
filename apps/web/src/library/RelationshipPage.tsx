@@ -85,6 +85,10 @@ export function RelationshipPage({ save, pack, days, id, nameOf, homePack = pack
   const talkStatus = talked ? 'Already talked today' : talks ? 'Costs 1 action' : 'No regular actions left'
   const turn = valley?.region.turn
   const room = valley?.region.estate.residents[id]
+  const endingReplay = valley?.region.endings?.completed.some(run => run.actor === id)
+  const endingPaused = valley?.region.endings?.open?.actor === id
+  const personalEnding = valley?.region.family === 'official' &&
+    (endingReplay || endingPaused || pack.scripted.get(id)?.has('personal-ending'))
   const availableTonight = valley ? !!room && !away && turn?.phase === 'night' : nightAvailable(save, pack, id)
   const visitLimit = turn ? REGION_BUDGETS[turn.budget].night : NIGHT_VISITS
   const remaining = availableTonight ? turn ? regionalActionsLeft(turn) : visitLimit - nightVisitCount(save) : 0
@@ -109,6 +113,9 @@ export function RelationshipPage({ save, pack, days, id, nameOf, homePack = pack
       <RelationshipCredits pack={pack} nameOf={nameOf} initial={id} />
       {valley && <Link className="lib-button" to={withParam(location, 'sheet', 'dates') + '&datePartner=' + encodeURIComponent(id)}
         state={{ back: true }}>Dates</Link>}
+      {personalEnding && <Link className="lib-button"
+        to={withParam(location, 'sheet', 'personal-ending') + '&endingActor=' + encodeURIComponent(id)}
+        state={{ back: true }}>{endingReplay ? 'Replay personal ending' : endingPaused ? 'Resume ending' : 'Personal ending'}</Link>}
       <Link className="lib-button" to={heartsHref} state={{ back: true }}>Her actions ›</Link>
     </div>
     <div className="lib-relationship">

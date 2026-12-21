@@ -25,13 +25,15 @@ import { FarmContext } from '../world/FarmContext'
 const Tonight = lazy(() => import('./Tonight'))
 const CalendarScreen = lazy(() => import('./CalendarScreen'))
 const ValleyDates = lazy(() => import('./ValleyDates'))
+const ValleyPersonalEnding = lazy(() => import('./ValleyPersonalEnding'))
 const WhatNext = lazy(() => import('./WhatNext'))
 
-export default function LoopSheets({ sheet }: { sheet: 'end' | 'fast-advance' | 'calendar' | 'dates' | 'bin' | 'shop' | 'rank' | 'next' }) {
+export default function LoopSheets({ sheet }: { sheet: 'end' | 'fast-advance' | 'calendar' | 'dates' | 'personal-ending' | 'bin' | 'shop' | 'rank' | 'next' }) {
   const close = useClose()
   switch (sheet) {
     case 'end': return <EndDay />
     case 'fast-advance': return <FastAdvance onClose={close} />
+    case 'personal-ending': return <Suspense fallback={null}><ValleyPersonalEnding onClose={close} /></Suspense>
     case 'dates': return <Suspense fallback={null}><ValleyDates onClose={close} /></Suspense>
     case 'calendar': return <Suspense fallback={null}><CalendarScreen onClose={close} /></Suspense>
     case 'bin': return <BinSheet onClose={close} />
@@ -52,6 +54,7 @@ function useClose(): () => void {
     params.delete('calendarUma')
     params.delete('calendarTown')
     params.delete('datePartner')
+    params.delete('endingActor')
     const rest = params.toString()
     leave(`${location.pathname}${rest ? `?${rest}` : ''}`)
   }

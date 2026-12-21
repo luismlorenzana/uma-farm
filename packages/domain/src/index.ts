@@ -266,5 +266,7 @@ export * from './lanternwell/readback'
 export * from './lanternwell/presentation'
 
 export * from './region/valley-dates'
+export * from './region/valley-endings'
+export type { ValleyEndingRun } from './region/ending-state'
 export type { ValleyDateRun, ValleyDates } from './region/date-state'
 export * from './story/calendar-art'

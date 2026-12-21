@@ -5,7 +5,8 @@ import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { realGcloud } from './ship.mjs'
 import { standardFile } from './tier-release.mjs'
-import { applyApprovedDates, assertStoryOnly, readDateApproval, same, verifiedJson } from './official-valley-dates.mjs'
+import { applyApprovedStory, assertStoryOnly, officialStoryApprovalPin, readOfficialStoryApproval, same, verifiedJson } from './official-valley-dates.mjs'
+import { releasedStoryPack } from '../../packages/domain/src/story/release.ts'
 import { parseFarmPlates, parseTierRelease, OFFICIAL_VALLEY_POINTER, tierFiles, validateTierIndexes } from '../../packages/domain/src/region/tier-release.ts'
 
 const farm = 'uma-farm-content'
@@ -112,12 +113,13 @@ export async function prepareStorySelection(storage, selected, current, release,
   const [priorRoster, priorIndex] = await Promise.all([plan.previous.roster, plan.previous.story].map(read))
   const verified = validateTierIndexes(plan.previous, priorRoster, priorIndex)
   assertStoryOnly(plan.previous, release, verified.roster, roster, verified.story, story, approval)
+  const pack = approval.kind === 'official-valley-personal-endings' ? await releasedStoryPack(verified.story, (_, ref) => read(ref)) : null
   await batch([...approval.byActor], 12, async ([actor, changes]) => {
     const name = 'route-' + actor
     const old = await read(verified.story.files[name])
     const next = verifiedJson(await data(story.files[name].path), story.files[name])
-    if (!same(applyApprovedDates(verified.story, actor, old, changes), next)) {
-      throw new Error('The staged Story route differs from the exact accepted date events.')
+    if (!same(applyApprovedStory(verified.story, actor, old, changes, approval, pack), next)) {
+      throw new Error('The staged Story route differs from the exact accepted Story events.')
     }
   })
   await batch(plan.previous.retained ?? [], 12, async ref => {
@@ -137,9 +139,9 @@ async function main() {
   const candidate = await data('active.json'), release = parseTierRelease(parse(candidate))
   if (release.family !== 'official' || release.retained?.length) throw new Error('Expected an unselected official Valley candidate.')
   const receipt = parse(await data('official-valley-receipt.json'))
-  const approval = approvalFile && approvalSha ? await readDateApproval(approvalFile, approvalSha) : null
+  const approval = approvalFile && approvalSha ? await readOfficialStoryApproval(approvalFile, approvalSha) : null
   if (approval || receipt.storyApproval || approvalFile || approvalSha) {
-    if (!approval || !same(receipt.storyApproval, { previous: approval.previous, sha256: approval.sha256, dates: approval.events.length })) {
+    if (!approval || !same(receipt.storyApproval, officialStoryApprovalPin(approval))) {
       throw new Error('The candidate needs its exact independently pinned Story approval.')
     }
   }
