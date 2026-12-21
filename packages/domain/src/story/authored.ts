@@ -111,7 +111,8 @@ export const EVENING_SCENES = [
 ] as const
 /** Every event a route may write: the rungs, her life's events, her occasions and the evenings' scenes. Each one it
  * leaves out plays the default story's (`default-story.ts`). */
-export const STORY_EVENTS: readonly string[] = [...RUNGS, ...LIFE_EVENTS, ...OCCASIONS, ...EVENING_SCENES]
+export const PERSONAL_ENDING = 'personal-ending'
+export const STORY_EVENTS: readonly string[] = [...RUNGS, ...LIFE_EVENTS, ...OCCASIONS, ...EVENING_SCENES, PERSONAL_ENDING]
 
 export type StoryPlace = typeof STORY_PLACES[number]
 export type Festival = typeof FESTIVALS[number]
@@ -439,7 +440,7 @@ export interface Route {
   characterId?: string
   events: { id: string; outfit?: StoryOutfit; outing?: OutfitDateChoice; steps: Step[];
     /** The selectable date scene. Ordinary outings continue to play steps. */
-    directDate?: Step[] }[]
+    directDate?: Step[]; ending?: { dateId: string; dateVenue: string } }[]
 }
 export interface PairConversations { a: string; b: string; levels: { hearts: number; place?: StoryPlace; outfit?: StoryOutfit; steps: Step[] }[] }
 
@@ -1681,6 +1682,14 @@ export function checkRoute(raw: unknown, id: string, bible: UmaBible | null, ctx
       if (!outfitDate(e.id)) own.errors.push(`${where}: a direct date needs an authored date slot`)
       else checkSteps(e.directDate, where + ' direct date', { ...sc, wording: true }, own)
     }
+    if (e.id === PERSONAL_ENDING) {
+      const venue = Array.isArray(e.steps) ? e.steps[0]?.place : undefined
+      if (!isObject(e.ending) || Object.keys(e.ending).length !== 2 || typeof e.ending.dateId !== 'string' ||
+          !outfitDate(e.ending.dateId) || typeof e.ending.dateVenue !== 'string' || !WORLD_ID.test(e.ending.dateVenue) ||
+          !oneOf(STORY_PLACES, venue)) {
+        own.errors.push(`${where}: needs an exact selected date, date venue and native ending venue`)
+      }
+    } else if (e.ending !== undefined) own.errors.push(`${where}: ending metadata belongs to a personal ending`)
     f.notes.push(...own.notes)
     if (own.errors.length > 0) {
       f.errors.push(...own.errors.map((x, k) => (k === own.errors.length - 1 ? `${x} (the event is skipped)` : x)))

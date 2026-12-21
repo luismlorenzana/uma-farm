@@ -417,6 +417,8 @@ actions, plus the contest actions.
 
 In Valley, **Dates** in Calendar and on a resident's Relationship page opens the same picker. Only a released authored route with an exact venue and both invitation outcomes can begin. The picker keeps the chosen partner, venue, Story edition and scene choices through reloads. A date finishes for two daytime actions or one shared night visit. Its season and ordinary outing slot do not determine when it is available. Declining gives no relationship reward. Completed dates open as read-only replays from the picker. The current pass stays open while a date is paused, and existing outings and wedding bookings keep their ordinary rules.
 
+In New Valley, a resident with a released personal ending offers **Personal ending** on her Library Relationship page. To start, marry her, share a household, finish S5, and stay on the specific selected date and venue her ending requires. Opening, pausing, and finishing the scene cost no actions and leave the farm calendar alone. Resume keeps the original Story edition, venue, and choices even after an official edition update. Completing the scene writes one receipt, which opens a read-only replay on the same page.
+
 
 For an owner-requested restart of the first Spring, the date can return to Spring 1, Year 1 while the farm keeps
 completed turns, today's spent actions, earned progress, and running countdowns.

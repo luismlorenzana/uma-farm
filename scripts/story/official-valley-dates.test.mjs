@@ -6,7 +6,7 @@ import { test } from 'node:test'
 import './register-resolver.mjs'
 import { buildRelease } from './release.mjs'
 
-const { compileOfficialDateStory, readDateApproval, verifiedJson, assertCompletedDate, sha256 } = await import('./official-valley-dates.mjs')
+const { compileOfficialStory, readOfficialStoryApproval, verifiedJson, assertCompletedDate, sha256 } = await import('./official-valley-dates.mjs')
 const { composeOfficialStoryPointer, prepareStorySelection } = await import('./official-valley-publish.mjs')
 const { activeTierMembers, FARM_TIERS } = await import('../../packages/domain/src/region/tier.ts')
 const { FIRST_ID, BRIDGE_ID, tierFixture, tierStoryFixture } = await import('../../packages/domain/src/region/tier.fixture.ts')
@@ -65,8 +65,8 @@ async function receipt(root, previous, actor, event, generation) {
     events: [{ actorId: actor, routeId, venueId: 'plaza', path: 'event.json', bytes: eventBytes.length, sha256: sha256(eventBytes) }],
   })
   await writeFile(thisPath, bytes)
-  await assert.rejects(readDateApproval(thisPath, '0'.repeat(64)), /independently supplied digest/)
-  return readDateApproval(thisPath, sha256(bytes))
+  await assert.rejects(readOfficialStoryApproval(thisPath, '0'.repeat(64)), /independently supplied digest/)
+  return readOfficialStoryApproval(thisPath, sha256(bytes))
 }
 
 test('publishes compatible groups, resumes a paused pinned date and preserves replay and future bookings', async t => {
@@ -76,7 +76,7 @@ test('publishes compatible groups, resumes a paused pinned date and preserves re
   const initialRelease = await fixture(original)
   const initialBytes = await readFile(join(original, 'active.json'))
   const groupOne = await receipt(join(root, 'approval-one'), initialBytes, FIRST_ID, approved(FIRST_ID, 'First'), '11')
-  const one = await compileOfficialDateStory(original, out, groupOne, 'development')
+  const one = await compileOfficialStory(original, out, groupOne, 'development')
   const releaseOne = await load(one.stage, 'active.json')
   const first = composeOfficialStoryPointer(releaseOne, initialBytes, groupOne)
   assert.equal(first.snapshot.ref.edition, initialRelease.roster.sha256)
@@ -84,7 +84,7 @@ test('publishes compatible groups, resumes a paused pinned date and preserves re
   await writeFile(join(one.stage, 'official-valley-selected-pointer.json'), first.bytes)
 
   const groupTwo = await receipt(join(root, 'approval-two'), first.bytes, BRIDGE_ID, approved(BRIDGE_ID, 'Second'), '12')
-  const two = await compileOfficialDateStory(one.stage, out, groupTwo, 'development')
+  const two = await compileOfficialStory(one.stage, out, groupTwo, 'development')
   const releaseTwo = await load(two.stage, 'active.json')
   const selected = composeOfficialStoryPointer(releaseTwo, first.bytes, groupTwo)
   assert.deepEqual(JSON.parse(selected.bytes).retained, [selected.snapshot.ref, first.snapshot.ref])
@@ -107,7 +107,7 @@ test('publishes compatible groups, resumes a paused pinned date and preserves re
   await assert.rejects(choose('13', first.bytes), /selector changed/)
   assert.equal((await choose('13', selected.bytes)).priorGeneration, null)
   assert.throws(() => composeOfficialStoryPointer(releaseTwo, initialBytes, groupTwo), /exact approved official predecessor/)
-  await assert.rejects(compileOfficialDateStory(original, out, groupTwo, 'development'), /signed predecessor/)
+  await assert.rejects(compileOfficialStory(original, out, groupTwo, 'development'), /signed predecessor/)
 
   const published = async (rootDir, release) => {
     const get = read(rootDir)
@@ -194,7 +194,142 @@ test('refuses a missing or unreachable consent branch and preserves exact approv
     }] }, /lacks its original venue or its two outcomes/],
   ]) {
     const approval = await receipt(join(root, name), previous, FIRST_ID, event, '11')
-    await assert.rejects(compileOfficialDateStory(original, out, approval, 'development'), reason)
+    await assert.rejects(compileOfficialStory(original, out, approval, 'development'), reason)
   }
   assert.throws(() => assertCompletedDate([{ narrate: 'No invitation.' }]), /without its authored/)
+})
+
+test('admits a scoped ending and native dependencies, resumes after dawn adoption and settles once', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'farm-official-ending-fixture-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const original = join(root, 'original'), out = join(root, 'candidates')
+  await fixture(original)
+  const bytes = await readFile(join(original, 'active.json'))
+  const dates = await receipt(join(root, 'dates'), bytes, FIRST_ID, approved(FIRST_ID, 'First'), '21')
+  const dated = await compileOfficialStory(original, out, dates, 'development')
+  const datedRelease = await load(dated.stage, 'active.json')
+  const previous = composeOfficialStoryPointer(datedRelease, bytes, dates)
+  await writeFile(join(dated.stage, 'official-valley-selected-pointer.json'), previous.bytes)
+
+  const { playValleyEnding, valleyEndingCursor, valleyEndingRoute } = await import('../../packages/domain/src/region/valley-endings.ts')
+  const ending = {
+    id: 'personal-ending', ending: { dateId: routeId, dateVenue: 'plaza' }, steps: [
+      { place: 'dorm' }, { say: FIRST_ID, line: 'Do you remember the first harvest?' },
+      { when: 'harvest-together', then: [{ say: BRIDGE_ID, line: 'I remember both of you.' }], else: [{ narrate: 'The room was quiet.' }] },
+      { choice: [{ text: 'Keep the note' }, { text: 'Put it by the window', then: [{ narrate: 'The window caught the light.' }] }] },
+      { narrate: 'We sat together until dark.' },
+    ],
+  }
+  const wedding = { id: 'wedding', steps: [{ place: 'chapel-bell' }, { say: FIRST_ID, line: 'I do.' }] }
+  const s5 = { id: 's5', steps: [{ place: 'dorm' }, { say: FIRST_ID, line: 'We have a home.' }] }
+  const folder = join(root, 'ending-receipt')
+  await mkdir(folder)
+  async function endingApproval(events) {
+    const reviewed = await Promise.all(events.map(async event => {
+      const body = encode(event), path = event.id + '.json'
+      await writeFile(join(folder, path), body)
+      return { actorId: FIRST_ID, routeId: event.id, venueId: event.steps[0].place, path, sha256: sha256(body), bytes: body.length }
+    }))
+    const receiptBytes = encode({ version: 1, kind: 'official-valley-personal-endings', status: 'accepted', events: reviewed,
+      previous: { edition: dated.edition, generation: '22', sha256: sha256(previous.bytes) } })
+    const approvalPath = join(folder, 'accepted.json')
+    await writeFile(approvalPath, receiptBytes)
+    return readOfficialStoryApproval(approvalPath, sha256(receiptBytes))
+  }
+
+  await assert.rejects(compileOfficialStory(dated.stage, out, await endingApproval([ending, s5]), 'development'), /authored S5 and wedding/)
+  await assert.rejects(compileOfficialStory(dated.stage, out,
+    await endingApproval([{ ...ending, ending: { ...ending.ending, dateVenue: 'orchard-bench' } }, wedding, s5]), 'development'), /date and venue/)
+  await assert.rejects(compileOfficialStory(dated.stage, out,
+    await endingApproval([{ ...ending, steps: [{ place: 'dorm' }, { say: '9900000', line: 'A missing speaker.' }] }, wedding, s5]),
+    'development'), /speaker is missing/)
+  const approval = await endingApproval([ending, wedding, s5])
+  const candidate = await compileOfficialStory(dated.stage, out, approval, 'development')
+  assert.equal(candidate.acceptedEndings, 1)
+  const release = await load(candidate.stage, 'active.json')
+  const select = composeOfficialStoryPointer(release, previous.bytes, approval)
+  assert.equal(select.snapshot.ref.edition, dated.edition)
+  assert.deepEqual(release.plates, datedRelease.plates)
+
+  const index = await read(candidate.stage)('index', release.story)
+  const roster = await read(candidate.stage)('roster', release.roster)
+  const priorObjects = new Map([[previous.snapshot.ref.path, bytes]])
+  for (const ref of [datedRelease.roster, datedRelease.story, ...datedRelease.files]) {
+    priorObjects.set(ref.path, await readFile(join(dated.stage, ref.path)))
+  }
+  const storage = {
+    meta: async (_, key) => priorObjects.has(key.slice(9)) ? { generation: '22' } : undefined,
+    read: async (_, key) => priorObjects.get(key.slice(9)),
+  }
+  const choose = generation => prepareStorySelection(storage, { generation }, previous.bytes, release, approval, roster, index,
+    name => readFile(join(candidate.stage, name)))
+  assert.equal((await choose('22')).priorGeneration, '22')
+  await assert.rejects(choose('23'), /selector changed/)
+  const pack = { ...await releasedStoryPack(index, read(candidate.stage)), edition: candidate.edition }
+  const route = await pack.route(FIRST_ID)
+  assert.deepEqual(route.events.find(event => event.id === routeId).steps, initial(FIRST_ID).steps)
+  assert.deepEqual(route.events.find(event => event.id === 'wedding'), wedding)
+
+  const base = upgradeRoster({ ...newSave('official-ending-fixture', stamp),
+    roster: { [FIRST_ID]: newRosterUma(1) },
+    love: { [FIRST_ID]: { ...newLove(), stage: 'spouse', level: 5, wed: 1, flags: ['harvest-together'] } },
+    memories: { [FIRST_ID]: ['s5'] },
+  })
+  const fresh = activateRegionalTier(base, roster, candidate.edition)
+  const start = { kind: 'start', actor: FIRST_ID, edition: candidate.edition, venue: 'dorm' }
+  assert.throws(() => playValleyEnding(openRegionalSave(fresh), pack, route, start), /New Valley/)
+  let state = openRegionalSave({ ...fresh, region: { ...fresh.region, family: 'official' } })
+  assert.throws(() => playValleyEnding(state, pack, route, start), /required date/)
+  state = domain.playValleyDate(state, pack, route, {
+    kind: 'start', instance: 1, edition: candidate.edition, actor: FIRST_ID, route: routeId, venue: 'plaza', phase: regionalPhaseKey(state.turn),
+  })
+  state = domain.playValleyDate(state, pack, route, { kind: 'advance', instance: 1, line: 0 })
+  const afterChoice = choice => {
+    let date = domain.playValleyDate(state, pack, route, { kind: 'advance', instance: 1, line: state.dates.open.line, choice })
+    date = domain.playValleyDate(date, pack, route, { kind: 'advance', instance: 1, line: date.dates.open.line })
+    return domain.playValleyDate(date, pack, route, { kind: 'finish', instance: 1, line: date.dates.open.line })
+  }
+  assert.throws(() => playValleyEnding(afterChoice(1), pack, route, start), /choose to stay/)
+  state = afterChoice(0)
+  assert.throws(() => playValleyEnding({ ...state, save: { ...state.save, memories: {} } }, pack, route, start), /final relationship scene/)
+  assert.throws(() => playValleyEnding({ ...state, estate: { ...state.estate, residents: {} } }, pack, route, start), /share a home/)
+  state = playValleyEnding(state, pack, route, start)
+  assert.equal(playValleyEnding(state, pack, route, start), state)
+  assert.throws(() => playValleyEnding(state, pack, route, { ...start, kind: 'finish', line: 0 }), /Finish the authored/)
+  state = playValleyEnding(state, pack, route, { ...start, kind: 'advance', line: 0 })
+  const plan = valleyEndingRoute(pack, FIRST_ID, route)
+  assert.equal(valleyEndingCursor(plan, state.endings.open).step.say, BRIDGE_ID)
+  const { forTown } = tierStories(pack, roster)
+  for (let pass = 0; pass < 11; pass++) state = finishRegionalPlayPhase(state, regionalPhaseKey(state.turn), forTown)
+  const successor = 'f'.repeat(64)
+  const adopted = activateRegionalTier(encodeRegionalSave(state), roster, successor)
+  assert.equal(adopted.region.edition, successor)
+  const persisted = JSON.parse(JSON.stringify(adopted))
+  assert.throws(() => parseSave({ ...persisted, region: { ...persisted.region,
+    endings: { completed: [], open: { ...persisted.region.endings.open, date: 2 } } } }), /completed stay/)
+  state = openRegionalSave(parseSave(persisted))
+  assert.equal(state.endings.open.edition, candidate.edition)
+  assert.deepEqual(state.endings.open.flags, ['harvest-together'])
+  const wrongPack = { ...pack, edition: successor }
+  assert.throws(() => playValleyEnding(state, wrongPack, route, { ...start, kind: 'advance', line: 2 }), /recorded New Valley edition/)
+  const before = state
+  const advance = choice => {
+    state = playValleyEnding(state, pack, route, { ...start, kind: 'advance', line: state.endings.open.line, choice })
+  }
+  advance()
+  advance(1)
+  advance()
+  advance()
+  const finish = { ...start, kind: 'finish', line: state.endings.open.line }
+  state = playValleyEnding(state, pack, route, finish)
+  assert.equal(playValleyEnding(state, pack, route, finish), state)
+  assert.deepEqual(state.save, before.save)
+  assert.deepEqual(state.turn, before.turn)
+  assert.deepEqual(state.dates, before.dates)
+  const reopened = parseSave(JSON.parse(JSON.stringify(encodeRegionalSave(state))))
+  const record = reopened.region.endings.completed[0]
+  const replay = valleyEndingCursor(plan, { ...record, line: 0 })
+  assert.ok(replay.steps.some(step => step.narrate === 'The window caught the light.'))
+  assert.ok(replay.steps.some(step => step.say === BRIDGE_ID))
+  assert.equal(record.edition, candidate.edition)
 })
