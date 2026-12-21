@@ -12,6 +12,8 @@ const labels: Record<HomeStoryReceipt['event'], string> = {
   'household-night': 'Married evening', 'household-morning': 'Morning visit',
 }
 
+export const homeStoryLabel = (entry: HomeStoryReceipt) => labels[entry.event]
+
 export function ActiveHomeStory({ visual, firstMorning }: { visual?: ReactNode; firstMorning?: boolean }) {
   const game = useLanternwellGame()
   const navigate = useNavigate()
@@ -30,7 +32,7 @@ export function ActiveHomeStory({ visual, firstMorning }: { visual?: ReactNode; 
   const bookingKey = homeStoryBooking(run)
   const booking = bookingKey ? game.play.home.dates?.[bookingKey] : undefined
   const dateLabels = homeDateStoryFor(rules.edition, booking)?.labels
-  return <section className="lw-dialogue" aria-label={labels[run.event]}>
+  return <section className="lw-dialogue" aria-label={homeStoryLabel(run)}>
     {visual ?? <div className="lw-scene-visuals">
       <StandardBackdrop presentation={presentation} place={scene.place} consumer={'home-' + scene.id} />
       {person && <StandardPortrait dialogue presentation={presentation} actor={person.id}

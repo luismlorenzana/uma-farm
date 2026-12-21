@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useContext, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { FARM_COMBAT_OUTFITS, activeNode, beginHollow, canFullBloom, chapterAccess, chapterPrerequisites, fighterPreview, freeLot, homeIntroductionComplete, hollowIntent, hollowStep,
   lanternwellReturnPath, LANTERNWELL_COMMAND_VERSION, OPPOSED_ELEMENT,
   type ChapterNode, type ChapterReceipt, type ChapterRun, type LanternwellChapter } from '@farm/domain'
-import { useLanternwellGame, type GameContextValue } from './GameContext'
+import { LanternwellPause, useLanternwellGame, type GameContextValue } from './GameContext'
 import { areaHref, chapterHref, chapterTitle, tabHref, personHref, type CatalogIndex } from './model'
 
 import { chapterVisual, seasonalPortrait, StandardBackdrop, StandardPicture, StandardPortrait } from './Presentation'
@@ -197,7 +197,7 @@ function FrontReplay({ front, index }: { front: ChapterReceipt['fronts'][number]
   </details>
 }
 
-function Journal({ receipt, game }: { receipt: ChapterReceipt; game: GameContextValue }) {
+export function ChapterJournal({ receipt, game }: { receipt: ChapterReceipt; game: GameContextValue }) {
   return <section className="lw-game-card">
     <strong>Journal · Completed</strong>
     <p>{game.words(receipt.ending)}</p>
@@ -213,12 +213,13 @@ function Journal({ receipt, game }: { receipt: ChapterReceipt; game: GameContext
 
 function Scene({ node, run, game }: { node: Extract<ChapterNode, { kind: 'scene' }>; run: ChapterRun; game: GameContextValue }) {
   const [auto, setAuto] = useState(false)
+  const paused = useContext(LanternwellPause)
   const { send, pending } = game
   useEffect(() => {
-    if (!auto || pending) return
+    if (!auto || pending || paused) return
     const timer = window.setTimeout(() => { void send({ kind: 'next', node: node.id }).then(ok => { if (!ok) setAuto(false) }) }, 2300)
     return () => window.clearTimeout(timer)
-  }, [auto, pending, send, node.id, run.line])
+  }, [auto, pending, paused, send, node.id, run.line])
   const line = node.lines[run.line]
   const presentation = game.rules.edition.campaign?.presentation
   const visual = chapterVisual(presentation, run.chapter, node.id)
@@ -285,7 +286,7 @@ export function PlayChapter({ chapter, index }: { chapter: LanternwellChapter; i
   const { rules, play, send, pending } = game
   const status = chapterAccess(rules, play, chapter)
   if (status === 'Continue' && play.active) return <RoutePlayer run={play.active} game={game} index={index} />
-  if (status === 'Completed') return <Journal receipt={play.journal[chapter.id]!} game={game} />
+  if (status === 'Completed') return <ChapterJournal receipt={play.journal[chapter.id]!} game={game} />
   const script = rules.scripts.get(chapter.id)
   const entry = script && destination(game, script.entry, index)
   const sceneEntry = script?.sceneEntry && script.sceneEntry !== script.entry ? rules.places.get(script.sceneEntry) : undefined

@@ -45,7 +45,6 @@ function MayorProfile({ identity, change }: {
       reason instanceof Error ? reason.message : 'Profile could not save.',
     ))
   }}>
-    <h2>Profile</h2>
     <MayorFields name={name} pronouns={pronouns} setName={setName} setPronouns={setPronouns} />
     <div className="lw-action-row"><button type="submit">Save profile</button></div>
     {status && <p role="status">{status}</p>}

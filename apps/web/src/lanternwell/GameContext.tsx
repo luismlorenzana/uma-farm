@@ -16,6 +16,8 @@ export interface GameContextValue {
   send: (command: LanternwellCommand) => Promise<boolean>
 }
 
+export const LanternwellPause = createContext(false)
+
 const GameContext = createContext<GameContextValue | null>(null)
 export const useLanternwellGame = () => useContext(GameContext)
 
