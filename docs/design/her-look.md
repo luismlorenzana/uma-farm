@@ -1,6 +1,6 @@
 # Her look: outfits, expressions and illustrations
 
-Each Uma has a standard wardrobe of 12 outfits and a dialogue menu of 22 expressions. The engine shows her portrait in
+The current Farm base-art roster has ten standard outfits plus one Pajamas date slot. The engine shows her portrait in
 the outfit the moment calls for, with her face changing line by line. Her big moments open onto full-screen
 illustrations. ChatGPT draws them (character art), and the game composes them. How the game plays them is
 [the dialogue engine](../game-mechanics.md#the-dialogue-engine); what's drawn next is [the art brief](#the-art-brief),
@@ -296,8 +296,8 @@ The scene's text appears over its lower edge and seen paintings join her gallery
 | `confession` | Her confession, as she asks | Kimono splash |
 | `confession-yes` | Her yes | The same Kimono splash |
 | `wedding` | The wedding | The wedding dress |
-| `wedding-night` | The wedding night, as it begins | The wedding night outfit |
-| `wedding-night-end` | The wedding night, as it fades to morning | The wedding night outfit |
+| `wedding-night` | The wedding night, as it begins | The regular Wedding splash |
+| `wedding-night-end` | The wedding night, as it fades to morning | The regular Wedding splash |
 | `night-in` | A night in: an evening at home together | Spring |
 | `companion` | The morning after she was the night's companion, before she greets you | Spring |
 

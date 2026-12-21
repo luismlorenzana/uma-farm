@@ -71,6 +71,21 @@ async function world(t, { plan = true, master = true } = {}) {
   return { root, pack, platform, env: { STORY_DIR: pack, STORY_PLATFORM_DIR: platform } }
 }
 
+test('tier selection uses native Uma franchise slots and leaves an empty current tier empty', async (t) => {
+  const { platform } = await world(t)
+  const path = join(platform, 'content/authoring/ranker/plan.json')
+  const plan = await readJson(path)
+  plan.rankerCanon = { franchiseRankings: [{ id: 'uma', tiers: [{ tier: 'T1', slots: [
+    { spot: 8, pick: { identity: 's900000102', outfitId: 900000102 } },
+    { spot: 3, pick: null },
+    { spot: 4, pick: { identity: 'invented-guest', outfitId: null } },
+    { spot: 2, pick: { identity: id(1), outfitId: 900000101 } },
+  ] }] }] }
+  await writeFile(path, JSON.stringify(plan))
+  assert.deepEqual(await tierIds(1, path), [id(1), 's900000102'])
+  await assert.rejects(tierIds(2, path), /Tier 2 is empty/)
+})
+
 const quiet = () => {}
 const slash = (p) => p.replaceAll('\\', '/')
 /** Every file under a folder, by its path in it. */
