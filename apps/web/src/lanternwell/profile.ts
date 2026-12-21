@@ -48,6 +48,89 @@ function canonRef(owner: string): ProfileRef {
   return { id: JSON.stringify([owner, 'lanternwell-canon']), owner, family: 'canon', kind: 'accepted', profile: 'canon' }
 }
 
+function isArchivedProfileKey(id: unknown, owner: string, kind: LanternwellScope['kind'], profile: string) {
+  let encoded: unknown = id
+  while (typeof encoded === 'string') {
+    let tuple: unknown
+    try { tuple = JSON.parse(encoded) } catch { return false }
+    if (!Array.isArray(tuple) || tuple.length !== 4 || tuple[0] !== owner || tuple[1] !== 'lanternwell') return false
+    if (tuple[2] !== 'checkpoint') return tuple[2] === kind && tuple[3] === profile
+    const source = checkpointKey(tuple[3])
+    if (!source || source.length >= encoded.length) return false
+    encoded = source
+  }
+  return false
+}
+
+function checkpointKey(id: unknown): string | undefined {
+  if (typeof id !== 'string') return
+  let entry: unknown
+  try { entry = JSON.parse(id) } catch { return }
+  if (Array.isArray(entry) && entry.length === 4 && typeof entry[0] === 'string' &&
+      Number.isSafeInteger(entry[3]) && entry[3] >= 0) {
+    try { parseLanternwellPin({ release: entry[1], commands: entry[2] }); return entry[0] } catch { /* Unclassified key. */ }
+  }
+}
+
+function archivedProfileId(row: ProfileRow, owner: string) {
+  if (row.owner !== owner || row.family !== undefined || row.version !== LANTERNWELL_SAVE_VERSION ||
+      !Array.isArray(row.commands) || !['accepted', 'rehearsal', 'draft'].includes(row.kind) ||
+      typeof row.profile !== 'string' || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(row.profile) || row.profile.length > 64) return
+  try { parseLanternwellPin(row.pin) } catch { return }
+  if (row.restoredFrom === undefined) return profileRef(owner, row).id
+  if (isArchivedProfileKey(checkpointKey(row.restoredFrom), owner, row.kind, row.profile)) {
+    return JSON.stringify([owner, 'lanternwell', 'checkpoint', row.restoredFrom])
+  }
+}
+
+/** Sweep only known retired progress keys. Canon rows and immutable books stay outside the write transaction. */
+export async function retireArchivedLanternwell(owner: string, signal: AbortSignal, authorized: () => boolean) {
+  const cached = await cachedLegacyChoice(owner).catch(() => undefined)
+  if (!authorized()) throw new Error('Device cleanup paused.')
+  let abort = () => {}
+  try {
+    return await database.transaction('rw', profiles, checkpoints, journals, async () => {
+      if (!authorized()) throw new Error('Device cleanup paused.')
+      const transaction = Dexie.currentTransaction
+      abort = () => transaction?.abort()
+      signal.addEventListener('abort', abort, { once: true })
+      const oldest = new Set(cached ? [cached.book.pin.release] : [])
+      const profileIds: string[] = [], checkpointIds: string[] = [], journalIds: string[] = []
+      let unclassified = 0
+      for (const row of await profiles.where('owner').equals(owner).toArray()) {
+        if (row.family === 'canon' || row.id === canonRef(owner).id) continue
+        if (!row.id || archivedProfileId(row, owner) !== row.id) { unclassified++; continue }
+        profileIds.push(row.id)
+        if (row.pin.commands === LEGACY_VERSION) oldest.add(row.pin.release)
+      }
+      for (const row of await checkpoints.where('owner').equals(owner).toArray()) {
+        if (row.family === 'canon' || checkpointKey(row.id) === canonRef(owner).id) continue
+        const archived = archivedProfileId(row, owner)
+        if (!archived || JSON.stringify([archived, row.pin.release, row.pin.commands, row.commands.length]) !== row.id) {
+          unclassified++
+          continue
+        }
+        checkpointIds.push(row.id)
+        if (row.pin.commands === LEGACY_VERSION) oldest.add(row.pin.release)
+      }
+      const ownerPrefix = JSON.stringify([owner]).slice(0, -1) + ','
+      const identified = new Set([...oldest].map(release => legacyId(owner, { release, commands: LEGACY_VERSION })))
+      for (const row of await journals.where('id').startsWith(ownerPrefix).toArray() as Array<LegacyRow & { family?: unknown }>) {
+        if (row.family !== undefined || row.version !== LEGACY_VERSION || !Array.isArray(row.commands) || !identified.has(row.id)) {
+          unclassified++
+          continue
+        }
+        journalIds.push(row.id)
+      }
+      if (!authorized()) throw new Error('Device cleanup paused.')
+      await Promise.all([profiles.bulkDelete(profileIds), checkpoints.bulkDelete(checkpointIds), journals.bulkDelete(journalIds)])
+      return { profiles: profileIds.length, checkpoints: checkpointIds.length, journals: journalIds.length, unclassified }
+    })
+  } finally {
+    signal.removeEventListener('abort', abort)
+  }
+}
+
 function refOf({ id, owner, kind, profile, family, restoredFrom }: ProfileRow): ProfileRef {
   return { id, owner, kind, profile, ...(family && { family }), ...(restoredFrom && { restoredFrom }) }
 }

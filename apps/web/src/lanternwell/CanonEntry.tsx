@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { syncCanonSave, useCanonCloudSave } from './cloud-save'
+import { FARM_DEVICE_ORIGIN } from '../save/device-storage'
 import { type ReleaseChoice } from './book'
 import { loadCanonRelease, readCanonArchive } from './delivery'
 import { GameProvider } from './GameContext'
@@ -122,11 +123,23 @@ function CanonGame({ owner, cloud }: { owner: string; cloud: boolean }) {
 
   useEffect(() => {
     let active = true
+    const deviceCleanup = new AbortController()
+    function retireEarlierProgress(release?: ReleaseChoice) {
+      if (!cloud || deviceCleanup.signal.aborted || window.location.origin !== FARM_DEVICE_ORIGIN) return
+      void (async () => {
+        const choice = release ?? await loadCanonRelease()
+        if (deviceCleanup.signal.aborted) return
+        const { retireDeviceProgress } = await import('./retired-device')
+        await retireDeviceProgress(owner, choice.book, deviceCleanup.signal)
+      })().catch(() => { /* A later verified launch can retry local cleanup. */ })
+    }
     void (async () => {
+      let authorized = false
       let saved = await readCanonProfile(owner, readCanonArchive)
       if (cloud) {
         try {
           const result = await syncCanonSave(owner)
+          authorized = true
           if (!active) return
           if (result.kind === 'conflict') {
             setConflict(result.cloudRevision)
@@ -143,14 +156,21 @@ function CanonGame({ owner, cloud }: { owner: string; cloud: boolean }) {
       if (!active) return
       if (saved) {
         setView(saved)
+        if (authorized) retireEarlierProgress()
         return
       }
       const release = await loadCanonRelease()
-      if (active) setChoice(release)
+      if (active) {
+        setChoice(release)
+        if (authorized) retireEarlierProgress(release)
+      }
     })().catch(reason => {
       if (active) setError(reason instanceof Error ? reason.message : 'Lanternwell could not open.')
     })
-    return () => { active = false }
+    return () => {
+      active = false
+      deviceCleanup.abort()
+    }
   }, [owner, attempt, cloud])
 
   function retry() {

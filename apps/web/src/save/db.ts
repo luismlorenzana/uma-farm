@@ -2,6 +2,7 @@
 // revision and a dirty flag. Safety copies sit beside it: a save kept on this device before anything replaced it, the
 // newest five for each account. Dexie loads only when device I/O starts.
 import { officialValley } from '../app/valley-profile'
+import { OFFICIAL_VALLEY_DEVICE_DB, VALLEY_DEVICE_DB } from './device-storage'
 import type { Dexie, Table } from 'dexie'
 import { parseStored, SAVE_VERSION, versionOf, type StoredSave } from '@farm/domain'
 
@@ -38,7 +39,7 @@ let databasePromise: Promise<Dexie> | null = null
 function database(): Promise<Dexie> {
   databasePromise ??= (async () => {
     const { default: DexieDb } = await import('dexie')
-    const opened = new DexieDb(officialValley ? 'uma-farm-valley-official' : 'uma-farm')
+    const opened = new DexieDb(officialValley ? OFFICIAL_VALLEY_DEVICE_DB : VALLEY_DEVICE_DB)
     opened.version(1).stores({ save: 'id', safety: '++id, uid' })
     return opened
   })().catch((error: unknown) => { databasePromise = null; throw error })
