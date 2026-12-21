@@ -115,6 +115,11 @@ it('serves the installed rehearsal and verifies candidate and retained books thr
     ['lanternwell/catalog.json', manifest('draft')],
     ['lanternwell/rehearsal.json', manifest('rehearsal')],
     ['lanternwell/notes.json', manifest('rehearsal')],
+    [FARM_STANDARD_SPLASH_RETIREMENT_PATH, {
+      version: 1, kind: 'farm-standard-splash-retirement',
+      valley: [], valleyMasters: [], lanternwell: [], lanternwellBooks: [],
+      sourceDigests: [], sourceKeys: [],
+    }],
   ])
   const source = lanternwellCatalogs({
     read: async path => {
