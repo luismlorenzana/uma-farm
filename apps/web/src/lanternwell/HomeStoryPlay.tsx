@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { dateKey, homeDateStoryFor, homeSceneFor, homeStoryOptions, isHomeParticipant, LANTERNWELL_OPENING_ACTOR, regionalPhaseKey,
+import { homeStoryBooking, homeDateStoryFor, homeSceneFor, homeStoryOptions, isHomeParticipant, LANTERNWELL_OPENING_ACTOR, regionalPhaseKey,
   type HomeStoryReceipt } from '@farm/domain'
 import { Link } from 'react-router'
 import { useLanternwellGame } from './GameContext'
@@ -25,12 +25,13 @@ export function ActiveHomeStory({ visual }: { visual?: ReactNode }) {
   const presentation = rules.edition.campaign?.presentation
   const art = presentation?.homeScenes?.find(row => row.scene === scene.id)
   const done = run.line === scene.lines.length - 1
-  const booking = run.day === undefined ? undefined : game.play.home.dates?.[dateKey(run.actor, run.day)]
+  const bookingKey = homeStoryBooking(run)
+  const booking = bookingKey ? game.play.home.dates?.[bookingKey] : undefined
   const dateLabels = homeDateStoryFor(rules.edition, booking)?.labels
   return <section className="lw-dialogue" aria-label={labels[run.event]}>
     {visual ?? <div className="lw-scene-visuals">
       <StandardBackdrop presentation={presentation} place={scene.place} consumer={'home-' + scene.id} />
-      <StandardPortrait presentation={presentation} actor={run.actor}
+      <StandardPortrait dialogue presentation={presentation} actor={run.actor}
         outfit={art?.outfit ?? (art?.expression ? undefined : seasonalPortrait(game.play.home.turn.day))}
         expression={art?.expression} consumer={'home-' + scene.id + '-portrait'} />
     </div>}
@@ -87,9 +88,9 @@ export function ResidentHomeStories({ actor }: { actor: string }) {
   const replayBeats = recorded?.root ? history.filter(entry => entry.root === recorded.root).reverse() : recorded ? [recorded] : []
   return <>
     {isHomeParticipant(home, actor) && <span>Lantern House participant</span>}
-    {options.length > 0 && <div className="lw-action-row">{options.map(option => <button key={option.scene.id} type="button"
+    {options.length > 0 && <div className="lw-action-row">{options.map(option => <button key={option.booking ?? option.scene.id} type="button"
       disabled={pending} onClick={() => void send({ kind: 'start-home-story',
-        actor, scene: option.scene.id, day: option.day, phase: regionalPhaseKey(home.turn) })}>{option.label ?? labels[option.event]}</button>)}</div>}
+        actor, scene: option.scene.id, day: option.day, booking: option.booking, phase: regionalPhaseKey(home.turn) })}>{option.label ?? labels[option.event]}</button>)}</div>}
     {active?.actor === actor && active.event !== 'invitation' && active.event !== 'stay' && active.event !== 'decline' && <ActiveHomeStory />}
     {recorded && <details className="lw-log"><summary>Home scenes</summary>
       <label className="lw-field">Replay<select value={recorded.key} onChange={event => setReplay(event.target.value)}>

@@ -52,12 +52,12 @@ export default function ScenePlayer({ scene }: { scene: SceneId }) {
 
 /** The sheet's frame: the title line, Skip, and what plays. The pair conversations and the household's scenes play in
  * it too. */
-export function Frame({ title, label, scene, onSkip, skipping, atmosphere, children, closeLabel = 'Skip', onIllustrationSeen = seeIllustrationOnce }: { onIllustrationSeen?: typeof seeIllustrationOnce; atmosphere?: SceneEnvironment; title: string; label: string; scene: string; onSkip: () => void; skipping: boolean; children: React.ReactNode; closeLabel?: string }) {
+export function Frame({ title, label, scene, onSkip, skipping, atmosphere, children, closeLabel = 'Skip', standardArt, onIllustrationSeen = seeIllustrationOnce }: { onIllustrationSeen?: typeof seeIllustrationOnce; atmosphere?: SceneEnvironment; title: string; label: string; scene: string; onSkip: () => void; skipping: boolean; children: React.ReactNode; closeLabel?: string; standardArt?: { url: string; label: string; cue: string } }) {
   const inherited = useEnvironment()
   return (
     <EnvironmentProvider value={atmosphere ?? inherited}>
     <div className="pt-safe pb-safe pl-safe pr-safe fixed inset-0 z-[60] flex flex-col bg-page" role="dialog" aria-modal="true" aria-label={label} data-scene={scene}>
-      <ArtHost onSeen={onIllustrationSeen}>
+      <ArtHost onSeen={onIllustrationSeen} standard={standardArt}>
         <FrameHeader title={title} onSkip={onSkip} skipping={skipping} closeLabel={closeLabel} />
         {children}
       </ArtHost>

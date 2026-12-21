@@ -107,6 +107,8 @@ export function RelationshipPage({ save, pack, days, id, nameOf, homePack = pack
     <div className="lib-head">
       <h2 className="valley-title"><ValleyIcon symbol="heart" /> Relationship</h2>
       <RelationshipCredits pack={pack} nameOf={nameOf} initial={id} />
+      {valley && <Link className="lib-button" to={withParam(location, 'sheet', 'dates') + '&datePartner=' + encodeURIComponent(id)}
+        state={{ back: true }}>Dates</Link>}
       <Link className="lib-button" to={heartsHref} state={{ back: true }}>Her actions ›</Link>
     </div>
     <div className="lib-relationship">

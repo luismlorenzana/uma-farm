@@ -254,7 +254,7 @@ export default function RoomDepth({ place, phase, roomNumber, expanded, cast, op
     node.addEventListener('pointerup', tap)
     node.addEventListener('keydown', step)
     const leases = actors.map(({ id, outfit }) => {
-      const lease = acquireWalkingArt(id, outfit, season)
+      const lease = acquireWalkingArt(id, outfit, season, 'room')
       void lease.ready.then(art => {
         if (!art || !alive) return
         const { cell, page, foot, standing } = art.sprite

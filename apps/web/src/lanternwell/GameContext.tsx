@@ -4,6 +4,7 @@ import { loadLanternwellVisuals, readLanternwellArchive } from './delivery'
 import { readProfile, settleProfile, StaleLanternwell, type ProfileView } from './profile'
 
 export interface GameContextValue {
+  release: string
   play: LanternwellPlay
   rules: LanternwellRules
   pending: boolean
@@ -59,7 +60,7 @@ export function GameProvider({ view, changeView, chooseProfile, children }: {
     }
   }
 
-  return <GameContext.Provider value={blocked ? null : { play: view.play, rules: view.rules, pending, send,
+  return <GameContext.Provider value={blocked ? null : { release, play: view.play, rules: view.rules, pending, send,
     visuals: art?.release === release ? art.visual : 'loading' }}>
     {error && <div className="lw-status" role="alert"><span>{error}</span>
       {blocked ? <button type="button" onClick={chooseProfile}>Choose profile</button> :

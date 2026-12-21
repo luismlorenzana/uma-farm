@@ -138,6 +138,9 @@ export default function CalendarScreen({ onClose }: { onClose: () => void }) {
             <button type="button" className="min-h-11 min-w-11 rounded-sm text-ink-soft" onClick={() => pick(season, year + 1)} aria-label="Next year">›</button>
             <button type="button" className="ml-auto min-h-11 rounded-sm px-2 text-[13px] font-bold text-accent"
               onClick={() => chooseDay(today)} data-action="calendar-today">Today</button>
+            {valley && !planner && <Link className="grid min-h-11 place-items-center px-2 text-[13px] font-bold text-accent"
+              to={withParam(location, 'sheet', 'dates') + (focus ? '&datePartner=' + encodeURIComponent(focus) : '')}
+              state={{ back: true }}>Dates</Link>}
             <GuideButton topic="calendar" label="How the calendar works" />
           </div>
           <ol className={CALENDAR_GRID}

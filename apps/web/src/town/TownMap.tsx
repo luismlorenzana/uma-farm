@@ -1,4 +1,6 @@
 import { TOWN_DISTRICTS, type TownDistrict } from '@farm/domain'
+import { ActorLayer } from '../hd2d/ActorLayer'
+import type { ActorRoute } from '../hd2d/actor-route'
 import type { LocationView } from './town-view'
 import townArt from './art/town.jpg'
 import plazaArt from './art/plaza.jpg'
@@ -46,16 +48,28 @@ interface Target {
   count?: number
 }
 
-export function TownMap({ district, views, onDistrict, onGo }: {
+export function TownMap({ district, views, onDistrict, onGo, nameOf, onPerson }: {
   district: TownDistrict | undefined
   views: readonly LocationView[]
   onDistrict(id: string): void
   onGo(id: string): void
+  nameOf(id: string): string
+  onPerson(id: string, place: string): void
 }) {
   const targets: Target[] = district ? district.places.flatMap(id => {
     const location = views.find(view => view.loc.id === id)
     return location ? [{ id, label: location.loc.name.replace(/^The /, ''), at: buildings[id], count: location.here.length }] : []
   }) : TOWN_DISTRICTS.map(({ id, label }) => ({ id, label, at: districts[id] }))
+  const residents = new Map<string, string>()
+  const actors: (ActorRoute & { name: string; anchor: string })[] = targets.flatMap(({ id, at: [left, top, width, height] }) =>
+    district ? (views.find(row => row.loc.id === id)?.here ?? []).slice(0, 2).flatMap((actor, index) => {
+      if (residents.has(actor)) return []
+      residents.set(actor, id)
+      const x = (left + width * (.29 + .45 * index)) / 100
+      const y = Math.min(.95, (top + height + 8) / 100)
+      return [{ id: actor, name: nameOf(actor), anchor: id + '-entrance-' + (index + 1),
+        start: [x + (index ? .10 : -.10), y + .01], stop: [x, y] }]
+    }) : [])
   const art = district ? districtArt[district.id] : townArt
   return <nav aria-label={district?.label ?? 'Town districts'} className="town-art-frame" data-town-map>
     <img className="town-art-surround" src={art} alt="" draggable={false} />
@@ -67,6 +81,8 @@ export function TownMap({ district, views, onDistrict, onGo }: {
         data-location={district ? id : undefined} data-here-count={count}>
         <span>{label}{!!count && <b aria-label={count+' here'}>{count}</b>}</span>
       </button>)}
+      {actors.length > 0 && <ActorLayer actors={actors} outfit="spring" consumer="town" height={36} oneWay
+        onActivate={actor => { const place = residents.get(actor); if (place) onPerson(actor, place) }} />}
     </div>
   </nav>
 }

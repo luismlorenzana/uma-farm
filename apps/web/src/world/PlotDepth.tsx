@@ -1,7 +1,7 @@
 import { currentDatePeriod, dateOf, type FarmSave } from '@farm/domain'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Avatar } from '../dialogue/Avatar'
-import { acquireWalkingArt, type WalkingArt } from '../hd2d/character-art'
+import { acquireWalkingArt } from '../hd2d/character-art'
 import { buildPlot, mountRegion, type ScenePoint } from './farm-region-stage'
 import { pixelBillboard } from './pixel-billboard'
 import { PLOT_CAMERA } from './travel-camera'
@@ -41,9 +41,7 @@ export default function PlotDepth({ save, plot, className, fallback, children, c
     catch { layout.scene.dispose(); setFailed(true); return }
     let lost = false
     let disposed = false
-    const sprites = new Map<string, { figure: ReturnType<typeof pixelBillboard>; art: WalkingArt['sprite'] }>()
-    const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const start = performance.now()
+    const sprites = new Map<string, ReturnType<typeof pixelBillboard>>()
     const draw = () => {
       if (lost || document.hidden || !node.clientWidth || !node.clientHeight) return
       try { setPoints(stage.project(PLOT_CAMERA)) }
@@ -62,47 +60,25 @@ export default function PlotDepth({ save, plot, className, fallback, children, c
     document.addEventListener('visibilitychange', draw)
     window.addEventListener('resize', draw)
     const leases = ids.map((id, i) => {
-      const lease = acquireWalkingArt(id, 'farm-work')
+      const lease = acquireWalkingArt(id, 'farm-work', season, 'field')
       void lease.ready.then(art => {
         if (!art || disposed) return
         const { cell, page, foot, standing } = art.sprite
         const figure = pixelBillboard(art.image, cell, page, foot, 1.15, night)
         figure.frame(standing.front)
         figure.sprite.position.set(workerX(i), .04, WORK_LANE)
-        sprites.set(id, { figure, art: art.sprite })
+        sprites.set(id, figure)
         layout.scene.root.add(figure.sprite)
         setDrawn(previous => new Set(previous).add(id))
         draw()
       }).catch(() => undefined)
       return lease
     })
-    const animate = () => {
-      if (lost || document.hidden || !sprites.size) return
-      const seconds = (performance.now() - start) * .001
-      ids.forEach((id, index) => {
-        const worker = sprites.get(id)
-        if (!worker) return
-        const { figure, art } = worker
-        const phase = (seconds + index * 1.47) % 5
-        const moving = !motion.matches && phase < 3
-        const turn = phase / 3 * Math.PI * 2
-        const facing = moving ? Math.cos(turn) > 0 ? 'right' : 'left' : 'front'
-        const frames = art.walking[facing]
-        const frame = moving ? frames[Math.floor(phase * 8) % frames.length] : undefined
-        figure.frame(frame ?? art.standing[facing])
-        figure.sprite.position.x = workerX(index) + (moving ? Math.sin(turn) * .17 : 0)
-      })
-      stage.redraw()
-    }
-    const timer = ids.length ? window.setInterval(() => { if (!motion.matches) animate() }, 125) : undefined
-    motion.addEventListener('change', animate)
     draw()
     return () => {
       disposed = true
-      window.clearInterval(timer)
-      motion.removeEventListener('change', animate)
       for (const lease of leases) lease.release()
-      for (const { figure } of sprites.values()) figure.dispose()
+      for (const figure of sprites.values()) figure.dispose()
       resize?.disconnect()
       document.removeEventListener('visibilitychange', draw)
       window.removeEventListener('resize', draw)

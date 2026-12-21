@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { ART_NAMES, dateOf, type FarmBaseOutfit, type LanternwellAsset, type LanternwellPresentation } from '@farm/domain'
 import { readLanternwellAsset } from './art-load'
+import { FullFramePortrait } from '../dialogue/calendar-presentation'
 import { useLanternwellGame } from './GameContext'
 
 export const placePlate = (presentation: LanternwellPresentation | undefined, place: string | undefined) =>
@@ -54,10 +55,11 @@ export function StandardBackdrop({ presentation, place, plate, className = 'lw-s
     fallback={<span className="lw-schematic-plate" aria-hidden="true" data-lw-fallback={fallbackKey} />} />
 }
 
-export function StandardPortrait({ presentation, actor, outfit, expression, replacement, consumer }: {
-  presentation?: LanternwellPresentation; actor: string; outfit?: FarmBaseOutfit; expression?: string; replacement?: string; consumer: string
+export function StandardPortrait({ presentation, actor, outfit, expression, replacement, consumer, dialogue = false, visualRevision }: {
+  presentation?: LanternwellPresentation; actor: string; outfit?: FarmBaseOutfit; expression?: string; replacement?: string; consumer: string; dialogue?: boolean; visualRevision?: string
 }) {
-  const visual = useLanternwellGame()?.visuals
+  const game = useLanternwellGame()
+  const visual = game?.visuals
   const portrait = presentation?.portraits.find(binding => binding.actor === actor)
   const selected = outfit ? portrait?.outfits?.[outfit] ?? portrait : portrait
   const overlay = expression && selected && Object.hasOwn(selected.expressions, expression) ? selected.expressions[expression] : undefined
@@ -68,12 +70,14 @@ export function StandardPortrait({ presentation, actor, outfit, expression, repl
   const current = visual === 'loading' ? undefined : visual?.currentBaseArt?.get(actor)?.get(outfit ?? 'spring')
   const neutral = current ?? (unavailable ? exact ?? layers?.get('spring') : outfit && selected === portrait ? exact : undefined)
   const fallbackBase = selected?.base !== portrait?.base ? portrait?.base : undefined
-  if (!portrait && !replacement && !neutral) return null
-  const normal = <PortraitLayers presentation={presentation} base={selected?.base} expression={overlay} neutral={neutral}
+  if (!portrait && !replacement && !neutral && !dialogue) return null
+  const normal = <PortraitLayers presentation={presentation} base={selected?.base} expression={dialogue ? undefined : overlay} neutral={neutral}
     consumer={consumer} fallbackBase={fallbackBase} />
   return <div className="lw-standard-portrait" aria-hidden="true">
     {replacement ? <StandardPicture presentation={presentation} asset={replacement} consumer={consumer}
-      fallback={normal} /> : normal}
+      fallback={normal} /> : dialogue && game ? <FullFramePortrait revision={visualRevision} label={game.rules.people.get(actor)?.name ?? 'Resident'}
+        request={{ mode: 'lanternwell', release: game.release, actorId: actor, outfitId: outfit ?? 'spring',
+          expressionId: expression ?? 'neutral', consumer: 'dialogue' }} fallback={normal} /> : normal}
   </div>
 }
 

@@ -302,10 +302,12 @@ function advanceChapter(rules: LanternwellRules, play: LanternwellPlay, command:
 
 export function reduceLanternwell(rules: LanternwellRules, play: LanternwellPlay, command: LanternwellCommand): LanternwellPlay {
   if (!command || typeof command !== 'object') throw new Error('Invalid saved command.')
-  if (command.kind === 'start-home-story' || command.kind === 'next-home-story' || command.kind === 'answer-home-story') {
+  if (command.kind === 'choose-home-date' || command.kind === 'start-home-story' || command.kind === 'next-home-story' || command.kind === 'answer-home-story') {
     if (rules.commandVersion < LANTERNWELL_HOME_STORY_COMMAND_VERSION) throw new Error('This book cannot run authored Home scenes.')
     return { ...play, home: settleHomeStory(rules.edition, play.home, command) }
   }
+  if (play.home.activeStory?.booking && (command.kind === 'work' || command.kind === 'spark-visit' ||
+    command.kind === 'visit' || command.kind === 'followup')) throw new Error('Finish the open date before spending more Home actions.')
   switch (command.kind) {
     case 'home-advance':
       if (play.home.activeStory) throw new Error('Finish the open Home scene first.')

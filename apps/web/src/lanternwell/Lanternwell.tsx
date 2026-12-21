@@ -111,7 +111,8 @@ export function Workspace({ catalog, chooseProfile }: { catalog: LanternwellCata
           : story && !dateStory && <Link to={personHref(story.actor)}>Continue visit</Link>}</div>
       <main className="lw-content" ref={content}>
         {invalidChild ? <div className="lw-empty"><h1>Page unavailable</h1><Link to={tabHref(tab)}>Back to {labels[tab]}</Link></div> : <>
-          {service ? <HomeService service={service} farm={params.get('farm') ?? undefined} /> : <>
+          {service ? <HomeService service={service} farm={params.get('farm') ?? undefined}
+            actor={params.get('actor') ?? undefined} place={params.get('place') ?? undefined} /> : <>
             {tab === 'home' && <><HomeClock controls /><HomeOpening /><HomeLinks farm={area && catalog.areas.some(row => row.id === area && row.kind === 'quarter') ? area : undefined} /></>}
             {tab === 'road' && <HomeClock />}
             {(tab === 'home' || tab === 'road') && <Atlas tab={tab} route={route} catalog={catalog} index={index} mode={mode} />}

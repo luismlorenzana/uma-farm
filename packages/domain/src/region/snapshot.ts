@@ -86,6 +86,6 @@ export function activateRegionalTier(save: FarmSave, roster: TierRoster, edition
   if (play.edition && Object.entries(play.homeTown).some(([id, town]) => homeTown[id] !== town)) {
     throw new SaveRuleError('not-ready', 'This edition does not include everyone already released on this farm.')
   }
-  if (play.turn.index !== 0 || play.turn.phase !== 'morning' || play.turn.spent !== 0) return save
+  if (play.dates?.open || play.turn.index !== 0 || play.turn.phase !== 'morning' || play.turn.spent !== 0) return save
   return encodeRegionalSave({ ...play, homeTown, edition })
 }

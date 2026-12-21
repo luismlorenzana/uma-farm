@@ -36,7 +36,7 @@ const askKey = (ask: IllustrationAsk): string => (ask === null ? '' : ask.by ===
 
 /** A scene's frame hosts her illustration: the picture behind everything, and what the scene inside says is up. Each
  * one shown is `onSeen` (her gallery). */
-export function ArtHost({ onSeen, children }: { onSeen?: (owner: string, scene: string) => Promise<void>; children: ReactNode }) {
+export function ArtHost({ onSeen, children, standard }: { onSeen?: (owner: string, scene: string) => Promise<void>; children: ReactNode; standard?: { url: string; label: string; cue: string } }) {
   const [cue, setCue] = useState<Cue | null>(null)
   const set = useCallback((next: Cue | null) => setCue((now) => (
     now === next || (now && next && now.owner === next.owner && askKey(now.ask) === askKey(next.ask) && now.steps === next.steps && now.optional === next.optional) ? now : next
@@ -55,8 +55,8 @@ export function ArtHost({ onSeen, children }: { onSeen?: (owner: string, scene: 
   usePreloadPictures(optional ? [] : paths)
   const picture = usePicture(optional ? null : scene?.path ?? null)
   const privateScene = scene ?? candidates[0]
-  const privateSplash = usePrivateSplash(privateScene && !retired(privateScene.path) ? privateScene.sha256 : null)
-  const url = privateSplash.url ?? (optional ? fallbackPicture?.url ?? null : picture.url)
+  const privateSplash = usePrivateSplash(!standard && privateScene && !retired(privateScene.path) ? privateScene.sha256 : null)
+  const url = standard?.url ?? privateSplash.url ?? (optional ? fallbackPicture?.url ?? null : picture.url)
   const mode: ArtMode = privateSplash.loading ? 'loading' : url ? 'up' : optional || !cue?.ask ? 'none'
     : state === 'loading' || (scene && !picture.failed) ? 'loading' : 'none'
   const value = useMemo(() => ({ mode, set }), [mode, set])
@@ -71,7 +71,7 @@ export function ArtHost({ onSeen, children }: { onSeen?: (owner: string, scene: 
   }, [owner, seen]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <ArtContext.Provider value={value}>
-      <ArtLayer key={String(privateSplash.enabled)} active={mode !== 'none'} url={mode === 'up' ? url : null} label={mode === 'up' ? revealed?.title ?? null : null} id={mode === 'up' ? seen : null} />
+      <ArtLayer key={String(privateSplash.enabled)} active={mode !== 'none'} url={mode === 'up' ? url : null} label={mode === 'up' ? standard?.label ?? revealed?.title ?? null : null} id={mode === 'up' ? standard?.cue ?? seen : null} />
       {children}
     </ArtContext.Provider>
   )

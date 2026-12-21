@@ -60,7 +60,7 @@ const ValleyMorning = lazy(() => import('../world/ValleyMorning'))
 const TownSwitchSheet = lazy(() => import('../world/TownSwitchSheet'))
 const RegionalAutoAdvance = lazy(() => import('../world/RegionalAutoAdvance'))
 
-const SHEETS = ['end', 'fast-advance', 'calendar', 'bin', 'shop', 'rank', 'next'] as const
+const SHEETS = ['end', 'fast-advance', 'calendar', 'dates', 'bin', 'shop', 'rank', 'next'] as const
 type LoopSheet = typeof SHEETS[number]
 const isLoopSheet = (sheet: string | null): sheet is LoopSheet => (SHEETS as readonly (string | null)[]).includes(sheet)
 

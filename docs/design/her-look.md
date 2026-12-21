@@ -162,6 +162,12 @@ sets the approval list for each outfit. [The art brief](#the-art-brief) describe
 and the evenings and the night's companion are scenes the story can write ([the story pack's
 steps](../story-pack.md#steps)). The owner cross-references the outfits with the story, so each has scenes to show it.
 
+## Calendar presentation
+
+The standard calendar presentation release carries five separately named walking looks per covered actor. A native placement chooses the exact world, resident, scene and outfit. A missing walking set uses the same interactive stand-in with the same feet and hit target. Farm, room, and town walking bindings are separate from Hollow combat.
+
+Full dialogue expressions use the same crop rectangle for every frame of an outfit, including Neutral. The player displays one complete frame. If it is missing or withdrawn, the same resident's outfit Neutral, approved default Neutral, or existing stand-in keeps the scene readable. See the [Farm calendar presentation reader](../technical/calendar-presentation.md) for the release and date-cue contract.
+
 ## The art brief
 
 **For the character-art session (ChatGPT), standing guidance for each Uma's dialogue and big moments.**
