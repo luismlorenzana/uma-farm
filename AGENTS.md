@@ -13,8 +13,9 @@ before changing anything.
    from the code.
 4. `docs/technical/architecture.md` and `docs/technical/infrastructure.md`: how it's built and where it runs.
 5. `content/story-authoring/CANON.md` (local only): the shared story canon's calls this game's code carries. It's a
-   link to `../uma-story-authoring/content/farm/`, with the canon pages in `canon/` beside it. Never commit or copy
-   from it.
+   link to `../uma-story-authoring/content/farm/`, with a copy of the canon pages in `canon/` beside it (their
+   home is uma-platform's `docs/canon`). Never commit or copy from it. The map of the whole workspace is uma-platform's
+   `docs/ecosystem/README.md`.
 
 ## Hard rules
 
