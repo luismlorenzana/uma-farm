@@ -16,10 +16,10 @@
   day restore it.
 - **The city and its mirror change each other.** What you mend by day stands by night. What you free by night comes back
   by day.
-- **All 200 Heroines stay different** through five choices each from shared lists, plus one flourish of her own. Nobody
-  writes 200 kits, and nobody levels 200 women: they all fight at your lantern's rank.
+- **All 200 Heroines stay different** through four choices from shared lists and a flourish. Nobody writes 200 kits, and
+  nobody levels 200 women: they all fight at your lantern's rank.
 - **A boss wears masks.** Each one is a phase with its own colour, and it cracks with a Full Bloom.
-- **The menus are stained glass.** The Hollow is grey, and every bit of colour on screen is something your side did.
+- **The menus are stained glass.** The Hollow is grey, and your side brings the colour.
 
 <!-- figure: battle -->
 
@@ -71,8 +71,9 @@ long corridors, grinding, and a day spent on every dungeon trip.
 
 <!-- figure: loop -->
 
-A night down takes **10 to 15 minutes**, or about 20 with a boss. You can put the phone away at any moment, even in the middle of a fight, and
-come back to the same spot. It never costs a day, and the Hollow has no clock (UC32).
+A night down takes **10 to 15 minutes**, or about 20 with a boss: my estimate, until we can time one. You can put the
+phone away at any moment, even in the middle of a fight, and come back to the same spot. It never costs a day, and the
+Hollow has no clock (UC32).
 
 ### Why go down
 
@@ -120,7 +121,7 @@ reaches half as far.
 
 ### When to turn back
 
-**HR5. The lantern's Light is the only thing that ends a night.** It starts at 100 and carries from fight to fight.
+**HR5. The lantern's Light is what tells you to go home.** It starts at 100 and carries from fight to fight.
 
 | Spends Light | Restores Light |
 |---|---|
@@ -261,7 +262,7 @@ eight-round limit goes.
 
 ## What each Heroine brings
 
-**HR22. Five choices from shared lists, and a flourish.** Her page is a row of data, checked by a script, so any of the 200
+**HR22. Four choices from shared lists, and a flourish.** Her page is a row of data, checked by a script, so any of the 200
 works the day her row is filled in.
 
 <!-- figure: kit -->
@@ -274,9 +275,9 @@ works the day her row is filled in.
 | **Her habit** | 12 | What fills her Colour |
 | **Her flourish** | 48 | One rule that's hers |
 
-The first three alone make 180 kinds of fighter. Each part has eight flourishes, and each flourish goes to about four women,
-who never share an element. The script refuses two Heroines with the same row. It also checks each of the 40 parties: five elements, at
-least four different parts, someone who protects and someone who hits hard.
+The first three alone make 180 kinds of fighter. Each part has eight flourishes, and each flourish goes to about
+four women, who never share an element. The script refuses two Heroines with the same row. It also checks each of the 40
+parties: five elements, at least four different parts, someone who protects and someone who hits hard.
 
 | Part | Her part's skill | On a passed turn |
 |---|---|---|
@@ -326,7 +327,7 @@ her Spark lights them. An empty Spark leaves her at her base and never below it.
 | **Friend** | **She's got you.** Once a round, a Star, Trickster or Spoiler adds a hit when a friend Dazzles someone. Once a fight, a Shield, Healer or Muse takes the blow for a friend about to gutter. She also whispers when you ask |
 | **Trusted** | **Two steps.** A pass to her or from her counts twice in the chain |
 | **Dating** | **Radiant.** She has 15% more health and hits 15% harder |
-| **True Love** | **Duo Bloom.** When her Colour is full, she can spend it with your lantern: one enormous strike, her picture and yours together, once a fight |
+| **True Love** | **Duo Bloom.** When her Colour is full, she can spend it with your lantern: one enormous strike, once a fight, in a picture of her lit by your lantern. You're never drawn (UC35) |
 
 **HR27. Anyone can pass the light from the first night.** Today's code already allows it. Trusted makes it better instead
 of unlocking it, because the best part of the fight shouldn't wait for the middle of a romance.
@@ -372,6 +373,8 @@ phase with its own health, its own colour and its own mood.
 1. **The public one.** She's charming. She tries to win you over, and she teaches her coven's rule gently.
 2. **The pact one.** Her dark Bloom, with the rule at full strength, and a new colour to answer.
 3. **Her own face.** She's losing and it shows. The rule breaks down, and she's at her most dangerous and most honest.
+
+A Lieutenant has the first and the last. A Queen wears a second pact mask, with the city's other coven's rule.
 
 **When a mask cracks, all five strike together,** straight into the next one. Then she makes you an **offer**: rest the
 lantern, for the glass in it; save one Heroine, for another. If you met her by day and noticed what she lost, there's one
@@ -429,7 +432,7 @@ keeps some of it.
 
 | | The rule |
 |---|---|
-| **Colour** | Grey, ink, cream and lantern amber. The only other colour on screen belongs to whoever is acting |
+| **Colour** | The place is grey, ink and cream. Colour belongs to your five, your glass and one pane on each foe, which shows her element. Whoever acts floods the frame with hers |
 | **Shape** | Panes cut on a slant. Never a rounded card, never a plain grid |
 | **Type** | One heavy, narrow, slanted face for names, numbers and calls. A plain one for anything you read |
 | **Motion** | Panes snap in within 120 ms and settle. No menu ever makes you wait, and a second tap skips anything |
