@@ -16,7 +16,7 @@ import { GameProvider, LanternwellPause, useLanternwellGame } from './GameContex
 import { calendarHref } from './SocialPlay'
 import { HomeClock, HomeLinks, HomeService, homeService } from './HomePlay'
 import { HomeOpening } from './HomeStoryPlay'
-import { chapterHref, personHref, TABS, indexCatalog, tabHref, type Tab } from './model'
+import { chapterHref, LEGACY_TRAIL_KEY, personHref, TABS, indexCatalog, tabHref, type Tab } from './model'
 import './lanternwell.css'
 import './playable.css'
 
@@ -24,13 +24,12 @@ const openPreview = async () => ({ firstLaunch: false })
 const labels: Record<Tab, string> = { home: 'Home', road: 'Road', chapters: 'Chapters', people: 'People', menu: 'Menu' }
 const canonTabs: readonly Tab[] = ['home', 'people', 'chapters']
 const marks: Record<Tab, string> = { home: '⌂', road: '◇', chapters: '▤', people: '◎', menu: '⋯' }
-const TRAIL_KEY = 'farm.lanternwell.trail.v1'
 const RENDER_KEY = 'farm.lanternwell.render.v1'
 type Trail = Partial<Record<Tab, string>> & { nearby?: string }
 
 function initialTrail(): Trail {
   try {
-    const remembered = JSON.parse(sessionStorage.getItem(TRAIL_KEY) ?? '{}') as Trail
+    const remembered = JSON.parse(sessionStorage.getItem(LEGACY_TRAIL_KEY) ?? '{}') as Trail
     const trail: Trail = {}
     for (const tab of TABS) {
       const view = remembered[tab]
@@ -116,7 +115,7 @@ export function Workspace({ catalog, chooseProfile, updateStory, updating, leave
     trail.current[tab] = pathname + search
     if (tab === 'home' || tab === 'road') trail.current.nearby = area && index.areas.has(area) ? area : undefined
     if (canon) return
-    try { sessionStorage.setItem(TRAIL_KEY, JSON.stringify(trail.current)) } catch { /* Session navigation still works. */ }
+    try { sessionStorage.setItem(LEGACY_TRAIL_KEY, JSON.stringify(trail.current)) } catch { /* Session navigation still works. */ }
   }, [tab, pathname, search, area, index, opening, canon, service])
   useEffect(() => { if (content.current) content.current.scrollTop = 0 }, [pathname])
   const menuButton = canon && <button type="button" aria-haspopup="dialog" disabled={game?.pending} onClick={event => {

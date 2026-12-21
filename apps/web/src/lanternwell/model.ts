@@ -2,6 +2,8 @@ import type { LanternwellArea, LanternwellCatalog, LanternwellChapter, Lanternwe
 
 export const BASE = '/lanternwell'
 export const TABS = ['home', 'road', 'chapters', 'people', 'menu'] as const
+export const LEGACY_TRAIL_KEY = 'farm.lanternwell.trail.v1'
+
 export type Tab = typeof TABS[number]
 export type MapTab = 'home' | 'road'
 
