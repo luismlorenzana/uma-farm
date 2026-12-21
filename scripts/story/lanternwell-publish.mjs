@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { spawnSync } from 'node:child_process'
 import { mkdir, readFile, realpath, rename, rm, rmdir, writeFile } from 'node:fs/promises'
 import { join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 import { FARM_ORIGIN, verifyLanternwellOperatorRuntime } from './lanternwell-operator.mjs'
 import { publishLanternwell } from './lanternwell-publish-core.mjs'
@@ -73,7 +74,7 @@ function cloudCommand(args) {
   return { ok: result.status === 0, out: result.stdout?.trim() ?? '', error: result.stderr?.trim() ?? '' }
 }
 
-function cloudStorage(bucket, token) {
+export function cloudStorage(bucket, token) {
   const request = (path, method = 'GET', headers = {}, body) => fetch('https://storage.googleapis.com' + path, {
     method, headers: { Authorization: 'Bearer ' + token, ...headers }, body, redirect: 'error', signal: AbortSignal.timeout(30000),
   })
@@ -209,7 +210,9 @@ async function main() {
   process.stdout.write(JSON.stringify({ target: values['fixture-store'] ? 'fixture' : 'farm', ...report }, null, 2) + '\n')
 }
 
-main().catch(error => {
-  console.error(error instanceof SyntaxError ? 'Invalid Lanternwell publishing JSON.' : error.message)
-  process.exitCode = 1
-})
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  main().catch(error => {
+    console.error(error instanceof SyntaxError ? 'Invalid Lanternwell publishing JSON.' : error.message)
+    process.exitCode = 1
+  })
+}

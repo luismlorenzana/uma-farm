@@ -45,30 +45,44 @@ function readMode(): RenderMode {
   try { return localStorage.getItem(RENDER_KEY) === 'saver' ? 'saver' : 'balanced' } catch { return 'balanced' }
 }
 
+export function useRenderSetting() {
+  const [mode, setMode] = useState(readMode)
+  const changeMode = (next: RenderMode) => {
+    setMode(next)
+    try { localStorage.setItem(RENDER_KEY, next) } catch { /* Session setting still works. */ }
+  }
+  return { mode, changeMode }
+}
+
+export function RenderSettings({ mode, changeMode }: { mode: RenderMode; changeMode: (mode: RenderMode) => void }) {
+  return <fieldset className="lw-options">
+    <legend>Rendering</legend>
+    {(['balanced', 'saver'] as const).map(option => <label key={option}>
+      <input type="radio" name="render-mode" value={option} checked={mode === option} onChange={() => changeMode(option)} />
+      {option === 'balanced' ? 'Balanced' : 'Saver'}
+    </label>)}
+  </fieldset>
+}
+
 function CanonAccount() {
   const auth = useAuth()
   return <fieldset className="lw-options">
-    <legend>Account</legend><p className="lw-note">Saved on this device</p>
+    <legend>Account</legend>
     {auth.authRequired && <div className="lw-action-row"><button type="button" onClick={() => void auth.signOut()}>Sign out</button></div>}
   </fieldset>
 }
 
-function LanternwellMenu({ mode, changeMode, chooseProfile, updateStory, updating, leaveToTitle }: {
+function LanternwellMenu({ mode, changeMode, chooseProfile, updateStory, updating, leaveToTitle, saveSync, profile }: {
   mode: RenderMode; changeMode: (mode: RenderMode) => void; chooseProfile: () => void
-  updateStory?: () => Promise<string | undefined>; updating?: boolean; leaveToTitle?: () => void
+  updateStory?: () => Promise<string | undefined>; updating?: boolean; leaveToTitle?: () => void; saveSync?: ReactNode; profile?: ReactNode
 }) {
   const game = useLanternwellGame()
   const [updateStatus, setUpdateStatus] = useState('')
   const identity = game?.identity
   return <>
     <header className="lw-title"><h1>Menu</h1>{identity && <p>{identity.name} · {identity.pronouns}</p>}</header>
-    <fieldset className="lw-options">
-      <legend>{identity ? 'Settings' : 'Rendering'}</legend>
-      {(['balanced', 'saver'] as const).map(option => <label key={option}>
-        <input type="radio" name="render-mode" value={option} checked={mode === option} onChange={() => changeMode(option)} />
-        {option === 'balanced' ? 'Balanced' : 'Saver'}
-      </label>)}
-    </fieldset>
+    {profile}
+    <RenderSettings mode={mode} changeMode={changeMode} />
     <StopList name="Farm links" stops={[
       ...(!identity ? [{ id: 'valley', name: 'Return to your farm', to: '/' }] : []),
       { id: 'calendar', name: 'Home calendar', to: homeService('calendar') },
@@ -82,13 +96,14 @@ function LanternwellMenu({ mode, changeMode, chooseProfile, updateStory, updatin
     {updateStatus && <p role="status" className="lw-note">{updateStatus}</p>}
     {identity ? <>
       {leaveToTitle && <div className="lw-chapter-meta lw-profile-actions"><button type="button" onClick={leaveToTitle}>Title</button></div>}
+      {saveSync}
       <CanonAccount />
     </> : <p className="lw-note">Lanternwell progress is saved on this device.</p>}
   </>
 }
 
-export function Workspace({ catalog, chooseProfile, updateStory, updating, leaveToTitle }: {
-  catalog: LanternwellCatalog; chooseProfile: () => void; updateStory?: () => Promise<string | undefined>; updating?: boolean; leaveToTitle?: () => void
+export function Workspace({ catalog, chooseProfile, updateStory, updating, leaveToTitle, saveSync, profile }: {
+  catalog: LanternwellCatalog; chooseProfile: () => void; updateStory?: () => Promise<string | undefined>; updating?: boolean; leaveToTitle?: () => void; saveSync?: ReactNode; profile?: ReactNode
 }) {
   const game = useLanternwellGame()
   const canon = !!game?.identity
@@ -100,7 +115,7 @@ export function Workspace({ catalog, chooseProfile, updateStory, updating, leave
   const area = route[0]
   const index = useMemo(() => indexCatalog(catalog), [catalog])
   const trail = useRef<Trail>(canon ? {} : initialTrail())
-  const [mode, setMode] = useState(readMode)
+  const { mode, changeMode } = useRenderSetting()
   const { pathname, search } = useLocation()
   const params = new URLSearchParams(search)
   const service = tab === 'home' ? params.get('service') : null
@@ -114,11 +129,6 @@ export function Workspace({ catalog, chooseProfile, updateStory, updating, leave
     try { sessionStorage.setItem(TRAIL_KEY, JSON.stringify(trail.current)) } catch { /* Session navigation still works. */ }
   }, [tab, pathname, search, area, index, opening, canon, service])
   useEffect(() => { if (content.current) content.current.scrollTop = 0 }, [pathname])
-  const changeMode = (next: RenderMode) => {
-    setMode(next)
-    try { localStorage.setItem(RENDER_KEY, next) } catch { /* Session setting still works. */ }
-  }
-
   if (opening) {
     if (pathname !== tabHref('home') || search) return <Navigate to={tabHref('home')} replace />
     return <div className="lw-shell"><div className="lw-frame">
@@ -158,7 +168,7 @@ export function Workspace({ catalog, chooseProfile, updateStory, updating, leave
           </>}
           {tab === 'chapters' && <ChapterBoard catalog={catalog} index={index} selected={area} here={trail.current.nearby} />}
           {tab === 'people' && <People catalog={catalog} index={index} selected={area} />}
-          {tab === 'menu' && <LanternwellMenu mode={mode} changeMode={changeMode} chooseProfile={chooseProfile} updateStory={updateStory} updating={updating} leaveToTitle={leaveToTitle} />}
+          {tab === 'menu' && <LanternwellMenu mode={mode} changeMode={changeMode} chooseProfile={chooseProfile} updateStory={updateStory} updating={updating} leaveToTitle={leaveToTitle} saveSync={saveSync} profile={profile} />}
         </>}
       </main>
     </div>
@@ -258,7 +268,7 @@ function Preview({ owner }: { owner: string }) {
 }
 
 
-export function LanternwellStage({ children }: { children: (owner: string) => ReactNode }) {
+export function LanternwellStage({ children }: { children: (owner: string, cloud: boolean) => ReactNode }) {
   const auth = useAuth()
   if (import.meta.env.PROD && !signInEnabled) {
     return <main className="lw-shell"><div className="lw-empty lw-gate"><h1>Lanternwell</h1><p>Sign-in is unavailable in this build.</p></div></main>
@@ -267,7 +277,7 @@ export function LanternwellStage({ children }: { children: (owner: string) => Re
     <div className="fixed inset-0" data-landscape>
       <KitStage layout="landscape">
         <BootGates auth={auth} boot={openPreview} words={{ name: 'Uma Farm', tagline: 'Lanternwell' }}>
-          {children(auth.user?.uid ?? 'local-dev')}
+          {children(auth.user?.uid ?? 'local-dev', auth.authRequired && !!auth.user)}
         </BootGates>
       </KitStage>
     </div>

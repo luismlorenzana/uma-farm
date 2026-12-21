@@ -3,8 +3,9 @@ import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeAll, expect, it, vi } from 'vitest'
-import { lanternwellCommandsFor, parseLanternwellEdition, regionalPhaseKey, reduceLanternwell, type LanternwellCommand } from '@farm/domain'
+import { homeScheduledPlace, homeStoryOptions, lanternwellCommandsFor, nextHomeMeeting, parseLanternwellEdition, regionalPhaseKey, reduceLanternwell, type LanternwellCommand } from '@farm/domain'
 import { ROUTES } from '../app/router'
+import { readLanternwellAsset } from './art-load'
 import { loadCanonRelease } from './delivery'
 import { mayorIdentity as validateIdentity } from './identity'
 import { adoptProfile, prepareCanonProfile, prepareProfile, readCanonProfile, readProfile, settleProfile } from './profile'
@@ -18,6 +19,7 @@ vi.mock('@luismlorenzana/uma-kit/places', async importOriginal => ({
   ...await importOriginal<typeof import('@luismlorenzana/uma-kit/places')>(),
   BootGates: ({ children }: { children: ReactNode }) => children,
 }))
+vi.mock('./art-load', () => ({ readLanternwellAsset: vi.fn(async () => new Uint8Array(24)) }))
 vi.mock('./delivery', async importOriginal => ({
   ...await importOriginal<typeof import('./delivery')>(),
   loadCanonRelease: vi.fn(),
@@ -26,7 +28,15 @@ vi.mock('./delivery', async importOriginal => ({
 
 async function openingFixture(added = false) {
   const base = homeStoryEdition()
-  const edition = parseLanternwellEdition({ ...base, campaign: { ...base.campaign, opening: [
+  const homeSchedules = ['reed', 'fern'].map(actor => ({
+    actor, home: 'well', job: { at: 'cafe', days: [1, 2, 3], seasons: ['spring'] }, routine: [{ at: 'well', days: [2] }],
+  }))
+  const edition = parseLanternwellEdition({ ...base, campaign: { ...base.campaign, homeSchedules, presentation: {
+    version: 1, assets: { 'house-map': { sha256: 'd'.repeat(64), bytes: 24 } }, portraits: [],
+    places: [], scenes: [], fronts: [], dates: [],
+    areaMaps: [{ area: 'lantern-house', plate: 'house-map', width: 1846, height: 852,
+      anchors: [{ place: 'cafe', x: 0.25, y: 0.64 }, { place: 'well', x: 0.39, y: 0.53 }] }],
+  }, opening: [
     { id: 'rain', place: 'cafe', lines: ['The glass is wet.', 'Welcome, {farmer}.'] },
     { id: 'light', place: 'well', lines: ['A light comes on.'] },
   ], ...(added && { perks: [...base.campaign!.perks!, { actor: 'ivy', lines: {
@@ -78,6 +88,11 @@ it('opens canon through the actual root, saves identity before the opening, and 
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  const urls = window.URL
+  vi.stubGlobal('URL', class extends urls {
+    static createObjectURL = () => 'blob:invented-farm-map'
+    static revokeObjectURL = () => {}
+  })
   const { choice } = await openingFixture()
   vi.mocked(loadCanonRelease).mockResolvedValue(choice)
   const rootRouter = await mount('/')
@@ -95,6 +110,7 @@ it('opens canon through the actual root, saves identity before the opening, and 
   await click(() => button('Begin'))
   await vi.waitFor(() => expect(host.textContent).toContain('The glass is wet.'))
   expect(host.querySelector('nav')).toBeNull()
+  await vi.waitFor(() => expect(host.querySelector('[data-lw-consumer="home-rain"]')?.getAttribute('data-lw-asset')).toBe('house-map'))
   await click(() => button('Continue scene'))
   await vi.waitFor(() => expect(host.textContent).toContain('Welcome, Alba $&.'))
   const saved = (await readCanonProfile('canon-root-test', offline))!
@@ -104,14 +120,21 @@ it('opens canon through the actual root, saves identity before the opening, and 
   expect(saved.play.home.activeStory?.line).toBe(1)
 
   vi.mocked(loadCanonRelease).mockRejectedValue(new Error('Offline'))
-  const reopen = await mount('/official-valley')
+  const reopen = await mount('/roster?uma=9000001')
   await click(() => button('Continue'))
   await vi.waitFor(() => expect(host.textContent).toContain('Welcome, Alba $&.'))
-  expect(reopen.state.location.pathname).toBe('/lanternwell/home')
+  expect(reopen.state.location.pathname + reopen.state.location.search).toBe('/lanternwell/home')
   expect(loadCanonRelease).toHaveBeenCalledTimes(1)
   await click(() => button('Continue scene'))
   await click(() => button('Open Home'))
   await vi.waitFor(() => expect(reopen.state.location.pathname).toBe('/lanternwell/home/lantern-house'))
+  await vi.waitFor(() => expect(host.querySelector('[data-lw-consumer="map-lantern-house"]')).not.toBeNull())
+  expect(readLanternwellAsset).toHaveBeenCalledWith({ sha256: 'd'.repeat(64), bytes: 24 })
+  const cafe = host.querySelector<HTMLAnchorElement>('.lw-map-target[href="/lanternwell/home/lantern-house/cafe"]')
+  expect(cafe?.textContent).toBe('Candle Cafe')
+  expect(cafe?.style.left).toBe('25%')
+  expect(host.querySelector('[aria-label="House directory"]')).not.toBeNull()
+  expect(host.querySelector('.lw-pin')).toBeNull()
   expect([...host.querySelectorAll('.lw-rail a')].map(node => node.textContent?.trim())).toEqual(
     ['Home', 'Calendar', 'Heroines', 'Chapters', 'Menu'],
   )
@@ -156,6 +179,12 @@ it('isolates the canon journal, gates the Bloom on the exact meeting, and preser
   expect(accepted.view.play).toEqual(view.play)
   expect(accepted.view.identity).toEqual(view.identity)
   view = accepted.view
+  const offDay = { ...view.play, home: { ...view.play.home, turn: { ...view.play.home.turn, day: 2 } } }
+  expect(homeScheduledPlace(view.rules.edition, 'reed', 2)).toBe('well')
+  expect(nextHomeMeeting(view.rules.edition, 'reed', 'cafe', 2)).toBe(3)
+  expect(homeStoryOptions(view.rules.edition, offDay.home, 'reed', true)).toEqual([])
+  expect(() => reduceLanternwell(view.rules, offDay, { kind: 'start-home-story', actor: 'reed', scene: 'reed-intro',
+    phase: regionalPhaseKey(offDay.home.turn), place: 'cafe' })).toThrow()
   const phase = regionalPhaseKey(view.play.home.turn)
   const meeting = { kind: 'start-home-story', actor: 'reed', scene: 'reed-intro', phase } as const
   await expect(send({ kind: 'spark-visit', actor: 'reed', phase })).rejects.toThrow('introduction')

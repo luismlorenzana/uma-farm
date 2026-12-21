@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { homeStoryBooking, homeDateStoryFor, homeSceneFor, homeStoryOptions, isHomeParticipant, LANTERNWELL_OPENING_ACTOR, regionalPhaseKey,
+import { homeStoryBooking, homeDateStoryFor, homeSceneFor, homeStoryOptions, dateOf, homeIntroductionComplete, nextHomeMeeting, SEASON_NAMES, isHomeParticipant, LANTERNWELL_OPENING_ACTOR, regionalPhaseKey,
   type HomeStoryReceipt } from '@farm/domain'
 import { Link, useNavigate, useSearchParams } from 'react-router'
 import { useLanternwellGame } from './GameContext'
@@ -105,10 +105,16 @@ export function ResidentHomeStories({ actor }: { actor: string }) {
   const { home } = play
   const active = home.activeStory
   const options = homeStoryOptions(rules.edition, home, actor, !!game.identity)
+  const first = game.identity && !homeIntroductionComplete(home, actor) ? rules.edition.campaign?.homeStories?.find(item => item.actor === actor)?.first : undefined
+  const opportunity = first && nextHomeMeeting(rules.edition, actor, first.place,
+    home.turn.day + (home.turn.phase === 'night' ? 1 : 0))
+  const date = opportunity ? dateOf(opportunity) : undefined
   const history = (home.storyLog ?? []).filter(entry => entry.actor === actor).reverse()
   const recorded = history.find(entry => entry.key === replay) ?? history[0]
   const replayBeats = recorded?.root ? history.filter(entry => entry.root === recorded.root).reverse() : recorded ? [recorded] : []
   return <>
+    {first && date && !options.some(option => option.event === 'first') && <p className="lw-note">
+      Next meeting · {rules.places.get(first.place)?.name} · {SEASON_NAMES[date.season]} {date.day}</p>}
     {isHomeParticipant(home, actor) && <span>Lantern House participant</span>}
     {options.length > 0 && <div className="lw-action-row">{options.map(option => {
       const key = option.booking ?? option.scene.id

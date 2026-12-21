@@ -47,10 +47,12 @@ export function StandardPicture({ presentation, asset, fallback, className, cons
 export function StandardBackdrop({ presentation, place, plate, className = 'lw-scene-plate', consumer, fallbackKey = consumer }: {
   presentation?: LanternwellPresentation; place?: string; plate?: string; className?: string; consumer: string; fallbackKey?: string
 }) {
-  const visuals = useLanternwellGame()?.visuals
+  const game = useLanternwellGame()
+  const visuals = game?.visuals
   const scene = plate ? presentation?.assets[plate] : undefined
   const eligible = scene && visuals !== 'loading' && visuals?.retired.has(scene.sha256) ? undefined : plate
-  return <StandardPicture presentation={presentation} asset={eligible ?? placePlate(presentation, place)}
+  const map = game?.identity && presentation?.areaMaps?.find(row => row.anchors.some(anchor => anchor.place === place))
+  return <StandardPicture presentation={presentation} asset={eligible ?? placePlate(presentation, place) ?? (map ? map.plate : undefined)}
     className={className} consumer={consumer}
     fallback={<span className="lw-schematic-plate" aria-hidden="true" data-lw-fallback={fallbackKey} />} />
 }

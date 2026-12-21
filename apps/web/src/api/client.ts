@@ -1,6 +1,6 @@
 // The API client (copied from uma-rpg at 30a322a): same-origin `/api`, proxied by Vite in dev and rewritten to Cloud Run by
 // Firebase Hosting in production, with the kit's ID token.
-import type { SaveEnvelope, StoredSave } from '@farm/domain'
+import { CANON_SAVE_PATH, type CanonEnvelope, type CanonSave, type SaveEnvelope, type StoredSave } from '@farm/domain'
 
 import { officialValley } from '../app/valley-profile'
 
@@ -65,4 +65,10 @@ export function conflictEnvelope(error: unknown): SaveEnvelope | null {
   if (!(error instanceof ApiError) || error.status !== 409) return null
   const current = (error.body as { current?: SaveEnvelope } | null)?.current
   return current && typeof current.revision === 'number' ? current : null
+}
+
+export const canonSaveApi = {
+  load: () => request<CanonEnvelope>(CANON_SAVE_PATH, { cache: 'no-store', signal: AbortSignal.timeout(10_000) }),
+  put: (baseRevision: number, save: CanonSave) => request<CanonEnvelope>(CANON_SAVE_PATH, { method: 'PUT',
+    cache: 'no-store', signal: AbortSignal.timeout(10_000), body: JSON.stringify({ baseRevision, save }) }),
 }

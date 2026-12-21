@@ -1,5 +1,6 @@
 import { regionalActionsLeft, regionalPhaseKey } from '../region/turn'
 import type { LanternwellEdition } from './campaign'
+import { homeScheduledPlace } from './home-schedule'
 import { activeQuarter, EMPTY_BOND, homeVisitBond, takeHomeLot, visitHome, type LanternwellHome } from './home'
 import { homeDateScenes, homeHouseholdScenes, HOME_NIGHT_KINDS, homeSceneTree, homeStoryScenes, LANTERNWELL_OPENING_ACTOR, type HomeScene } from './home-story'
 import { completeHomeDate, dateKey, homeDateScript, homeDateSlotConflict, selectedDateKey, settleHomeSocial, talkSpark, type DateBooking } from './social'
@@ -74,7 +75,10 @@ export function homeStoryOptions(edition: LanternwellEdition, home: LanternwellH
   const person = edition.people.find(row => row.id === actor)
   if (!person || bond.visited === regionalPhaseKey(home.turn) ||
     (night ? !bond.trust : person.quarter !== activeQuarter(edition, home.turn))) return []
-  if (canon ? !homeIntroductionComplete(home, actor) : !bond.trust) return night ? [] : [{ event: 'first', scene: story.first }]
+  if (canon ? !homeIntroductionComplete(home, actor) : !bond.trust) {
+    if (night || canon && homeScheduledPlace(edition, actor, home.turn.day) !== story.first.place) return []
+    return [{ event: 'first', scene: story.first }]
+  }
   const receipts = storyReceipts(home, actor)
   const visits = receipts.filter(receipt => receipt.event === 'visit').length
   const options: HomeStoryOption[] = [{ event: 'visit', scene: story.visits[visits % story.visits.length]! }]

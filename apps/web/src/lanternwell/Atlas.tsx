@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { Link, useSearchParams } from 'react-router'
-import { roadCityReleased, type LanternwellArea, type LanternwellCatalog, type LanternwellPlace } from '@farm/domain'
+import { roadCityReleased, type LanternwellArea, type LanternwellAreaMap, type LanternwellCatalog, type LanternwellPlace } from '@farm/domain'
 import { areaHref, chapterFilter, cityGroups, currentCity, isHomeArea, peopleFilter, tabHref, type CatalogIndex, type MapTab, type PlaceGroup } from './model'
 
 import { useLanternwellGame } from './GameContext'
@@ -142,10 +142,40 @@ export function StopList({ stops, name, numbered = false }: { stops: Stop[]; nam
   </nav>
 }
 
-function MapAndDirectory(props: MapPanel) {
+function MapAndDirectory(props: MapPanel & { area?: string }) {
+  const game = useLanternwellGame()
+  if (game?.identity) {
+    const presentation = game.rules.edition.campaign?.presentation
+    const map = presentation?.areaMaps?.find(row => row.area === props.area) ??
+      (props.area === 'lantern-house' ? presentation?.areaMaps?.find(row => row.anchors.some(anchor => anchor.place === 'lantern-house')) : undefined)
+    const anchors = map?.anchors.flatMap(anchor => {
+      const place = game.rules.places.get(anchor.place)
+      const area = game.rules.edition.areas.find(row => row.id === place?.area)
+      return place && area ? [{ ...anchor, name: place.name, to: areaHref(area, place.id) }] : []
+    }) ?? []
+    const destinations = [...anchors.map(anchor => ({ id: anchor.place, name: anchor.name, to: anchor.to })),
+      ...props.stops.filter(stop => !anchors.some(anchor => anchor.place === stop.id))]
+    return <div className={map ? 'lw-map-split' : undefined}>
+      {map && <CanonAreaPicture map={map} name={props.name}>
+        {anchors.map(anchor => <Link className="lw-map-target" key={anchor.place} to={anchor.to}
+          style={{ left: (anchor.x * 100) + '%', top: (anchor.y * 100) + '%' }}>{anchor.name}</Link>)}
+      </CanonAreaPicture>}
+      <StopList stops={destinations} name={props.name + ' directory'} />
+    </div>
+  }
   return <div className="lw-map-split">
     <AtlasMap {...props} />
     <StopList stops={props.stops} name={props.name + ' directory'} numbered />
+  </div>
+}
+
+export function CanonAreaPicture({ map, name, children }: {
+  map: LanternwellAreaMap; name: string; children?: import('react').ReactNode
+}) {
+  const presentation = useLanternwellGame()?.rules.edition.campaign?.presentation
+  return <div className="lw-canon-map" style={{ aspectRatio: map.width + ' / ' + map.height }} aria-label={name + ' map'}>
+    <StandardPicture presentation={presentation} asset={map.plate} className="lw-map-image" consumer={'map-' + map.area} />
+    <div className="lw-map-targets">{children}</div>
   </div>
 }
 
@@ -248,7 +278,7 @@ export function Atlas({ tab, route, catalog, index, mode }: AtlasProps) {
     </> : <>
       <header className="lw-title"><h1>{selected?.title ?? area.name}</h1>{selected && <p>{area.name}</p>}</header>
       <PlacePlay area={area} index={index} />
-      <MapAndDirectory stops={stops} name={selected?.title ?? area.name} tone={tone} mode={mode} />
+      <MapAndDirectory stops={stops} name={selected?.title ?? area.name} area={area.id} tone={tone} mode={mode} />
       <StopList stops={choices} name="Around this map" />
     </>}
   </>

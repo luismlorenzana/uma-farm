@@ -1,4 +1,4 @@
-import { activeQuarter, dateOf, homeIntroductionComplete, homeStoryOptions, isHomeParticipant, type LanternwellEdition, type LanternwellHome } from '@farm/domain'
+import { activeQuarter, dateOf, homeIntroductionComplete, homeScheduledPlace, homeStoryOptions, isHomeParticipant, type LanternwellEdition, type LanternwellHome } from '@farm/domain'
 import { Link, useNavigate } from 'react-router'
 import { ActorLayer } from '../hd2d/ActorLayer'
 import type { FootPoint } from '../hd2d/actor-route'
@@ -27,6 +27,7 @@ export function lanternwellPresence(edition: LanternwellEdition, home: Lanternwe
       return homeStoryOptions(edition, home, person.id, true).some(option => option.event === 'first' && option.scene.place === placeId)
     }
     if (person.quarter !== quarter) return false
+    if (canon && !atFarm) return homeScheduledPlace(edition, person.id, home.turn.day) === place.id
     return atFarm ? isHomeParticipant(home, person.id) && home.turn.phase === 'morning'
       : place.id === hub?.id && (home.turn.phase !== 'morning' || !isHomeParticipant(home, person.id))
   })
