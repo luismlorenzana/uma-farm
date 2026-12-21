@@ -435,7 +435,12 @@ export type Step =
   | { when: string; then: Step[]; else?: Step[] }
 /** An event's, a pair level's, a household scene's and the finale's `outfit` is the scene's own: one of the story's
  * outfit ids (`look.ts`), `season` the day's. Without one the scene wears the moment's. */
-export interface Route { characterId?: string; events: { id: string; outfit?: StoryOutfit; outing?: OutfitDateChoice; steps: Step[] }[] }
+export interface Route {
+  characterId?: string
+  events: { id: string; outfit?: StoryOutfit; outing?: OutfitDateChoice; steps: Step[];
+    /** The selectable date scene. Ordinary outings continue to play steps. */
+    directDate?: Step[] }[]
+}
 export interface PairConversations { a: string; b: string; levels: { hearts: number; place?: StoryPlace; outfit?: StoryOutfit; steps: Step[] }[] }
 
 /** The usual sizes of an event, which a note compares against: a heart event's 1–2 choice points on every path and one
@@ -1672,6 +1677,10 @@ export function checkRoute(raw: unknown, id: string, bible: UmaBible | null, ctx
     ids.add(e.id)
     const own = findings()
     checkSteps(e.steps, where, RUNGS.includes(e.id) ? sc : { ...sc, wording: true }, own)
+    if (e.directDate !== undefined) {
+      if (!outfitDate(e.id)) own.errors.push(`${where}: a direct date needs an authored date slot`)
+      else checkSteps(e.directDate, where + ' direct date', { ...sc, wording: true }, own)
+    }
     f.notes.push(...own.notes)
     if (own.errors.length > 0) {
       f.errors.push(...own.errors.map((x, k) => (k === own.errors.length - 1 ? `${x} (the event is skipped)` : x)))
