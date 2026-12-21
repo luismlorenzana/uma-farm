@@ -25,10 +25,11 @@
     { name: 'Marlow', element: 'frost', part: 'Healer', hair: '#4b6d80' },
   ]
   const FOES = [{ thing: 'umbrella', element: 'tide' }, { thing: 'suitcase', element: 'steel' }, { thing: 'clock', element: 'thorn' }]
+  const FIRST_FOES = [{ thing: 'umbrella', element: 'thorn' }, { thing: 'suitcase', element: 'thorn' }]
 
   /** A Heroine from behind and beside: ears, hair, a short bright dress and a tail. Feet at (x, y). */
-  const heroine = (x, y, scale, who, { lit = false, lean = 0, tint } = {}) => {
-    const dress = tint ? hue(tint) : hue(who.element), dim = lit ? 1 : 0.82
+  const heroine = (x, y, scale, who, { lit = false, lean = 0, tint, plain } = {}) => {
+    const dress = plain ? '#c9bfae' : hue(tint ?? who.element), dim = lit ? 1 : 0.82
     return `<g transform="translate(${x} ${y}) scale(${scale}) rotate(${lean})" opacity="${dim}">
       <ellipse cx="0" cy="1" rx="26" ry="5" fill="#17161a" opacity=".35"/>
       <path d="M-9 -52c-20 2-26 22-20 40 3-12 8-20 22-28z" fill="${who.hair}"/>
@@ -42,7 +43,7 @@
     </g>`
   }
   /** Lost things: an umbrella, a suitcase and a station clock, each with one pane of its colour. */
-  const foe = (x, y, scale, { thing, element }, { down = false, gone = false } = {}) => {
+  const foe = (x, y, scale, { thing, element }, { down = false, gone = false, shut = false, swing = false } = {}) => {
     if (gone) return ''
     const body = {
       umbrella: `<path d="M-3 -88h6v78q0 10-9 10-9-1-9-9h6q0 4 3 4t3-5z" fill="#3b3a40"/><path d="M-46 -58q6-42 46-44 40 2 46 44-9-8-16 0-7-8-15 0-8-9-15 0-7-9-15 0-8-8-16 0-7-8-15 0z" fill="#56545b"/><path d="M0 -102q40 2 46 44-9-8-16 0-7-8-15 0z" fill="#3b3a40"/>`,
@@ -51,7 +52,7 @@
     }[thing]
     const eye = { umbrella: [-14, -88], suitcase: [-14, -72], clock: [-34, -46] }[thing]
     return `<g transform="translate(${x} ${y}) scale(${scale})"><ellipse rx="46" ry="7" fill="#17161a" opacity=".3"/>
-      <g transform="${down ? 'translate(6 6) rotate(26) scale(1 .86)' : ''}">${body}<path d="M${eye[0]} ${eye[1]}h24l4 24h-24z" fill="${hue(element)}" stroke="#17161a" stroke-width="2.500"/>${mark(element, eye[0] + 7, eye[1] + 5, 14)}</g>
+      <g transform="${down ? 'translate(6 6) rotate(26) scale(1 .86)' : swing ? 'translate(16 -16) rotate(16)' : ''}">${body}<path d="M${eye[0]} ${eye[1]}h24l4 24h-24z" fill="${shut ? '#2c2b30' : hue(element)}" stroke="#17161a" stroke-width="2.500"/>${mark(element, eye[0] + 7, eye[1] + 5, 14, shut ? '#605e65' : '#17161a')}</g>
       ${down ? `<g class="pop"><path d="M-30 -84h72l-7 21h-72z" fill="${hue(OPPOSITE[element])}"/>${words(-26, -68, 17, 'DAZZLED', '#17161a', slant)}</g>` : ''}</g>`
   }
   /** The mirror street: a real skyline hanging upside down above its grey copy. */
@@ -71,29 +72,35 @@
   const LINE = ['gale', 'steel', 'storm', 'flame', 'tide', 'radiance', 'frost', 'thorn']
   /** The battle screen at 844 × 390, the phone's own size. */
   const battle = state => {
-    const { actor = 0, chain = 0, down = [], light = 71, tint, number, choice, bloom, won, menu, dream } = state
-    const who = TEAM[actor], colour = hue(tint ?? who.element)
-    const foes = [[486, 262, 0.95], [592, 236, 0.9], [566, 316, 1]]
+    const { actor = 0, chain = 0, down = [], light = 71, tint, number, choice, bloom, won, menu, dream, solo, shut = [], swing, plain, say, lost, result = ['They\'re going home', 'An umbrella · a pane of Tide · 12 Light'] } = state
+    const who = TEAM[actor], colour = hue(tint ?? who.element), team = solo ? [TEAM[0]] : TEAM, cast = solo ? FIRST_FOES : FOES
+    const foes = solo ? [[452, 268, 0.72], [578, 304, 1.5]] : [[486, 262, 0.95], [592, 236, 0.9], [566, 316, 1]]
+    const line = solo ? [['gale'], ['thorn', 1], ['thorn', 0], ['gale'], ['thorn', 1], ['thorn', 0]] : [who.element, ...LINE.slice(1)].map(element => [element, FOES.findIndex(one => one.element === element)]).map(([element, n]) => n < 0 ? [element] : [element, n])
+    if (bloom === 'first') return `<rect width="844" height="390" fill="#17161a"/>${Array.from({ length: 12 }, (_, n) => { const a = n * Math.PI / 6, b = a + Math.PI / 6; return `<path d="M422 200L${422 + 700 * Math.cos(a)} ${200 + 700 * Math.sin(a)}L${422 + 700 * Math.cos(b)} ${200 + 700 * Math.sin(b)}z" fill="${['#9fe8c4', '#d8f7e6', '#6fcfa3'][n % 3]}" stroke="#17161a" stroke-width="7"/>` }).join('')}
+      <g class="pop"><circle cx="422" cy="196" r="150" fill="#f6f3ec" stroke="#17161a" stroke-width="9"/>${heroine(422, 322, 1.95, TEAM[0], { lit: true })}</g><g class="pop">${pane(44, 296, 226, 62, '#17161a')}${words(70, 343, 48, 'TANSY', '#fff', slant)}</g>`
     if (bloom) return `<rect width="844" height="390" fill="#f6f3ec"/>
       ${TEAM.map((one, n) => `<path d="M${422} 200L${[-40, 150, 380, 640, 900][n]} ${[-20, -40, -40, -40, -10][n]}L${[150, 380, 640, 900, 900][n]} ${[-40, -40, -40, -10, 200][n]}z" fill="${hue(one.element)}" stroke="#17161a" stroke-width="7"/>`).join('')}
       <path d="M422 200L900 200V430H640zM422 200L640 430H250zM422 200L250 430H-40V230zM422 200L-40 230V-20z" fill="#a48cf0" stroke="#17161a" stroke-width="7"/><path d="M422 200L640 430H250z" fill="#f39ad0" stroke="#17161a" stroke-width="7"/><path d="M422 200L900 200V430H640z" fill="#4cc3bd" stroke="#17161a" stroke-width="7"/>
       <g class="pop"><circle cx="422" cy="190" r="136" fill="#f6f3ec" stroke="#17161a" stroke-width="9"/>${heroine(422, 306, 1.75, TEAM[2], { lit: true, lean: 7, tint: 'dream' })}</g>
       <g class="pop">${pane(38, 292, 330, 66, '#17161a')}${words(62, 341, 50, 'FULL BLOOM', '#fff', slant)}</g>${pane(620, 300, 176, 62, '#fff')}${words(650, 348, 54, '138', '#17161a', slant)}`
-    const waiting = !choice && !won && !number
+    const waiting = !choice && !won && !number && !lost
     return `<g class="${number ? 'shake' : ''}">${street(won)}
       ${tint && !won && !number ? `<path d="M-20 60L${PLACES[actor][0] + 40} ${PLACES[actor][1] - 150}V${PLACES[actor][1]}L-20 390z" fill="${colour}" opacity=".5"/>` : ''}
-      ${[4, 2, 1, 0, 3].map(n => heroine(...(n === actor && number ? [foes[number.foe][0] - 88, foes[number.foe][1] + 4] : PLACES[n]), 0.86, TEAM[n], { lit: n === actor || won, lean: n === actor && number ? 14 : 0, tint: n === actor ? tint : undefined })).join('')}
-      ${FOES.map((one, n) => foe(...foes[n], one, { down: down.includes(n), gone: won })).join('')}</g>
-      ${number ? `<g class="pop"><path d="M${foes[number.foe][0] - 14} ${foes[number.foe][1] - 152}l24 14 28-14-6 24 22 18-28 2-10 24-14-22-26 2 16-20z" fill="#fff"/>${words(foes[number.foe][0] + 18, foes[number.foe][1] - 98, 54, number.value, colour, slant + ' stroke="#17161a" stroke-width="7" paint-order="stroke"')}</g>` : ''}
-      ${(won ? [] : [who.element, ...LINE.slice(1)]).map((element, n) => { const mine = TEAM.some(one => one.element === element), out = FOES.some((one, k) => one.element === element && down.includes(k)); return `<g opacity="${out ? 0.45 : 1}">${pane(232 + n * 47, 8, 46, n ? 34 : 42, mine ? hue(element) : '#3b3a40')}${mark(element, 245 + n * 47, n ? 15 : 19, 20, mine ? '#17161a' : hue(element))}</g>` }).join('')}
-      ${words(150, 32, 17, won ? '' : 'Next to act', '#fff')}
+      ${(solo ? [0] : [4, 2, 1, 0, 3]).map(n => heroine(...(n === actor && number ? [foes[number.foe][0] - (solo && number.foe ? 104 : 88), foes[number.foe][1] + 4] : solo ? [226, 296] : PLACES[n]), solo ? 1.12 : 0.86, TEAM[n], { lit: n === actor || won, lean: n === actor && number ? 14 : 0, tint: n === actor ? tint : undefined, plain })).join('')}
+      ${cast.map((one, n) => foe(...foes[n], one, { down: down.includes(n), gone: won, shut: shut.includes(n), swing: swing && n === 1 })).join('')}</g>
+      ${swing ? `<g class="pop"><path d="M500 214C400 150 210 170 96 292l-14-10 4 38 36-14-14-8C216 196 396 178 494 230z" fill="#b3204f" stroke="#fff" stroke-width="3"/>${pane(244, 132, 226, 36, '#b3204f')}${words(264, 158, 22, 'Going for your lantern', '#fff', slant)}</g>` : ''}
+      ${number ? `<g class="pop"><g transform="translate(${solo ? 62 : 0} ${solo && number.foe ? -58 : 0})"><path d="M${foes[number.foe][0] - 14} ${foes[number.foe][1] - 152}l24 14 28-14-6 24 22 18-28 2-10 24-14-22-26 2 16-20z" fill="#fff"/>${words(foes[number.foe][0] + 18, foes[number.foe][1] - 98, 54, number.value, colour, slant + ' stroke="#17161a" stroke-width="7" paint-order="stroke"')}</g></g>` : ''}
+      ${(won || plain || lost ? [] : line).map(([element, foeAt], n) => { const mine = foeAt === undefined, out = down.includes(foeAt); return `<g opacity="${out ? 0.45 : 1}">${pane(232 + n * 47, 8, 46, n ? 34 : 42, mine ? hue(element) : '#3b3a40')}${mark(element, 245 + n * 47, n ? 15 : 19, 20, mine ? '#17161a' : hue(element))}</g>` }).join('')}
+      ${words(150, 32, 17, won || plain || lost ? '' : 'Next to act', '#fff')}
       ${chain ? `<g class="pop">${pane(20, 56, 186, 42, colour)}${words(38, 85, 27, `CHAIN +${chain * 20}%`, '#17161a', slant)}</g>` : ''}
-      ${lantern(52, 338, 0.86, light)}${['dream', 'tide', 'radiance'].map((element, n) => `${pane(98 + n * 34, 350, 32, 30, hue(element), dream && !n ? 'stroke="#fff" stroke-width="4"' : '')}${mark(element, 107 + n * 34, 358, 14)}`).join('')}
-      ${words(100, 341, 15, dream ? 'Shine: Dream' : 'Your glass', '#fff')}
-      ${TEAM.map((one, n) => { const x = 226 + n * 78, y = n === actor ? 322 : 334, health = [0.82, 0.64, 1, 0.9, 0.71][n], breath = [0.6, 0.8, 0.45, 0.9, 0.7][n]; return `${pane(x, y, 76, 50, n === actor ? hue(one.element) : '#2c2b30')}<circle cx="${x + 24}" cy="${y + 21}" r="14" fill="none" stroke="#77757a" stroke-width="4"/><circle cx="${x + 24}" cy="${y + 21}" r="14" fill="none" stroke="${n === actor ? '#fff' : hue(one.element)}" stroke-width="4" pathLength="10" stroke-dasharray="${[7, 4, 9, 3, 5][n]} 10" transform="rotate(-90 ${x + 24} ${y + 21})"/>${mark(one.element, x + 16, y + 13, 16, n === actor ? '#17161a' : hue(one.element))}${words(x + 42, y + 17, 14, one.name.slice(0, 7), n === actor ? '#17161a' : '#fff', 'textLength="28" lengthAdjust="spacingAndGlyphs"')}<path d="M${x + 43} ${y + 23}h26v5h-26zM${x + 43} ${y + 32}h26v4h-26z" fill="#77757a"/><path d="M${x + 43} ${y + 23}h${26 * health}v5h-${26 * health}z" fill="${n === actor ? '#17161a' : '#fff'}"/><path d="M${x + 43} ${y + 32}h${26 * breath}v4h-${26 * breath}z" fill="${n === actor ? '#17161a' : '#ffc870'}"/>` }).join('')}
-      ${waiting ? (menu ?? ['Strike', 'Crosswind', 'Long stride', 'Last word', 'Guard']).map((label, n, all) => { const y = 370 - (all.length - n) * 47, on = n === (menu ? 0 : 1), x = 668 + (n - 2) * (n - 2) * 5; return `${pane(x, y, 168 - (n - 2) * (n - 2) * 5, 44, on ? colour : '#2c2b30')}${words(x + 20, y + 29, 22, label, on ? '#17161a' : '#fff', slant)}` }).join('') : ''}
+      ${lantern(52, 338, 0.86, light)}${(solo ? [] : ['dream', 'tide', 'radiance']).map((element, n) => `${pane(98 + n * 34, 350, 32, 30, hue(element), dream && !n ? 'stroke="#fff" stroke-width="4"' : '')}${mark(element, 107 + n * 34, 358, 14)}`).join('')}
+      ${words(100, solo ? 346 : 341, 15, solo ? 'Your lantern' : dream ? 'Shine: Dream' : 'Your glass', '#fff')}
+      ${team.map((one, n) => { const x = 226 + n * 78, y = n === actor ? 322 : 334, health = [0.82, 0.64, 1, 0.9, 0.71][n], breath = [0.6, 0.8, 0.45, 0.9, 0.7][n]; return `${pane(x, y, 76, 50, n === actor ? hue(one.element) : '#2c2b30')}<circle cx="${x + 24}" cy="${y + 21}" r="14" fill="none" stroke="#77757a" stroke-width="4"/><circle cx="${x + 24}" cy="${y + 21}" r="14" fill="none" stroke="${n === actor ? '#fff' : hue(one.element)}" stroke-width="4" pathLength="10" stroke-dasharray="${[7, 4, 9, 3, 5][n]} 10" transform="rotate(-90 ${x + 24} ${y + 21})"/>${mark(one.element, x + 16, y + 13, 16, n === actor ? '#17161a' : hue(one.element))}${words(x + 42, y + 17, 14, one.name.slice(0, 7), n === actor ? '#17161a' : '#fff', 'textLength="28" lengthAdjust="spacingAndGlyphs"')}<path d="M${x + 43} ${y + 23}h26v5h-26zM${x + 43} ${y + 32}h26v4h-26z" fill="#77757a"/><path d="M${x + 43} ${y + 23}h${26 * health}v5h-${26 * health}z" fill="${n === actor ? '#17161a' : '#fff'}"/><path d="M${x + 43} ${y + 32}h${26 * breath}v4h-${26 * breath}z" fill="${n === actor ? '#17161a' : '#ffc870'}"/>` }).join('')}
+      ${waiting ? (menu ?? ['Strike', 'Crosswind', 'Long stride', 'Last word', 'Guard']).map((label, n, all) => { const y = 370 - (all.length - n) * 47, on = n === (menu ? solo && !plain ? -1 : 0 : 1), x = 668 + (n - 2) * (n - 2) * 5; return `${pane(x, y, 168 - (n - 2) * (n - 2) * 5, 44, on ? plain ? '#ffc870' : colour : '#2c2b30')}${solo && label === 'Crosswind' ? `<path d="M${x + 139} ${y + 6}h17l-6 32h-17z" fill="${colour}"/>${mark('gale', x + 137, y + 14, 16)}` : ''}${words(x + 20, y + 29, 22, label, on ? '#17161a' : '#fff', slant)}` }).join('') : ''}
       ${choice ? `<rect width="844" height="390" fill="#17161a" opacity=".45"/>${[['Full Bloom', 'Everyone strikes', '#fff'], ['Ask', 'Talk to one of them', '#ffc870'], ['Not yet', 'Carry on', '#77757a']].map(([label, note, fill], n) => `<g class="pop">${pane(220 + n * 26, 96 + n * 72, 400, 64, fill)}${words(246 + n * 26, 139 + n * 72, 40, label, '#17161a', slant)}${words(602 + n * 26, 136 + n * 72, 16, note, '#17161a', 'text-anchor="end"')}</g>`).join('')}` : ''}
-      ${won ? `<g class="pop">${pane(414, 96, 410, 70, '#fff')}${words(438, 145, 41, 'They\'re going home', '#17161a', slant)}</g>${pane(454, 176, 360, 38, '#17161a')}${words(474, 201, 18, 'An umbrella · a pane of Tide · 12 Light', '#fff')}` : ''}`
+      ${won ? `<g class="pop">${pane(414, 96, 410, 70, '#fff')}${words(438, 145, 41, result[0], '#17161a', slant)}</g>${pane(454, 176, 360, 38, '#17161a')}${words(474, 201, 18, result[1], '#fff')}` : ''}
+      ${say ? `<g class="pop">${pane(196, 118, 24 + say.length * 9.4, 38, '#fff')}<path d="M236 155h22l-14 18z" fill="#fff"/>${words(216, 144, 20, say, '#17161a')}</g>` : ''}
+      ${lost ? `<rect width="844" height="390" fill="#17161a" opacity=".74"/>${heroine(300, 330, 1.5, TEAM[0], {})}${pane(376, 120, 440, 60, '#fff')}${words(402, 160, 30, '“It winds up first. Get it then.”', '#17161a')}${pane(376, 196, 260, 60, '#ffc870')}${words(402, 239, 38, 'Try again', '#17161a', slant)}` : ''}`
   }
 
   const ROUND = [
@@ -108,21 +115,34 @@
     ['The street keeps some colour', 'Nobody died. Three lost things are on their way home, and somebody will thank you tomorrow.', { actor: 2, won: true, light: 67 }],
   ]
 
+  const FIRST = [
+    ['Something\'s wrong with the street', 'The radio has stopped and the colour\'s gone. A lost umbrella and a lost suitcase have found her, and there\'s one thing you can do.', { solo: true, plain: true, light: 40, menu: ['Raise it'] }],
+    ['Her first Bloom', 'Eight seconds, and a tap skips it. It happens once in her life, so she gets the whole screen.', { bloom: 'first' }],
+    ['Two buttons', 'The umbrella has already nipped the lantern. The suitcase is swinging back, and you can see where it\'s going. Her colour and their panes are two halves of one piece of glass.', { solo: true, light: 32, swing: true, menu: ['Crosswind', 'Strike'] }],
+    ['Knocked down before it lands', 'That\'s the trick. The swing never comes. Only now does the word appear.', { solo: true, light: 32, down: [1], number: { foe: 1, value: 25 } }],
+    ['Go again', 'She has another turn, straight away. Hit the suitcase harder, or stop the umbrella too?', { solo: true, light: 32, down: [1], menu: ['Crosswind', 'Strike'], say: 'Again? Oh, go on then.' }],
+    ['Both down', 'And one more turn, because she stopped that one as well. Spread your hits and you keep going.', { solo: true, light: 32, down: [1, 0], number: { foe: 0, value: 25 } }],
+    ['They get up warier', 'For a moment their panes are shut, so her colour hurts and doesn\'t stop them. They open again after they\'ve moved.', { solo: true, light: 32, shut: [0, 1], menu: ['Crosswind', 'Strike'] }],
+    ['Won', 'Your first pane of glass comes from here: Thorn, the colour she couldn\'t be.', { solo: true, light: 32, won: true, result: ['They\'re going home', 'Your first pane of glass: Thorn'] }],
+    ['If you let it swing', 'The blow takes 32 of your 40 Light, and the next nip puts it out. She says what she saw, and you\'re back at the start in two seconds.', { solo: true, light: 0, lost: true }],
+  ]
+
   const draw = {
-    battle(figure) {
-      figure.innerHTML = '<div class="phone"><svg viewBox="0 0 844 390" role="img"></svg></div><div class="steps"><button id="back">Back</button><p aria-live="polite"></p><button id="next">Next</button></div>'
+    battle(figure, frames = ROUND) {
+      figure.innerHTML = '<div class="phone"><svg viewBox="0 0 844 390" role="img"></svg></div><div class="steps"><button class="back">Back</button><p aria-live="polite"></p><button class="next">Next</button></div>'
       let step = 0
       const show = () => {
-        const [title, text, state] = ROUND[step], svg = figure.querySelector('svg')
+        const [title, text, state] = frames[step], svg = figure.querySelector('svg')
         svg.innerHTML = battle(state); svg.setAttribute('aria-label', `Battle screen: ${title}. ${text}`)
         figure.querySelector('p').innerHTML = `<b>${title}</b>${text}`
-        figure.querySelector('#next').textContent = step === ROUND.length - 1 ? 'Again' : 'Next'
-        figure.querySelector('#back').disabled = !step
+        figure.querySelector('.next').textContent = step === frames.length - 1 ? 'Again' : 'Next'
+        figure.querySelector('.back').disabled = !step
       }
-      figure.querySelector('#next').onclick = () => { step = (step + 1) % ROUND.length; show() }
-      figure.querySelector('#back').onclick = () => { step = Math.max(0, step - 1); show() }
+      figure.querySelector('.next').onclick = () => { step = (step + 1) % frames.length; show() }
+      figure.querySelector('.back').onclick = () => { step = Math.max(0, step - 1); show() }
       show()
     },
+    first(figure) { draw.battle(figure, FIRST) },
     loop(figure) {
       figure.innerHTML = `<div class="trail">${[['The day', 'Mend a lamp. Share a meal. See who lost what.', '#ffc870'], ['The well', 'Pick five. Set your glass. Go down.', '#f39ad0'], ['Three streets', 'Look, sneak, fight. Rest at each lamp, or go home.', '#7ea2ff'], ['The heart', 'A coven woman, and her masks.', '#a48cf0'], ['Home, the same night', 'Things go back to people. The street gets its colour.', '#9fe8c4']].map(([title, text, fill]) => `<div style="background:${fill}"><b>${title}</b><span>${text}</span></div>`).join('')}</div>`
     },
