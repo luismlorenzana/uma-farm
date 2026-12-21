@@ -163,8 +163,11 @@ export function People({ catalog, index, selected }: BoardProps) {
   const quarter = person && index.areas.get(person.quarter)
   const team = person && index.teams.get(person.team)
   const city = team && index.areas.get(team.city)
+  const at = game?.identity ? index.places.get(search.get('at') ?? '') : undefined
+  const venue = at && index.areas.get(at.area)
   if (person && quarter) return <>
-    <div className="lw-crumb"><Link to={tabHref('people') + suffix}>‹ {title}</Link></div>
+    <div className="lw-crumb">{at && venue ? <Link to={areaHref(venue, at.id)}>‹ {at.name}</Link> :
+      <Link to={tabHref('people') + suffix}>‹ {title}</Link>}</div>
     <header className="lw-title"><h1>{person.name}</h1><p>{quarter.name} · Team {person.team}</p></header>
     {game && <ResidentVisit person={person} />}
     <StopList name="Person links" stops={[

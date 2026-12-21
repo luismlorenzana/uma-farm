@@ -5,6 +5,7 @@ import { areaHref, chapterFilter, cityGroups, currentCity, isHomeArea, peopleFil
 
 import { useLanternwellGame } from './GameContext'
 import { placePlate, StandardPicture } from './Presentation'
+import { HomeSceneTargets } from './HomeStoryPlay'
 import { HomePresence } from './HomePresence'
 import { PlacePlay } from './PlacePlay'
 
@@ -273,6 +274,7 @@ export function Atlas({ tab, route, catalog, index, mode }: AtlasProps) {
     <div className="lw-crumb"><Link to={back}>‹ {place ? (placeGroup?.title ?? area.name) : selected ? area.name : city?.name ?? (tab === 'home' ? 'Lanternwell' : 'Road')}</Link></div>
     {place ? <>
       <LocationStage area={area} place={place} mode={mode} tone={tone} />
+      {isHomeArea(area) && <HomeSceneTargets place={place.id} />}
       <PlacePlay area={area} place={place} index={index} />
       <StopList stops={choices} name="Around this stop" />
     </> : <>

@@ -1,9 +1,10 @@
-import { activeQuarter, dateOf, homeIntroductionComplete, homeScheduledPlace, homeStoryOptions, isHomeParticipant, type LanternwellEdition, type LanternwellHome } from '@farm/domain'
+import { activeQuarter, dateOf, homeIntroductionComplete, homeScheduledPlace, homeStoryOptions, isHomeParticipant, type FarmBaseOutfit, type LanternwellEdition, type LanternwellHome } from '@farm/domain'
 import { Link, useNavigate } from 'react-router'
 import { ActorLayer } from '../hd2d/ActorLayer'
 import type { FootPoint } from '../hd2d/actor-route'
 import { useLanternwellGame } from './GameContext'
 import { personHref } from './model'
+import { seasonalPortrait } from './Presentation'
 
 const farmFeet: readonly FootPoint[] = [[.24, .83], [.46, .77], [.68, .84], [.83, .78]]
 const hubFeet: readonly FootPoint[] = [[.25, .81], [.46, .76], [.65, .79], [.83, .83]]
@@ -40,7 +41,7 @@ export function lanternwellPresence(edition: LanternwellEdition, home: Lanternwe
   })
 }
 
-export function HomePresence({ place, dateActor }: { place: string; dateActor?: string }) {
+export function HomePresence({ place, dateActor, dateOutfit }: { place: string; dateActor?: string; dateOutfit?: FarmBaseOutfit }) {
   const game = useLanternwellGame()
   const navigate = useNavigate()
   if (!game) return null
@@ -52,7 +53,7 @@ export function HomePresence({ place, dateActor }: { place: string; dateActor?: 
   const visit = (actor: string) => personHref(actor, game.identity ? '?at=' + encodeURIComponent(place) : '')
   return <>
     <ActorLayer actors={actors} scope={{ mode: 'lanternwell', release }} consumer={dateActor ? 'date' : farm ? 'field' : 'town'}
-      season={dateOf(play.home.turn.day).season} oneWay outfit={farm ? 'farm-work' : 'spring'}
+      season={dateOf(play.home.turn.day).season} oneWay outfit={dateOutfit ?? (farm ? 'farm-work' : seasonalPortrait(play.home.turn.day))}
       onActivate={actor => navigate(visit(actor))} />
     {!dateActor && <nav aria-label={game?.identity ? 'Heroines here' : 'People here'} className="absolute inset-x-2 top-1 right-2 flex flex-wrap gap-2">
       {people.map(person => <Link className="lw-inline min-h-11" key={person.id} to={visit(person.id)}>{person.name}</Link>)}

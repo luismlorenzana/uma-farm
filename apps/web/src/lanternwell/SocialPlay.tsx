@@ -152,7 +152,7 @@ function DateVisual({ booking, beat, homeScene }: { booking: DateBooking; beat: 
       <div className="relative">
         <StandardBackdrop presentation={presentation} place={visual?.place ?? scenePlace ?? place} plate={visual?.plate}
           consumer={'date-' + beat} />
-        <HomePresence place={scenePlace ?? place} dateActor={actor} />
+        <HomePresence place={scenePlace ?? place} dateActor={actor} dateOutfit={outfit ?? seasonalPortrait(day)} />
       </div>}
     <StandardPortrait dialogue visualRevision={booking.visuals} presentation={presentation} actor={actor} outfit={outfit} expression={portrait?.expression} consumer={'date-' + beat + '-portrait'} />
   </div>

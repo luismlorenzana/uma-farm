@@ -9,7 +9,7 @@ import { readLanternwellAsset } from './art-load'
 import { loadCanonRelease } from './delivery'
 import { syncCanonSave } from './cloud-save'
 import { mayorIdentity as validateIdentity } from './identity'
-import { adoptProfile, prepareCanonProfile, prepareProfile, readCanonProfile, readProfile, settleProfile } from './profile'
+import { adoptProfile, prepareCanonProfile, prepareProfile, readCanonProfile, readProfile, rememberCanonLocation, settleProfile } from './profile'
 import { fixture, homeStoryEdition } from './release-fixtures'
 
 const account = vi.hoisted(() => ({ uid: 'canon-root-test', cloud: false }))
@@ -43,7 +43,7 @@ async function openingFixture(added = false) {
     areaMaps: [{ area: 'lantern-house', plate: 'house-map', width: 1846, height: 852,
       anchors: [{ place: 'cafe', x: 0.25, y: 0.64 }, { place: 'well', x: 0.39, y: 0.53 }] }],
   }, opening: [
-    { id: 'rain', place: 'cafe', lines: ['The glass is wet.', 'Welcome, {farmer}.'] },
+    { id: 'rain', place: 'cafe', lines: ['The glass is wet.', 'Welcome, {farmer}.'], speakers: [{ label: 'Porter' }, null] },
     { id: 'light', place: 'well', lines: ['A light comes on.'] },
   ], ...(added && { perks: [...base.campaign!.perks!, { actor: 'ivy', lines: {
       early: 'A new morning.', middle: 'By the light.', romance: 'Here together.', top: 'Follow the path.',
@@ -118,6 +118,7 @@ it('opens canon through the actual root, saves identity before the opening, and 
   await click(() => button('Begin'))
   await vi.waitFor(() => expect(host.textContent).toContain('The glass is wet.'))
   expect(host.querySelector('nav')).toBeNull()
+  expect(host.querySelector('.lw-dialogue strong')?.textContent).toBe('Porter')
   expect(host.querySelector('.lw-dialogue .lw-standard-portrait')).toBeNull()
   await vi.waitFor(() => expect(host.querySelector('[data-lw-consumer="home-rain"]')?.getAttribute('data-lw-asset')).toBe('house-map'))
   await click(() => button('Continue scene'))
@@ -159,6 +160,18 @@ it('opens canon through the actual root, saves identity before the opening, and 
   const recorded = (await readCanonProfile('canon-root-test', offline))!
   expect(recorded.play.home.storyLog?.map(row => row.scene)).toEqual(['rain', 'light'])
   expect(recorded.play.home.turn).toEqual(saved.play.home.turn)
+  await act(async () => { await reopen.navigate('/lanternwell/menu') })
+  expect(reopen.state.location.pathname).toBe('/lanternwell/home')
+  expect(host.querySelector('[role="dialog"]')).toBeNull()
+  await act(async () => { await reopen.navigate('/lanternwell/home/lantern-house') })
+  await click(() => host.querySelector<HTMLAnchorElement>('.lw-map-target[href$="/cafe"]') ?? undefined)
+  await click(() => host.querySelector<HTMLAnchorElement>('[aria-label="Home scenes here"] a') ?? undefined)
+  expect(reopen.state.location.pathname + reopen.state.location.search).toBe('/lanternwell/people/reed?at=cafe')
+  await click(() => button('Introduce yourself'))
+  const met = (await readCanonProfile(account.uid, offline))!
+  expect(met.play.home.activeStory).toMatchObject({ scene: 'reed-intro', line: 0 })
+  await click(() => [...host.querySelectorAll('a')].find(link => link.textContent === '‹ Candle Cafe'))
+  expect(reopen.state.location.pathname).toBe('/lanternwell/home/lantern-house/cafe')
 }, 25_000)
 
 it('isolates the canon journal, gates the Bloom on the exact meeting, and preserves the Home clock in a reopened front', async () => {
@@ -326,7 +339,7 @@ it.each([[844, 390], [667, 375]])('pauses and resumes normal canon navigation at
 }, 25000)
 
 
-it.each(['direct', 'booked'] as const)(
+it.each(['direct', 'booked', 'legacy-booked'] as const)(
   'keeps a %s Home date and Hollow front through the canonical pause menu and settles only on Finish scene', async mode => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
@@ -368,11 +381,26 @@ it.each(['direct', 'booked'] as const)(
     await send({ kind: 'start-home-story', actor: 'reed', scene: option!.scene.id, place: option!.scene.place, phase: phase() })
     await finish()
   }
-  if (mode === 'booked') {
+  if (mode !== 'direct') {
     const day = view.play.home.turn.day + 1
     await send({ kind: 'book-date', actor: 'reed', route: 'fixture-cooking', day, phase: phase() })
     while (view.play.home.turn.day !== day || view.play.home.turn.phase !== 'night') {
       await send({ kind: 'home-advance', phase: phase() })
+    }
+    if (mode === 'legacy-booked') {
+      await send({ kind: 'start-home-story', actor: 'reed', scene: copy(original.invitation).id, phase: phase(), day })
+      const cursor = view.play.home.activeStory!
+      await send({ kind: 'next-home-story', key: cursor.key, line: cursor.line })
+      await send({ kind: 'answer-home-story', key: cursor.key, line: 1, answer: 'stay' })
+      expect(view.play.home.activeDate).toBeUndefined()
+      const paid = view.play.home.bonds.reed
+      const legacy = await mount('/')
+      await click(() => button('Continue'))
+      expect(legacy.state.location.search).toBe('?service=calendar')
+      await click(() => button('Continue scene'))
+      await click(() => button('Finish scene'))
+      expect((await readCanonProfile(account.uid, offline))?.play.home.bonds.reed).toEqual(paid)
+      return
     }
     const calendar = await mount('/')
     await click(() => button('Continue'))
@@ -447,4 +475,18 @@ it.each(['direct', 'booked'] as const)(
   expect(finished.play.home.bonds.reed?.romance).toBe(mode === 'booked' ? 2 : 1)
   await press('Replay date')
   expect((await readCanonProfile(account.uid, offline))?.revision).toBe(finished.revision)
+  if (mode !== 'direct') return
+  let homeVisit = finished
+  let option = homeStoryOptions(edition, homeVisit.play.home, 'reed', true).find(row => row.event === 'visit')
+  while (!option) {
+    homeVisit = await settleProfile(homeVisit, { kind: 'home-advance', phase: regionalPhaseKey(homeVisit.play.home.turn) })
+    option = homeStoryOptions(edition, homeVisit.play.home, 'reed', true).find(row => row.event === 'visit')
+  }
+  homeVisit = await settleProfile(homeVisit, { kind: 'start-home-story', actor: 'reed', scene: option.scene.id,
+    phase: regionalPhaseKey(homeVisit.play.home.turn), place: option.scene.place, calendar: 1 })
+  await rememberCanonLocation(homeVisit.ref, '/lanternwell/people/reed?at=cafe')
+  const fromVisit = await mount('/')
+  await press('Continue')
+  expect(fromVisit.state.location.pathname + fromVisit.state.location.search).toBe('/lanternwell/people/reed?at=cafe')
+  expect((await readCanonProfile(account.uid, offline))?.play).toEqual(homeVisit.play)
 }, 25000)

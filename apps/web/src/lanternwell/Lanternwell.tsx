@@ -2,8 +2,8 @@ import { useAuth } from '@luismlorenzana/uma-kit/auth'
 import { BootGates } from '@luismlorenzana/uma-kit/places'
 import { KitStage } from '@luismlorenzana/uma-kit/ui'
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
-import type { LanternwellCatalog } from '@farm/domain'
+import { Link, Navigate, useLocation, useParams } from 'react-router'
+import { homeSceneFor, isHomeDateScene, type LanternwellCatalog } from '@farm/domain'
 import { signInEnabled } from '../app/firebase-config'
 import { Upright } from '../app/Upright'
 import { Atlas, StopList, type RenderMode } from './Atlas'
@@ -89,17 +89,9 @@ export function Workspace({ catalog, chooseProfile, updateStory, updating, leave
   const opening = !!(game?.identity && !canonOpeningComplete(game.play))
   const parts = (useParams()['*'] ?? '').split('/').filter(Boolean)
   const first = parts[0] as Tab | undefined
-  const oldMenu = canon && first === 'menu'
-  const tab = oldMenu ? 'home' : first && TABS.includes(first) ? first : undefined
-  const [paused, setPaused] = useState(oldMenu)
+  const tab = first && TABS.includes(first) && !(canon && first === 'menu') ? first : undefined
+  const [paused, setPaused] = useState(false)
   const pauseInvoker = useRef<HTMLButtonElement | null>(null)
-  const navigate = useNavigate()
-  useEffect(() => {
-    if (oldMenu) {
-      setPaused(true)
-      navigate(tabHref('home'), { replace: true })
-    }
-  }, [oldMenu, navigate])
   const route = parts.slice(1)
   const area = route[0]
   const index = useMemo(() => indexCatalog(catalog), [catalog])
@@ -137,7 +129,8 @@ export function Workspace({ catalog, chooseProfile, updateStory, updating, leave
   }
   if (!tab) return <Navigate to={tabHref('home')} replace />
   const story = game?.play.home.activeStory
-  const dateStory = story?.event === 'invitation' || story?.event === 'stay' || story?.event === 'decline'
+  const dateStory = isHomeDateScene(story)
+  const storyVenue = game && story && homeSceneFor(game.rules.edition, story.actor, story.scene)?.place
   const invalidChild = (tab === 'chapters' || tab === 'people') && route.length > 1
   return <LanternwellPause.Provider value={paused}><div className="lw-shell" data-render-mode={mode}>
     <nav className="lw-rail" inert={paused} data-canon={canon || undefined} aria-label="Lanternwell navigation">
@@ -154,7 +147,7 @@ export function Workspace({ catalog, chooseProfile, updateStory, updating, leave
       <div className="lw-top"><span>Lanternwell</span><span>{canon ? (tab === 'road' || tab === 'chapters' ? 'Lamplighter' : 'Mayor') : editionLabel(catalog.source)}</span>{game?.play.active && <Link to={chapterHref(game.play.active.chapter)}>Continue chapter</Link>}
         {(game?.play.home.activeDate || dateStory) && <Link to={calendarHref}>Continue date</Link>}
         {story?.event === 'opening' ? <Link to={tabHref('home')}>Continue opening</Link>
-          : story && !dateStory && <Link to={personHref(story.actor)}>Continue visit</Link>}</div>
+          : story && !dateStory && <Link to={personHref(story.actor, storyVenue ? '?at=' + encodeURIComponent(storyVenue) : '')}>Continue visit</Link>}</div>
       <main className="lw-content" ref={content}>
         {invalidChild ? <div className="lw-empty"><h1>Page unavailable</h1><Link to={tabHref(tab)}>Back to {labels[tab]}</Link></div> : <>
           {service ? <HomeService service={service} farm={params.get('farm') ?? undefined}

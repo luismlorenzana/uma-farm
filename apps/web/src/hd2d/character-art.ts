@@ -1,4 +1,4 @@
-import { ART_NAMES, calendarWalking, withoutStandaloneNightWalking, type CalendarArtScope, type Season } from '@farm/domain'
+import { ART_NAMES, calendarWalking, withoutStandaloneNightWalking, type CalendarArtScope, type FarmBaseOutfit, type Season } from '@farm/domain'
 import type { ArtIndex, CharacterSpriteVariant } from '@luismlorenzana/uma-data'
 import { readCalendarArt, readCalendarImage } from '../dialogue/calendar-presentation'
 import { useGame } from '../save/game'
@@ -6,7 +6,7 @@ import { CONTENT } from '../content/client'
 import { castArtIdentity, castArtKey } from '../dialogue/art-identity'
 import { masterReady, retiredMasterVisual } from '../master/master'
 
-export type WalkingOutfit = 'spring' | 'farm-work'
+export type WalkingOutfit = FarmBaseOutfit
 export interface WalkingArt { sprite: CharacterSpriteVariant; image: HTMLImageElement }
 
 export const hasWalkingArt = (art: ArtIndex | null, id: string): boolean => {
@@ -62,7 +62,7 @@ export function acquireWalkingArt(id: string, outfit: WalkingOutfit, season: Sea
   const ready = (async (): Promise<WalkingArt | null> => {
     const release = useGame.getState().save?.region?.edition
     const pinned = supplied ?? (release ? { mode: 'valley' as const, release } : undefined)
-    const outfitId = outfit === 'spring' ? ART_NAMES[season] : outfit
+    const outfitId = supplied?.mode !== 'lanternwell' && outfit === 'spring' ? ART_NAMES[season] : outfit
     if (pinned) {
       const art = await readCalendarArt()
       const set = calendarWalking(art, { ...pinned, actorId: id, outfitId, consumer })

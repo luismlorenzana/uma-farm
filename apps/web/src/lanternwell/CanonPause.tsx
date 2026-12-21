@@ -31,9 +31,9 @@ function CanonJournal({ index }: { index: CatalogIndex }) {
   return <>
     <FirstMorningReplay />
     {[...memories].reverse().map(([key, entries]) => {
-      const first = entries[0]!
-      const name = game.rules.people.get(first.actor)?.name
-      return <JournalEntry key={key} label={name ? name + ' · ' + homeStoryLabel(first) : homeStoryLabel(first)}>
+      const settled = entries.filter(row => row.event !== 'decision').at(-1) ?? entries[0]!
+      const name = game.rules.people.get(settled.actor)?.name
+      return <JournalEntry key={key} label={name ? name + ' · ' + homeStoryLabel(settled) : homeStoryLabel(settled)}>
         <HomeStoryLines entries={entries} />
       </JournalEntry>
     })}

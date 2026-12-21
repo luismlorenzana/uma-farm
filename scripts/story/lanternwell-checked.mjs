@@ -9,7 +9,7 @@ import { festivalDayOfYear } from '../../packages/domain/src/farm/calendar.ts'
 import { LANTERNWELL_PUBLIC_DAYS } from '../../packages/domain/src/lanternwell/home-schedule.ts'
 import { homeDateScenes, homeHouseholdScenes, homeSceneTree, homeStoryScenes } from '../../packages/domain/src/lanternwell/home-story.ts'
 import { dateScope } from '../../packages/domain/src/lanternwell/social.ts'
-import { isFarmBaseOutfit } from '../../packages/domain/src/story/farm-base-art.ts'
+import { currentFarmOutfit, isFarmBaseOutfit } from '../../packages/domain/src/story/farm-base-art.ts'
 import { OPPOSED_ELEMENT, STYLES } from '../../packages/domain/src/lanternwell/hollow.ts'
 
 const sha = raw => createHash('sha256').update(raw).digest('hex')
@@ -185,33 +185,42 @@ export async function verifyInputs(sourceRoot, closureBytes, receiptBytes) {
     enemies: decode(await read('registers/enemies.json')).slots }
 }
 
-function homeSequence(steps, firstPlace, key, mark) {
+function homeSequence(steps, firstPlace, key, mark, speakerFor) {
   const lines = []
+  const speakers = []
+  const frame = place => ({ id: key, place, lines, ...(speakerFor && { speakers }) })
   let place = firstPlace
   for (const [index, step] of steps.entries()) {
     const tail = () => steps.slice(index + 1)
     const line = homeText(step)
-    if (line) { lines.push(line); continue }
+    if (line) {
+      lines.push(line)
+      if (speakerFor) speakers.push(speakerFor(step))
+      continue
+    }
     if (step.place) {
       if (!lines.length || step.place === place) { place = step.place; continue }
-      return { id: key, place, lines, next: homeSequence(tail(), step.place, key + '-next', mark) }
+      return { ...frame(place), next: homeSequence(tail(), step.place, key + '-next', mark, speakerFor) }
     }
     if (step.play || step.choice) {
       const activity = step.play
-      if (activity) lines.push(activity.prompt)
+      if (activity) {
+        lines.push(activity.prompt)
+        if (speakerFor) speakers.push(null)
+      }
       expect(lines.length && (!activity || (Array.isArray(activity.good) && Array.isArray(activity.miss))), key + ' has an empty choice')
       const options = activity ? [{ answer: 'good', text: 'Complete activity', then: activity.good },
         { answer: 'miss', text: 'Continue without finishing', then: activity.miss }] : step.choice
-      return { id: key, place, lines, choices: options.map((option, i) => {
+      return { ...frame(place), choices: options.map((option, i) => {
         const choice = option.answer ?? 'answer-' + (i + 1)
-        return { id: choice, label: option.text, scene: homeSequence([...option.then, ...tail()], place, key + '-' + choice, mark),
+        return { id: choice, label: option.text, scene: homeSequence([...option.then, ...tail()], place, key + '-' + choice, mark, speakerFor),
           ...(mark && option.answer && { grantsCourtship: option.answer === 'yes' }) }
       }) }
     }
     fail(key + ' has an unsupported Home step')
   }
   expect(place && lines.length, key + ' needs a venue and dialogue')
-  return { id: key, place, lines }
+  return frame(place)
 }
 
 function makeHome(actor, authored, checked, base, dateScenes, memories, outfits) {
@@ -549,11 +558,122 @@ export function compileCheckedLanternwell(prior, verified, standard, previousSou
   return { edition, evidence }
 }
 
+
+export function compilePinnedLanternwellEndings(prior, sources) {
+  expect(prior.source === 'accepted' && prior.campaign?.presentation, 'personal endings need an accepted predecessor')
+  const campaign = structuredClone(prior.campaign)
+  const cast = new Set()
+  const people = new Set(prior.people.map(row => row.id))
+  const speakerFor = step => {
+    if (!step.say) return null
+    if (people.has(step.say)) return { actor: step.say, ...(step.emote && { expression: step.emote }) }
+    expect(step.speakerLabel, 'an authored personal scene needs a registered speaker or a text name')
+    return { label: step.speakerLabel }
+  }
+  const wardrobe = new Map(campaign.presentation.portraits.map(row => [row.actor, row.outfits]))
+  let wardrobeBeats = 0
+  for (const { actor, home, ending, venue } of sources) {
+    expect(!cast.has(actor), 'duplicate personal ending for ' + actor)
+    cast.add(actor)
+    const story = campaign.homeStories.find(row => row.actor === actor)
+    expect(story?.courtship && !story.lifecycle?.ending, 'no eligible pinned Home route for ' + actor)
+    expect(ending.id === 'personal-ending' && ending.steps[0]?.place === venue, 'ending venue differs for ' + actor)
+    const project = (event, speakers) => homeSequence(event.steps, home.schedule.home, actor + '-' + event.id, false, speakers)
+    const event = id => home.events.find(row => row.id === id) ?? fail(actor + ' has no accepted ' + id)
+    for (const [source, track, rank] of [['wedding-night', 'wedding-night', 1], ['s5', 'spouse', 5]]) {
+      const pinned = campaign.memories.find(row => row.actor === actor && row.track === track && row.rank === rank)
+      expect(pinned && same(pinned.scene, project(event(source))), actor + ' differs from its pinned ' + source + ' memory')
+    }
+    const scenes = { ...story.lifecycle }
+    for (const [key, raw] of [['proposal', event('proposal')], ['wedding', event('wedding')], ['movingIn', event('moving-in')], ['ending', ending]]) {
+      const scene = project(raw, speakerFor)
+      expect(!Object.hasOwn(scenes, key) || same(scenes[key], scene), actor + ' would change its prior ' + key + ' scene')
+      scenes[key] = scene
+      const outfit = currentFarmOutfit(raw.outfit === 'work' ? 'farm-work' : raw.outfit === 'autumn' ? 'fall' : raw.outfit)
+      if (!outfit || !wardrobe.get(actor)?.[outfit]) continue
+      for (const beat of homeSceneTree(scene)) {
+        if (campaign.presentation.homeScenes?.some(row => row.scene === beat.id)) continue
+        (campaign.presentation.homeScenes ??= []).push({ scene: beat.id, outfit })
+        wardrobeBeats++
+      }
+    }
+    expect(scenes.ending.choices?.length === 2, actor + ' personal ending needs both authored choices')
+    story.lifecycle = scenes
+  }
+  expect(cast.size > 0, 'missing scoped personal endings')
+  const edition = parseLanternwellEdition({ ...prior, campaign })
+  const compatibility = lanternwellCompatibility(prior, edition)
+  expect(compatibility.kind === 'compatible', 'personal endings change the predecessor: ' + compatibility.reason)
+  return { edition, evidence: { actors: cast.size, wardrobeBeats, commands: lanternwellCommandsFor(edition), compatibility } }
+}
+
+
+export async function verifyPersonalEndingInputs(sourceRoot, indexBytes, receiptBytes) {
+  const root = await realpath(sourceRoot)
+  const index = decode(indexBytes)
+  const receipt = receiptBytes && decode(receiptBytes)
+  expect(index.schemaVersion === 1 && index.homes?.length && index.homes.length === index.counts?.newPersonalEndingCandidates,
+    'incomplete personal-ending index')
+  if (receipt) {
+    expect(receipt.schemaVersion === 1 && receipt.kind === 'nb2-slice-receipt' && receipt.status === 'accepted' &&
+      typeof receipt.reviewer === 'string' && receipt.reviewer.trim() && Number.isFinite(Date.parse(receipt.issued)) &&
+      same(receipt.pins?.ranker, index.ranker) && receipt.handback?.pieceCount === index.homes.length &&
+      (receipt.handback.sourceIndex?.sha256 ?? receipt.handback.sourceIndex?.fileSha256) === sha(indexBytes),
+      'personal endings require their exact issued Story receipt')
+    expect(receipt.pieces?.length === index.homes.length, 'personal-ending receipt does not match the scoped pieces')
+  }
+  const digests = [sha(indexBytes), ...(receiptBytes ? [sha(receiptBytes)] : [])]
+  const read = async (key, digest) => {
+    const path = await realpath(checkedPath(root, key))
+    const within = relative(root, path)
+    expect(within !== '..' && !within.startsWith('..' + sep) && !isAbsolute(within), 'personal-ending source escaped the book')
+    const bytes = await readFile(path)
+    if (digest) expect(sha(bytes) === digest, 'personal-ending source changed at ' + key)
+    digests.push(sha(bytes))
+    return decode(bytes)
+  }
+  expect(index.registers?.length === 7 && index.acceptedSources?.length, 'missing personal-ending predecessor pins')
+  for (const row of index.registers) await read(row.path, row.sha256)
+  const predecessors = new Map()
+  for (const row of index.acceptedSources) {
+    const current = await read(row.path)
+    expect(current.id === row.id && current.status === 'accepted', 'invalid accepted predecessor ' + row.id)
+    const amend = current.metadataAmendment?.original
+    if (digests.at(-1) !== row.sha256) {
+      expect(amend?.fileSha256 === row.sha256 && current.metadataAmendment.kind === 'UC52 receipt metadata only',
+        'personal-ending predecessor receipt changed')
+      const original = await read(amend.path, row.sha256)
+      expect(same(current.pieces, original.pieces) && Object.entries(original.pins).every(([key, pin]) => same(current.pins[key], pin)),
+        'personal-ending predecessor changed more than receipt metadata')
+    }
+    predecessors.set(row.id, current.pieces)
+  }
+  const authored = await read(index.candidate.path, index.candidate.sha256)
+  const sources = []
+  const scope = new Set()
+  expect(authored.events?.length === index.homes.length, 'personal-ending candidate has extra or missing events')
+  for (const { actor, source, ending } of index.homes) {
+    const exact = /^\/events\/([0-9]+)\/event$/.exec(ending.pointer)
+    const row = exact && authored.events[Number(exact[1])]
+    expect(ending.path === index.candidate.path && row?.actor === actor && !scope.has(ending.pointer) &&
+      sha(JSON.stringify(row.event)) === ending.pieceSha256, 'personal-ending piece differs for ' + actor)
+    scope.add(ending.pointer)
+    if (receipt) expect(receipt.pieces.some(piece => piece.path === ending.path && piece.pointer === ending.pointer &&
+      piece.sha256 === ending.pieceSha256), 'accepted Story does not cover the ending for ' + actor)
+    const home = await read(source.path, source.sha256)
+    const accepted = source.acceptance.flatMap(id => predecessors.get(id) ?? [])
+    expect(accepted.some(piece => piece.path === source.path && !piece.pointer && piece.sha256 === sha(JSON.stringify(home))),
+      'no accepted Home source for ' + actor)
+    sources.push({ actor, home, ending: row.event, venue: ending.place })
+  }
+  return { sources, ranker: index.ranker, digests }
+}
+
 async function main() {
   const { values } = parseArgs({ options: {
     source: { type: 'string' }, checked: { type: 'string' }, receipt: { type: 'string' },
     previous: { type: 'string' }, 'previous-receipt': { type: 'string' }, 'standard-evidence': { type: 'string' }, out: { type: 'string' },
-    'review-out': { type: 'string' },
+    'review-out': { type: 'string' }, 'home-endings': { type: 'boolean' },
   } })
   expect(values.source && values.checked && values.previous, 'pass --source, --checked and --previous')
   const review = values['review-out']
@@ -566,12 +686,29 @@ async function main() {
   const bytes = await readFile(resolve(previous, 'book.' + pointer.release + '.json'))
   expect(sha(bytes) === pointer.release && pointer.kind === 'accepted', 'previous release pin changed')
   const prior = parseLanternwellBook(bytes.toString('utf8'), pointer.kind, pointer.commands)
-  const previousStory = decode(await readFile(values['previous-receipt'] ?? resolve(previous, '../story-receipt.json')))
-  expect(previousStory.status === 'approved' && previousStory.kind === 'lanternwell-story' &&
-    previousStory.release === pointer.release && Array.isArray(previousStory.sourceDigests), 'previous Story receipt differs from its book')
-  const verified = await verifyInputs(root, await readFile(values.checked), values.receipt && await readFile(values.receipt))
+  const previousStory = values['home-endings'] && !destination && !values['previous-receipt'] ? { sourceDigests: [] } :
+    decode(await readFile(values['previous-receipt'] ?? resolve(previous, '../story-receipt.json')))
+  if (!(values['home-endings'] && !destination && !values['previous-receipt'])) {
+    expect(previousStory.status === 'approved' && previousStory.kind === 'lanternwell-story' &&
+      previousStory.release === pointer.release && Array.isArray(previousStory.sourceDigests), 'previous Story receipt differs from its book')
+  }
+  const checked = await readFile(values.checked)
+  const receipt = values.receipt && await readFile(values.receipt)
   const standard = values['standard-evidence'] && decode(await readFile(values['standard-evidence']))
-  const { edition, evidence } = compileCheckedLanternwell(prior, verified, standard, previousStory.sourceDigests, !!review)
+  let compiled
+  if (values['home-endings']) {
+    const verified = await verifyPersonalEndingInputs(root, checked, receipt)
+    const { version, artSha256 } = prior.campaign.presentation.master
+    if (destination) expect(standard?.masterVersion === version && standard.artSha256 === artSha256,
+      'personal endings require the exact predecessor standard Art pin')
+    compiled = compilePinnedLanternwellEndings(prior, verified.sources)
+    Object.assign(compiled.evidence, { ranker: verified.ranker, storyReceipt: receipt && sha(receipt),
+      sourceDigests: [...new Set([...previousStory.sourceDigests, ...verified.digests])] })
+  } else {
+    const verified = await verifyInputs(root, checked, receipt)
+    compiled = compileCheckedLanternwell(prior, verified, standard, previousStory.sourceDigests, !!review)
+  }
+  const { edition, evidence } = compiled
   const { scripts, dates, homeStories, memories, households, opening } = edition.campaign
   const text = canonicalLanternwell(edition)
   const release = sha(text)

@@ -11,7 +11,10 @@ function player(startRules = rules) {
   const blank = newLanternwellPlay(startRules)
   const initial: LanternwellPlay = { ...blank, home: { ...blank.home,
     bonds: { [actor]: { trust: 3, romance: 4, spouse: 0, spark: 31 } },
-    storyLog: [{ actor, event: 'first', scene: 'reed-intro', key: 'introduced' }],
+    storyLog: [
+      { actor, event: 'first', scene: 'reed-intro', key: 'introduced' },
+      { actor, event: 'courtship', scene: 'reed-courtship', key: 'confession' },
+    ],
   } }
   const journal: LanternwellCommand[] = []
   let state = initial
@@ -143,9 +146,9 @@ function relationshipBook() {
 it('pins the proposal, wedding and move in and requires the exact settled S5 memory before the personal ending', () => {
   const { previous, book } = relationshipBook()
   expect(lanternwellCompatibility(previous, book)).toEqual({ kind: 'compatible' })
-  expect(lanternwellCommandsFor(book)).toBe(8)
-  expect(() => parseLanternwellBook(canonicalLanternwell(book), 'accepted', 7)).toThrow('command version 8')
-  const game = player(makeLanternwellRules(book, 8, 'canon'))
+  expect(lanternwellCommandsFor(book)).toBe(9)
+  expect(() => parseLanternwellBook(canonicalLanternwell(book), 'accepted', 8)).toThrow('command version 9')
+  const game = player(makeLanternwellRules(book, 9, 'canon'))
   // Raise Romance to five by completing a date on the exact native command path.
   game.book()
   game.next()
@@ -153,7 +156,9 @@ it('pins the proposal, wedding and move in and requires the exact settled S5 mem
   game.next()
   game.next()
   game.advance()
-  game.open('reed-proposal')
+  expect(() => game.send({ kind: 'start-home-story', actor, scene: 'reed-proposal', place: 'well',
+    phase: game.phase(), calendar: 1, atVenue: true })).toThrow('Home venue')
+  game.send({ kind: 'start-home-story', actor, scene: 'reed-proposal', place: 'cafe', phase: game.phase(), calendar: 1, atVenue: true })
   game.choose('in-town')
   game.reload()
   expect(game.play.home.bonds.reed?.wedding).toBeUndefined()
@@ -194,7 +199,7 @@ it('pins the proposal, wedding and move in and requires the exact settled S5 mem
   }
   expect(homeStoryOptions(book, ranked, actor, true).some(row => row.event === 'personal-ending')).toBe(false)
   const memory = { ...ranked, turn: { ...ranked.turn, phase: 'night' as const } }
-  const run = (state: typeof game.play, command: LanternwellCommand) => reduceLanternwell(makeLanternwellRules(book, 8, 'canon'), state, command)
+  const run = (state: typeof game.play, command: LanternwellCommand) => reduceLanternwell(makeLanternwellRules(book, 9, 'canon'), state, command)
   const start = (state: typeof game.play, id: string) => run(state, { kind: 'start-home-story', actor, scene: id,
     phase: regionalPhaseKey(state.home.turn), calendar: 1 })
   const finish = (state: typeof game.play) => run(state, { kind: 'next-home-story',
@@ -215,7 +220,7 @@ it('pins the proposal, wedding and move in and requires the exact settled S5 mem
 
 it('offers birthday and anniversary variants only on their recurring Home dates and expires the next morning', () => {
   const { book } = relationshipBook()
-  const game = player(makeLanternwellRules(book, 8, 'canon'))
+  const game = player(makeLanternwellRules(book, 9, 'canon'))
   game.untilNight()
   const home = game.play.home
   const birthday = homeBirthday(book, actor)!
@@ -238,4 +243,23 @@ it('offers birthday and anniversary variants only on their recurring Home dates 
   expect(morning(birthday)?.scene.id).toBeUndefined()
   expect(morning(birthday + 1)?.scene.id).toBe('reed-birthday-morning')
   expect(morning(birthday + 2)).toBeUndefined()
+})
+
+it('lets an existing canon spouse read the added wedding ceremony without redoing the marriage', () => {
+  const { book } = relationshipBook()
+  const rules = makeLanternwellRules(book, 9, 'canon')
+  const game = player(rules)
+  game.untilNight()
+  const priorHome = game.play.home
+  const prior = { ...game.play, home: { ...priorHome, turn: { ...priorHome.turn, day: 8 },
+    bonds: { reed: { ...priorHome.bonds.reed!, spouse: 3, marriedOn: 3 } } } }
+  expect(homeStoryOptions(book, prior.home, actor, true).find(row => row.event === 'wedding')?.label).toBe('Remember the wedding')
+  const start = reduceLanternwell(rules, prior, { kind: 'start-home-story', actor, scene: 'reed-wedding', place: 'cafe',
+    phase: regionalPhaseKey(prior.home.turn), calendar: 1, atVenue: true })
+  const settled = reduceLanternwell(rules, start, { kind: 'next-home-story', key: start.home.activeStory!.key, line: 0 })
+  expect(settled.home.bonds.reed).toEqual(start.home.bonds.reed)
+  expect(settled.home.bonds.reed).toMatchObject({ spouse: 3, marriedOn: 3 })
+  expect(settled.home.storyLog?.filter(row => row.event === 'wedding')).toHaveLength(1)
+  const later = { ...settled.home, turn: { ...settled.home.turn, day: 9, spent: 0 } }
+  expect(homeStoryOptions(book, later, actor, true).some(row => row.event === 'wedding')).toBe(false)
 })
