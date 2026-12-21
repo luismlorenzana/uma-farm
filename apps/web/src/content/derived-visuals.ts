@@ -5,7 +5,7 @@ export async function loadDerivedVisuals(scope: DerivedVisuals['scope'], pin: st
   const url = 'https://uma-kit.invalid/farm/derived-visuals/' + scope + '/' + pin
   const parse = (raw: unknown) => {
     if (!raw) return
-    const visual = parseDerivedVisuals(raw, scope)
+    const visual = parseDerivedVisuals(raw, scope, pin)
     return visual.pins.has(pin) ? visual : undefined
   }
   try {
