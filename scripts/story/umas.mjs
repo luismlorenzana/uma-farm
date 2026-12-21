@@ -1,7 +1,6 @@
 // Which Umas the story tools work on, and what master data says of each: shared by `story:scaffold` and `story:status`.
-// - **Tier n** is the Uma Ranker's row Tn, read from the private plan in the sibling uma-platform checkout
-//   (`content/authoring/ranker/plan.json`: the `umas` board's `order`, each entry's `tier` and `characterId`, a sister's
-//   `s<outfitId>`), in the board's order. No name or id of it is in git.
+// - **Tier n** uses the UMA franchise board in the sibling platform's private Ranker plan, in slot order.
+//   Older plans use the Playable Umas board. No names or IDs are stored in git.
 // - **Her name and temperament** come from master data at run time: the local release the API reads
 //   (`../uma-platform/content/release`), its characters' names and her outfit's stats (`farm/talents.ts`' rule).
 //
@@ -45,7 +44,7 @@ export function parseIds(text) {
   return ids
 }
 
-/** The Umas of Tier n on the Ranker's `umas` board, in its order: a character's id, a sister's `s<outfitId>`. */
+/** The playable Umas of Tier n, in Ranker slot order: a character's id or a sister's `s<outfitId>`. */
 export async function tierIds(n, path = planPath()) {
   if (!/^[1-9]\d*$/.test(String(n))) throw new StoryToolRefused(`--tier is a tier's number (1 for T1), not "${n}"`)
   if (!existsSync(path)) {
@@ -54,8 +53,14 @@ export async function tierIds(n, path = planPath()) {
   let plan
   try { plan = JSON.parse(await readFile(path, 'utf8')) } catch (e) { throw new StoryToolRefused(`The Ranker plan at ${path} isn't JSON (${e.message}). Name the Umas instead: --ids <id,…>`) }
   const board = Array.isArray(plan?.boards) ? plan.boards.find((b) => b?.id === 'umas') : undefined
-  if (!Array.isArray(board?.order)) throw new StoryToolRefused(`The Ranker plan at ${path} has no umas board with an order. Name the Umas instead: --ids <id,…>`)
-  const ids = board.order.filter((o) => o?.tier === `T${n}`).map((o) => (o.sister ? `s${o.outfitId}` : String(o.characterId)))
+  const ranked = plan?.rankerCanon?.franchiseRankings?.find((entry) => entry.id === 'uma')
+  if (!ranked && !Array.isArray(board?.order)) throw new StoryToolRefused(`The Ranker plan at ${path} has no UMA rankings. Name the Umas instead: --ids <id,…>`)
+  const tier = 'T' + n
+  const ids = ranked
+    ? (ranked.tiers.find((row) => row.tier === tier)?.slots ?? []).toSorted((a, b) => a.spot - b.spot)
+      .filter(({ pick }) => Number.isSafeInteger(pick?.outfitId))
+      .map(({ pick }) => String(pick.identity))
+    : board.order.filter((o) => o?.tier === tier).map((o) => (o.sister ? 's' + o.outfitId : String(o.characterId)))
   if (ids.length === 0) throw new StoryToolRefused(`Tier ${n} is empty on the Ranker's umas board (${path}). Name the Umas instead: --ids <id,…>`)
   const bad = ids.filter((id) => !STORY_ID.test(id))
   if (bad.length > 0) throw new StoryToolRefused(`Tier ${n} on the Ranker's board names ${bad.join(', ')}, which isn't a character's id or a sister's`)
