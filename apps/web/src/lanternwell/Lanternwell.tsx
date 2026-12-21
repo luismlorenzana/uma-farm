@@ -2,16 +2,17 @@ import { useAuth } from '@luismlorenzana/uma-kit/auth'
 import { BootGates } from '@luismlorenzana/uma-kit/places'
 import { KitStage } from '@luismlorenzana/uma-kit/ui'
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link, Navigate, useLocation, useParams } from 'react-router'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router'
 import type { LanternwellCatalog } from '@farm/domain'
 import { signInEnabled } from '../app/firebase-config'
 import { Upright } from '../app/Upright'
 import { Atlas, StopList, type RenderMode } from './Atlas'
 import { ChapterBoard, People } from './Directories'
+import { CanonPause } from './CanonPause'
 import type { ReleaseChoice } from './book'
 import { loadLanternwellSelection, readLanternwellArchive, type LanternwellSelection } from './delivery'
 import { adoptProfile, canonOpeningComplete, prepareProfile, profileRef, readProfile, restoreCheckpoint, type ProfileListing, type ProfileView } from './profile'
-import { GameProvider, useLanternwellGame } from './GameContext'
+import { GameProvider, LanternwellPause, useLanternwellGame } from './GameContext'
 import { calendarHref } from './SocialPlay'
 import { HomeClock, HomeLinks, HomeService, homeService } from './HomePlay'
 import { HomeOpening } from './HomeStoryPlay'
@@ -21,7 +22,7 @@ import './playable.css'
 
 const openPreview = async () => ({ firstLaunch: false })
 const labels: Record<Tab, string> = { home: 'Home', road: 'Road', chapters: 'Chapters', people: 'People', menu: 'Menu' }
-const canonTabs: readonly Tab[] = ['home', 'people', 'chapters', 'menu']
+const canonTabs: readonly Tab[] = ['home', 'people', 'chapters']
 const marks: Record<Tab, string> = { home: '⌂', road: '◇', chapters: '▤', people: '◎', menu: '⋯' }
 const TRAIL_KEY = 'farm.lanternwell.trail.v1'
 const RENDER_KEY = 'farm.lanternwell.render.v1'
@@ -64,41 +65,20 @@ export function RenderSettings({ mode, changeMode }: { mode: RenderMode; changeM
   </fieldset>
 }
 
-function CanonAccount() {
-  const auth = useAuth()
-  return <fieldset className="lw-options">
-    <legend>Account</legend>
-    {auth.authRequired && <div className="lw-action-row"><button type="button" onClick={() => void auth.signOut()}>Sign out</button></div>}
-  </fieldset>
-}
-
-function LanternwellMenu({ mode, changeMode, chooseProfile, updateStory, updating, leaveToTitle, saveSync, profile }: {
+function RetainedMenu({ mode, changeMode, chooseProfile }: {
   mode: RenderMode; changeMode: (mode: RenderMode) => void; chooseProfile: () => void
-  updateStory?: () => Promise<string | undefined>; updating?: boolean; leaveToTitle?: () => void; saveSync?: ReactNode; profile?: ReactNode
 }) {
-  const game = useLanternwellGame()
-  const [updateStatus, setUpdateStatus] = useState('')
-  const identity = game?.identity
   return <>
-    <header className="lw-title"><h1>Menu</h1>{identity && <p>{identity.name} · {identity.pronouns}</p>}</header>
-    {profile}
+    <header className="lw-title"><h1>Menu</h1></header>
     <RenderSettings mode={mode} changeMode={changeMode} />
     <StopList name="Farm links" stops={[
-      ...(!identity ? [{ id: 'valley', name: 'Return to your farm', to: '/' }] : []),
+      { id: 'valley', name: 'Return to your farm', to: '/' },
       { id: 'calendar', name: 'Home calendar', to: homeService('calendar') },
       { id: 'journal', name: 'Journal', to: tabHref('chapters') + '?view=journal' },
-      ...(!identity ? [{ id: 'account', name: 'Farm account', to: '/account' }] : []),
+      { id: 'account', name: 'Farm account', to: '/account' },
     ]} />
-    <div className="lw-chapter-meta lw-profile-actions">{updateStory
-      ? <button type="button" disabled={updating || game?.pending} onClick={() => void updateStory().then(status => setUpdateStatus(status ?? ''))}>
-        Check for Story update</button>
-      : <button type="button" disabled={game?.pending} onClick={chooseProfile}>Choose profile</button>}</div>
-    {updateStatus && <p role="status" className="lw-note">{updateStatus}</p>}
-    {identity ? <>
-      {leaveToTitle && <div className="lw-chapter-meta lw-profile-actions"><button type="button" onClick={leaveToTitle}>Title</button></div>}
-      {saveSync}
-      <CanonAccount />
-    </> : <p className="lw-note">Lanternwell progress is saved on this device.</p>}
+    <div className="lw-chapter-meta lw-profile-actions"><button type="button" onClick={chooseProfile}>Choose profile</button></div>
+    <p className="lw-note">Lanternwell progress is saved on this device.</p>
   </>
 }
 
@@ -110,7 +90,17 @@ export function Workspace({ catalog, chooseProfile, updateStory, updating, leave
   const opening = !!(game?.identity && !canonOpeningComplete(game.play))
   const parts = (useParams()['*'] ?? '').split('/').filter(Boolean)
   const first = parts[0] as Tab | undefined
-  const tab = first && TABS.includes(first) ? first : undefined
+  const oldMenu = canon && first === 'menu'
+  const tab = oldMenu ? 'home' : first && TABS.includes(first) ? first : undefined
+  const [paused, setPaused] = useState(oldMenu)
+  const pauseInvoker = useRef<HTMLButtonElement | null>(null)
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (oldMenu) {
+      setPaused(true)
+      navigate(tabHref('home'), { replace: true })
+    }
+  }, [oldMenu, navigate])
   const route = parts.slice(1)
   const area = route[0]
   const index = useMemo(() => indexCatalog(catalog), [catalog])
@@ -129,22 +119,29 @@ export function Workspace({ catalog, chooseProfile, updateStory, updating, leave
     try { sessionStorage.setItem(TRAIL_KEY, JSON.stringify(trail.current)) } catch { /* Session navigation still works. */ }
   }, [tab, pathname, search, area, index, opening, canon, service])
   useEffect(() => { if (content.current) content.current.scrollTop = 0 }, [pathname])
+  const menuButton = canon && <button type="button" aria-haspopup="dialog" disabled={game?.pending} onClick={event => {
+    pauseInvoker.current = event.currentTarget
+    setPaused(true)
+  }}>Menu</button>
+  const pause = canon && paused && leaveToTitle && <CanonPause index={index} close={() => setPaused(false)} title={leaveToTitle}
+    invoker={pauseInvoker.current}
+    profile={profile} display={<RenderSettings mode={mode} changeMode={changeMode} />} saveSync={saveSync} updateStory={updateStory} updating={updating} />
   if (opening) {
     if (pathname !== tabHref('home') || search) return <Navigate to={tabHref('home')} replace />
-    return <div className="lw-shell"><div className="lw-frame">
-      <div className="lw-top"><span>Lanternwell</span><span>First morning</span></div>
+    return <LanternwellPause.Provider value={paused}><div className="lw-shell"><div className="lw-frame" inert={paused}>
+      <div className="lw-top"><span>Lanternwell</span><span>First morning</span><div className="lw-top-pause">{menuButton}</div></div>
       <main className="lw-content">
         <header className="lw-title"><h1>Lantern House</h1></header>
         <HomeOpening firstMorning />
       </main>
-    </div></div>
+    </div>{pause}</div></LanternwellPause.Provider>
   }
   if (!tab) return <Navigate to={tabHref('home')} replace />
   const story = game?.play.home.activeStory
   const dateStory = story?.event === 'invitation' || story?.event === 'stay' || story?.event === 'decline'
   const invalidChild = (tab === 'chapters' || tab === 'people') && route.length > 1
-  return <div className="lw-shell" data-render-mode={mode}>
-    <nav className="lw-rail" data-canon={canon || undefined} aria-label="Lanternwell navigation">
+  return <LanternwellPause.Provider value={paused}><div className="lw-shell" data-render-mode={mode}>
+    <nav className="lw-rail" inert={paused} data-canon={canon || undefined} aria-label="Lanternwell navigation">
       {(canon ? canonTabs : TABS).map(item => <Fragment key={item}>
         <Link to={item === tab ? tabHref(item) : trail.current[item] ?? tabHref(item)}
           aria-current={item === tab && (!canon || service !== 'calendar') ? 'page' : undefined}>
@@ -152,8 +149,9 @@ export function Workspace({ catalog, chooseProfile, updateStory, updating, leave
         {canon && item === 'home' && <Link to={calendarHref} aria-current={service === 'calendar' ? 'page' : undefined}>
           Calendar</Link>}
       </Fragment>)}
+      {menuButton}
     </nav>
-    <div className="lw-frame">
+    <div className="lw-frame" inert={paused}>
       <div className="lw-top"><span>Lanternwell</span><span>{canon ? (tab === 'road' || tab === 'chapters' ? 'Lamplighter' : 'Mayor') : editionLabel(catalog.source)}</span>{game?.play.active && <Link to={chapterHref(game.play.active.chapter)}>Continue chapter</Link>}
         {(game?.play.home.activeDate || dateStory) && <Link to={calendarHref}>Continue date</Link>}
         {story?.event === 'opening' ? <Link to={tabHref('home')}>Continue opening</Link>
@@ -168,11 +166,12 @@ export function Workspace({ catalog, chooseProfile, updateStory, updating, leave
           </>}
           {tab === 'chapters' && <ChapterBoard catalog={catalog} index={index} selected={area} here={trail.current.nearby} />}
           {tab === 'people' && <People catalog={catalog} index={index} selected={area} />}
-          {tab === 'menu' && <LanternwellMenu mode={mode} changeMode={changeMode} chooseProfile={chooseProfile} updateStory={updateStory} updating={updating} leaveToTitle={leaveToTitle} saveSync={saveSync} profile={profile} />}
+          {tab === 'menu' && <RetainedMenu mode={mode} changeMode={changeMode} chooseProfile={chooseProfile} />}
         </>}
       </main>
     </div>
-  </div>
+    {pause}
+  </div></LanternwellPause.Provider>
 }
 
 const editionLabel = (kind: LanternwellCatalog['source']) =>

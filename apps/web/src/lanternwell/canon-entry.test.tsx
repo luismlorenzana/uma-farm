@@ -7,13 +7,19 @@ import { homeScheduledPlace, homeStoryOptions, lanternwellCommandsFor, nextHomeM
 import { ROUTES } from '../app/router'
 import { readLanternwellAsset } from './art-load'
 import { loadCanonRelease } from './delivery'
+import { syncCanonSave } from './cloud-save'
 import { mayorIdentity as validateIdentity } from './identity'
 import { adoptProfile, prepareCanonProfile, prepareProfile, readCanonProfile, readProfile, settleProfile } from './profile'
 import { fixture, homeStoryEdition } from './release-fixtures'
 
+const account = vi.hoisted(() => ({ uid: 'canon-root-test', cloud: false }))
 vi.mock('@luismlorenzana/uma-kit/auth', async importOriginal => ({
   ...await importOriginal<typeof import('@luismlorenzana/uma-kit/auth')>(),
-  useAuth: () => ({ user: { uid: 'canon-root-test' }, authRequired: false }),
+  useAuth: () => ({ user: { uid: account.uid }, authRequired: account.cloud, signOut: vi.fn() }),
+}))
+vi.mock('./cloud-save', async importOriginal => ({
+  ...await importOriginal<typeof import('./cloud-save')>(),
+  syncCanonSave: vi.fn(),
 }))
 vi.mock('@luismlorenzana/uma-kit/places', async importOriginal => ({
   ...await importOriginal<typeof import('@luismlorenzana/uma-kit/places')>(),
@@ -56,6 +62,8 @@ afterEach(async () => {
   root = undefined
   host?.remove()
   sessionStorage.clear()
+  account.uid = 'canon-root-test'
+  account.cloud = false
   vi.clearAllMocks()
   vi.unstubAllGlobals()
 })
@@ -136,7 +144,7 @@ it('opens canon through the actual root, saves identity before the opening, and 
   expect(cafe?.style.left).toBe('25%')
   expect(host.querySelector('[aria-label="House directory"]')).not.toBeNull()
   expect(host.querySelector('.lw-pin')).toBeNull()
-  expect([...host.querySelectorAll('.lw-rail a')].map(node => node.textContent?.trim())).toEqual(
+  expect([...host.querySelectorAll('.lw-rail a, .lw-rail button')].map(node => node.textContent?.trim())).toEqual(
     ['Home', 'Calendar', 'Heroines', 'Chapters', 'Menu'],
   )
   const navLink = (href: string) => [...host.querySelectorAll<HTMLAnchorElement>('.lw-rail a')].find(node => node.getAttribute('href') === href)
@@ -222,3 +230,174 @@ it('isolates the canon journal, gates the Bloom on the exact meeting, and preser
   expect(reopened.play.home.dates).toEqual(bookings)
   await expect(send({ kind: 'travel', place: 'station' })).rejects.toThrow('open Road stop')
 }, 25_000)
+
+it.each([[844, 390], [667, 375]])('pauses and resumes normal canon navigation at %i × %i', async (width, height) => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  vi.stubGlobal('innerWidth', width)
+  vi.stubGlobal('innerHeight', height)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  account.uid = 'canon-pause-fixture-' + width
+  account.cloud = true
+  vi.mocked(syncCanonSave).mockResolvedValue({ kind: 'synced' })
+  const { choice } = await openingFixture()
+  vi.mocked(loadCanonRelease).mockResolvedValue(choice)
+  let profile = await prepareCanonProfile(account.uid, choice.book, { name: 'River', pronouns: 'they' }, offline)
+  const scene = profile.play.home.activeStory!
+  profile = await settleProfile(profile, { kind: 'next-home-story', key: scene.key, line: scene.line })
+
+  const router = await mount('/')
+  const press = (name: string) => click(() => button(name))
+  const sheet = () => host.querySelector<HTMLDialogElement>('dialog[open]')
+  const pane = () => sheet()?.querySelector('h2')?.textContent
+  const state = () => readCanonProfile(account.uid, offline)
+  await press('Continue')
+  expect(host.textContent).toContain('Welcome, River.')
+  const menu = button('Menu')!
+  menu.focus()
+  await press('Menu')
+  expect(pane()).toBe('Menu')
+  expect([...sheet()!.querySelectorAll('nav button')].map(node => node.textContent)).toEqual(['Journal', 'Profile', 'Settings', 'Title'])
+  expect(document.activeElement?.textContent).toBe('Menu')
+  await press('Title')
+  await press('Continue')
+  expect((await state())?.play).toEqual(profile.play)
+  await press('Continue scene')
+  await press('Open Home')
+
+  const expected = await state()
+  const tour = [
+    '/lanternwell/home/lantern-house/cafe',
+    '/lanternwell/home?service=calendar',
+    '/lanternwell/people/reed',
+    '/lanternwell/chapters/first-light',
+  ]
+  for (const location of tour) {
+    await act(async () => { await router.navigate(location) })
+    const before = router.state.location.pathname + router.state.location.search
+    button('Menu')!.focus()
+    await press('Menu')
+    await press('Journal')
+    expect(pane()).toBe('Journal')
+    expect(sheet()?.textContent).toContain('First morning at the Lantern House')
+    const replay = sheet()?.querySelector<HTMLElement>('summary')
+    await act(async () => replay?.click())
+    expect(sheet()?.textContent).toContain('Welcome, River.')
+    await press('Back to Menu')
+    await press('Close')
+    expect(sheet()).toBeNull()
+    expect(document.activeElement).toBe(button('Menu'))
+    expect(router.state.location.pathname + router.state.location.search).toBe(before)
+    expect((await state())?.play).toEqual(expected?.play)
+  }
+
+  await press('Menu')
+  await press('Profile')
+  expect(pane()).toBe('Profile')
+  const input = sheet()!.querySelector<HTMLInputElement>('input')!
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, 'Hazel')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await press('Save profile')
+  await vi.waitFor(async () => expect((await state())?.identity?.name).toBe('Hazel'))
+  await press('Back to Menu')
+  await press('Settings')
+  expect(pane()).toBe('Settings')
+  expect(sheet()?.textContent).toContain('Save & Sync')
+  expect(sheet()?.textContent).toContain('Check for Story update')
+  vi.mocked(syncCanonSave).mockRejectedValueOnce(new Error('Offline'))
+  await press('Sync now')
+  await vi.waitFor(() => expect(sheet()?.textContent).toContain('Cloud sync is unavailable.'))
+  vi.mocked(syncCanonSave).mockResolvedValueOnce({ kind: 'conflict', cloudRevision: 7 })
+  await press('Sync now')
+  await vi.waitFor(() => expect(sheet()?.textContent).toContain('The other device has a different save.'))
+  expect(sheet()?.textContent).toContain('Use other device save')
+  await press('Sync now')
+  await vi.waitFor(() => expect(sheet()?.textContent).toContain('Synced'))
+  await press('Close')
+  expect((await state())?.play).toEqual(expected?.play)
+  const originalOwner = account.uid
+  account.uid = originalOwner + '-switch'
+  await mount('/')
+  await vi.waitFor(() => expect(button('Play')).toBeDefined())
+  expect(await readCanonProfile(account.uid, offline)).toBeUndefined()
+  expect((await readCanonProfile(originalOwner, offline))?.identity?.name).toBe('Hazel')
+}, 25000)
+
+
+it('keeps the exact active Home date and Hollow front open through the canonical pause menu', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  account.uid = 'canon-pause-active'
+  const opening = await openingFixture()
+  const authored = structuredClone(opening.choice.book.edition)
+  const campaign = authored.campaign!
+  const original = campaign.homeStories![0]!.date!
+  const from = campaign.dates![0]!
+  const copy = (scene: typeof original.invitation) => ({ ...scene, id: 'pause-' + scene.id })
+  campaign.dates!.push({ ...from, id: 'fixture-cooking', label: 'Cooking', story: {
+    invitation: copy(original.invitation), stay: copy(original.stay), decline: copy(original.decline),
+  } })
+  const edition = parseLanternwellEdition(authored)
+  const { choice } = await fixture(edition, 'active-book', lanternwellCommandsFor(edition))
+  vi.mocked(loadCanonRelease).mockResolvedValue(choice)
+  let view = await prepareCanonProfile(account.uid, choice.book, { name: 'River', pronouns: 'they' }, offline)
+  const send = async (command: LanternwellCommand) => { view = await settleProfile(view, command) }
+  const phase = () => regionalPhaseKey(view.play.home.turn)
+  const finish = async () => {
+    for (let check = 0; view.play.home.activeStory && check < 20; check++) {
+      const scene = view.play.home.activeStory
+      await send({ kind: 'next-home-story', key: scene.key, line: scene.line })
+    }
+    expect(view.play.home.activeStory).toBeUndefined()
+  }
+  await finish()
+  for (const event of ['first', 'visit', 'visit', 'courtship'] as const) {
+    let option = homeStoryOptions(edition, view.play.home, 'reed', true).find(row => row.event === event)
+    for (let time = 0; !option && time < 20; time++) {
+      await send({ kind: 'home-advance', phase: phase() })
+      option = homeStoryOptions(edition, view.play.home, 'reed', true).find(row => row.event === event)
+    }
+    expect(option).toBeDefined()
+    await send({ kind: 'start-home-story', actor: 'reed', scene: option!.scene.id, place: option!.scene.place, phase: phase() })
+    await finish()
+  }
+  await send({ kind: 'choose-home-date', actor: 'reed', route: 'fixture-cooking', place: from.place,
+    scene: copy(original.invitation).id, phase: phase(), instance: 1 })
+  const date = view.play.home.activeStory!
+  await send({ kind: 'next-home-story', key: date.key, line: date.line })
+  await send({ kind: 'open-route', chapter: 'first-light', returnTo: '/lanternwell/home/lantern-house/well' })
+  await send({ kind: 'enter-front', node: 'camp', fighters: ['reed'] })
+  await send({ kind: 'fight', node: 'front', action: { kind: 'light' } })
+  expect(view.play.active?.battle).toBeDefined()
+  const expected = view
+  const router = await mount('/')
+  const press = (name: string) => click(() => button(name))
+  const check = async () => {
+    const saved = (await readCanonProfile(account.uid, offline))!
+    expect(saved.pin).toEqual(expected.pin)
+    expect(saved.revision).toBe(expected.revision)
+    expect(saved.play.home.turn).toEqual(expected.play.home.turn)
+    expect(saved.play.home.dates).toEqual(expected.play.home.dates)
+    expect(saved.play.home.activeStory).toEqual(expected.play.home.activeStory)
+    expect(saved.play.active).toEqual(expected.play.active)
+  }
+  await press('Continue')
+  expect(router.state.location.search).toBe('?service=calendar')
+  expect(host.textContent).toContain('Stay awhile?')
+  await press('Menu')
+  await press('Journal')
+  await press('Close')
+  expect(host.textContent).toContain('Stay awhile?')
+  await check()
+  await click(() => [...host.querySelectorAll('a')].find(link => link.textContent === 'Continue chapter'))
+  expect(router.state.location.pathname).toBe('/lanternwell/chapters/first-light')
+  expect(host.querySelector('.lw-hollow')).not.toBeNull()
+  await press('Menu')
+  await press('Settings')
+  await press('Close')
+  expect(host.querySelector('.lw-hollow')).not.toBeNull()
+  await check()
+}, 25000)
