@@ -192,9 +192,9 @@ export function ResidentVisit({ person }: { person: LanternwellPerson }) {
   if (person.romance && bond.trust >= 3) {
     if (!bond.romance && (!authoredVisit || !story?.courtship)) actions.push({ visit: 'court', label: 'Ask to court', available: true })
     else if (!currentRules && bond.romance < 10) actions.push({ visit: 'date', label: 'Go on a date', available: true })
-    if ((!authoredVisit || !game.identity || !story?.lifecycle?.proposal) &&
+    if ((!game.identity || !story?.lifecycle?.proposal) &&
       bond.romance >= 5 && !bond.spouse && bond.wedding === undefined) actions.push({ visit: 'propose', label: 'Book wedding', available: true })
-    if ((!authoredVisit || !game.identity || !story?.lifecycle?.wedding) && bond.wedding !== undefined) {
+    if ((!game.identity || !story?.lifecycle?.wedding) && bond.wedding !== undefined) {
       actions.push({ visit: 'vows', label: 'Share vows', available: night && home.turn.day >= bond.wedding })
     }
   }
