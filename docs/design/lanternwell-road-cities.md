@@ -2,6 +2,8 @@
 
 This is the design brief for the five complete Road city packages. Each package gives the player a destination to enter, orient in, explore, complete a local arc in, and return to after its base opens. Build the city shell, its routes, its Hollow mirror and its base together. Narrative authors select the exact scenes, places, public identities and outcomes from the accepted book. The venue and encounter ideas below are implementation briefs for those bindings. [Game systems and navigation](lanternwell-systems.md) · [Edition build plan](lanternwell-build.md)
 
+The five cities carry the names in the book since its 18 December re-pin (UC38, W131). Bind to the place IDs in the accepted book, never to a name.
+
 ## The shared city structure
 
 Every city joins the Road network under its own stable ID. The map has an arrival hub, routes into two public districts, a common local service and contact route, a discovered breach, and the eventual base. Actual stops come from the foundation’s place register and can group into districts. A player can use the map or a directory to reach the same stop. If a city is currently undiscovered, the Road gives the available travel or chapter condition under the same ID. A discovered base is reachable directly from its map once its chapter result is earned.
@@ -20,7 +22,7 @@ The planned order is **arrive, two street chapters, op, base**. Surface the path
 
 ## City briefs
 
-### Highbridge
+### Silverbank
 
 **Layout.** A rail arrival opens onto an upward-looking city overview. Give the commercial offices and banking venues one clear cluster, and the gyms, clubs and social street venues another. Keep connection from the ground-level arrivals to the rooftop destination obvious. Use existing place records to place a local meeting and supplies stop between the two public routes.
 
@@ -28,7 +30,7 @@ The planned order is **arrive, two street chapters, op, base**. Surface the path
 
 **Hollow and base.** The mirror’s vaults and the city’s vertical landmarks lend themselves to a corridor with distinct enemies or fronts and readable promised routes. Bind the exact opponent, light threat and exit to the approved operation. The rooftop loft above a bar is the base. Give it a street access anchor, a service entrance, a shared main room and a terrace visit stage or matching authored spaces. Design a small city-specific hosted activity that the business view can present with named crew and supplies. The local map shows the rooftop connection after the base opens.
 
-### Solmere
+### Amberdune
 
 **Layout.** Use the arrival prospect to distinguish the industrial edge, a public work or service site, and the brighter night district. Give each side of the local arc a visible door and keep a return path between them. Build a clear route from those public locations out to the villa.
 
@@ -36,7 +38,7 @@ The planned order is **arrive, two street chapters, op, base**. Surface the path
 
 **Hollow and base.** Use the dimmed mirror of industry and glittering venues to distinguish the breach and its inside view. Theatre lighting and signs can change in the Hollow while the entrances remain readable. Prioritize an arena with clear target and Keeper positions under strong contrast. The villa and pool provide a quieter city return, a common room, a social stage, and a yard, kitchen or service space from the approved places. Give the base a city-appropriate local order or hospitality function with explicit stock and shift rules.
 
-### Greenhallow
+### Fernbrook
 
 **Layout.** Center the overview on garden paths and a visible public gathering point. One map district favors street activity and circulation, the other gardens, markets or quieter spaces. Preserve signs, route choice, and stage landmarks amid foliage. Make the base visibly reachable from the public paths.
 
@@ -44,7 +46,7 @@ The planned order is **arrive, two street chapters, op, base**. Surface the path
 
 **Hollow and base.** Give the overgrown mirror a distinct path profile. Use occlusion handling and contrasting silhouettes to keep the Keeper and legal targets visible. Environmental cues can communicate simultaneous seasons without altering Home weather or date. The greenhouse café serves as the base. Connect its public counter, working plant area, and quiet evening or table space. A plant- or café-related local business makes a clear consumer for the supply and work panels.
 
-### Wintercrown
+### Whitepeak
 
 **Layout.** Open from the rail arrival with a readable town-level route and a distinct lower or underground route. Mark their access points as different kinds of entry. Keep distant mountain and lodge landmarks as orientation cues with clear path text.
 
@@ -52,7 +54,7 @@ The planned order is **arrive, two street chapters, op, base**. Surface the path
 
 **Hollow and base.** Keep the frozen or buried mirror’s overlap obvious through familiar doors, levels and signs. Highlight alternate lines and target marks with text or distinct shapes on bright snow. Keep transitions readable for reduced motion and Saver. Bind the breach and Under-Hollow exit to the exact authored streets. The mountain lodge is the base. Use its foyer, shared hearth or table, outdoor approach, and a supplies or work area as appropriate to the approved register. Give it a local order tied to its role as a mountain home.
 
-### Tidecross
+### Harbourlight
 
 **Layout.** Present train and ferry as named routes into the same city, each with its own legal entry point and the same resumable city state. Make the public waterfront and the entertainment or recording cluster clearly distinct. A local connection takes the player toward the beach-house base.
 
