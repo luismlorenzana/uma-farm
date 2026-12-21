@@ -51,6 +51,12 @@ function Calendar() {
   const turn = play.home.turn
   const first = Math.max(1, Math.floor((turn.day - 1) / 30) * 30 + 1 + seasonOffset * 30)
   const month = dateOf(first)
+  const followups = game.identity ? rules.edition.campaign?.homeStories?.flatMap(({ actor }) => {
+    const options = homeStoryOptions(rules.edition, play.home, actor, true)
+    const followup = options.find(option => option.event === 'followup' || option.event === 'household-morning')
+    const person = rules.people.get(actor)
+    return followup && person ? [{ person, morning: followup.event === 'household-morning' }] : []
+  }) ?? [] : []
   return <>
     <HomeClock controls />
     <div className="lw-action-row">
@@ -69,6 +75,23 @@ function Calendar() {
       })}
     </div>
     <DateNights seasonStart={first} />
+    {followups.length > 0 && <section className="lw-board-section" aria-label="Today's follow-ups">
+      <h2>Today's follow-ups</h2>
+      <div className="lw-action-row">{followups.map(({ person, morning }) =>
+        <Link key={person.id} to={personHref(person.id)}>{person.name} · {morning ? 'Morning visit' : 'Next-day visit'}</Link>)}</div>
+    </section>}
+    {Object.entries(play.home.bonds).some(([, bond]) => bond.wedding !== undefined) &&
+      <section className="lw-board-section" aria-label="Wedding bookings">
+        <h2>Weddings</h2>
+        <div className="lw-game-grid">{Object.entries(play.home.bonds).flatMap(([actor, bond]) => {
+          const person = rules.people.get(actor)
+          if (!person || bond.wedding === undefined) return []
+          const date = dateOf(bond.wedding)
+          return <Link key={actor} className="lw-game-card lw-profile-link" to={personHref(actor)}>
+            <strong>{person.name}</strong><span>{SEASON_NAMES[date.season]} {date.day}</span>
+          </Link>
+        })}</div>
+      </section>}
     <h2 className="lw-subhead">Today's passes</h2>
     <div className="lw-action-row">{rules.edition.areas.filter(area => area.kind === 'quarter').map(area => (
       <Link key={area.id} to={areaHref(area)}>{area.name}{play.home.farms[area.id]?.shift === turn.day ? ' ✓' : ''}</Link>
@@ -169,8 +192,11 @@ export function ResidentVisit({ person }: { person: LanternwellPerson }) {
   if (person.romance && bond.trust >= 3) {
     if (!bond.romance && (!authoredVisit || !story?.courtship)) actions.push({ visit: 'court', label: 'Ask to court', available: true })
     else if (!currentRules && bond.romance < 10) actions.push({ visit: 'date', label: 'Go on a date', available: true })
-    if (bond.romance >= 5 && !bond.spouse && bond.wedding === undefined) actions.push({ visit: 'propose', label: 'Book wedding', available: true })
-    if (bond.wedding !== undefined) actions.push({ visit: 'vows', label: 'Share vows', available: night && home.turn.day >= bond.wedding })
+    if ((!authoredVisit || !game.identity || !story?.lifecycle?.proposal) &&
+      bond.romance >= 5 && !bond.spouse && bond.wedding === undefined) actions.push({ visit: 'propose', label: 'Book wedding', available: true })
+    if ((!authoredVisit || !game.identity || !story?.lifecycle?.wedding) && bond.wedding !== undefined) {
+      actions.push({ visit: 'vows', label: 'Share vows', available: night && home.turn.day >= bond.wedding })
+    }
   }
   return <section className="lw-game-card">
     <strong>{person.romance ? 'Relationship' : 'Friendship route'}</strong>

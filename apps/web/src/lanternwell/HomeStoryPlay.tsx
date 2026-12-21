@@ -10,6 +10,7 @@ const labels: Record<HomeStoryReceipt['event'], string> = {
   opening: 'Home opening', decision: 'Choice', first: 'Introduce yourself', visit: 'Visit', courtship: 'Ask to court', invite: 'Invite to Lantern House',
   gathering: 'House visit', invitation: 'Date invitation', stay: 'Stay', decline: 'Not tonight', followup: 'Next-day visit', memory: 'Home memory',
   'household-night': 'Married evening', 'household-morning': 'Morning visit',
+  proposal: 'Propose', wedding: 'Share vows', 'moving-in': 'Move in', 'personal-ending': 'Personal ending',
 }
 
 export const homeStoryLabel = (entry: HomeStoryReceipt) => labels[entry.event]
@@ -118,6 +119,7 @@ export function ResidentHomeStories({ actor }: { actor: string }) {
     {first && date && !options.some(option => option.event === 'first') && <p className="lw-note">
       Next meeting · {rules.places.get(first.place)?.name} · {SEASON_NAMES[date.season]} {date.day}</p>}
     {isHomeParticipant(home, actor) && <span>Lantern House participant</span>}
+    {home.bonds[actor]?.movedIn && <span>Lives at Lantern House</span>}
     {options.length > 0 && <div className="lw-action-row">{options.map(option => {
       const key = option.booking ?? option.scene.id
       const place = rules.places.get(option.scene.place)
@@ -127,6 +129,7 @@ export function ResidentHomeStories({ actor }: { actor: string }) {
       }
       return <button key={key} type="button" disabled={pending} onClick={() => void send({ kind: 'start-home-story',
         actor, scene: option.scene.id, day: option.day, booking: option.booking, phase: regionalPhaseKey(home.turn),
+        ...(game.identity && { calendar: 1 }),
         ...(game.identity && option.event === 'first' && place && { place: place.id }),
       })}>{option.label ?? labels[option.event]}</button>
     })}</div>}

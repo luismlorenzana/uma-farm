@@ -315,6 +315,11 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
   const homeSchedules = input.homeSchedules === undefined ? undefined : parseHomeSchedules(input.homeSchedules, catalog)
   const households = input.households === undefined ? undefined : parseHomeHouseholds(input.households, catalog, homeStories ?? [], sceneIds)
   const memories = input.memories === undefined ? undefined : parseHomeMemories(input.memories, catalog, homeStories ?? [], sceneIds)
+  for (const story of homeStories ?? []) {
+    if (story.lifecycle?.ending && !memories?.some(row => row.actor === story.actor && row.track === 'spouse' && row.rank === 5)) {
+      bad(story.actor + ' needs an exact spouse rank 5 memory for a personal ending')
+    }
+  }
   const opening = input.opening === undefined ? undefined : parseLanternwellOpening(input.opening, catalog)
   const presentation = input.presentation === undefined ? undefined :
     parseLanternwellPresentation(input.presentation, catalog, scripts, dates ?? [], homeStories, memories, households)

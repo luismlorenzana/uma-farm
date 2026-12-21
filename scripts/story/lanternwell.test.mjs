@@ -446,3 +446,61 @@ test('the operator requires the exact installed regional build and Firebase deni
   `], { encoding: 'utf8' })
   assert.equal(result.status, 0, result.stderr)
 })
+
+
+test('a scoped Home handback checks exact bytes and requires the accepted Story receipt for output', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'lw-home-handback-'))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  await Promise.all(['registers', 'text/home', 'text/world'].map(path => mkdir(join(root, path), { recursive: true })))
+  const sources = {
+    'registers/heroines.json': { heroines: [{ key: 'reed', team: 1 }] },
+    'registers/enemies.json': { slots: [] },
+    'text/home/reed.json': { events: [] },
+    'text/world/opening.json': { opening: [] },
+    'text/world/world.json': { calendarDays: 30 },
+  }
+  await Promise.all(Object.entries(sources).map(([path, value]) => write(join(root, path), value)))
+  const fileHash = path => digest(JSON.stringify(sources[path]))
+  const homePath = 'text/home/reed.json'
+  const piece = { id: 'home-reed', path: homePath, pointer: '', sha256: fileHash(homePath), fileSha256: fileHash(homePath) }
+  const gateLine = 'RELEASE PASS (teams 1–1)'
+  await writeFile(join(root, 'gate.log'), gateLine + '\n')
+  const gate = { path: 'gate.log', lastLine: gateLine, fileSha256: digest(gateLine + '\n') }
+  const closure = {
+    schemaVersion: 1, kind: 'Lanternwell scoped Home review handback', ranker: { canon: 1, parties: 1 }, gate,
+    registerPins: Object.fromEntries(Object.keys(sources).filter(path => path.startsWith('registers/')).map(path => [path, fileHash(path)])),
+    scopedPieces: [piece], consumers: [{ actor: 'reed',
+      source: { path: homePath, fileSha256: fileHash(homePath), pieceSha256: fileHash(homePath) } }],
+    counts: { reviewPieces: 1, authoredMarriedMornings: 0 },
+    compilerSupport: Object.keys(sources).filter(path => path.startsWith('text/world/'))
+      .map(path => ({ path, pointer: '', fileSha256: fileHash(path), pieceSha256: fileHash(path) })),
+  }
+  await write(join(root, 'index.json'), closure)
+  const receipt = { status: 'accepted', pins: { ranker: closure.ranker }, pieces: [piece],
+    handback: { sourceIndex: { sha256: digest(JSON.stringify(closure)) }, pieceCount: 1, gate } }
+  await write(join(root, 'accepted.json'), receipt)
+  await write(join(root, 'pending.json'), { ...receipt, status: 'ready-to-issue' })
+  const compiler = new URL('./lanternwell-checked.mjs', import.meta.url).href
+  const probe = [
+    "import assert from 'node:assert/strict'",
+    "import { readFile, writeFile } from 'node:fs/promises'",
+    "import { join } from 'node:path'",
+    "import { verifyInputs } from " + JSON.stringify(compiler),
+    "const root = process.argv[1]",
+    "const read = name => readFile(join(root, name))",
+    "const index = await read('index.json')",
+    "const pending = await read('pending.json')",
+    "const accepted = await read('accepted.json')",
+    "const review = await verifyInputs(root, index)",
+    "assert.equal(review.evidence.pieces, 1)",
+    "assert.deepEqual(review.closure.consumer[0].chapters, [])",
+    "await assert.rejects(verifyInputs(root, index, pending), /exact accepted Story receipt/)",
+    "const verified = await verifyInputs(root, index, accepted)",
+    "assert.deepEqual(verified.source('text/home/reed.json'), { events: [] })",
+    "await writeFile(join(root, 'text/home/reed.json'), '{}')",
+    "await assert.rejects(verifyInputs(root, index, accepted), /changed checked piece/)",
+  ].join('\n')
+  const check = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', '--import', resolver,
+    '--input-type=module', '--eval', probe, root], { encoding: 'utf8' })
+  assert.equal(check.status, 0, check.stderr)
+})

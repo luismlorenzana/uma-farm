@@ -1,17 +1,18 @@
+import { DAYS_PER_YEAR } from '../farm/calendar'
 import { regionalActionsLeft, regionalPhaseKey } from '../region/turn'
 import type { LanternwellEdition } from './campaign'
-import { homeScheduledPlace } from './home-schedule'
+import { homeBirthday, homeScheduledPlace } from './home-schedule'
 import { activeQuarter, EMPTY_BOND, homeVisitBond, takeHomeLot, visitHome, type LanternwellHome } from './home'
 import { homeDateScenes, homeHouseholdScenes, HOME_NIGHT_KINDS, homeSceneTree, homeStoryScenes, LANTERNWELL_OPENING_ACTOR, type HomeScene } from './home-story'
 import { completeHomeDate, dateKey, homeDateScript, homeDateSlotConflict, selectedDateKey, settleHomeSocial, talkSpark, type DateBooking } from './social'
 
-type Event = 'opening' | 'decision' | 'first' | 'visit' | 'courtship' | 'invite' | 'gathering' | 'invitation' | 'stay' | 'decline' | 'followup' | 'memory' | 'household-night' | 'household-morning'
+type Event = 'opening' | 'decision' | 'first' | 'visit' | 'courtship' | 'invite' | 'gathering' | 'invitation' | 'stay' | 'decline' | 'followup' | 'memory' | 'household-night' | 'household-morning' | 'proposal' | 'wedding' | 'moving-in' | 'personal-ending'
 interface HomeStoryOption { event: Event; scene: HomeScene; day?: number; label?: string; root?: string; booking?: string }
 export interface HomeStoryReceipt { key: string; actor: string; scene: string; event: Event; day?: number; root?: string; booking?: string }
 export interface HomeStoryRun extends HomeStoryReceipt { line: number; meal?: true; courtDeclined?: true }
 
 export type HomeStoryCommand =
-  | { kind: 'start-home-story'; actor: string; scene: string; place?: string; phase: string; day?: number; meal?: string; booking?: string }
+  | { kind: 'start-home-story'; actor: string; scene: string; place?: string; phase: string; day?: number; meal?: string; booking?: string; calendar?: 1 }
   | { kind: 'choose-home-date'; actor: string; route?: string; place: string; scene: string; phase: string; instance: number; visuals?: string }
   | { kind: 'next-home-story'; key: string; line: number }
   | { kind: 'answer-home-story'; key: string; line: number; answer: string }
@@ -67,7 +68,8 @@ const storyReceipts = (home: LanternwellHome, actor: string) => (home.storyLog ?
 export const homeIntroductionComplete = (home: LanternwellHome, actor: string) =>
   !!home.storyLog?.some(receipt => receipt.actor === actor && receipt.event === 'first')
 
-export function homeStoryOptions(edition: LanternwellEdition, home: LanternwellHome, actor: string, canon = false): HomeStoryOption[] {
+export function homeStoryOptions(edition: LanternwellEdition, home: LanternwellHome, actor: string,
+  canon = false, calendar = canon): HomeStoryOption[] {
   const story = storyFor(edition, actor)
   if (!story || home.activeStory || home.activeDate || !regionalActionsLeft(home.turn)) return []
   const bond = home.bonds[actor] ?? EMPTY_BOND
@@ -97,30 +99,54 @@ export function homeStoryOptions(edition: LanternwellEdition, home: LanternwellH
     const memory = memories.filter(row => row.track === track && row.rank <= rank).sort((a, b) => a.rank - b.rank)[0]
     if (memory) options.push({ event: 'memory', scene: memory.scene, label })
   }
+  const lifecycle = calendar && story.lifecycle
+  if (lifecycle) {
+    if (lifecycle.proposal && bond.romance >= 5 && !bond.spouse && bond.wedding === undefined) {
+      options.push({ event: 'proposal', scene: lifecycle.proposal, root: lifecycle.proposal.id })
+    }
+    if (lifecycle.wedding && night && bond.wedding !== undefined && bond.wedding <= home.turn.day) {
+      options.push({ event: 'wedding', scene: lifecycle.wedding, root: lifecycle.wedding.id })
+    }
+    const weddingNight = edition.campaign?.memories?.find(row => row.actor === actor && row.track === 'wedding-night')
+    const sawMemory = (id: string) => receipts.some(row => row.event === 'memory' && row.root === id)
+    if (lifecycle.movingIn && bond.spouse && !bond.movedIn && (!weddingNight || sawMemory(weddingNight.scene.id))) {
+      options.push({ event: 'moving-in', scene: lifecycle.movingIn, root: lifecycle.movingIn.id })
+    }
+    const s5 = edition.campaign?.memories?.find(row => row.actor === actor && row.track === 'spouse' && row.rank === 5)
+    if (lifecycle.ending && bond.spouse === 5 && bond.movedIn && s5 && sawMemory(s5.scene.id) && !receipts.some(row => row.event === 'personal-ending')) {
+      options.push({ event: 'personal-ending', scene: lifecycle.ending, root: lifecycle.ending.id })
+    }
+  }
   const household = edition.campaign?.households?.find(row => row.actor === actor)
   const invite = household?.invite ?? story.participation?.invite
   if (bond.trust >= 3) {
     if (invite && !isHomeParticipant(home, actor)) options.push({ event: 'invite', scene: invite })
     if (story.participation && night && isHomeParticipant(home, actor)) options.push({ event: 'gathering', scene: story.participation.gathering })
   }
+  const followupDue = (day: number) => calendar ? !night && day + 1 === home.turn.day : day < home.turn.day
   if (household && bond.spouse) {
     const settled = new Set(receipts.map(row => row.scene))
     if (night) {
       const labels = { regular: 'Married evening', birthday: 'Birthday evening', anniversary: 'Anniversary evening' }
+      const birthday = homeBirthday(edition, actor) === (home.turn.day - 1) % DAYS_PER_YEAR + 1
+      const anniversary = bond.marriedOn !== undefined && home.turn.day > bond.marriedOn &&
+        (home.turn.day - bond.marriedOn) % DAYS_PER_YEAR === 0
       for (const kind of HOME_NIGHT_KINDS) {
+        if (calendar && ((kind === 'birthday' && !birthday) ||
+          (kind === 'anniversary' && !anniversary))) continue
         const visit = household.nights.find(row => row.kind === kind && !settled.has(row.night.id))
         if (visit) options.push({ event: 'household-night', scene: visit.night, day: home.turn.day, label: labels[kind], root: visit.night.id })
       }
     } else {
-      const previous = receipts.find(row => row.event === 'household-night' && row.day !== undefined && row.day < home.turn.day &&
+      const previous = receipts.find(row => row.event === 'household-night' && row.day !== undefined && followupDue(row.day) &&
         household.nights.some(visit => visit.night.id === row.scene && !settled.has(visit.morning.id)))
       const visit = household.nights.find(row => row.night.id === previous?.scene)
       if (visit) options.push({ event: 'household-morning', scene: visit.morning, day: previous?.day, root: visit.night.id })
     }
   }
   for (const receipt of receipts) {
-    if (receipt.day === undefined || receipt.day >= home.turn.day || (receipt.event !== 'stay' && receipt.event !== 'decline') ||
-      receipts.some(used => used.event === 'followup' && used.day === receipt.day && used.booking === receipt.booking)) continue
+    if (receipt.day === undefined || !followupDue(receipt.day) || (receipt.event !== 'stay' && receipt.event !== 'decline') ||
+      receipts.some(used => used.event === 'followup' && used.day === receipt.day && homeStoryBooking(used) === homeStoryBooking(receipt))) continue
     const date = homeDateStoryFor(edition, home.dates?.[homeStoryBooking(receipt)!])
     if (!date?.nextDay) continue
     options.push({ event: 'followup', scene: date.nextDay[receipt.event], day: receipt.day, booking: receipt.booking })
@@ -132,6 +158,10 @@ export function homeStoryOptions(edition: LanternwellEdition, home: LanternwellH
 function start(edition: LanternwellEdition, home: LanternwellHome,
   command: Extract<HomeStoryCommand, { kind: 'start-home-story' }>, canon: boolean): LanternwellHome {
   const { actor, scene, phase, day, meal } = command
+  // Older journals record early booking settlement and permissive Home visits. Replaying an
+  // unmarked command must keep those outcomes and keys, even on a compatible successor book.
+  if (command.calendar !== undefined && command.calendar !== 1) throw new Error('Unknown Home calendar rules.')
+  const calendar = command.calendar === 1
   if (home.activeStory || home.activeDate) throw new Error('Finish the open Home scene first.')
   const booking = day === undefined ? undefined : home.dates?.[dateKey(actor, day)]
   const invitation = homeDateStoryFor(edition, booking)?.invitation
@@ -146,10 +176,11 @@ function start(edition: LanternwellEdition, home: LanternwellHome,
   }
   if (day !== undefined && invitation?.id === scene && !meal) {
     const booked = settleHomeSocial(edition, home, { kind: 'start-date', actor, day, phase })
-    return { ...booked, activeStory: { actor, key, scene, day, event: 'invitation', line: 0 } }
+    return { ...booked, activeStory: { actor, key, scene, day, event: 'invitation', line: 0,
+      ...(calendar && { booking: dateKey(actor, day) }) } }
   }
   const earlierInvite = storyFor(edition, actor)?.participation?.invite.id
-  const option = homeStoryOptions(edition, home, actor, canon).find(row => row.day === day && row.booking === command.booking &&
+  const option = homeStoryOptions(edition, home, actor, canon, calendar).find(row => row.day === day && row.booking === command.booking &&
     (row.scene.id === scene || (row.event === 'invite' && earlierInvite === scene)))
   const canShare = option?.event === 'visit' || option?.event === 'gathering' || option?.event === 'memory'
   if (!option || (meal !== undefined && !canShare)) throw new Error('This Home scene is unavailable now.')
@@ -191,7 +222,7 @@ function chooseDate(edition: LanternwellEdition, home: LanternwellHome,
 }
 
 const stepKey = (home: LanternwellHome, run: HomeStoryRun, id: string) =>
-  (run.booking ?? regionalPhaseKey(home.turn)) + '/' + id
+  (run.booking && home.dates?.[run.booking]?.instance !== undefined ? run.booking : regionalPhaseKey(home.turn)) + '/' + id
 
 export function settleHomeStory(edition: LanternwellEdition, home: LanternwellHome, command: HomeStoryCommand, canon = false): LanternwellHome {
   if (command.kind === 'start-home-story') return start(edition, home, command, canon)
@@ -240,6 +271,12 @@ export function settleHomeStory(edition: LanternwellEdition, home: LanternwellHo
   const person = edition.people.find(row => row.id === run.actor)
   if (!person) throw new Error('This resident is unavailable.')
   const current = home.bonds[run.actor] ?? EMPTY_BOND
+  if (run.event === 'proposal' || run.event === 'wedding' || run.event === 'moving-in') {
+    const bond = run.event === 'moving-in' ? { ...current, movedIn: true as const } :
+      homeVisitBond(person, current, home.turn, regionalPhaseKey(home.turn), run.event === 'proposal' ? 'propose' : 'vows')
+    return { ...home, bonds: { ...home.bonds, [run.actor]: bond }, activeStory: undefined,
+      storyLog: [...(home.storyLog ?? []), receipt(run)] }
+  }
   const talk = run.event === 'first' || run.event === 'visit' || run.event === 'gathering' || run.event === 'memory' || run.event === 'household-night'
   const visit = talk ? 'talk' : run.event === 'courtship' && !run.courtDeclined ? 'court' : undefined
   const bond = visit && homeVisitBond(person, current, home.turn, regionalPhaseKey(home.turn), visit)
