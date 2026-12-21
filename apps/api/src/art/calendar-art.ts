@@ -1,14 +1,13 @@
 import { createHash } from 'node:crypto'
 import { resolve } from 'node:path'
 import { BucketFileSource, DirectoryFileSource, PrivatePackModule, type FileSource } from '@luismlorenzana/uma-server/content'
-import { CALENDAR_ART_ARCHIVE, CALENDAR_ART_BOUND_FILE, CALENDAR_ART_POINTER, calendarArtArchive, DERIVED_VISUALS_FILE, parseCalendarArt, parseDerivedVisuals,
-  parseStandardSplashRetirement, SPLASH_RETIREMENT_FILE, usesRetiredSplash } from '@farm/domain'
-import { REGIONAL_CONTENT } from '../story/regional-content'
+import { CALENDAR_ART_ARCHIVE, CALENDAR_ART_BOUND_FILE, CALENDAR_ART_POINTER, CALENDAR_RETIRED_VISUALS_FILE, calendarArtArchive, DERIVED_VISUALS_FILE, FARM_STANDARD_SPLASH_RETIREMENT_PATH, parseCalendarArt, parseDerivedVisuals,
+  parseStandardSplashRetirement, usesRetiredSplash } from '@farm/domain'
 
 const sha = (value: Uint8Array) => createHash('sha256').update(value).digest('hex')
 const json = (value: Uint8Array) => JSON.parse(Buffer.from(value).toString('utf8')) as unknown
 
-export function calendarArtReader(source: FileSource, valley: FileSource, now = Date.now): FileSource {
+export function calendarArtReader(source: FileSource, privateBucket = false, now = Date.now): FileSource {
   async function open(revision: string | undefined) {
     const file = revision ? calendarArtArchive(revision) : CALENDAR_ART_POINTER
     const raw = await source.read('calendar-art/' + file)
@@ -21,13 +20,15 @@ export function calendarArtReader(source: FileSource, valley: FileSource, now = 
       if (!archive || sha(archive) !== sha(raw)) throw new Error('Farm calendar presentation archive differs from selection.')
     }
     const [retirement, valleyVisuals, lanternwellVisuals] = await Promise.all([
-      source.read('regional/' + SPLASH_RETIREMENT_FILE),
-      valley.read(DERIVED_VISUALS_FILE),
+      source.read(FARM_STANDARD_SPLASH_RETIREMENT_PATH),
+      source.read(CALENDAR_RETIRED_VISUALS_FILE),
       source.read('lanternwell/' + DERIVED_VISUALS_FILE),
     ])
+    if (privateBucket && (!retirement || !valleyVisuals)) throw new Error('Farm standard art retirement policy is missing.')
     const policy = retirement && parseStandardSplashRetirement(json(retirement))
     const old = new Set([
       ...(valleyVisuals ? parseDerivedVisuals(json(valleyVisuals), 'valley').retired : []),
+      ...(policy ? policy.valley : []),
       ...(lanternwellVisuals ? parseDerivedVisuals(json(lanternwellVisuals), 'lanternwell').retired : []),
     ])
     const revoked = new Set(art.revoked)
@@ -66,6 +67,6 @@ export function calendarArtReader(source: FileSource, valley: FileSource, now = 
 export const calendarArtModule = () => PrivatePackModule.forRoot({
   route: 'calendar-art',
   source: calendarArtReader(process.env.STORY_BUCKET ? new BucketFileSource(process.env.STORY_BUCKET) :
-    new DirectoryFileSource(resolve(process.cwd(), process.env.CALENDAR_ART_DIR ?? 'content')), REGIONAL_CONTENT),
+    new DirectoryFileSource(resolve(process.cwd(), process.env.CALENDAR_ART_DIR ?? 'content')), Boolean(process.env.STORY_BUCKET)),
   allow: [CALENDAR_ART_POINTER, CALENDAR_ART_ARCHIVE, CALENDAR_ART_BOUND_FILE],
 })

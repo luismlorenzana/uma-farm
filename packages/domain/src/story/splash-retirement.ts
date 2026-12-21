@@ -1,4 +1,5 @@
 export const SPLASH_RETIREMENT_FILE = 'splash-retirement.json'
+export const FARM_STANDARD_SPLASH_RETIREMENT_PATH = 'standard/' + SPLASH_RETIREMENT_FILE
 const sha = /^[a-f0-9]{64}$/
 const sourceKey = /^(?:art\/universes\/farm-life\/images|character-art\/uma-farm\/[a-z-]+\/(?:splash-art|duos)\/images)\/[a-z0-9._-]+\.png$/
 

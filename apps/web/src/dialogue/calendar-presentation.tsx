@@ -2,7 +2,7 @@ import { calendarArtArchive, calendarSplash, parseCalendarArt, type CalendarArt,
 import { createDialoguePortraitResolver, FullFramePortrait as SharedPortrait,
   type DialogueFrame, type DialoguePortraitOutfit } from '@luismlorenzana/uma-stage/dialogue'
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { CONTENT } from '../content/client'
+import { readCalendarPack } from '../content/client'
 
 const selections = new Map<string | undefined, { until: number; result: Promise<CalendarArt | undefined> }>()
 export function readCalendarArt(revision?: string) {
@@ -12,7 +12,7 @@ export function readCalendarArt(revision?: string) {
   let selected = selections.get(revision)
   if (!selected) {
     const path = 'calendar-art/' + (revision ? calendarArtArchive(revision) : 'active.json')
-    const result = CONTENT.pack(path).then(bytes => {
+    const result = readCalendarPack(path).then(bytes => {
       const art = parseCalendarArt(JSON.parse(new TextDecoder().decode(bytes)))
       return !revision || revision === art.revision ? art : undefined
     }).catch(() => undefined)
@@ -35,7 +35,7 @@ export function useCalendarArt(pinned?: string, revision?: string) {
 
 export function readCalendarImage(file: CalendarImage, revision: string) {
   const path = 'calendar-art/' + revision + '/' + file.path
-  return CONTENT.pack(path, { ...file, path })
+  return readCalendarPack(path, { ...file, path })
 }
 
 export function useFullFrame(files: readonly CalendarImage[], identity: string, revision?: string) {

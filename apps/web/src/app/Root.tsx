@@ -7,10 +7,12 @@
 // and the home bar sit. Held upright, the "Turn your phone sideways" card covers it (`Upright.tsx`).
 import { useAuth } from '@luismlorenzana/uma-kit/auth'
 import { AlbumArtProvider } from '@luismlorenzana/uma-kit/album'
+import { ContentProvider } from '@luismlorenzana/uma-kit/content'
 import { BootGates } from '@luismlorenzana/uma-kit/places'
 import { KitStage } from '@luismlorenzana/uma-kit/ui'
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useState } from 'react'
 import { Outlet } from 'react-router'
+import { CONTENT } from '../content/client'
 import { openPrivatePreference } from '../dialogue/private-preference'
 import { ALBUM_ART } from '../master/album-art'
 import { boot, NEWER_SAVE_WORDS, startSyncTriggers, useGame } from '../save/game'
@@ -60,7 +62,7 @@ export function Root() {
   if (import.meta.env.PROD && !signInEnabled)
     return <div className="fixed inset-0 flex items-center justify-center bg-page p-8 text-center text-ink-soft">This build is missing its sign-in configuration.</div>
   return (
-    <>
+    <ContentProvider client={CONTENT}>
       <div className="fixed inset-0" data-landscape>
         <KitStage layout="landscape">
           <Suspense fallback={null}><FarmUpdateNotice /></Suspense>
@@ -72,6 +74,6 @@ export function Root() {
         </KitStage>
       </div>
       <Upright />
-    </>
+    </ContentProvider>
   )
 }

@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 import { createHash } from 'node:crypto'
-import { canonicalLanternwell, lanternwellAssetPath, lanternwellBookPath, SPLASH_RETIREMENT_FILE, verifyLanternwellReadback } from '@farm/domain'
+import { canonicalLanternwell, FARM_STANDARD_SPLASH_RETIREMENT_PATH, lanternwellAssetPath, lanternwellBookPath, SPLASH_RETIREMENT_FILE, verifyLanternwellReadback } from '@farm/domain'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import type { AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
@@ -36,7 +36,7 @@ it('reads a retained story and current neutral without requesting the retired La
       version: 1, scope: 'lanternwell', pins: [pin], retired: [old],
       portraits: [{ actor: 'reed', outfit: 'spring', sha256: neutral, bytes: current.length, sourceSha256: 'b'.repeat(64) }],
     }))
-    if (path === 'regional/' + SPLASH_RETIREMENT_FILE) return Buffer.from(JSON.stringify({
+    if (path === FARM_STANDARD_SPLASH_RETIREMENT_PATH) return Buffer.from(JSON.stringify({
       version: 1, kind: 'farm-standard-splash-retirement', valley: [], valleyMasters: [],
       lanternwell: [splash], lanternwellBooks: [pin], sourceDigests: [], sourceKeys: [],
     }))
@@ -48,8 +48,45 @@ it('reads a retained story and current neutral without requesting the retired La
   expect(requested).not.toContain('lanternwell/' + lanternwellAssetPath(old))
   expect(await source.read(lanternwellAssetPath(splash))).toBeNull()
   expect(requested).not.toContain('lanternwell/' + lanternwellAssetPath(splash))
+  expect(requested).not.toContain('regional/' + SPLASH_RETIREMENT_FILE)
   expect(await source.read(lanternwellAssetPath(neutral))).toEqual(current)
   expect(await source.read(lanternwellBookPath(pin))).toEqual(Buffer.from(book))
+})
+
+it('boots the selected canon book without consulting a Valley selector or Story', async () => {
+  const keys: string[] = []
+  const documents = new Map<string, Uint8Array>()
+  const source = lanternwellCatalogs({ read: async path => {
+    keys.push(path)
+    return documents.get(path) ?? null
+  } }, 'private')
+  const publish = (opening: boolean) => {
+    const book = Buffer.from(canonicalLanternwell({
+      ...manifest('accepted'), authorNotes: undefined,
+      areas: [{ id: 'lantern-house', kind: 'house', name: 'House' }],
+      places: [{ id: 'well', kind: 'well', area: 'lantern-house', name: 'Well' }],
+      chapters: [{ id: 'opening', order: 1, act: 1, kind: 'free', leads: [], cast: 'any', needs: [], battles: 0 }],
+      campaign: { version: 1, scripts: [{ chapter: 'opening', start: 'end', entry: 'well',
+        nodes: [{ id: 'end', kind: 'ending', text: 'The lamp is lit.' }] }],
+        ...(opening && { opening: [{ id: 'first-morning', place: 'well', lines: ['Across the garden.'] }] }) },
+    }))
+    const release = createHash('sha256').update(book).digest('hex')
+    const path = 'lanternwell/' + lanternwellBookPath(release)
+    documents.set(path, book)
+    documents.set('lanternwell/release.json', Buffer.from(JSON.stringify({
+      version: 1, kind: 'accepted', profile: 'fixture', bytes: book.length, release, commands: 4,
+    })))
+    return path
+  }
+  expect(await source.ready()).toBe(false)
+  publish(false)
+  await expect(source.ready()).rejects.toThrow('Lantern House opening is unavailable')
+  const valid = publish(true)
+  keys.length = 0
+  expect(await source.ready()).toBe(true)
+  expect(keys).toEqual(['lanternwell/release.json', valid])
+  documents.set(valid, Buffer.from('different bytes'))
+  expect(await source.ready()).toBe(false)
 })
 
 it('keeps development drafts off the signed-in release paths', async () => {

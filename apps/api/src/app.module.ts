@@ -19,8 +19,8 @@ const master = fileSource({ bucket: process.env.MASTER_BUCKET, dir: resolve(proc
 
 // Every route sits behind the shared owner guard: a Firebase ID token for the owner's email, or the
 // fixed local user with AUTH_MODE=disabled. `@Public()` opens a route: /api/health, and the parcel ping and the push tick
-//, which check their own tokens. Master data comes through uma-server's proxy, from uma-platform's bucket in
-// production and its local release folder in dev. The story pack is the farm's one private pack, at
+// which check their own tokens. The retained Valley client reads scoped master data through uma-server's proxy.
+// Lanternwell reads its own book and standard art. The story pack is the farm's one private pack, at
 // `/api/content/…`: `STORY_BUCKET` in production, `STORY_DIR` locally, 404 with neither.
 @Module({
   imports: [

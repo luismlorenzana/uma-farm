@@ -248,6 +248,8 @@ Database `uma-farm`, schema version 1, loaded on demand when device I/O starts.
 | `farm-scene-art` | Local JPEG maps, WebP backgrounds, and GLB models | On demand, up to 70 entries for 30 days. |
 | `farm-look-renderer` | The lazy Three renderer | On demand, up to two versions. |
 
+The canonical calendar and Lanternwell readers use Farm’s shared standard visual policies. The exact splash policy is at `standard/splash-retirement.json`. The calendar’s retired derived digests are at `standard/calendar-retired-visuals.json`. Seed both from the verified predecessor policies before deploying the independent readers. Preserve the old policy objects for the retained Valley readers and earlier builds. The shared copies contain only normal retirement metadata. The current and archived art catalogs verify their own immutable bytes and apply both relevant shared lists before serving an image.
+
 The content client verifies SHA-256 and byte length before storing immutable files and after a disk hit. Browser HTTP caching is bypassed for authenticated master-file downloads. Existing verified entries remain reusable after the app update. If an image leaves the budget, opening it again fetches the same private, verified file. Gallery cards fetch up to 320-pixel previews. Full-screen art and replays read the original full-size paths.
 - **Hosting's headers** (`firebase.json`): `/assets/**` immutable for a year; `/`, extensionless paths, `index.html`,
   `sw.js`, `registerSW.js`, `manifest.webmanifest` and `workbox-*.js` no-cache.
@@ -330,10 +332,11 @@ uma-server's `AuthModule`, applied to every route:
 | Route | Guard | What |
 |---|---|---|
 | `GET /api/health` | Public | `{ ok, build }`, the deploy's commit (`BUILD_ID`) |
-| `GET /api/ready` | Public | `{ ok, build, regional }` when the scoped release is ready. 503 when readiness fails. |
+| `GET /api/ready` | Public | Verifies the selected Lanternwell book, opening, Home schedules, and standard splash retirement policy. Returns the exact build and 503 on failure. |
+| `GET /api/ready/valley` | Public | Checks the archived regional release and reports the Valley edition and detachment diagnostics for its operator. |
 | `GET /api/save` | Owner | The stored envelope `{ revision, save }`, or `{ revision: 0, save: null }` |
 | `PUT /api/save` | Owner | `{ baseRevision, save }`: stored as the next revision, or refused ([below](#revisions-and-refusals)) |
-| `GET /api/master/*` | Owner | uma-platform's release: `files/` (cached for good), `manifests/` and `channels/` (no-cache). `MASTER_BUCKET` in production, `MASTER_DIR` locally |
+| `GET /api/master/*` | Owner | Retained Valley master-data proxy. Uses its scoped release in regional mode and the configured Platform source otherwise. Lanternwell reads its own book and standard media. |
 | `GET /api/content/*` | Owner | The story pack ([below](#the-story-packs-delivery)) |
 | `GET /api/private-splashes/:normalHash` | Owner | A no-store PNG and digest validator for an eligible standard splash hash. A matching `If-None-Match` returns 304 after the owner and current variant checks. |
 | `GET /api/account/preferences` | Owner | `{ privateSplashes, revision }`, default off. A no-store account setting independent of cloud saves. |

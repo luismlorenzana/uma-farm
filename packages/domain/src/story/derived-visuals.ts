@@ -1,6 +1,7 @@
 import { isFarmBaseOutfit, type FarmBaseOutfit } from './farm-base-art'
 
 export const DERIVED_VISUALS_FILE = 'derived-visuals.json'
+export const CALENDAR_RETIRED_VISUALS_FILE = 'standard/calendar-retired-visuals.json'
 export const DERIVED_NEUTRAL_PATH = /^master\/neutral\.[a-f0-9]{64}\.webp$/
 const digest = /^[a-f0-9]{64}$/
 const actorKey = /^[a-z0-9][a-z0-9-]{0,95}$/
