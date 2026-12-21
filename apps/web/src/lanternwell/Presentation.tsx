@@ -64,8 +64,9 @@ export function StandardPortrait({ presentation, actor, outfit, expression, repl
   const prior = selected && presentation?.assets[selected.base]
   const layers = visual === 'loading' ? undefined : visual?.portraits.get(actor)
   const unavailable = !prior || (visual !== 'loading' && visual?.retired.has(prior.sha256))
-  const exact = outfit ? layers?.get(outfit) : layers?.get('spring')
-  const neutral = unavailable ? exact ?? layers?.get('spring') : outfit && selected === portrait ? exact : undefined
+  const exact = layers?.get(outfit ?? 'spring')
+  const current = visual === 'loading' ? undefined : visual?.currentBaseArt?.get(actor)?.get(outfit ?? 'spring')
+  const neutral = current ?? (unavailable ? exact ?? layers?.get('spring') : outfit && selected === portrait ? exact : undefined)
   const fallbackBase = selected?.base !== portrait?.base ? portrait?.base : undefined
   if (!portrait && !replacement && !neutral) return null
   const normal = <PortraitLayers presentation={presentation} base={selected?.base} expression={overlay} neutral={neutral}

@@ -157,8 +157,10 @@ function HollowPortrait({ presentation, actor, replacement, season, lit, awakene
 }) {
   const [combat, alternate] = FARM_COMBAT_OUTFITS
   const wardrobe = presentation?.portraits.find(row => row.actor === actor)?.outfits
-  const alternateBound = awakened && !!wardrobe?.[alternate]
-  const outfit = alternateBound ? alternate : lit && wardrobe?.[combat] ? combat : season
+  const visual = useLanternwellGame()?.visuals
+  const current = visual === 'loading' ? undefined : visual?.currentBaseArt?.get(actor)
+  const alternateBound = awakened && (!!wardrobe?.[alternate] || !!current?.has(alternate))
+  const outfit = alternateBound ? alternate : lit && (wardrobe?.[combat] || current?.has(combat)) ? combat : season
   return <StandardPortrait presentation={presentation} actor={actor} outfit={outfit}
     replacement={alternateBound ? undefined : replacement} consumer={'fighter-' + actor} />
 }
