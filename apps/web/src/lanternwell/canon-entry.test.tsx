@@ -90,8 +90,8 @@ it('opens canon through the actual root, saves identity before the opening, and 
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   const urls = window.URL
   vi.stubGlobal('URL', class extends urls {
-    static createObjectURL = () => 'blob:invented-farm-map'
-    static revokeObjectURL = () => {}
+    static override createObjectURL = () => 'blob:invented-farm-map'
+    static override revokeObjectURL = () => {}
   })
   const { choice } = await openingFixture()
   vi.mocked(loadCanonRelease).mockResolvedValue(choice)
