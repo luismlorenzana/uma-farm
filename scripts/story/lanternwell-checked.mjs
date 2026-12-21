@@ -3,6 +3,7 @@ import { readFile, realpath, writeFile, mkdir } from 'node:fs/promises'
 import { isAbsolute, relative, resolve, sep } from 'node:path'
 import { parseArgs } from 'node:util'
 import { fileURLToPath } from 'node:url'
+import { parseLanternwellCatalog } from '../../packages/domain/src/lanternwell/catalog.ts'
 import { createRehearsal, parseLanternwellEdition } from '../../packages/domain/src/lanternwell/campaign.ts'
 import { canonicalLanternwell, lanternwellCommandsFor, lanternwellCompatibility, parseLanternwellBook, parseLanternwellManifest } from '../../packages/domain/src/lanternwell/release.ts'
 import { festivalDayOfYear } from '../../packages/domain/src/farm/calendar.ts'
@@ -183,7 +184,8 @@ export async function verifyInputs(sourceRoot, closureBytes, receiptBytes) {
     sourceDigests: [sha(closureBytes), closure.gate.fileSha256, ...pins, ...[...pieces.values()].map(piece => piece.digest),
       ...(receiptBytes ? [sha(receiptBytes)] : [])] },
     heroines,
-    enemies: decode(await read('registers/enemies.json')).slots }
+    enemies: decode(await read('registers/enemies.json')).slots,
+    ...(closure.pins['registers/plan.json'] && { chapterPlan: decode(await read('registers/plan.json')).chapters }) }
 }
 
 function homeSequence(steps, firstPlace, key, mark, speakerFor) {
@@ -454,8 +456,17 @@ export function appendCheckedStandardArt(presentation, standard, actorIds, revie
 }
 
 export function compileCheckedLanternwell(prior, verified, standard, previousSourceDigests, review = false) {
-  const { closure, source, heroines, enemies } = verified
+  const { closure, source, heroines, enemies, chapterPlan } = verified
   const campaign = structuredClone(prior.campaign)
+  const predecessorChapters = new Set(prior.chapters.map(row => row.id))
+  const openingChapters = closure.consumer.flatMap(team => team.chapters)
+    .filter(row => !predecessorChapters.has(row.chapter) && source('text/chapters/' + row.chapter + '.json').heroineOpening)
+    .map(row => {
+      const registered = chapterPlan?.find(chapter => chapter.id === row.chapter)
+      expect(registered, 'new heroine opening is missing from the pinned plan: ' + row.chapter)
+      return registered
+    })
+  const catalog = openingChapters.length ? parseLanternwellCatalog({ ...prior, chapters: [...prior.chapters, ...openingChapters] }) : prior
   const inherited = path => expect(previousSourceDigests.includes(sha(JSON.stringify(source(path)))),
     'the predecessor has no matching approved source for ' + path)
   inherited('text/world/opening.json')
@@ -471,7 +482,7 @@ export function compileCheckedLanternwell(prior, verified, standard, previousSou
   const names = new Map(prior.people.map(row => [row.id, row.name]))
   const elements = new Map(heroines.map(row => [row.key, row.element]))
   const enemySlots = new Map(enemies.map(row => [row.id, row]))
-  const rehearsal = createRehearsal(prior)
+  const rehearsal = createRehearsal(catalog)
   const pacts = new Map()
   for (const team of closure.consumer) {
     if (team.chapters.length) pacts.set(team.lieutenant, source('text/foes.json', '/foes/' + team.lieutenant))
@@ -558,7 +569,7 @@ export function compileCheckedLanternwell(prior, verified, standard, previousSou
       if (slot && portrait?.outfits?.[slot]) (presentation.homeScenes ??= []).push({ scene, outfit: slot })
     }
   }
-  const edition = parseLanternwellEdition({ ...prior, campaign })
+  const edition = parseLanternwellEdition({ ...catalog, campaign })
   const compatibility = lanternwellCompatibility(prior, edition)
   expect(compatibility.kind === 'compatible', 'successor changes its predecessor: ' + (compatibility.reason ?? 'unknown reason'))
   const { scripts, dates, homeStories } = edition.campaign
