@@ -2,12 +2,24 @@
 
 This plan turns the [implementation ledger](three-game-ledger.md) into three independent game deliveries. Start with the campaign release boundary in each game. The campaign must be able to prove which book and rules are in play, reopen saved work against them, and adopt a compatible successor at an understood boundary. The menu, relationship, and publishing work can then build on a stable interface.
 
+## Current delivery order
+
+The immediate full release is [two complete parties and ten heroine paths per game](three-game-ledger.md#current-canon-and-two-party-release). Current signed content and the broader 200-heroine rollout continue to be tracked there. Use the same player acceptance gates in all three games and promote each native successor through its protected workflow.
+
+1. **Quest first.** Verify the adopted deferred courtship on the exact Tuskbridge and Ribbonlock candidate. Close the Story cadence and tier scope and verify Standard Art independently. Promote only after native save and installed proofs pass.
+2. **Farm in parallel.** Complete the Scarlet Constellation ending receipts and exact scoped daily Calendar checks. Verify both Home arcs and reconcile the remaining shared Road closure and Silverbank dependencies.
+3. **Cyberpunk in parallel.** Prove the new same-day shore route with the exact signed date scope and linked Night slot. Close the nine outstanding ending receipts and validate the installed successor before selecting it.
+
+For each delivered game, update the shared ledger from actual protected deployment and signed Story and Art evidence. Keep current production claims distinct from draft or candidate replay. Carry the same ledger and rollout bytes into each repository.
+
+The earlier architecture waves below remain as release history and compatibility references.
+
 ## Architecture handoffs and open packets
 
 | Game | Architecture handoff | Game systems packet | Content and release packet |
 |---|---|---|---|
 | **Uma Farm · Lanternwell** | [LW1 · Release and checkpoint recovery](https://github.com/luismlorenzana/uma-farm/blob/main/docs/technical/lanternwell-release-contract.md) | [LW2 · Home and Road contract](https://github.com/luismlorenzana/uma-farm/blob/main/docs/technical/lanternwell-release-contract.md#installed-acceptance-route) | [LW3 · Authored cutover](https://github.com/luismlorenzana/uma-farm/blob/main/docs/handoff/tasks/lanternwell-authored-cutover.md) |
-| **Uma Cyberpunk · Campaign Edition** | [GH8A · Edition and save continuity](https://github.com/luismlorenzana/uma-cyberpunk/blob/main/docs/technical/edition-release-boundary.md) | [GH8B · Calendar and readiness](https://github.com/luismlorenzana/uma-cyberpunk/blob/main/docs/technical/edition-calendar-morale.md) | [GH8C · Content and art cutover](https://github.com/luismlorenzana/uma-cyberpunk/blob/main/docs/handoff/tasks/edition-content-and-art-cutover.md) |
+| **Uma Cyberpunk · Campaign Edition** | [GH8A · Edition and save continuity](https://github.com/luismlorenzana/uma-cyberpunk/blob/main/docs/technical/edition-release-boundary.md) | [GH8B · Calendar and readiness](https://github.com/luismlorenzana/uma-cyberpunk/blob/main/docs/technical/edition-calendar-morale.md) | [GH8C · Content and art cutover](https://github.com/luismlorenzana/uma-cyberpunk/blob/main/docs/handoff/archive/edition-content-and-art-cutover.md) |
 | **Uma Quest · Elarion** | [Q95 · Versioned campaign and append-only updates](https://github.com/luismlorenzana/uma-quest/blob/main/docs/technical/elarion-release.md) | [Q96 · Sister pair and calendar](https://github.com/luismlorenzana/uma-quest/blob/main/docs/technical/elarion-sisters.md) | [Q97 · Authored cutover](https://github.com/luismlorenzana/uma-quest/blob/main/docs/tasks/Q97-elarion-authored-cutover.md) |
 
 The architecture handoffs cover three save scenarios needed for the next releases.
