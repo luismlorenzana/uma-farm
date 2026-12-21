@@ -10,7 +10,7 @@ import { loadCanonRelease } from './delivery'
 import { syncCanonSave } from './cloud-save'
 import { mayorIdentity as validateIdentity } from './identity'
 import { adoptProfile, prepareCanonProfile, prepareProfile, readCanonProfile, readProfile, rememberCanonLocation, settleProfile } from './profile'
-import { fixture, homeStoryEdition } from './release-fixtures'
+import { fixture, homeStoryEdition, twoPartyEdition } from './release-fixtures'
 
 const account = vi.hoisted(() => ({ uid: 'canon-root-test', cloud: false }))
 vi.mock('@luismlorenzana/uma-kit/auth', async importOriginal => ({
@@ -600,3 +600,115 @@ it.each([[844, 390], [667, 375]] as const)(
     expect(path(duringHollow)).toBe(well)
   }, 25000,
 )
+
+
+it.each([[844, 390], [667, 375]] as const)('starts the same heroine chapter from Party and Heroines at %i × %i', async (width, height) => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.stubGlobal('innerWidth', width)
+  vi.stubGlobal('innerHeight', height)
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  account.uid = 'canon-party-' + width
+  const book = twoPartyEdition()
+  const { choice } = await fixture(book, 'canon-parties', 10)
+  vi.mocked(loadCanonRelease).mockResolvedValue(choice)
+  const initial = await prepareCanonProfile(account.uid, choice.book, { name: 'River', pronouns: 'they' }, offline)
+  const held = await settleProfile(initial, { kind: 'next-home-story', key: initial.play.home.activeStory!.key, line: 0 })
+  const press = (label: string) => click(() => button(label))
+  const follow = (label: string) => click(() => [...host.querySelectorAll<HTMLAnchorElement>('a')].find(a => a.textContent?.trim() === label))
+  const router = await mount('/')
+  await press('Continue')
+  await follow('Chapters')
+  const select = async (label: string, value: string) => {
+    const node = [...host.querySelectorAll('label')].find(row => row.textContent?.startsWith(label))?.querySelector('select')
+    expect(node).toBeDefined()
+    await act(async () => {
+      node!.value = value
+      node!.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+  }
+  await select('Party', '1')
+  await select('Heroine', 'reed')
+  await follow('Start her chapter')
+  expect(router.state.location.pathname).toBe('/lanternwell/chapters/market-awakening')
+  await act(async () => { await router.navigate('/lanternwell/people/reed') })
+  await follow('Start her chapter')
+  expect(router.state.location.pathname).toBe('/lanternwell/chapters/market-awakening')
+  await press('Start chapter')
+  expect(host.querySelector('[aria-label="Lanternwell attack"]')).not.toBeNull()
+  await press('Continue')
+  await press('Under the arch')
+  expect(host.querySelector('[aria-label="Awakening"]')).not.toBeNull()
+  const paused = (await readCanonProfile(account.uid, offline))!
+  const resumed = await mount('/')
+  await press('Continue')
+  expect(resumed.state.location.pathname).toBe('/lanternwell/chapters/market-awakening')
+  const loaded = (await readCanonProfile(account.uid, offline))!
+  expect(loaded.pin).toEqual(held.pin)
+  expect(loaded.play.active).toEqual(paused.play.active)
+  await press('Continue')
+  await press('Record result and return')
+  expect(resumed.state.location.pathname).toBe('/lanternwell/people/reed')
+  const settled = (await readCanonProfile(account.uid, offline))!
+  expect(settled.play.journal['market-awakening']?.choices).toEqual({ 'hold-gate': 'left' })
+  expect(settled.play.home).toEqual(held.play.home)
+}, 25000)
+
+it('books the same daily route from a heroine and Calendar and cancels it before attendance', async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  account.uid = 'canon-daily-catalogue'
+  const book = twoPartyEdition()
+  const { choice } = await fixture(book, 'canon-parties', 10)
+  vi.mocked(loadCanonRelease).mockResolvedValue(choice)
+  let view = await prepareCanonProfile(account.uid, choice.book, { name: 'River', pronouns: 'they' }, offline)
+  const send = async (command: LanternwellCommand) => { view = await settleProfile(view, command) }
+  const finish = async () => {
+    while (view.play.home.activeStory) {
+      const { key, line } = view.play.home.activeStory
+      await send({ kind: 'next-home-story', key, line })
+    }
+  }
+  await finish()
+  for (const event of ['first', 'visit', 'visit', 'courtship'] as const) {
+    let option = homeStoryOptions(book, view.play.home, 'reed', true).find(row => row.event === event)
+    for (let i = 0; !option && i < 70; i++) {
+      await send({ kind: 'home-advance', phase: regionalPhaseKey(view.play.home.turn) })
+      option = homeStoryOptions(book, view.play.home, 'reed', true).find(row => row.event === event)
+    }
+    expect(option).toBeDefined()
+    await send({ kind: 'start-home-story', actor: 'reed', scene: option!.scene.id, place: option!.scene.place,
+      calendar: 1, atVenue: true, phase: regionalPhaseKey(view.play.home.turn) })
+    await finish()
+  }
+  const router = await mount('/')
+  const press = (label: string) => click(() => button(label))
+  const follow = (label: string) => click(() => [...host.querySelectorAll<HTMLAnchorElement>('a')].find(a => a.textContent?.trim() === label))
+  await press('Continue')
+  await act(async () => { await router.navigate('/lanternwell/people/reed') })
+  expect(host.querySelector('[aria-label="Relationship tier"]')?.textContent).toBe('Dating')
+  await follow('Dates')
+  expect(host.querySelector('[aria-label="Start date: Café supper"]')).toHaveProperty('disabled', true)
+  await press('Book tonight')
+  const booked = (await readCanonProfile(account.uid, offline))!
+  const key = 'reed:' + view.play.home.turn.day
+  expect(booked.play.home.dates?.[key]).toMatchObject({ route: 'cafe-supper', reservation: 1 })
+  expect(booked.play.home.turn).toEqual(view.play.home.turn)
+  await press('Cancel reservation')
+  const cancelled = (await readCanonProfile(account.uid, offline))!
+  expect(cancelled.play.home.dates?.[key]).toBeUndefined()
+  expect(cancelled.play.home.turn).toEqual(view.play.home.turn)
+  await act(async () => { await router.navigate('/lanternwell/home?service=calendar') })
+  await follow('Dates')
+  const partner = [...host.querySelectorAll('label')].find(row => row.textContent?.startsWith('Partner'))?.querySelector('select')
+  expect(partner).toBeDefined()
+  await act(async () => {
+    partner!.value = 'reed'
+    partner!.dispatchEvent(new Event('change', { bubbles: true }))
+  })
+  await press('Book tonight')
+  expect((await readCanonProfile(account.uid, offline))?.play.home.dates?.[key]).toMatchObject({
+    route: 'cafe-supper', reservation: 2, place: 'cafe',
+  })
+}, 25000)

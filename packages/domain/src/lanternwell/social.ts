@@ -1,7 +1,8 @@
 import { regionalActionsLeft, regionalPhaseKey, spendRegionalActions } from '../region/turn'
 import type { LanternwellEdition } from './campaign'
 import type { HomeDateStory } from './home-story'
-import { bondBonus, EMPTY_BOND, takeHomeLot, visitHome, type HomeBond, type LanternwellHome } from './home'
+import { homeScheduledPlace } from './home-schedule'
+import { activeQuarter, bondBonus, EMPTY_BOND, takeHomeLot, visitHome, type HomeBond, type LanternwellHome } from './home'
 
 export const MAX_SPARK = 100
 export const FRONT_SPARK = 25
@@ -16,6 +17,7 @@ export interface HomeDateScript {
   story?: HomeDateStory
   place: string
   minRomance: number
+  daily?: 'local' | 'evening'
   invitation: string
   accept: string
   decline: string
@@ -35,11 +37,14 @@ export interface DateBooking {
   instance?: number
   visuals?: string
   phase?: string
+  daily?: true
+  reservation?: number
 }
 
 export type HomeSocialCommand =
   | { kind: 'spark-visit'; phase: string; actor: string; meal?: string; base?: string }
-  | { kind: 'book-date'; actor: string; day: number; phase: string; route?: string }
+  | { kind: 'book-date'; actor: string; day: number; phase: string; route?: string; calendar?: 2; reservation?: number }
+  | { kind: 'cancel-date'; actor: string; day: number; phase: string; reservation: number }
   | { kind: 'start-date'; actor: string; day: number; phase: string }
   | { kind: 'answer-date'; actor: string; day: number; answer: 'accept' | 'decline' }
 
@@ -82,16 +87,16 @@ export function homeDateScripts(edition: LanternwellEdition, actor: string): Hom
   return rehearsal ? [rehearsal] : []
 }
 
-export function homeDateSlotConflict(home: LanternwellHome, actor: string, day: number, canon = false) {
+export function homeDateSlotConflict(home: LanternwellHome, actor: string, day: number, canon = false, daily = false) {
   for (const booking of Object.values(home.dates ?? {})) {
     if (!canon && booking.instance !== undefined) continue
-    if (booking.actor === actor && weekOf(booking.day) === weekOf(day)) return 'She already has a date in that week.'
+    if (!daily && booking.actor === actor && weekOf(booking.day) === weekOf(day)) return 'She already has a date in that week.'
     if (booking.day === day) return canon ? 'That day already has a date.' : 'That night already has a date.'
   }
 }
 
 export function dateBookingReason(edition: LanternwellEdition, home: LanternwellHome, actor: string, day: number,
-  route?: string, canon = false): string | undefined {
+  route?: string, canon = false, daily = false): string | undefined {
   const person = edition.people.find(row => row.id === actor)
   if (person?.romance !== true) return 'This resident has a friendship route.'
   const script = homeDateScript(edition, actor, route)
@@ -99,7 +104,21 @@ export function dateBookingReason(edition: LanternwellEdition, home: Lanternwell
   if ((home.bonds[actor]?.romance ?? 0) < script.minRomance) return 'Build the relationship before booking.'
   if (!Number.isSafeInteger(day) || day < home.turn.day || day > home.turn.day + 6 ||
     (day === home.turn.day && home.turn.phase === 'night')) return 'Choose one of the next seven nights before it starts.'
-  return homeDateSlotConflict(home, actor, day, canon)
+  if (daily && (!canon || script.daily !== 'evening')) return 'Choose a date with an evening window to book.'
+  return homeDateSlotConflict(home, actor, day, canon, daily)
+}
+
+export function dailyDateWindowReason(edition: LanternwellEdition, home: LanternwellHome, script: HomeDateScript) {
+  if (script.daily === 'evening') return home.turn.phase === 'night' ? undefined : 'Available tonight.'
+  if (script.daily !== 'local') return 'This route has no daily window.'
+  const place = edition.places.find(row => row.id === script.place)
+  if (home.turn.phase === 'night' || place?.area !== activeQuarter(edition, home.turn) ||
+    script.place !== homeScheduledPlace(edition, script.actor, home.turn.day)) return 'Available when her schedule brings her here.'
+}
+
+export function canCancelHomeDate(home: LanternwellHome, booking: DateBooking) {
+  return booking.reservation !== undefined && booking.instance === undefined && !booking.result && booking.day >= home.turn.day &&
+    home.activeDate !== dateBookingKey(booking)
 }
 
 export function dateStartReason(home: LanternwellHome, booking: DateBooking): string | undefined {
@@ -124,13 +143,29 @@ export function settleHomeSocial(edition: LanternwellEdition, home: LanternwellH
   const key = dateKey(command.actor, command.day)
   const bookings = home.dates ?? {}
   const booking = Object.hasOwn(bookings, key) ? bookings[key] : undefined
-  if (command.kind === 'book-date') {
-    const script = homeDateScript(edition, command.actor, command.route)
-    const reason = dateBookingReason(edition, home, command.actor, command.day, command.route, canon)
-    if (reason || !script) throw new Error(reason ?? 'This date is unavailable.')
+  if (command.kind === 'cancel-date') {
+    if (!canon || !booking || booking.reservation !== command.reservation || !canCancelHomeDate(home, booking)) {
+      throw new Error('This reservation cannot be cancelled.')
+    }
     spendRegionalActions(home.turn, command.phase, 0)
-    return { ...home, dates: { ...bookings, [key]: {
+    const remaining = { ...bookings }
+    delete remaining[key]
+    return { ...home, dates: remaining }
+  }
+  if (command.kind === 'book-date') {
+    const daily = command.calendar === 2
+    const reservation = command.reservation
+    spendRegionalActions(home.turn, command.phase, 0)
+    if (daily && booking?.reservation !== undefined && booking.reservation === reservation && booking.route === command.route) return home
+    if (daily && (!Number.isSafeInteger(reservation) || reservation !== (home.dateSerial ?? 0) + 1)) {
+      throw new Error('This date reservation has expired.')
+    }
+    const script = homeDateScript(edition, command.actor, command.route)
+    const reason = dateBookingReason(edition, home, command.actor, command.day, command.route, canon, daily)
+    if (reason || !script) throw new Error(reason ?? 'This date is unavailable.')
+    return { ...home, ...(daily && { dateSerial: reservation }), dates: { ...bookings, [key]: {
       actor: command.actor, day: command.day, place: script.place, ...(script.id !== undefined && { route: script.id }),
+      ...(daily && { daily: true, reservation }),
     } } }
   }
   const script = booking && homeDateScript(edition, command.actor, booking.route)

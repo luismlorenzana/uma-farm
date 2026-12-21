@@ -24,9 +24,11 @@ export const LANTERNWELL_SEQUENCE_COMMAND_VERSION = 6
 export const LANTERNWELL_HOUSEHOLD_COMMAND_VERSION = 7
 export const LANTERNWELL_LIFECYCLE_COMMAND_VERSION = 8
 export const LANTERNWELL_ENDING_COMMAND_VERSION = 9
+export const LANTERNWELL_DAILY_COMMAND_VERSION = 10
 
 export function lanternwellCommandsFor(edition: LanternwellEdition): number {
   const campaign = edition.campaign
+  if (campaign?.dates?.some(date => date.daily) || campaign?.scripts.some(script => script.heroineOpening)) return LANTERNWELL_DAILY_COMMAND_VERSION
   if (campaign?.homeStories?.some(story => story.lifecycle?.ending)) return LANTERNWELL_ENDING_COMMAND_VERSION
   if (campaign?.homeStories?.some(story => story.lifecycle)) return LANTERNWELL_LIFECYCLE_COMMAND_VERSION
   if (campaign?.households) return LANTERNWELL_HOUSEHOLD_COMMAND_VERSION
@@ -68,7 +70,7 @@ export function parseLanternwellPin(value: unknown): LanternwellPin {
     pin.commands !== LANTERNWELL_HOME_STORY_COMMAND_VERSION && pin.commands !== LANTERNWELL_AUTHORED_COMMAND_VERSION &&
     pin.commands !== LANTERNWELL_ROUTE_COMMAND_VERSION && pin.commands !== LANTERNWELL_SEQUENCE_COMMAND_VERSION &&
     pin.commands !== LANTERNWELL_HOUSEHOLD_COMMAND_VERSION && pin.commands !== LANTERNWELL_LIFECYCLE_COMMAND_VERSION &&
-    pin.commands !== LANTERNWELL_ENDING_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
+    pin.commands !== LANTERNWELL_ENDING_COMMAND_VERSION && pin.commands !== LANTERNWELL_DAILY_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
   return { release: pin.release, commands: pin.commands }
 }
 
@@ -154,10 +156,15 @@ export function lanternwellCompatibility(previous: LanternwellEdition, candidate
   if (previous.campaign?.memories?.some(memory => !memories.has(canonicalLanternwell(memory)))) {
     return { kind: 'incompatible', reason: 'A Home memory changed.' }
   }
-  const dates = new Map(candidate.campaign?.dates?.map(date => [dateScope(date), canonicalLanternwell(date)]))
-  for (const date of previous.campaign?.dates ?? []) {
+  const dates = new Map(candidate.campaign?.dates?.map(date => [dateScope(date), date]))
+  for (const { daily, ...date } of previous.campaign?.dates ?? []) {
     const scope = dateScope(date)
-    if (dates.get(scope) !== canonicalLanternwell(date)) return { kind: 'incompatible', reason: 'date ' + scope + ' changed.' }
+    const next = dates.get(scope)
+    if (!next) return { kind: 'incompatible', reason: 'date ' + scope + ' was removed.' }
+    const { daily: window, ...definition } = next
+    if ((daily !== undefined && daily !== window) || canonicalLanternwell(definition) !== canonicalLanternwell(date)) {
+      return { kind: 'incompatible', reason: 'date ' + scope + ' changed.' }
+    }
   }
   return { kind: 'compatible' }
 }

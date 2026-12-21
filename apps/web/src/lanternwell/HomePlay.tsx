@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useLocation } from 'react-router'
 import { activeQuarter, bondBonus, dateOf, EMPTY_BOND, freeLot, regionalActionsLeft, regionalPhaseKey, REGION_BUDGETS,
-  SEASON_NAMES, LANTERNWELL_COMMAND_VERSION, homeStoryOptions, isHomeParticipant, storyFor, type CrewJob, type FarmJob, type LanternwellPerson, type HomeVisit } from '@farm/domain'
+  SEASON_NAMES, LANTERNWELL_COMMAND_VERSION, homeRelationshipTier, homeStoryOptions, personalEndingProgress, isHomeParticipant, storyFor, type CrewJob, type FarmJob, type LanternwellPerson, type HomeVisit } from '@farm/domain'
 import { useLanternwellGame } from './GameContext'
 import { ResidentHomeStories } from './HomeStoryPlay'
 import { calendarHref, DateNights, DatesPicker, datesHref, SparkPanel } from './SocialPlay'
@@ -188,6 +188,8 @@ export function ResidentVisit({ person }: { person: LanternwellPerson }) {
   const authoredVisit = !!story && !base
   if (game.identity && !story) return null
   const mealScene = homeStoryOptions(rules.edition, home, person.id, !!game.identity).find(option => option.event === 'visit')?.scene.id
+  const tier = game.identity ? homeRelationshipTier(home, person.id) : undefined
+  const ending = tier === 'True Love' ? personalEndingProgress(rules.edition, home, person.id) : undefined
   const bonus = bondBonus(bond)
   const actions: { visit: HomeVisit; label: string; available: boolean }[] = [{ visit: 'talk', label: night ? 'Spend a night visit' : 'Visit', available: true }]
   if (authoredVisit) actions.length = 0
@@ -202,6 +204,8 @@ export function ResidentVisit({ person }: { person: LanternwellPerson }) {
   }
   return <section className="lw-game-card">
     <strong>{person.romance ? 'Relationship' : 'Friendship route'}</strong>
+    {tier && <span aria-label="Relationship tier">{tier}</span>}
+    {ending && ending !== 'Ready' && <span>{ending === 'Recorded' ? 'Personal ending in Journal' : ending}</span>}
     <span>Friendship {bond.trust}{bond.romance > 0 && ' · Romance ' + bond.romance}{bond.spouse > 0 && ' · Spouse ' + bond.spouse}</span>
     {!currentRules && <span>Next front · +{bonus.hp} HP · +{bonus.guard} opening Guard</span>}
     {bond.wedding !== undefined && <span>Wedding booked for {SEASON_NAMES[dateOf(bond.wedding).season]} {dateOf(bond.wedding).day}</span>}

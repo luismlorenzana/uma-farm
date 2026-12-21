@@ -60,7 +60,8 @@ function sealedClosure(raw, receipt, digest) {
         const flags = []
         flags[stay] = date.stay.flag
         flags[goodnight] = date.goodnight.flag
-        return { event: date.event, venue: date.place, stay, goodnight, flags, outcomePlaces: [date.stay.venue, date.goodnight.venue] }
+        return { event: date.event, venue: date.place, stay, goodnight, flags, outcomePlaces: [date.stay.venue, date.goodnight.venue],
+          ...(date.daily !== undefined && { daily: date.daily }) }
       })
       return { actor, home: home.home, arrival: home.visit, confession: home.confession, dates,
         invitation: home.lanternHouse, marriage: home.marriage }
@@ -258,6 +259,7 @@ function makeHome(actor, authored, checked, base, dateScenes, memories, outfits)
     }
     if (raw.outfit) for (const beat of homeDateScenes(scene)) outfits.set(beat.id, { actor, outfit: raw.outfit })
     dateScenes.push({ actor, id: date.event, place: date.venue, label: title(date.event), minRomance: 1,
+      ...(date.daily !== undefined && { daily: date.daily }),
       invitation: scene.invitation.lines[0], accept: scene.stay.lines[0], decline: scene.decline.lines[0], story: scene })
   }
   if (base) return base
@@ -373,9 +375,19 @@ function compileChapter(raw, closure, mechanics, names, locations, heroineElemen
   expect(same(authoredFights.map(({ scene, kind, place, side, foes }) => ({ scene, kind, place, side, foes })),
     closure.fights.map(({ scene, kind, place, side, foes }) => ({ scene, kind, place, side, foes }))), chapter + ' front scope changed')
   let start = add({ id: 'result', kind: 'ending', text: raw.journal })
-  for (const beat of [...raw.scenes].reverse()) start = steps(beat.steps, beat.id, beat.place, start)
+  const sceneStarts = new Map()
+  for (const beat of [...raw.scenes].reverse()) {
+    start = steps(beat.steps, beat.id, beat.place, start)
+    sceneStarts.set(beat.id, start)
+  }
+  const opening = raw.heroineOpening && {
+    actor: raw.heroineOpening.actor,
+    attack: sceneStarts.get(raw.heroineOpening.attack),
+    awakening: sceneStarts.get(raw.heroineOpening.awakening),
+  }
+  if (opening) expect(opening.attack && opening.awakening, chapter + ' names an unknown heroine opening scene')
   return { chapter, entry: mechanics.entry, sceneEntry: closure.sceneEntry, start, nodes: [...nodes.values()],
-    ...(raw.threadHome?.line && { homeThread: raw.threadHome.line }) }
+    ...(opening && { heroineOpening: opening }), ...(raw.threadHome?.line && { homeThread: raw.threadHome.line }) }
 }
 
 export function checkedSuccessorRows(existing, incoming, identity, subject) {
@@ -519,7 +531,12 @@ export function compileCheckedLanternwell(prior, verified, standard, previousSou
   }
   if (compiledSchedules.length) campaign.homeSchedules = checkedSuccessorRows(campaign.homeSchedules ?? [],
     compiledSchedules, row => row.actor, 'Home schedule')
-  campaign.dates = checkedSuccessorRows(campaign.dates, compiledDates, dateScope, 'date')
+  const dailyDates = new Map(compiledDates.filter(row => row.daily !== undefined).map(row => [dateScope(row), row.daily]))
+  const existingDates = campaign.dates.map(row => {
+    const daily = dailyDates.get(dateScope(row))
+    return daily !== undefined && row.daily === undefined ? { ...row, daily } : row
+  })
+  campaign.dates = checkedSuccessorRows(existingDates, compiledDates, dateScope, 'date')
   campaign.memories = checkedSuccessorRows(memories, compiledMemories, row => row.actor + '/' + row.track + '/' + row.rank, 'Home memory')
   if (compiledHouseholds.length) {
     campaign.households = checkedSuccessorRows(campaign.households ?? [], compiledHouseholds, row => row.actor, 'Home household')
@@ -739,4 +756,3 @@ async function main() {
 if (resolve(process.argv[1] ?? '') === fileURLToPath(import.meta.url)) {
   main().catch(error => { console.error(error.message); process.exitCode = 1 })
 }
-

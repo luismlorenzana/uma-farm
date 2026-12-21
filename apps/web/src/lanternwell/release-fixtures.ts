@@ -101,3 +101,40 @@ export function homeStoryEdition(withStories = true) {
     }] }),
   } })
 }
+
+/** Invented accepted addendum used by the installed chapter and calendar tests. */
+export function twoPartyEdition() {
+  const book = homeStoryEdition()
+  const campaign = book.campaign!
+  const scene = (id: string, place: string, line: string) => ({ id, place, lines: [line] })
+  const newChapter = 'market-awakening'
+  book.chapters.push({ id: newChapter, order: 3, act: 1, kind: 'bloom', team: 1, battles: 0,
+    leads: ['reed'], cast: ['reed'], needs: [] })
+  book.places.push({ id: 'market', area: 'plot-0', kind: 'venue', name: 'East Market' })
+  campaign.scripts.push({ chapter: newChapter, entry: 'well', sceneEntry: 'market', start: 'gate-attack',
+    heroineOpening: { actor: 'reed', attack: 'gate-attack', awakening: 'reed-awakens' },
+    nodes: [
+      { id: 'gate-attack', kind: 'scene', place: 'market', lines: [{ text: 'The awning shakes.' }], next: 'hold-gate' },
+      { id: 'hold-gate', kind: 'choice', prompt: 'Where will you take cover?', options: [
+        { id: 'left', label: 'Under the arch', stance: 'guard', next: 'reed-awakens' },
+        { id: 'right', label: 'By the gate', stance: 'focus', next: 'reed-awakens' },
+      ] },
+      { id: 'reed-awakens', kind: 'scene', place: 'market', lines: [{ text: 'The glass lights up.', speaker: 'reed' }], next: 'market-clear' },
+      { id: 'market-clear', kind: 'ending', text: 'The market is safe for now.' },
+    ] })
+  campaign.opening = [scene('first-morning', 'cafe', 'The Mayor opens the door.')]
+  campaign.homeSchedules = [{ actor: 'reed', home: 'cafe', job: { at: 'market', days: [1, 2, 3, 4, 5],
+    seasons: ['spring', 'summer', 'autumn', 'winter'] }, routine: [] },
+  { actor: 'fern', home: 'cafe', job: { at: 'cafe', days: [1], seasons: ['spring'] }, routine: [] }]
+  const original = campaign.dates![0]!
+  const story = (key: string, place: string) => ({
+    invitation: { ...scene(key + '-invite', place, 'There is space for two.'), lines: ['There is space for two.', 'Will you stay?'] },
+    stay: scene(key + '-stay', place, 'We watched the lamps.'),
+    decline: scene(key + '-goodnight', place, 'Goodnight for now.'),
+    nextDay: { stay: scene(key + '-after-stay', 'cafe', 'I enjoyed last night.'),
+      decline: scene(key + '-after-goodnight', 'cafe', 'See you around.') },
+  })
+  campaign.dates!.push({ ...original, id: 'market-tea', label: 'Market tea', place: 'market', daily: 'local', story: story('tea', 'market') },
+    { ...original, id: 'cafe-supper', label: 'Café supper', daily: 'evening', story: story('supper', 'cafe') })
+  return parseLanternwellEdition(book)
+}

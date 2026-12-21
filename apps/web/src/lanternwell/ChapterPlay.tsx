@@ -4,7 +4,7 @@ import { FARM_COMBAT_OUTFITS, activeNode, beginHollow, canFullBloom, chapterAcce
   lanternwellReturnPath, LANTERNWELL_COMMAND_VERSION, OPPOSED_ELEMENT,
   type ChapterNode, type ChapterReceipt, type ChapterRun, type LanternwellChapter } from '@farm/domain'
 import { LanternwellPause, useLanternwellGame, type GameContextValue } from './GameContext'
-import { areaHref, chapterHref, chapterTitle, tabHref, personHref, type CatalogIndex } from './model'
+import { areaHref, chapterFilter, chapterHref, chapterTitle, tabHref, personHref, type CatalogIndex } from './model'
 
 import { chapterVisual, seasonalPortrait, StandardBackdrop, StandardPicture, StandardPortrait } from './Presentation'
 import { FrontPrepare } from './FrontPrepare'
@@ -227,7 +227,9 @@ function Scene({ node, run, game }: { node: Extract<ChapterNode, { kind: 'scene'
   const speaker = line?.speakerLabel ?? (line?.speaker && game.rules.people.get(line.speaker)?.name)
   const script = game.rules.scripts.get(run.chapter)
   const place = node.place ?? (script?.start === node.id ? script?.sceneEntry : undefined)
-  return <div className="lw-dialogue">
+  const opening = script?.heroineOpening
+  const openingBeat = node.id === opening?.attack ? 'Lanternwell attack' : node.id === opening?.awakening ? 'Awakening' : undefined
+  return <div className="lw-dialogue" aria-label={openingBeat}>
     <div className="lw-scene-visuals">
       <StandardBackdrop presentation={presentation} place={place ?? run.entry.place} plate={visual?.plate}
         consumer={'scene-' + node.id} />
@@ -286,8 +288,14 @@ export function PlayChapter({ chapter, index }: { chapter: LanternwellChapter; i
   const { rules, play, send, pending } = game
   const status = chapterAccess(rules, play, chapter)
   if (status === 'Continue' && play.active) return <RoutePlayer run={play.active} game={game} index={index} />
-  if (status === 'Completed') return <ChapterJournal receipt={play.journal[chapter.id]!} game={game} />
   const script = rules.scripts.get(chapter.id)
+  if (status === 'Completed') return <>
+    <ChapterJournal receipt={play.journal[chapter.id]!} game={game} />
+    {script?.heroineOpening && chapter.team && <div className="lw-action-row">
+      <Link to={personHref(script.heroineOpening.actor)}>Her profile</Link>
+      <Link to={chapterFilter('team', chapter.team)}>Party chapters</Link>
+    </div>}
+  </>
   const entry = script && destination(game, script.entry, index)
   const sceneEntry = script?.sceneEntry && script.sceneEntry !== script.entry ? rules.places.get(script.sceneEntry) : undefined
   const heroine = status === 'Meet her first' ? chapter.leads.find(id =>

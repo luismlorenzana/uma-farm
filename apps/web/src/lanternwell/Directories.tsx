@@ -1,6 +1,6 @@
 import { type ReactNode } from 'react'
 import { Link, useLocation, useSearchParams } from 'react-router'
-import { chapterAccess, lanternwellReturnPath, type LanternwellCatalog, type LanternwellChapter } from '@farm/domain'
+import { chapterAccess, heroineStartChapter, lanternwellReturnPath, type LanternwellCatalog, type LanternwellChapter } from '@farm/domain'
 import { StopList } from './Atlas'
 import { areaHref, chapterFilter, chapterHref, chapterStatus, chapterTitle, filterChapters,
   peopleFilter, personHref, tabHref, type CatalogIndex } from './model'
@@ -52,9 +52,10 @@ function useFilters() {
   const { state } = useLocation()
   return {
     search,
-    set(key: string, value: string) {
+    set(key: string, value: string, clear?: string) {
       const next = new URLSearchParams(search)
       next.delete('page')
+      if (clear) next.delete(clear)
       if (value) next.set(key, value)
       else next.delete(key)
       setSearch(next, { replace: true, state })
@@ -92,6 +93,20 @@ function ChapterBrief({ chapter, index }: { chapter: LanternwellChapter; index: 
     {chapter.cast === 'any' && <p className="lw-note">Open cast</p>}
     {support.length > 0 && <section className="lw-board-section"><h2>Cast</h2><StopList stops={support} name="Chapter cast" /></section>}
   </>
+}
+
+function HeroineStart({ actor, from }: { actor: string; from: string }) {
+  const game = useLanternwellGame()
+  const chapter = game?.identity && heroineStartChapter(game.rules, actor)
+  if (!chapter || !game) return null
+  const access = chapterAccess(game.rules, game.play, chapter)
+  const opening = game.rules.scripts.get(chapter.id)?.heroineOpening
+  const label = access === 'Continue' ? 'Continue her chapter' : access === 'Completed' ? 'Replay her chapter' :
+    opening ? 'Start her chapter' : 'First Bloom'
+  return <div className="lw-chapter-meta">
+    <Link to={chapterHref(chapter.id)} state={{ from }}>{label}</Link>
+    {access !== 'Continue' && access !== 'Completed' && access !== 'Ready here' && <span>{access}</span>}
+  </div>
 }
 
 export function ChapterBoard({ catalog, index, selected, here }: BoardProps & { here?: string }) {
@@ -133,11 +148,14 @@ export function ChapterBoard({ catalog, index, selected, here }: BoardProps & { 
       <Filter label="City" value={filters.city} onChange={value => set('city', value)}>
         {catalog.areas.filter(a => a.kind === 'city').map(area => <option key={area.id} value={area.id}>{area.name}</option>)}
       </Filter>
-      <Filter label="Team" value={filters.team} onChange={value => set('team', value)}>
-        {catalog.teams.map(team => <option key={team.number} value={team.number}>{team.number}</option>)}
+      <Filter label={game?.identity ? 'Party' : 'Team'} value={filters.team} onChange={value => set('team', value, 'person')}>
+        {catalog.teams.map(team => <option key={team.number} value={team.number}>
+          {game?.identity ? 'Team ' + team.number : team.number}
+        </option>)}
       </Filter>
-      <Filter label="Personal" value={filters.person} onChange={value => set('person', value)}>
-        {catalog.people.map(actor => <option key={actor.id} value={actor.id}>{actor.name}</option>)}
+      <Filter label={game?.identity ? 'Heroine' : 'Personal'} value={filters.person} onChange={value => set('person', value)}>
+        {catalog.people.filter(actor => !game?.identity || !filters.team || String(actor.team) === filters.team)
+          .map(actor => <option key={actor.id} value={actor.id}>{actor.name}</option>)}
       </Filter>
     </div>
     <div className="lw-chapter-meta">
@@ -148,6 +166,7 @@ export function ChapterBoard({ catalog, index, selected, here }: BoardProps & { 
       {person && <button type="button" onClick={() => set('person', '')}>{person} ×</button>}
       {search.size > (search.has('page') ? 1 : 0) && <Link to={tabHref('chapters')}>Clear filters</Link>}
     </div>
+    {!journal && filters.person && <HeroineStart actor={filters.person} from={from} />}
     {chapters.length === 0 ? <p className="lw-note">No chapters match.</p> : <>
       <div className="lw-two"><StopList name="Chapter results" stops={chapters.slice(pager.start, pager.start + PAGE_SIZE).map(chapter => ({
         id: chapter.id, name: chapterTitle(chapter, index), to: chapterHref(chapter.id, suffix), state: { from },
@@ -173,6 +192,7 @@ export function People({ catalog, index, selected }: BoardProps) {
     <div className="lw-crumb">{at && venue ? <Link to={areaHref(venue, at.id)}>‹ {at.name}</Link> :
       <Link to={tabHref('people') + suffix}>‹ {title}</Link>}</div>
     <header className="lw-title"><h1>{person.name}</h1><p>{quarter.name} · Team {person.team}</p></header>
+    <HeroineStart actor={person.id} from={pathname + suffix} />
     {game && <ResidentVisit person={person} />}
     <StopList name="Person links" stops={[
       { id: 'personal', name: 'Personal chapters', to: chapterFilter('person', person.id), state: { from: pathname + suffix } },
