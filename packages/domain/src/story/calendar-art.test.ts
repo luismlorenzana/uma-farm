@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { calendarPortrait, calendarSplash, calendarWalking, parseCalendarArt } from './calendar-art'
+import { calendarSplash, calendarWalking, parseCalendarArt } from './calendar-art'
 
 const release = 'a'.repeat(64)
 const mode = 'lanternwell' as const
@@ -28,15 +28,11 @@ const raw = {
   splashes: [splash],
 }
 
-it('uses only exact scope, five declared walking mappings, same-actor frames and the authored date cue', () => {
+it('uses only exact scope, five declared walking mappings and the authored date cue', () => {
   const art = parseCalendarArt(raw)
   expect(sets.map((_, index) => calendarWalking(art, { ...base, consumer: 'town', outfitId: 'outfit-' + index })?.lookId)).toEqual(sets)
   expect(calendarWalking(art, { ...base, consumer: 'combat', outfitId: 'outfit-2' })).toBeUndefined()
   expect(calendarWalking(art, { ...base, consumer: 'town', outfitId: 'outfit-2' })?.sprite.walking.left).toEqual(walking.left)
-  expect(calendarPortrait(art, { ...base, expressionId: 'worry' }).map(item => item.path)).toEqual([files[2]!.path, files[0]!.path])
-  expect(calendarPortrait(art, { ...base, outfitId: 'absent', expressionId: 'smile' })[0]?.path).toBe(files[0]!.path)
-  expect(calendarPortrait(art, { ...base, release: 'c'.repeat(64), expressionId: 'smile' })).toEqual([])
-  expect(calendarPortrait(art, { ...base, actorId: 'different', expressionId: 'smile' })).toEqual([])
   expect(calendarSplash(art, splash)?.path).toBe(files[8]!.path)
   expect(calendarSplash(art, { ...splash, venueId: 'another-place' })).toBeUndefined()
 })

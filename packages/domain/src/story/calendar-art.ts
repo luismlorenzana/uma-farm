@@ -38,7 +38,6 @@ interface Splash extends CalendarSplashRequest { asset: CalendarImage }
 export interface CalendarArt {
   revision: string
   portraits: ReadonlyMap<string, Portrait>
-  defaults: ReadonlyMap<string, Portrait>
   walking: ReadonlyMap<string, Walking>
   looks: ReadonlyMap<string, Look>
   splashes: ReadonlyMap<string, Splash>
@@ -104,13 +103,13 @@ export function parseCalendarArt(value: unknown): CalendarArt {
     if (r.defaultOutfit !== undefined && (r.defaultOutfit !== true || expressionId !== 'neutral')) throw bad()
     return { ...walkers(r), expressionId, asset: image(r.path), ...(r.defaultOutfit === true && { defaultOutfit: true }) }
   })
-  const defaults = new Map<string, Portrait>()
+  const defaults = new Set<string>()
   for (const row of portraits.values()) {
     const neutral = portraits.get(portraitKey({ ...row, expressionId: 'neutral' }))
     if (!neutral || neutral.asset.width !== row.asset.width || neutral.asset.height !== row.asset.height) throw bad()
     const key = scoped(row, row.actorId, row.consumer)
     if (row.defaultOutfit && defaults.has(key)) throw bad()
-    if (row.defaultOutfit) defaults.set(key, row)
+    if (row.defaultOutfit) defaults.add(key)
   }
   const walking = rows<Walking>(row.walking, walkingKey, r => {
     const asset = image(r.path)
@@ -141,16 +140,9 @@ export function parseCalendarArt(value: unknown): CalendarArt {
       revoked.add(path)
     }
   }
-  return { revision: str(row.revision, CONTENT_SHA), revoked, files, portraits, defaults, walking, looks, splashes }
+  return { revision: str(row.revision, CONTENT_SHA), revoked, files, portraits, walking, looks, splashes }
 }
 
-export function calendarPortrait(art: CalendarArt | undefined, request: CalendarPortraitRequest) {
-  if (!art) return []
-  const exact = art.portraits.get(portraitKey(request))
-  const neutral = art.portraits.get(portraitKey({ ...request, expressionId: 'neutral' }))
-  const fallback = art.defaults.get(scoped(request, request.actorId, request.consumer))
-  return [...new Set([exact?.asset, neutral?.asset, fallback?.asset])].filter((asset): asset is CalendarImage => !!asset && !art.revoked.has(asset.path))
-}
 export function calendarWalking(art: CalendarArt | undefined, request: CalendarWalkingRequest) {
   const look = art?.looks.get(actorKey(request))
   const set = look && art?.walking.get(walkingKey(look))

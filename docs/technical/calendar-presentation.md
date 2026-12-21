@@ -1,6 +1,6 @@
 # Farm calendar presentation and selected dates
 
-Valley uses its regional Story edition and native resident ID. Lanternwell uses the selected immutable Home book and its native actor ID. The standard-art adapter passes those scopes to the common presentation contract. Shared package and normal Art selection follow the Platform delivery. An empty selection uses the installed Neutral, venue and stand-in paths.
+Valley uses its regional Story edition and native resident ID. Lanternwell uses the selected immutable Home book and its native actor ID. The standard-art adapter passes those scopes to the common presentation contract. Farm uses UMA Stage 0.10.0's shared `@luismlorenzana/uma-stage/dialogue` resolver and full-frame presenter. The native adapter groups the signed frames by mode, release, actor, outfit and consumer. Normal Art selection follows the Platform delivery. An empty selection uses the installed Neutral, venue and stand-in paths.
 
 ## Adapter inputs
 
