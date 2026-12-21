@@ -21,6 +21,7 @@ export interface ChapterScript {
   entry: string
   sceneEntry?: string
   homeThread?: string
+  heroineOpening?: { actor: string; attack: string; awakening: string }
   start: string
   nodes: ChapterNode[]
 }
@@ -186,6 +187,20 @@ function validateScript(catalog: LanternwellCatalog, chapter: LanternwellChapter
   const declared = new Set(chapter.cast === 'any' ? catalog.people.map(person => person.id) : participants(chapter))
   const nodes = new Map(script.nodes.map(node => [node.id, node]))
   if (nodes.size !== script.nodes.length) bad('duplicate node')
+  const opening = script.heroineOpening
+  if (opening) {
+    const heroine = catalog.people.find(person => person.id === opening.actor)
+    const homeScene = (id: string) => {
+      const node = nodes.get(id)
+      const place = node?.kind === 'scene' && catalog.places.find(row => row.id === node.place)
+      return place && catalog.areas.some(area => area.id === place.area &&
+        (area.kind === 'quarter' || area.kind === 'farms' || area.kind === 'house'))
+    }
+    if (catalog.source !== 'accepted' || chapter.act !== 1 || chapter.kind !== 'bloom' || city ||
+      !heroine || heroine.team !== chapter.team || chapter.leads.length !== 1 || chapter.leads[0] !== heroine.id ||
+      chapter.needs.length || opening.attack !== script.start || opening.attack === opening.awakening ||
+      !homeScene(opening.attack) || !homeScene(opening.awakening)) bad(chapter.id + ': invalid heroine opening')
+  }
   const outcomes = new Map<string, number>()
   const active = new Set<string>()
   function visit(next: string): number {
@@ -218,7 +233,11 @@ function validateScript(catalog: LanternwellCatalog, chapter: LanternwellChapter
       if (outsider) bad(chapter.id + '/' + node.id + ' → ' + outsider.id + ': illegal front fighter')
       if (node.seats !== undefined && node.seats > fighters.size) bad(chapter.id + '/' + node.id + ': not enough eligible fighters')
       if (fighters.size !== node.fighters.length) bad(chapter.id + '/' + node.id + ': duplicate front fighter')
-      if ((chapter.kind === 'bloom' || chapter.kind === 'reckoning') && (fighters.size !== 1 || !fighters.has(chapter.leads[0] ?? ''))) bad('personal front must use its lead')
+      if (opening && (!fighters.has(opening.actor) || (node.seats ?? fighters.size) !== fighters.size)) {
+        bad('an awakening front must include its heroine')
+      }
+      if (!opening && (chapter.kind === 'bloom' || chapter.kind === 'reckoning') &&
+        (fighters.size !== 1 || !fighters.has(chapter.leads[0] ?? ''))) bad('personal front must use its lead')
       if (new Set(node.enemies.map(enemy => enemy.id)).size !== node.enemies.length) bad('duplicate enemy')
       battles = 1
     }
@@ -244,13 +263,17 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
   const graph = new Map(catalog.chapters.map(chapter => [chapter.id, chapter]))
   const scripts = array(input.scripts, 1, graph.size).map(value => {
     const row = obj(value)
+    const opening = row.heroineOpening === undefined ? undefined : obj(row.heroineOpening)
     const script = { chapter: id(row.chapter), entry: id(row.entry), start: id(row.start), nodes: array(row.nodes, 1, 180).map(parseNode),
+      ...(opening && { heroineOpening: { actor: id(opening.actor), attack: id(opening.attack), awakening: id(opening.awakening) } }),
       ...(row.sceneEntry === undefined ? {} : { sceneEntry: id(row.sceneEntry) }),
       ...(row.homeThread === undefined ? {} : { homeThread: text(row.homeThread) }) }
     const chapter = graph.get(script.chapter) ?? bad('script chapter not in foundation: ' + script.chapter)
     validateScript(catalog, chapter, script)
     return script
   })
+  const openingActors = scripts.flatMap(script => script.heroineOpening ? [script.heroineOpening.actor] : [])
+  if (new Set(openingActors).size !== openingActors.length) bad('duplicate heroine opening')
   const published = new Set(scripts.map(script => script.chapter))
   if (published.size !== scripts.length) bad('duplicate chapter script')
   for (const chapter of catalog.chapters) {
@@ -295,9 +318,13 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
     }
     if (route === undefined && (row.label !== undefined || row.story !== undefined)) bad('named date fields require a route ID')
     const story = row.story === undefined ? undefined : parseNamedDateStory(row.story, catalog, place, sceneIds)
+    const daily = row.daily
+    if (daily !== undefined && ((daily !== 'local' && daily !== 'evening') || !route || !story)) {
+      bad('a daily date needs a named authored route and a Home window')
+    }
     return { actor, place, minRomance: range(row.minRomance, 1, 10), invitation: text(row.invitation),
       accept: text(row.accept), decline: text(row.decline), ...(route !== undefined && { id: route, label: text(row.label) }),
-      ...(story && { story }) }
+      ...(story && { story }), ...(daily === 'local' || daily === 'evening' ? { daily } : {}) }
   })
   if (dates && new Set(dates.map(dateScope)).size !== dates.length) bad('duplicate Home date binding')
   const perks = input.perks === undefined ? undefined : array(input.perks, 0, catalog.people.length).map(value => {
@@ -313,6 +340,9 @@ export function parseCampaign(value: unknown, catalog: LanternwellCatalog): NonN
     if (date.story && !homeStories?.some(story => story.actor === date.actor && story.courtship)) bad(dateScope(date) + ' needs courtship for an authored date')
   }
   const homeSchedules = input.homeSchedules === undefined ? undefined : parseHomeSchedules(input.homeSchedules, catalog)
+  if (dates?.some(date => date.daily && (catalog.source !== 'accepted' || !homeSchedules?.some(row => row.actor === date.actor)))) {
+    bad('daily dates require an accepted Home schedule')
+  }
   const households = input.households === undefined ? undefined : parseHomeHouseholds(input.households, catalog, homeStories ?? [], sceneIds)
   const memories = input.memories === undefined ? undefined : parseHomeMemories(input.memories, catalog, homeStories ?? [], sceneIds)
   for (const story of homeStories ?? []) {

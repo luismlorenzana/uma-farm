@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
-import { BOND_RANKS, bondReadiness, dateBookingKey, dateBookingReason, dateOf, dateStartReason, freeLot, homeDateScript,
+import { BOND_RANKS, bondReadiness, canCancelHomeDate, dateBookingKey, dateBookingReason, dateOf, dateStartReason, freeLot, homeDateScript,
   homeDateScenes, homeDateScripts, homeDateStoryFor, homeSceneFor, homeStoryBooking, selectedHomeDateReason, regionalPhaseKey, SEASON_NAMES, type DateBeat, type DateBooking, type FarmBaseOutfit, type HomeBond, type LanternwellPerson } from '@farm/domain'
 import { readCalendarArt, useCalendarSplash } from '../dialogue/calendar-presentation'
 import { HomePresence } from './HomePresence'
@@ -16,6 +16,7 @@ export const datesHref = (actor?: string, place?: string) => tabHref('home') + '
 export function DatesPicker({ actor, place }: { actor?: string; place?: string }) {
   const game = useLanternwellGame()
   const location = useLocation()
+  const navigate = useNavigate()
   const [partner, setPartner] = useState(actor ?? '')
   const [venue, setVenue] = useState(place ?? '')
   if (!game) return null
@@ -40,8 +41,12 @@ export function DatesPicker({ actor, place }: { actor?: string; place?: string }
     </div>
     {!routes.length && <p className="lw-note">{partner || venue ? 'No released dates for this selection.' : 'Choose a partner or venue.'}</p>}
     <div className="lw-game-grid">{routes.map(date => {
-      const scene = homeDateStoryFor(rules.edition, { ...date, route: date.id, day: home.turn.day })?.invitation.id
-      const reason = selectedHomeDateReason(rules.edition, home, date.actor, date.id, rules.family === 'canon')
+      const scene = homeDateStoryFor(rules.edition, { actor: date.actor, place: date.place, route: date.id, day: home.turn.day })?.invitation.id
+      const canon = rules.family === 'canon'
+      const daily = canon && !!date.daily
+      const reason = selectedHomeDateReason(rules.edition, home, date.actor, date.id, canon, daily)
+      const canBookTonight = daily && date.daily === 'evening' && !home.activeStory && !home.activeDate &&
+        !dateBookingReason(rules.edition, home, date.actor, home.turn.day, date.id, canon, true)
       const label = date.label ?? rules.places.get(date.place)?.name ?? 'Date night'
       return <article className="lw-game-card" key={date.actor + '/' + (date.id ?? '')} data-lw-date-route={date.id}>
         <strong>{label}</strong>
@@ -50,7 +55,12 @@ export function DatesPicker({ actor, place }: { actor?: string; place?: string }
         {scene && <StartDateButton calendar={calendar} disabled={pending || !!reason} label={label} onStart={async () => send({
           kind: 'choose-home-date', actor: date.actor, route: date.id, place: date.place, scene,
           instance: (home.dateSerial ?? 0) + 1, phase: regionalPhaseKey(home.turn), visuals: (await readCalendarArt())?.revision ?? 'base',
+          ...(daily && { calendar: 2 }),
         })} />}
+        {canBookTonight && <button type="button" disabled={pending} onClick={() => void send({
+          kind: 'book-date', actor: date.actor, route: date.id, day: home.turn.day, phase: regionalPhaseKey(home.turn),
+          calendar: 2, reservation: (home.dateSerial ?? 0) + 1,
+        }).then(ok => { if (ok) navigate(calendar) })}>Book tonight</button>}
       </article>
     })}</div>
   </section>
@@ -89,7 +99,8 @@ export function SparkPanel({ person, bond, available, base, authoredVisit, mealS
   const nights = Array.from({ length: 7 }, (_, index) => home.turn.day + index)
   const routes = homeDateScripts(rules.edition, person.id)
   const availableRoutes = routes.flatMap(route => {
-    const nightsForRoute = nights.filter(night => !dateBookingReason(rules.edition, home, person.id, night, route.id, rules.family === 'canon'))
+    const canon = rules.family === 'canon'
+    const nightsForRoute = nights.filter(night => !dateBookingReason(rules.edition, home, person.id, night, route.id, canon, canon && !!route.daily))
     return nightsForRoute.length ? [{ route, nights: nightsForRoute }] : []
   })
   const routeId = dateSelection?.actor === person.id ? dateSelection.route : undefined
@@ -132,6 +143,7 @@ export function SparkPanel({ person, bond, available, base, authoredVisit, mealS
       <button type="button" disabled={pending}
         onClick={() => void send({ kind: 'book-date', actor: person.id, day: date, phase,
           ...(selectedRoute.route.id !== undefined && { route: selectedRoute.route.id }),
+          ...(rules.family === 'canon' && selectedRoute.route.daily && { calendar: 2, reservation: (home.dateSerial ?? 0) + 1 }),
         })}>Book date night</button>
     </div>}
     {person.romance && bond.romance > 0 && !booking && !free.length &&
@@ -182,6 +194,7 @@ export function DateNights({ seasonStart }: { seasonStart: number }) {
       const place = rules.places.get(booking.place)
       const area = place && rules.edition.areas.find(row => row.id === place.area)
       const reason = dateStartReason(play.home, booking)
+      const reservation = booking.reservation
       const story = homeDateStoryFor(rules.edition, booking)
       const run = play.home.activeStory
       const opened = run && homeStoryBooking(run) === key &&
@@ -203,6 +216,9 @@ export function DateNights({ seasonStart }: { seasonStart: number }) {
               { kind: 'start-home-story', actor: booking.actor, day: booking.day, scene: story.invitation.id,
                 phase: regionalPhaseKey(play.home.turn), ...(game.identity && { calendar: 1 }) } :
               { kind: 'start-date', actor: booking.actor, day: booking.day, phase: regionalPhaseKey(play.home.turn) })}>Attend date</button>}
+          {game.identity && reservation !== undefined && canCancelHomeDate(play.home, booking) &&
+            <button type="button" disabled={pending} onClick={() => void send({ kind: 'cancel-date', actor: booking.actor,
+              reservation, day: booking.day, phase: regionalPhaseKey(play.home.turn) })}>Cancel reservation</button>}
           {booking.result && !opened && <button type="button" onClick={() => setReplay(replay === key ? '' : key)}>Replay date</button>}
         </div>
         {opened && <ActiveHomeStory visual={<DateVisual booking={booking} homeScene={opened.scene}

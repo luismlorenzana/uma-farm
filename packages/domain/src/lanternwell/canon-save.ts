@@ -32,7 +32,7 @@ export interface CanonEnvelope { revision: number; save: CanonSave | null }
 
 const commands = new Set<LanternwellCommand['kind']>([
   'start-home-story', 'next-home-story', 'answer-home-story', 'choose-home-date',
-  'home-advance', 'book-date', 'start-date', 'answer-date', 'spark-visit', 'work', 'crew', 'reserve', 'visit',
+  'home-advance', 'book-date', 'cancel-date', 'start-date', 'answer-date', 'spark-visit', 'work', 'crew', 'reserve', 'visit',
   'order', 'followup', 'travel', 'start', 'open-route', 'next', 'skip', 'choose', 'craft', 'deploy', 'enter-front',
   'fight', 'retry', 'advance-front', 'finish',
 ])

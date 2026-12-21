@@ -172,6 +172,14 @@ For a personal-ending handback, pass `--home-endings --checked <relationship sou
 3. Use the active quarter's **Farm work** and **Stock** to make iron and a ration. Reserve the matching lot and check that it is unavailable in Prepare. Release it, check in at the **Road** venue or Home well, and open the available chapter. Select the fighter, fitting and ration in **Prepare**.
 4. For the authored solo entry, use **Home** to open the **Well**, then start her first Bloom. Enter, suspend, reopen and retry the Hollow front. Compare the recorded party, Spark charges, inventory, Home date and actions. Record the result, verify the return venue and tab, then open **Menu → Journal** and replay the front.
 
+## Heroine openings and daily dates
+
+Command version 10 accepts additive heroine opening scripts and daily date windows. In the checked chapter source, `heroineOpening` names the exact `actor` and separate `attack` and `awakening` scene beat IDs. The compiler projects them to dialogue nodes. The attack is the first node. Both scenes need a registered Home place and the sole lead must belong to the chapter’s team. A party encounter seats the heroine with the other declared fighters. The chapter is independently selectable after the Mayor’s opening. It records its own Chapter result. The existing Home introduction, participation and courtship each keep their own acceptance and receipts. Keep previously released chapters and their scene IDs verbatim. New starts belong to new stable chapter IDs.
+
+A named authored date may add `daily: "evening"` or `daily: "local"`. The evening window fits after any Home shift and supports nightly booking. The local window needs the heroine’s pinned schedule, the exact date venue and its active daytime pass. Existing dates without a window still use their published flow. An already-declared window is part of the saved Story release contract and cannot change during compatible adoption. The receipt must cover the exact actor, route and author-approved venue and outcomes. Verify one after-shift route per eligible seat and a full week through rollover before claiming daily coverage.
+
+The UI and reducer inspect the same Home slot. `book-date` and `choose-home-date` carry `calendar: 2` for daily rules. Commands already recorded without it retain their original lock and credit behavior after adoption. A daily reservation gets a strictly increasing reservation ID. `cancel-date` checks that ID and the current Home phase, and cancels only an unplayed reservation. It preserves spent actions and prevents a stale cancellation from removing a rebooked slot. Dates use the existing terminal Stay and Goodnight settlement, next-day story and read-only Journal.
+
 A later Silverbank chapter can stay listed in the directory until its own Story and standard Art scope is approved.
 
 [Architecture](architecture.md#lanternwell) · [LW3](../handoff/tasks/lanternwell-authored-cutover.md)

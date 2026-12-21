@@ -504,3 +504,61 @@ test('a scoped Home handback checks exact bytes and requires the accepted Story 
     '--input-type=module', '--eval', probe, root], { encoding: 'utf8' })
   assert.equal(check.status, 0, check.stderr)
 })
+
+test('projects only a registered additive heroine opening from the checked Story compiler', () => {
+  const compiler = new URL('./lanternwell-checked.mjs', import.meta.url).href
+  const domain = new URL('../../packages/domain/src/lanternwell/campaign.ts', import.meta.url).href
+  const result = spawnSync(process.execPath, ['--no-warnings', '--experimental-strip-types', '--import', resolver, '--input-type=module', '-e',
+    `
+      import assert from 'node:assert/strict'
+      import { createHash } from 'node:crypto'
+      import { compileCheckedLanternwell } from ${JSON.stringify(compiler)}
+      import { parseLanternwellEdition } from ${JSON.stringify(domain)}
+      const oldChapter = { id:'old-bloom', order:1, act:1, kind:'bloom', team:1, leads:['reed'], cast:['reed'], needs:[], battles:0 }
+      const start = { ...oldChapter, id:'reed-awakening', order:2 }
+      const prior = parseLanternwellEdition({
+        version:1, source:'accepted',
+        areas:[{id:'lantern-house',name:'House',kind:'house'},{id:'orchard',name:'Orchard',kind:'quarter'},{id:'marsh',name:'Marsh',kind:'city'}],
+        places:[{id:'well',name:'Well',kind:'well',area:'lantern-house'}, {id:'market',name:'Market',kind:'venue',area:'orchard'}],
+        people:[{id:'reed',name:'Reed',team:1,quarter:'orchard'}], teams:[{number:1,leader:'reed',city:'marsh'}], chapters:[oldChapter],
+        campaign:{version:1,scripts:[{chapter:'old-bloom',entry:'well',start:'end',nodes:[{id:'end',kind:'ending'}]}],
+          dates:[],perks:[],homeStories:[{actor:'reed',
+            first:{id:'reed-first',place:'market',lines:['At the market.']},
+            visits:[{id:'reed-visit',place:'market',lines:['Good morning.']}],
+          }]},
+      })
+      const opening = { version:1 }
+      const sources = new Map([
+        ['text/world/opening.json', opening],
+        ['text/world/world.json', {calendarDays:30}],
+        ['text/foes.json/foes/unused-foe', {}],
+        ['text/chapters/reed-awakening.json', {
+          cast:['reed'], leads:['reed'], journal:'We kept the gate open.',
+          heroineOpening:{actor:'reed',attack:'market-attack',awakening:'lantern-light'},
+          scenes:[
+            {id:'market-attack',place:'market',steps:[{narrate:'A bell rings.'}]},
+            {id:'lantern-light',place:'market',steps:[{say:'reed',line:'The glass is warm.'}]},
+          ],
+        }],
+      ])
+      const previousDigests = [createHash('sha256').update(JSON.stringify(opening)).digest('hex')]
+      const inputs = {
+        closure:{consumer:[{team:1,lieutenant:'unused-foe',residents:[],chapters:[{
+          chapter:start.id,sceneEntry:'market',fights:[],
+        }]}],teams:[1]},
+        source:(path,pointer='')=>sources.get(path+pointer),
+        evidence:{},heroines:[{key:'reed',element:'flame'}],enemies:[],
+      }
+      assert.throws(()=>compileCheckedLanternwell(prior,inputs,undefined,previousDigests),/missing from the pinned plan/)
+      const built=compileCheckedLanternwell(prior,{...inputs,chapterPlan:[oldChapter,start]},undefined,previousDigests)
+      assert.equal(built.evidence.commands,10)
+      assert.equal(built.evidence.compatibility.kind,'compatible')
+      assert.deepEqual(built.edition.chapters,[oldChapter,start])
+      assert.deepEqual(built.edition.campaign.scripts[0],prior.campaign.scripts[0])
+      const script=built.edition.campaign.scripts[1]
+      assert.equal(script.heroineOpening.actor,'reed')
+      assert.equal(script.start,script.heroineOpening.attack)
+      assert.match(script.heroineOpening.awakening,/^lantern-light-lines-/)
+    `], { encoding: 'utf8' })
+  assert.equal(result.status, 0, result.stderr)
+})

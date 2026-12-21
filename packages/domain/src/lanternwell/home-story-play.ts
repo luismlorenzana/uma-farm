@@ -4,7 +4,7 @@ import type { LanternwellEdition } from './campaign'
 import { homeBirthday, homeScheduledPlace } from './home-schedule'
 import { activeQuarter, EMPTY_BOND, homeVisitBond, takeHomeLot, visitHome, type LanternwellHome } from './home'
 import { homeDateScenes, homeHouseholdScenes, HOME_NIGHT_KINDS, homeSceneTree, homeStoryScenes, LANTERNWELL_OPENING_ACTOR, type HomeScene } from './home-story'
-import { completeHomeDate, dateKey, homeDateScript, homeDateSlotConflict, selectedDateKey, settleHomeSocial, talkSpark, type DateBooking } from './social'
+import { completeHomeDate, dailyDateWindowReason, dateKey, homeDateScript, homeDateSlotConflict, selectedDateKey, settleHomeSocial, talkSpark, type DateBooking } from './social'
 
 type Event = 'opening' | 'decision' | 'first' | 'visit' | 'courtship' | 'invite' | 'gathering' | 'invitation' | 'stay' | 'decline' | 'followup' | 'memory' | 'household-night' | 'household-morning' | 'proposal' | 'wedding' | 'moving-in' | 'personal-ending'
 interface HomeStoryOption { event: Event; scene: HomeScene; day?: number; label?: string; root?: string; booking?: string }
@@ -13,7 +13,7 @@ export interface HomeStoryRun extends HomeStoryReceipt { line: number; meal?: tr
 
 export type HomeStoryCommand =
   | { kind: 'start-home-story'; actor: string; scene: string; place?: string; phase: string; day?: number; meal?: string; booking?: string; calendar?: 1; atVenue?: true }
-  | { kind: 'choose-home-date'; actor: string; route?: string; place: string; scene: string; phase: string; instance: number; visuals?: string }
+  | { kind: 'choose-home-date'; actor: string; route?: string; place: string; scene: string; phase: string; instance: number; visuals?: string; calendar?: 2 }
   | { kind: 'next-home-story'; key: string; line: number }
   | { kind: 'answer-home-story'; key: string; line: number; answer: string }
 
@@ -38,7 +38,7 @@ export function homeDateStoryFor(edition: LanternwellEdition, booking: DateBooki
     homeDateScript(edition, booking.actor, booking.route)?.story
 }
 
-export function selectedHomeDateReason(edition: LanternwellEdition, home: LanternwellHome, actor: string, route?: string, canon = false) {
+export function selectedHomeDateReason(edition: LanternwellEdition, home: LanternwellHome, actor: string, route?: string, canon = false, daily = false) {
   const person = edition.people.find(row => row.id === actor)
   const script = homeDateScript(edition, actor, route)
   if (!person?.romance) return 'This resident has a friendship route.'
@@ -48,7 +48,13 @@ export function selectedHomeDateReason(edition: LanternwellEdition, home: Lanter
   if (home.activeDate || home.activeStory) return 'Finish the open Home scene first.'
   if ((home.bonds[actor]?.romance ?? 0) < script.minRomance) return 'Build the relationship to open this date.'
   if (!regionalActionsLeft(home.turn)) return 'No Home actions left in this phase.'
-  if (canon) return homeDateSlotConflict(home, actor, home.turn.day, true)
+  if (daily) {
+    if (!canon) return 'This route has no daily window.'
+    const window = dailyDateWindowReason(edition, home, script)
+    if (window) return window
+    if (home.bonds[actor]?.visited === regionalPhaseKey(home.turn)) return 'You already met this phase.'
+  }
+  if (canon) return homeDateSlotConflict(home, actor, home.turn.day, true, daily)
 }
 
 export function homeStoryBooking(entry: Pick<HomeStoryReceipt, 'actor' | 'day' | 'booking'>) {
@@ -79,6 +85,33 @@ const storyReceipts = (home: LanternwellHome, actor: string) => (home.storyLog ?
 
 export const homeIntroductionComplete = (home: LanternwellHome, actor: string) =>
   !!home.storyLog?.some(receipt => receipt.actor === actor && receipt.event === 'first')
+
+/** The canon's native commitment is a completed marriage, not a filled Spark meter. */
+export function homeRelationshipTier(home: LanternwellHome, actor: string) {
+  const bond = home.bonds[actor] ?? EMPTY_BOND
+  if (bond.spouse > 0 && bond.marriedOn !== undefined) return 'True Love'
+  if (bond.romance > 0) return 'Dating'
+  if (bond.trust >= 3) return 'Trusted'
+  if (bond.trust >= 2) return 'Friend'
+  if (homeIntroductionComplete(home, actor) || bond.trust > 0) return 'Met'
+}
+
+export function personalEndingProgress(edition: LanternwellEdition, home: LanternwellHome, actor: string) {
+  const story = storyFor(edition, actor)
+  const lifecycle = story?.lifecycle
+  if (!lifecycle?.ending) return
+  const receipts = storyReceipts(home, actor)
+  if (receipts.some(row => row.event === 'personal-ending')) return 'Recorded'
+  if (!story?.courtship || !courtshipCompleted(story.courtship,
+    new Set(receipts.filter(row => row.event === 'courtship').map(row => row.scene)))) return 'Finish courtship'
+  if (!receipts.some(row => row.event === 'wedding' && row.root === lifecycle.wedding?.id)) return 'Complete the vows'
+  if (!receipts.some(row => row.event === 'moving-in' && row.root === lifecycle.movingIn?.id)) return 'Complete move-in'
+  const s5 = edition.campaign?.memories?.find(row => row.actor === actor && row.track === 'spouse' && row.rank === 5)
+  if (home.bonds[actor]?.spouse !== 5 || !s5 || !receipts.some(row => row.event === 'memory' && row.root === s5.scene.id)) {
+    return 'Complete the Spouse 5 scene'
+  }
+  return 'Ready'
+}
 
 export function homeStoryOptions(edition: LanternwellEdition, home: LanternwellHome, actor: string,
   canon = false, calendar = canon): HomeStoryOption[] {
@@ -129,11 +162,7 @@ export function homeStoryOptions(edition: LanternwellEdition, home: LanternwellH
       (!weddingNight || sawMemory(weddingNight.scene.id))) {
       options.push({ event: 'moving-in', scene: lifecycle.movingIn, root: lifecycle.movingIn.id })
     }
-    const s5 = edition.campaign?.memories?.find(row => row.actor === actor && row.track === 'spouse' && row.rank === 5)
-    const ended = receipts.some(row => row.event === 'personal-ending')
-    const movedIn = lifecycle.movingIn && receipts.some(row => row.event === 'moving-in' && row.root === lifecycle.movingIn?.id)
-    if (lifecycle.ending && !ended && bond.spouse === 5 && movedIn && sawWedding && s5 && sawMemory(s5.scene.id) && story.courtship &&
-      courtshipCompleted(story.courtship, new Set(receipts.filter(row => row.event === 'courtship').map(row => row.scene)))) {
+    if (lifecycle.ending && personalEndingProgress(edition, home, actor) === 'Ready') {
       options.push({ event: 'personal-ending', scene: lifecycle.ending, root: lifecycle.ending.id })
     }
   }
@@ -227,20 +256,22 @@ function receipt(run: HomeStoryRun): HomeStoryReceipt {
 function chooseDate(edition: LanternwellEdition, home: LanternwellHome,
   command: Extract<HomeStoryCommand, { kind: 'choose-home-date' }>, canon: boolean): LanternwellHome {
   const { actor, route, place, scene, phase, instance, visuals } = command
+  const daily = command.calendar === 2
   if (visuals !== undefined && !/^(?:base|[a-f0-9]{64})$/.test(visuals)) throw new Error('Invalid date presentation pin.')
   if (!Number.isSafeInteger(instance) || instance < 1) throw new Error('This date request has expired.')
   const key = selectedDateKey(instance)
   const existing = home.dates?.[key]
   const script = homeDateScript(edition, actor, route)
   const day = home.turn.day
-  const booking = { actor, ...(route !== undefined && { route }), place, day, instance, phase, ...(visuals !== undefined && { visuals }) }
+  const booking = { actor, ...(route !== undefined && { route }), place, day, instance, phase, ...(visuals !== undefined && { visuals }), ...(daily && { daily: true as const }) }
   const invitation = homeDateStoryFor(edition, booking)?.invitation
   if (place !== script?.place || scene !== invitation?.id || !edition.places.some(row => row.id === place)) {
     throw new Error('This date route or venue is unavailable.')
   }
-  if (existing?.actor === actor && existing.route === route && existing.place === place && existing.phase === phase && existing.visuals === visuals) return home
+  if (existing?.actor === actor && existing.route === route && existing.place === place && existing.phase === phase &&
+    existing.visuals === visuals && !!existing.daily === daily) return home
   if (instance !== (home.dateSerial ?? 0) + 1 || phase !== regionalPhaseKey(home.turn)) throw new Error('This date request has expired.')
-  const reason = selectedHomeDateReason(edition, home, actor, route, canon)
+  const reason = selectedHomeDateReason(edition, home, actor, route, canon, daily)
   if (reason) throw new Error(reason)
   return { ...home, dateSerial: instance, activeDate: key, dates: { ...home.dates, [key]: booking },
     activeStory: { actor, key: key + '/' + scene, scene, booking: key, day, event: 'invitation', line: 0 } }

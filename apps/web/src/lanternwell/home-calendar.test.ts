@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
-import { canonicalLanternwell, dateKey, DAYS_PER_YEAR, homeBirthday, homeSceneFor, homeStoryOptions, makeLanternwellRules, MAX_SPARK, newLanternwellPlay,
+import { canonicalLanternwell, chapterAccess, dateBookingReason, heroineStartChapter, homeRelationshipTier, selectedHomeDateReason, dateKey, DAYS_PER_YEAR, homeBirthday, homeSceneFor, homeStoryOptions, makeLanternwellRules, MAX_SPARK, newLanternwellPlay,
   LANTERNWELL_PUBLIC_DAYS, lanternwellCommandsFor, lanternwellCompatibility, parseLanternwellBook, parseLanternwellEdition, reduceLanternwell, regionalPhaseKey, type LanternwellCommand, type LanternwellPlay } from '@farm/domain'
-import { homeStoryEdition } from './release-fixtures'
+import { homeStoryEdition, twoPartyEdition } from './release-fixtures'
 
 const actor = 'reed'
 const edition = homeStoryEdition()
@@ -262,4 +262,115 @@ it('lets an existing canon spouse read the added wedding ceremony without redoin
   expect(settled.home.storyLog?.filter(row => row.event === 'wedding')).toHaveLength(1)
   const later = { ...settled.home, turn: { ...settled.home.turn, day: 9, spent: 0 } }
   expect(homeStoryOptions(book, later, actor, true).some(row => row.event === 'wedding')).toBe(false)
+})
+
+
+it('offers a local work date when scheduled and an evening date on every eligible day through rollover', () => {
+  const book = twoPartyEdition()
+  const gameRules = makeLanternwellRules(book, 10, 'canon')
+  const game = player(gameRules)
+  expect(lanternwellCommandsFor(book)).toBe(10)
+  expect(homeRelationshipTier(game.play.home, actor)).toBe('Dating')
+  expect(selectedHomeDateReason(book, game.play.home, actor, 'market-tea', true, true)).toBeUndefined()
+  expect(selectedHomeDateReason(book, game.play.home, actor, 'cafe-supper', true, true)).toBe('Available tonight.')
+  expect(dateBookingReason(book, game.play.home, actor, 1, 'market-tea', true, true)).toContain('evening window')
+
+  for (let day = 1; day <= 8; day++) {
+    const home = game.play.home
+    expect(home.turn.day).toBe(day)
+    expect(dateBookingReason(book, home, actor, day, 'cafe-supper', true, true)).toBeUndefined()
+    if (day === 2) expect(dateBookingReason(book, home, actor, day, 'cafe-supper', true)).toContain('that week')
+    if (day === 6) expect(selectedHomeDateReason(book, home, actor, 'market-tea', true, true)).toContain('schedule')
+    const reservation = (home.dateSerial ?? 0) + 1
+    game.send({ kind: 'book-date', actor, route: 'cafe-supper', calendar: 2, day, phase: game.phase(), reservation })
+    const key = dateKey(actor, day)
+    expect(game.play.home.dates?.[key]?.reservation).toBe(reservation)
+    expect(dateBookingReason(book, game.play.home, actor, day, 'cafe-supper', true, true)).toContain('already has a date')
+    game.untilNight()
+    game.open('supper-invite', day)
+    expect(game.play.home.turn.spent).toBe(1)
+    const held = game.play.home.bonds.reed
+    game.next()
+    game.reload()
+    game.choose(day % 2 ? 'stay' : 'decline')
+    expect(game.play.home.bonds.reed).toEqual(held)
+    game.next()
+    expect(game.play.home.turn.spent).toBe(1)
+    expect(game.play.home.dates?.[key]?.result).toBe(day % 2 ? 'accepted' : 'declined')
+    expect(game.play.home.bonds.reed?.romance).toBe(Math.min(10, held!.romance + day % 2))
+    expect(game.play.home.bonds.reed?.spark).toBe(day % 2 ? MAX_SPARK : held!.spark)
+    game.advance()
+    expect(homeStoryOptions(book, game.play.home, actor, true).some(row => row.event === 'followup' &&
+      row.scene.id === (day % 2 ? 'supper-after-stay' : 'supper-after-goodnight'))).toBe(true)
+  }
+  expect(game.play.active).toBeUndefined()
+  game.reload()
+})
+
+it('makes daily reservations cancellable without changing a legacy booking or refunding a used action', () => {
+  const book = twoPartyEdition()
+  const game = player(makeLanternwellRules(book, 10, 'canon'))
+  const reserve = { kind: 'book-date', actor, route: 'cafe-supper', calendar: 2, day: 1, phase: game.phase(), reservation: 1 } as const
+  const cancel = { kind: 'cancel-date', actor, day: 1, phase: game.phase(), reservation: 1 } as const
+  game.send(reserve)
+  game.send(reserve)
+  game.send(cancel)
+  expect(game.play.home.turn.spent).toBe(0)
+  expect(game.play.home.dates).toEqual({})
+  expect(() => game.send(reserve)).toThrow('expired')
+  game.send({ ...reserve, reservation: 2 })
+  expect(() => game.send(cancel)).toThrow('cannot be cancelled')
+  game.send({ ...cancel, reservation: 2 })
+  game.send({ kind: 'book-date', actor, day: 1, phase: game.phase() })
+  expect(() => game.send({ ...cancel, reservation: 2 })).toThrow('cannot be cancelled')
+  expect(game.play.home.dates?.['reed:1']?.reservation).toBeUndefined()
+  game.reload()
+})
+
+it('pins a new awake chapter without moving the introduction gate on the existing Bloom', () => {
+  const book = twoPartyEdition()
+  const live = makeLanternwellRules(book, 10, 'canon')
+  const previous = book.chapters.find(row => row.id === 'first-light')!
+  const fresh = newLanternwellPlay(live)
+  const opening = heroineStartChapter(live, actor)!
+  expect(opening.id).toBe('market-awakening')
+  expect(chapterAccess(live, fresh, previous)).toBe('Meet her first')
+  expect(chapterAccess(live, fresh, opening)).toBe('Finish the Lantern House opening')
+  expect(() => reduceLanternwell(live, fresh, { kind: 'open-route', chapter: opening.id })).toThrow('Lantern House opening')
+  const invalid = structuredClone(book)
+  invalid.campaign!.scripts.find(row => row.chapter === opening.id)!.heroineOpening!.awakening = 'gate-attack'
+  expect(() => parseLanternwellEdition(invalid)).toThrow('invalid heroine opening')
+  expect(() => parseLanternwellBook(canonicalLanternwell(book), 'accepted', 9)).toThrow('version 10')
+  const previousRules = makeLanternwellRules(book, 9, 'canon')
+  expect(() => reduceLanternwell(previousRules, fresh, { kind: 'book-date', actor, day: 1,
+    phase: regionalPhaseKey(fresh.home.turn), calendar: 2, reservation: 1 })).toThrow('cannot run daily dates')
+})
+
+it('maps settled Home milestones independently of Spark and preserves the old date definition on a compatible window update', () => {
+  const book = twoPartyEdition()
+  const game = player(makeLanternwellRules(book, 10, 'canon'))
+  const tiers = [undefined, 'Met', 'Friend', 'Trusted', 'Dating', 'True Love']
+  const bonds = [
+    { trust: 0, romance: 0, spouse: 0 },
+    { trust: 1, romance: 0, spouse: 0 },
+    { trust: 2, romance: 0, spouse: 0 },
+    { trust: 3, romance: 0, spouse: 0 },
+    { trust: 3, romance: 1, spouse: 0 },
+    { trust: 3, romance: 5, spouse: 1, marriedOn: 14 },
+  ]
+  expect(bonds.map(bond => homeRelationshipTier({ ...game.play.home, storyLog: [],
+    bonds: { reed: { ...bond, spark: MAX_SPARK } } }, actor))).toEqual(tiers)
+
+  const old = structuredClone(book)
+  old.campaign!.scripts = old.campaign!.scripts.filter(row => !row.heroineOpening)
+  for (const date of old.campaign!.dates!) delete date.daily
+  const baseline = parseLanternwellEdition(old)
+  expect(lanternwellCompatibility(baseline, book).kind).toBe('compatible')
+  const changed = structuredClone(book)
+  changed.campaign!.dates!.find(row => row.id === 'cafe-supper')!.daily = 'local'
+  expect(lanternwellCompatibility(book, changed).kind).toBe('incompatible')
+  const command = { kind: 'book-date', actor, route: 'cafe-supper', day: 1, phase: game.phase() } as const
+  const run = game.play
+  expect(reduceLanternwell(makeLanternwellRules(baseline, 9, 'canon'), run, command))
+    .toEqual(reduceLanternwell(makeLanternwellRules(book, 10, 'canon'), run, command))
 })

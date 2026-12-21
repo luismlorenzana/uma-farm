@@ -535,7 +535,7 @@ it.each([false, true])('takes a fresh resident through Home to the recorded solo
   if (named) expect(host.textContent).toContain('Scene opens at Glasshouse')
   await choose('Start chapter')
   if (named) {
-    expect(host.textContent).toContain('The glasshouse is lit.')
+    await vi.waitFor(() => expect(host.textContent).toContain('The glasshouse is lit.'))
     expect(host.querySelector('.lw-dialogue strong')?.textContent).toBe('The Glasskeeper')
     expect(host.querySelector('.lw-dialogue .lw-standard-portrait')).toBeNull()
     await choose('Continue')
