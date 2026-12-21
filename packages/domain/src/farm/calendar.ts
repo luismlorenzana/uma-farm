@@ -20,6 +20,17 @@ export interface FarmClock {
 export const DAYS_PER_YEAR = DAYS_PER_SEASON * SEASONS.length
 export const SEASON_NAMES: Readonly<Record<Season, string>> = { spring: 'Spring', summer: 'Summer', autumn: 'Autumn', winter: 'Winter' }
 
+/** Reserve the first day, public days and one quiet date in each seven-day block. */
+export function birthdaySlots(publicDays: readonly number[]): number[] {
+  const reserved = new Set([1, ...publicDays])
+  for (let first = 1; first <= DAYS_PER_YEAR; first += 7) {
+    for (let day = Math.min(first + 6, DAYS_PER_YEAR); day >= first; day--) {
+      if (!reserved.has(day)) { reserved.add(day); break }
+    }
+  }
+  return Array.from({ length: DAYS_PER_YEAR }, (_, i) => i + 1).filter(day => !reserved.has(day))
+}
+
 /** A farm day's date: its year from 1, its season, and its day of the season (1–30). */
 export interface FarmDate {
   year: number

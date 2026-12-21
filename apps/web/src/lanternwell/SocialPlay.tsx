@@ -196,7 +196,8 @@ export function DateNights({ seasonStart }: { seasonStart: number }) {
           {place && area && <Link to={areaHref(area, place.id)}>{place.name}</Link>}
           {booking.instance === undefined && !booking.result && booking.day >= play.home.turn.day && active !== key &&
             <button type="button" disabled={pending || !!reason || !!run} onClick={() => void send(story ?
-              { kind: 'start-home-story', actor: booking.actor, day: booking.day, scene: story.invitation.id, phase: regionalPhaseKey(play.home.turn) } :
+              { kind: 'start-home-story', actor: booking.actor, day: booking.day, scene: story.invitation.id,
+                phase: regionalPhaseKey(play.home.turn), ...(game.identity && { calendar: 1 }) } :
               { kind: 'start-date', actor: booking.actor, day: booking.day, phase: regionalPhaseKey(play.home.turn) })}>Attend date</button>}
           {booking.result && !opened && <button type="button" onClick={() => setReplay(replay === key ? '' : key)}>Replay date</button>}
         </div>

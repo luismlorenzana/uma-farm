@@ -18,7 +18,16 @@ export interface HomeLot {
   reserved: number
 }
 
-export interface HomeBond { trust: number; romance: number; spouse: number; spark?: number; wedding?: number; visited?: string }
+export interface HomeBond {
+  trust: number
+  romance: number
+  spouse: number
+  spark?: number
+  wedding?: number
+  marriedOn?: number
+  movedIn?: true
+  visited?: string
+}
 interface Crop { planted: number; tended: boolean }
 interface HomeFarm { crew: CrewJob; shift: number; crop?: Crop }
 export interface BaseOrder { city: string; farm: string; day: number }
@@ -175,6 +184,7 @@ export function homeVisitBond(person: LanternwellPerson, current: HomeBond, turn
     case 'vows':
       if (!night || current.wedding === undefined || current.wedding > turn.day) throw new Error('Share vows on or after the booked night.')
       bond.spouse = 1
+      bond.marriedOn = turn.day
       delete bond.wedding
       break
     default: throw new Error('Unknown visit.')

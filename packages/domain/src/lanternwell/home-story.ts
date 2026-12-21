@@ -17,6 +17,7 @@ export interface HomeStory {
   courtship?: HomeScene
   participation?: { invite: HomeScene; gathering: HomeScene }
   date?: HomeDateStory
+  lifecycle?: { proposal?: HomeScene; wedding?: HomeScene; movingIn?: HomeScene; ending?: HomeScene }
 }
 
 export interface HomeDateStory {
@@ -61,6 +62,7 @@ export const homeStoryScenes = (story: HomeStory) => [
   ...withChoices([
     story.first, ...story.visits, ...(story.courtship ? [story.courtship] : []),
     ...(story.participation ? [story.participation.invite, story.participation.gathering] : []),
+    ...Object.values(story.lifecycle ?? {}),
   ]),
   ...(story.date ? homeDateScenes(story.date) : []),
 ]
@@ -163,7 +165,19 @@ export function parseHomeStories(value: unknown, catalog: LanternwellCatalog, da
       if (!courtship) invalid(actor + ' needs courtship for an authored date')
       date = readDateStory(input.date, booking.place, scene)
     }
-    return { actor, first, visits, ...(venueScope && { venueScope }), ...(courtship && { courtship }), ...(participation && { participation }), ...(date && { date }) }
+    let lifecycle: HomeStory['lifecycle']
+    if (input.lifecycle !== undefined) {
+      const row = record(input.lifecycle)
+      const events = ['proposal', 'wedding', 'movingIn', 'ending'] as const
+      if (!courtship || !Object.keys(row).length || Object.keys(row).some(field => !events.some(event => event === field))) {
+        invalid(actor + ' has invalid relationship scenes')
+      }
+      lifecycle = Object.fromEntries(events.filter(event => row[event] !== undefined).map(event => [event, scene(row[event])]))
+      if (!Object.keys(lifecycle).length || (lifecycle.movingIn && !catalog.places.some(place =>
+        place.id === lifecycle?.movingIn?.place && place.area === 'lantern-house'))) invalid(actor + ' has an invalid move-in')
+    }
+    return { actor, first, visits, ...(venueScope && { venueScope }), ...(courtship && { courtship }),
+      ...(participation && { participation }), ...(date && { date }), ...(lifecycle && { lifecycle }) }
   })
 }
 

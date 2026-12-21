@@ -1,4 +1,5 @@
 import { parseLanternwellEdition, playableScripts, type LanternwellEdition } from './campaign'
+import { homeBirthday } from './home-schedule'
 import { homeDateScenes, homeStoryScenes } from './home-story'
 import { dateScope } from './social'
 
@@ -21,9 +22,11 @@ export const LANTERNWELL_AUTHORED_COMMAND_VERSION = 4
 export const LANTERNWELL_ROUTE_COMMAND_VERSION = 5
 export const LANTERNWELL_SEQUENCE_COMMAND_VERSION = 6
 export const LANTERNWELL_HOUSEHOLD_COMMAND_VERSION = 7
+export const LANTERNWELL_LIFECYCLE_COMMAND_VERSION = 8
 
 export function lanternwellCommandsFor(edition: LanternwellEdition): number {
   const campaign = edition.campaign
+  if (campaign?.homeStories?.some(story => story.lifecycle)) return LANTERNWELL_LIFECYCLE_COMMAND_VERSION
   if (campaign?.households) return LANTERNWELL_HOUSEHOLD_COMMAND_VERSION
   const scenes = [...(campaign?.homeStories?.flatMap(homeStoryScenes) ?? []),
     ...(campaign?.dates?.flatMap(date => date.story ? homeDateScenes(date.story) : []) ?? [])]
@@ -62,7 +65,7 @@ export function parseLanternwellPin(value: unknown): LanternwellPin {
   if (pin.commands !== LANTERNWELL_LEGACY_COMMAND_VERSION && pin.commands !== LANTERNWELL_COMMAND_VERSION &&
     pin.commands !== LANTERNWELL_HOME_STORY_COMMAND_VERSION && pin.commands !== LANTERNWELL_AUTHORED_COMMAND_VERSION &&
     pin.commands !== LANTERNWELL_ROUTE_COMMAND_VERSION && pin.commands !== LANTERNWELL_SEQUENCE_COMMAND_VERSION &&
-    pin.commands !== LANTERNWELL_HOUSEHOLD_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
+    pin.commands !== LANTERNWELL_HOUSEHOLD_COMMAND_VERSION && pin.commands !== LANTERNWELL_LIFECYCLE_COMMAND_VERSION) throw new Error('This Lanternwell release needs a different game build.')
   return { release: pin.release, commands: pin.commands }
 }
 
@@ -117,7 +120,6 @@ export function lanternwellCompatibility(previous: LanternwellEdition, candidate
     ['chapter', previous.chapters, candidate.chapters],
     ['script', [...playableScripts(previous).values()], [...playableScripts(candidate).values()]],
     ['perk', previous.campaign?.perks ?? [], candidate.campaign?.perks ?? []],
-    ['Home story', previous.campaign?.homeStories ?? [], candidate.campaign?.homeStories ?? []],
     ['Home schedule', previous.campaign?.homeSchedules ?? [], candidate.campaign?.homeSchedules ?? []],
     ['Home household', previous.campaign?.households ?? [], candidate.campaign?.households ?? []],
   ] as const
@@ -130,6 +132,20 @@ export function lanternwellCompatibility(previous: LanternwellEdition, candidate
       const id = identify(entry)
       if (definitions.get(id) !== canonicalLanternwell(entry)) return { kind: 'incompatible', reason: group + ' ' + id + ' changed.' }
     }
+  }
+  const stories = new Map(candidate.campaign?.homeStories?.map(row => [row.actor, row]))
+  for (const { lifecycle, ...story } of previous.campaign?.homeStories ?? []) {
+    const next = stories.get(story.actor)
+    if (!next) return { kind: 'incompatible', reason: 'Home story ' + story.actor + ' was removed.' }
+    const { lifecycle: additions, ...base } = next
+    if (canonicalLanternwell(story) !== canonicalLanternwell(base) || Object.entries(lifecycle ?? {}).some(([event, scene]) =>
+      canonicalLanternwell(scene) !== canonicalLanternwell(additions?.[event as keyof NonNullable<typeof lifecycle>]))) {
+      return { kind: 'incompatible', reason: 'Home story ' + story.actor + ' changed.' }
+    }
+  }
+  if (previous.people.length !== candidate.people.length && previous.people.some(person =>
+    homeBirthday(previous, person.id) !== homeBirthday(candidate, person.id))) {
+    return { kind: 'incompatible', reason: 'A Home birthday moved.' }
   }
   const memories = new Set(candidate.campaign?.memories?.map(memory => canonicalLanternwell(memory)))
   if (previous.campaign?.memories?.some(memory => !memories.has(canonicalLanternwell(memory)))) {

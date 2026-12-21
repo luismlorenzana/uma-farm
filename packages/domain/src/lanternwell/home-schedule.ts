@@ -1,9 +1,14 @@
-import { dateOf, DAYS_PER_SEASON, DAYS_PER_YEAR, SEASONS, type Season } from '../farm/calendar'
+import { birthdaySlots, dateOf, DAYS_PER_SEASON, DAYS_PER_YEAR, SEASONS, type Season } from '../farm/calendar'
 import type { LanternwellEdition } from './campaign'
 import type { LanternwellCatalog } from './catalog'
 
 interface Stop { at: string; days?: number[]; seasons?: Season[] }
-export interface HomeSchedule { actor: string; home: string; job: Stop; routine: Stop[] }
+export interface HomeSchedule {
+  actor: string
+  home: string
+  job: Stop
+  routine: Stop[]
+}
 
 const fail = (): never => { throw new Error('Invalid Lanternwell Home schedule.') }
 const place = (catalog: LanternwellCatalog, value: unknown) =>
@@ -30,6 +35,19 @@ export function parseHomeSchedules(value: unknown, catalog: LanternwellCatalog):
     seen.add(row.actor)
     return { actor: row.actor, home: place(catalog, row.home), job: stop(row.job, true), routine: row.routine.map(item => stop(item)) }
   })
+}
+
+// W134's annual public observances, as calendar ordinals. Archived W134 books
+// did not need to serialize calendar observances before household occasions used them.
+export const LANTERNWELL_PUBLIC_DAYS = [10, 22, 37, 43, 56, 68, 80, 84, 95, 109, 114, 119] as const
+const slots = birthdaySlots(LANTERNWELL_PUBLIC_DAYS)
+// Spread each pass through the year before assigning the intervening slots.
+const birthdays = [...slots.filter((_, index) => index % 2 === 0), ...slots.filter((_, index) => index % 2 === 1)]
+
+export function homeBirthday(edition: LanternwellEdition, actor: string) {
+  const roster = edition.people.slice().sort((a, b) => a.team - b.team || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  const seat = roster.findIndex(person => person.id === actor)
+  return seat < 0 ? undefined : birthdays[seat % birthdays.length]
 }
 
 export function homeScheduledPlace(edition: LanternwellEdition, actor: string, day: number) {

@@ -10,7 +10,7 @@
 // of her marriage: every act pays ×2 (the evening ×1.5 instead), and that morning she leaves a ★5 item of her line in the
 // Warehouse (`lineGood`). The morning says each the day before and on the day (step 9). Loaded with the night and the
 // romance's screens.
-import { dateDayOf, dateOf, DAYS_PER_SEASON, DAYS_PER_YEAR, FESTIVALS, festivalDayOfYear, SEASONS, type FarmClock } from '../farm/calendar'
+import { birthdaySlots, dateDayOf, dateOf, DAYS_PER_SEASON, DAYS_PER_YEAR, FESTIVALS, festivalDayOfYear, SEASONS, type FarmClock } from '../farm/calendar'
 import { draw } from '../farm/draw'
 import type { Rank } from '../farm/ranks'
 import { SHOP_SEEDS } from '../fields/crops'
@@ -49,17 +49,6 @@ export interface MonthDay {
 export type Birthdays = ReadonlyMap<string, number>
 export const NO_BIRTHDAYS: Birthdays = new Map()
 
-/** Keep a quiet day per seven-day block and reserve the shared public dates. */
-function birthdaySlots(): number[] {
-  const taken = new Set([1, ...FESTIVALS.map(festivalDayOfYear), ...GAME_DAYS_OF_STORY.map(festivalDayOfYear)])
-  for (let first = 1; first <= DAYS_PER_YEAR; first += 7) {
-    for (let quiet = Math.min(first + 6, DAYS_PER_YEAR); quiet >= first; quiet--) {
-      if (!taken.has(quiet)) { taken.add(quiet); break }
-    }
-  }
-  return Array.from({ length: DAYS_PER_YEAR }, (_, i) => i + 1).filter(day => !taken.has(day))
-}
-
 /** Small story packs retain their written dates. The launch cast has 13, 13, 12 and 12 birthdays. */
 export function birthdaysOf(pack: Pick<StoryPack, 'cast' | 'castRevision'>, master: ReadonlyMap<string, MonthDay>): Birthdays {
   const out = new Map<string, number>()
@@ -77,7 +66,7 @@ export function birthdaysOf(pack: Pick<StoryPack, 'cast' | 'castRevision'>, mast
   const ordered = rows.slice().sort((a, b) => ordinal(a) - ordinal(b) || a.id.localeCompare(b.id))
   const core = ordered.filter(row => (pack.castRevision ? REFRESHED_BIRTHDAYS : launch).has(row.id))
   const first = core.length === LAUNCH_CAST.length ? core : ordered.slice(0, LAUNCH_CAST.length)
-  const available = birthdaySlots()
+  const available = birthdaySlots([...FESTIVALS, ...GAME_DAYS_OF_STORY].map(festivalDayOfYear))
   const load = new Map(available.map(day => [day, 0]))
   if (pack.castRevision) {
     for (const { id } of first) {

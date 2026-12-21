@@ -326,11 +326,12 @@ it.each([[844, 390], [667, 375]])('pauses and resumes normal canon navigation at
 }, 25000)
 
 
-it('keeps the exact active Home date and Hollow front open through the canonical pause menu', async () => {
+it.each(['direct', 'booked'] as const)(
+  'keeps a %s Home date and Hollow front through the canonical pause menu and settles only on Finish scene', async mode => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} })
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
-  account.uid = 'canon-pause-active'
+  account.uid = 'canon-pause-active-' + mode
   const opening = await openingFixture()
   const authored = structuredClone(opening.choice.book.edition)
   const campaign = authored.campaign!
@@ -367,10 +368,24 @@ it('keeps the exact active Home date and Hollow front open through the canonical
     await send({ kind: 'start-home-story', actor: 'reed', scene: option!.scene.id, place: option!.scene.place, phase: phase() })
     await finish()
   }
-  await send({ kind: 'choose-home-date', actor: 'reed', route: 'fixture-cooking', place: from.place,
-    scene: copy(original.invitation).id, phase: phase(), instance: 1 })
-  const date = view.play.home.activeStory!
-  await send({ kind: 'next-home-story', key: date.key, line: date.line })
+  if (mode === 'booked') {
+    const day = view.play.home.turn.day + 1
+    await send({ kind: 'book-date', actor: 'reed', route: 'fixture-cooking', day, phase: phase() })
+    while (view.play.home.turn.day !== day || view.play.home.turn.phase !== 'night') {
+      await send({ kind: 'home-advance', phase: phase() })
+    }
+    const calendar = await mount('/')
+    await click(() => button('Continue'))
+    await act(async () => { await calendar.navigate('/lanternwell/home?service=calendar') })
+    await click(() => button('Attend date'))
+    await click(() => button('Continue scene'))
+    view = (await readCanonProfile(account.uid, offline))!
+  } else {
+    await send({ kind: 'choose-home-date', actor: 'reed', route: 'fixture-cooking', place: from.place,
+      scene: copy(original.invitation).id, phase: phase(), instance: 1 })
+    const date = view.play.home.activeStory!
+    await send({ kind: 'next-home-story', key: date.key, line: date.line })
+  }
   await send({ kind: 'open-route', chapter: 'first-light', returnTo: '/lanternwell/home/lantern-house/well' })
   expect(view.play.active?.node).toBe('pause-approach')
   let expected = view
@@ -413,4 +428,23 @@ it('keeps the exact active Home date and Hollow front open through the canonical
   await press('Close')
   expect(host.querySelector('.lw-hollow')).not.toBeNull()
   await check()
+  await act(async () => { await router.navigate('/lanternwell/home?service=calendar') })
+  await press(mode === 'booked' ? 'Stay' : 'Not tonight')
+  const chosen = (await readCanonProfile(account.uid, offline))!
+  expect(chosen.play.home.bonds.reed).toEqual(expected.play.home.bonds.reed)
+  expect(chosen.play.home.dates?.[chosen.play.home.activeDate!]?.result).toBeUndefined()
+  await press('Continue scene')
+  const morning = (await readCanonProfile(account.uid, offline))!
+  const reopened = await mount('/')
+  await press('Continue')
+  expect(reopened.state.location.search).toBe('?service=calendar')
+  expect((await readCanonProfile(account.uid, offline))?.play).toEqual(morning.play)
+  await press('Finish scene')
+  const finished = (await readCanonProfile(account.uid, offline))!
+  const result = Object.values(finished.play.home.dates ?? {})[0]
+  expect(result?.result).toBe(mode === 'booked' ? 'accepted' : 'declined')
+  expect(finished.play.active).toEqual(expected.play.active)
+  expect(finished.play.home.bonds.reed?.romance).toBe(mode === 'booked' ? 2 : 1)
+  await press('Replay date')
+  expect((await readCanonProfile(account.uid, offline))?.revision).toBe(finished.revision)
 }, 25000)
