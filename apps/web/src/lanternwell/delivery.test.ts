@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { afterEach, expect, it, vi } from 'vitest'
 import { lanternwellBookPath } from '@farm/domain'
-import { loadLanternwellSelection, readLanternwellArchive } from './delivery'
+import { loadCanonRelease, loadLanternwellSelection, readCanonArchive, readLanternwellArchive } from './delivery'
 import { edition, fixture, foundation } from './release-fixtures'
 
 vi.mock('@luismlorenzana/uma-kit/auth', () => ({ idToken: async () => 'owner-token', firebaseEnabled: () => true }))
@@ -57,4 +57,21 @@ it('refuses corrupt and missing payloads while displaying the independently veri
 it('refuses the selection when the owner guard rejects a request', async () => {
   transport(new Map([['release.json', () => new Response(null, { status: 403 })]]))
   await expect(loadLanternwellSelection('reader-c')).rejects.toMatchObject({ status: 403 })
+})
+
+it('fresh canon reads only a signed selected authored opening and the immutable book', async () => {
+  const legacy = await fixture()
+  const fetch = transport(new Map([
+    ['release.json', () => Response.json(legacy.manifest)],
+    [lanternwellBookPath(legacy.manifest.release), () => new Response(legacy.text)],
+    ['rehearsal.json', () => Response.json(foundation('rehearsal'))],
+  ]))
+  await expect(loadCanonRelease()).rejects.toThrow('opening is unavailable')
+  expect(fetch.mock.calls.map(call => call[0])).toEqual([
+    '/api/lanternwell/release.json', '/api/lanternwell/' + lanternwellBookPath(legacy.manifest.release),
+  ])
+  fetch.mockClear()
+  const archive = transport(new Map())
+  await expect(readCanonArchive(legacy.manifest)).rejects.toThrow('recorded Lanternwell release is missing')
+  expect(archive.mock.calls).toHaveLength(1)
 })

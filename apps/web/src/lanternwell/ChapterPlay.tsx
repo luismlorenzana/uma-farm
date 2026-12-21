@@ -88,7 +88,7 @@ function Hollow({ node, run, game }: {
     </div>
     <StandardBackdrop presentation={presentation} place={node.place} plate={stage} className="lw-encounter-plate"
       consumer={'front-' + node.id} fallbackKey="arena" />
-    <div className="lw-hollow-lantern"><strong>Keeper's lantern</strong>
+    <div className="lw-hollow-lantern"><strong>{game.identity ? "Lamplighter's lantern" : "Keeper's lantern"}</strong>
       <meter aria-label="Lantern light" value={fight.lantern.health} max={fight.input.lantern} />
       <span>{fight.lantern.health}/{fight.input.lantern} light · {fight.lantern.ward} Guard</span></div>
     <div className="lw-hollow-front">
@@ -122,7 +122,7 @@ function Hollow({ node, run, game }: {
             : <>
               <label className="lw-field">Target<select value={target} onChange={event => selectTarget(event.target.value)}>
                 {enemies.map(enemy => <option key={enemy.id} value={enemy.id}>{enemy.name}</option>)}
-                <option value="lantern">Keeper's lantern</option>
+                <option value="lantern">{game.identity ? "Lamplighter's lantern" : "Keeper's lantern"}</option>
                 {standing.map(fighter => <option key={fighter.id} value={fighter.id}>{name(fighter.id)}</option>)}
                 {guttered.map(fighter => <option key={fighter.id} value={fighter.id}>{name(fighter.id)} · Guttered</option>)}
               </select></label>
@@ -173,10 +173,10 @@ function SceneLog({ game, chapter, seen, choices }: {
   return <details className="lw-log"><summary>Scene log</summary>
     {seen.map(key => {
       const node = script.nodes.find(node => node.id === key)
-      if (node?.kind === 'choice' && choices[key]) return <p key={key}>{node.options.find(option => option.id === choices[key])?.label}</p>
+      if (node?.kind === 'choice' && choices[key]) return <p key={key}>{game.words(node.options.find(option => option.id === choices[key])?.label ?? '')}</p>
       if (node?.kind !== 'scene') return null
       return <div key={key}>{node.lines.map((line, index) => <p key={index}>
-        {line.speaker && <strong>{game.rules.people.get(line.speaker)?.name} · </strong>}{line.text}</p>)}</div>
+        {line.speaker && <strong>{game.rules.people.get(line.speaker)?.name} · </strong>}{game.words(line.text)}</p>)}</div>
     })}
   </details>
 }
@@ -198,7 +198,7 @@ function FrontReplay({ front, index }: { front: ChapterReceipt['fronts'][number]
 function Journal({ receipt, game }: { receipt: ChapterReceipt; game: GameContextValue }) {
   return <section className="lw-game-card">
     <strong>Journal · Completed</strong>
-    <p>{receipt.ending}</p>
+    <p>{game.words(receipt.ending)}</p>
     {receipt.fronts.length > 0 && <div>{receipt.fronts.map((front, i) => {
       const result = front.actions.reduce(hollowStep, beginHollow(front.input))
       return <div key={i}><p>Front {i + 1} · {result.round} {result.round === 1 ? 'round' : 'rounds'} · {result.lantern.health} light held</p>
@@ -234,7 +234,7 @@ function Scene({ node, run, game }: { node: Extract<ChapterNode, { kind: 'scene'
     {place && <small>{game.rules.places.get(place)?.name}</small>}
     {(line?.speaker || line?.speakerLabel) && <strong>{line.speakerLabel ?? game.rules.people.get(line.speaker ?? '')?.name}</strong>}
     {line?.cue && <small>{line.cue === 'bloom' ? 'Bloom' : line.cue === 'charm' ? 'Charm' : 'Name'}</small>}
-    <p>{line?.text}</p>
+    <p>{game.words(line?.text ?? '')}</p>
     <div className="lw-action-row">
       <button type="button" className="lw-primary" disabled={pending} onClick={() => void send({ kind: 'next', node: node.id })}>Continue</button>
       <button type="button" disabled={pending} onClick={() => void send({ kind: 'skip', node: node.id })}>Skip scene</button>
@@ -253,9 +253,9 @@ function RoutePlayer({ run, game, index }: { run: ChapterRun; game: GameContextV
   const upcoming = node.kind === 'camp' ? game.rules.scripts.get(run.chapter)?.nodes.find(step => step.id === node.next) : node
   return <>
     {node.kind === 'scene' && <Scene key={node.id} node={node} run={run} game={game} />}
-    {node.kind === 'choice' && <section className="lw-dialogue"><h2>{node.prompt}</h2><div className="lw-action-row">
+    {node.kind === 'choice' && <section className="lw-dialogue"><h2>{game.words(node.prompt)}</h2><div className="lw-action-row">
       {node.options.map(option => <button key={option.id} type="button" disabled={pending}
-        onClick={() => void send({ kind: 'choose', node: node.id, option: option.id })}>{option.label}</button>)}
+        onClick={() => void send({ kind: 'choose', node: node.id, option: option.id })}>{game.words(option.label)}</button>)}
     </div></section>}
     {!run.battle && (node.kind === 'camp' || node.kind === 'encounter') && upcoming?.kind === 'encounter' &&
       (game.rules.commandVersion >= LANTERNWELL_COMMAND_VERSION ?
@@ -266,7 +266,7 @@ function RoutePlayer({ run, game, index }: { run: ChapterRun; game: GameContextV
       <StandardPicture presentation={game.rules.edition.campaign?.presentation}
         asset={chapterVisual(game.rules.edition.campaign?.presentation, run.chapter, node.id)?.plate}
         className="lw-scene-plate" consumer={'scene-' + node.id} />
-      <h2>Chapter result</h2>{node.text && <p>{node.text}</p>}
+      <h2>Chapter result</h2>{node.text && <p>{game.words(node.text)}</p>}
       <div className="lw-action-row"><button type="button" className="lw-primary" disabled={pending}
         onClick={() => void send({ kind: 'finish', node: node.id }).then(ok => { if (ok && returnTo) navigate(returnTo) })}>
         {returnTo ? 'Record result and return' : 'Record result'}</button></div></section>}
@@ -286,6 +286,10 @@ export function PlayChapter({ chapter, index }: { chapter: LanternwellChapter; i
   const script = rules.scripts.get(chapter.id)
   const entry = script && destination(game, script.entry, index)
   const sceneEntry = script?.sceneEntry && script.sceneEntry !== script.entry ? rules.places.get(script.sceneEntry) : undefined
+  const heroine = status === 'Meet her first' ? chapter.leads.find(id =>
+    !play.home.storyLog?.some(receipt => receipt.actor === id && receipt.event === 'first')) : undefined
+  const meeting = heroine && rules.edition.campaign?.homeStories?.find(row => row.actor === heroine)?.first.place
+  const meetingPlace = meeting ? destination(game, meeting, index) : undefined
   return <>
     {sceneEntry && <p className="lw-note">Scene opens at {sceneEntry.name}</p>}
     <div className="lw-action-row">
@@ -297,7 +301,9 @@ export function PlayChapter({ chapter, index }: { chapter: LanternwellChapter; i
           { kind: 'start', chapter: chapter.id })}>Start chapter</button>}
       {status === 'Travel required' && entry && <button type="button" disabled={pending}
         onClick={() => void send({ kind: 'travel', place: entry.place.id })}>Travel to {entry.place.name}</button>}
-      {entry && <Link to={entry.href}>Open {entry.place.name}</Link>}
+      {heroine && <Link to={meetingPlace?.href ?? '/lanternwell/people/' + heroine}>
+        Meet {rules.people.get(heroine)?.name}{meetingPlace ? ' at ' + meetingPlace.place.name : ''}</Link>}
+      {entry && status !== 'Meet her first' && <Link to={entry.href}>Open {entry.place.name}</Link>}
       {status === 'Other chapter active' && play.active && <Link to={chapterHref(play.active.chapter)}>Continue active chapter</Link>}
     </div>
     {status === 'Planned' && <p className="lw-note">This chapter awaits a released script.</p>}

@@ -4,11 +4,12 @@ import { ConfigService } from '@nestjs/config'
 import { FirestoreSaveRepository } from './firestore-save.repository'
 import { LocalSaveRepository } from './local-save.repository'
 import { SaveController } from './save.controller'
-import { OFFICIAL_VALLEY_SAVE_REPOSITORY, SAVE_REPOSITORY, type SaveRepository } from './save.repository'
+import { OFFICIAL_VALLEY_SAVE_REPOSITORY, SAVE_REPOSITORY, VALLEY_SAVE_WRITES, type SaveRepository } from './save.repository'
 
 @Module({
   controllers: [SaveController],
   providers: [
+    { provide: VALLEY_SAVE_WRITES, useValue: false },
     {
       provide: SAVE_REPOSITORY,
       inject: [ConfigService],

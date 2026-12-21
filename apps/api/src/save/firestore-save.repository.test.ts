@@ -91,7 +91,7 @@ describe('the Firestore save store', () => {
     const original = { revision: 7, save: JSON.stringify(legacy), updatedAt: 'kept' }
     store.set('saves/u', original)
     const repo = new FirestoreSaveRepository('farm')
-    const controller = new SaveController(repo)
+    const controller = new SaveController(repo, undefined, true)
     expect(await controller.load('u')).toEqual({ revision: 7, save: legacy })
     const expanded = expandCalendar(legacy)
     expect(await controller.put('u', { baseRevision: 7, save: expanded })).toEqual({ revision: 8, save: expanded })
@@ -105,7 +105,7 @@ describe('the Firestore save store', () => {
     const legacy = newSave('u', NOW)
     const original = { revision: 7, save: JSON.stringify(legacy), updatedAt: 'kept' }
     store.set('saves/u', original)
-    const controller = new SaveController(new FirestoreSaveRepository('farm'))
+    const controller = new SaveController(new FirestoreSaveRepository('farm'), undefined, true)
     const upgraded = upgradeRoster(legacy)
     expect(await controller.put('u', { baseRevision: 7, save: upgraded })).toEqual({ revision: 8, save: upgraded })
     expect(store.get('saveBackups/u-v6')).toEqual({ ...original, backedUpAt: SERVER_TIME })
@@ -119,7 +119,7 @@ describe('the Firestore save store', () => {
     const legacy = { ...upgradeRoster(newSave('u', NOW)), version: 8 as const, relationshipCredits: newRelationshipCredits(1200) }
     const original = { revision: 3, save: JSON.stringify(legacy), updatedAt: 'kept' }
     store.set('saves/u', original)
-    const controller = new SaveController(new FirestoreSaveRepository('farm'))
+    const controller = new SaveController(new FirestoreSaveRepository('farm'), undefined, true)
     const regional = migrateRegionalSave(legacy, {})
     expect(await controller.put('u', { baseRevision: 3, save: regional }))
       .toEqual({ revision: 4, save: regional })
@@ -167,7 +167,7 @@ describe("the owner's farm starting over", () => {
 
   it('hands the stored v3 back as its version and account, backs it up whole to saveBackups/{uid}-v3 on the first v5, stores the unstamped new farm, then refuses a v3 over it into saveRescues', async () => {
     store.set('saves/owner', structuredClone(STORED))
-    const controller = new SaveController(new FirestoreSaveRepository('farm'))
+    const controller = new SaveController(new FirestoreSaveRepository('farm'), undefined, true)
     // The API never makes or changes a save: it reads the stored v3's version and account only.
     const loaded = await controller.load('owner')
     expect(loaded).toEqual({ revision: 21, save: { version: 3, account: ACCOUNT } })

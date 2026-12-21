@@ -8,6 +8,7 @@ import { areaHref, chapterFilter, chapterHref, chapterStatus, chapterTitle, filt
 import { PlayChapter } from './ChapterPlay'
 import { useLanternwellGame } from './GameContext'
 import { ResidentVisit } from './HomePlay'
+import { FirstMorningReplay } from './HomeStoryPlay'
 
 const PAGE_SIZE = 12
 const ACTS = ['I', 'II', 'III', 'IV']
@@ -99,7 +100,7 @@ export function ChapterBoard({ catalog, index, selected, here }: BoardProps & { 
   const { pathname, search: suffix, state } = useLocation()
   const from = lanternwellReturnPath((state as { from?: unknown } | null)?.from) ?? pathname + suffix
   const chapter = selected ? index.chapters.get(selected) : undefined
-  if (chapter) return <ChapterBrief chapter={chapter} index={index} />
+  if (chapter && (!game?.identity || game.rules.scripts.has(chapter.id))) return <ChapterBrief chapter={chapter} index={index} />
   if (selected) return <div className="lw-empty"><h1>Chapter unavailable</h1><Link to={tabHref('chapters') + suffix}>Back to chapters</Link></div>
   const filters = {
     act: search.get('act') ?? '', city: search.get('city') ?? '', team: search.get('team') ?? '',
@@ -108,8 +109,9 @@ export function ChapterBoard({ catalog, index, selected, here }: BoardProps & { 
   }
   const journal = search.get('view') === 'journal'
   const status = (chapter: LanternwellChapter) => game ? chapterAccess(game.rules, game.play, chapter) : chapterStatus(chapter)
-  const ranks: Record<string, number> = { Continue: 0, 'Ready here': 1, 'Travel required': 2, 'Needs chapters': 3, Planned: 4, Completed: 5 }
-  const chapters = filterChapters(catalog.chapters, index, filters, here)
+  const ranks: Record<string, number> = { Continue: 0, 'Ready here': 1, 'Travel required': 2, 'Needs chapters': 3, 'Meet her first': 3, Planned: 4, Completed: 5 }
+  const pool = game?.identity ? catalog.chapters.filter(chapter => game.rules.scripts.has(chapter.id)) : catalog.chapters
+  const chapters = filterChapters(pool, index, filters, here)
     .filter(chapter => !journal || status(chapter) === 'Completed')
     .sort((left, right) => (ranks[status(left)] ?? 4) - (ranks[status(right)] ?? 4))
   const pager = paginate({ search, total: chapters.length, base: tabHref('chapters') })
@@ -118,6 +120,7 @@ export function ChapterBoard({ catalog, index, selected, here }: BoardProps & { 
   const nearby = here ? index.areas.get(here)?.name : undefined
   return <>
     <header className="lw-title"><h1>{journal ? 'Journal' : 'Chapters'}</h1><p role="status">{chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'}</p></header>
+    {journal && game?.identity && <FirstMorningReplay />}
     <div className="lw-filters">
       <label className="lw-filter lw-search">Search<input type="search" value={filters.query} onChange={event => set('q', event.target.value)} /></label>
       <Filter label="Act" value={filters.act} onChange={value => set('act', value)}>
@@ -154,13 +157,14 @@ export function ChapterBoard({ catalog, index, selected, here }: BoardProps & { 
 export function People({ catalog, index, selected }: BoardProps) {
   const { search, set } = useFilters()
   const game = useLanternwellGame()
+  const title = game?.identity ? 'Heroines' : 'People'
   const { pathname, search: suffix } = useLocation()
   const person = selected ? index.people.get(selected) : undefined
   const quarter = person && index.areas.get(person.quarter)
   const team = person && index.teams.get(person.team)
   const city = team && index.areas.get(team.city)
   if (person && quarter) return <>
-    <div className="lw-crumb"><Link to={tabHref('people') + suffix}>‹ People</Link></div>
+    <div className="lw-crumb"><Link to={tabHref('people') + suffix}>‹ {title}</Link></div>
     <header className="lw-title"><h1>{person.name}</h1><p>{quarter.name} · Team {person.team}</p></header>
     {game && <ResidentVisit person={person} />}
     <StopList name="Person links" stops={[
@@ -170,7 +174,7 @@ export function People({ catalog, index, selected }: BoardProps) {
       { id: 'team', name: 'Team ' + person.team, to: peopleFilter('team', person.team) },
     ]} />
   </>
-  if (selected) return <div className="lw-empty"><h1>Person unavailable</h1><Link to={tabHref('people') + suffix}>Back to people</Link></div>
+  if (selected) return <div className="lw-empty"><h1>{game?.identity ? 'Heroine unavailable' : 'Person unavailable'}</h1><Link to={tabHref('people') + suffix}>Back to {title}</Link></div>
   const q = search.get('q') ?? ''
   const home = search.get('quarter') ?? ''
   const teamNumber = search.get('team') ?? ''
@@ -178,7 +182,7 @@ export function People({ catalog, index, selected }: BoardProps) {
     (!teamNumber || String(actor.team) === teamNumber) && actor.name.toLocaleLowerCase().includes(q.trim().toLocaleLowerCase()))
   const pager = paginate({ search, total: people.length, base: tabHref('people') })
   return <>
-    <header className="lw-title"><h1>People</h1><p role="status">{people.length} {people.length === 1 ? 'person' : 'people'}</p></header>
+    <header className="lw-title"><h1>{title}</h1><p role="status">{people.length} {game?.identity ? people.length === 1 ? 'heroine' : 'heroines' : people.length === 1 ? 'person' : 'people'}</p></header>
     <div className="lw-filters">
       <label className="lw-filter lw-search">Search<input type="search" value={q} onChange={event => set('q', event.target.value)} /></label>
       <Filter label="Home quarter" value={home} onChange={value => set('quarter', value)}>
@@ -188,8 +192,8 @@ export function People({ catalog, index, selected }: BoardProps) {
         {catalog.teams.map(group => <option key={group.number} value={group.number}>{group.number}</option>)}
       </Filter>
     </div>
-    {people.length === 0 ? <p className="lw-note">No people match.</p> : <>
-      <div className="lw-two"><StopList name="People results" stops={people.slice(pager.start, pager.start + PAGE_SIZE).map(actor => ({
+    {people.length === 0 ? <p className="lw-note">No {title.toLowerCase()} match.</p> : <>
+      <div className="lw-two"><StopList name={title + ' results'} stops={people.slice(pager.start, pager.start + PAGE_SIZE).map(actor => ({
         id: actor.id, name: actor.name, to: personHref(actor.id, suffix), detail: index.areas.get(actor.quarter)?.name,
       }))} /></div>
       {people.length > PAGE_SIZE && pager.controls}

@@ -24,6 +24,7 @@ export interface SaveRepository {
 }
 
 export const OFFICIAL_VALLEY_SAVE_REPOSITORY = Symbol('OFFICIAL_VALLEY_SAVE_REPOSITORY')
+export const VALLEY_SAVE_WRITES = Symbol('VALLEY_SAVE_WRITES')
 export const SAVE_REPOSITORY = Symbol('SAVE_REPOSITORY')
 
 export const EMPTY_ENVELOPE: SaveEnvelope = { revision: 0, save: null }

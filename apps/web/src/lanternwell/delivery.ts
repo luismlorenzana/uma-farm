@@ -2,7 +2,7 @@ import { idToken } from '@luismlorenzana/uma-kit/auth'
 import { DERIVED_VISUALS_FILE, LANTERNWELL_COMMAND_VERSION, LANTERNWELL_FILE, LANTERNWELL_REHEARSAL_FILE, LANTERNWELL_RELEASE_FILE, LANTERNWELL_REHEARSAL_RELEASE_FILE,
   lanternwellBookPath, parseLanternwellManifest, parseLanternwellPin, type LanternwellKind, type LanternwellPin } from '@farm/domain'
 import { FIREBASE } from '../app/firebase-config'
-import { legacyBook, verifyBook, type ReleaseChoice } from './book'
+import { legacyBook, requireCanonBook, verifyBook, type ReleaseChoice } from './book'
 import { cachedLegacyChoice, importLegacyProfile, listCheckpoints, listProfiles, type CheckpointListing, type ProfileListing } from './profile'
 import { loadDerivedVisuals } from '../content/derived-visuals'
 
@@ -38,6 +38,10 @@ async function readBook(pin: LanternwellPin, kind: LanternwellKind, token: strin
   return verifyBook(pin, text, kind, bytes)
 }
 
+export async function readCanonArchive(pin: LanternwellPin) {
+  return requireCanonBook(await readBook(pin, 'accepted', await idToken(FIREBASE)))
+}
+
 export async function readLanternwellArchive(pin: LanternwellPin, kind: LanternwellKind) {
   const token = await idToken(FIREBASE)
   try { return await readBook(pin, kind, token) } catch (error) {
@@ -67,6 +71,16 @@ async function current(kind: 'accepted' | 'rehearsal', token: string | null): Pr
   if (!choice || (choice.kind !== kind && (!accepted || choice.kind !== 'draft' || !visible(choice.kind)))) return
   if (choice.kind === 'accepted') return choice
   return { ...choice, book: { ...choice.book, pin: { ...choice.book.pin, commands: LANTERNWELL_COMMAND_VERSION } } }
+}
+
+export async function loadCanonRelease(): Promise<ReleaseChoice> {
+  const token = await idToken(FIREBASE)
+  const response = await read(LANTERNWELL_RELEASE_FILE, token)
+  if (!response) throw new Error('The Lanternwell story is unavailable.')
+  const manifest = parseLanternwellManifest(await response.json())
+  if (manifest.kind !== 'accepted') throw new Error('The Lanternwell story is unavailable.')
+  return { kind: manifest.kind, profile: manifest.profile,
+    book: requireCanonBook(await readBook(manifest, manifest.kind, token, manifest.bytes)) }
 }
 
 export interface LanternwellSelection {

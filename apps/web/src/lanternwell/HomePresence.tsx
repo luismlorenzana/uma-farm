@@ -1,4 +1,4 @@
-import { activeQuarter, dateOf, isHomeParticipant, type LanternwellEdition, type LanternwellHome } from '@farm/domain'
+import { activeQuarter, dateOf, homeStoryOptions, isHomeParticipant, type LanternwellEdition, type LanternwellHome } from '@farm/domain'
 import { Link, useNavigate } from 'react-router'
 import { ActorLayer } from '../hd2d/ActorLayer'
 import type { FootPoint } from '../hd2d/actor-route'
@@ -9,7 +9,7 @@ const farmFeet: readonly FootPoint[] = [[.24, .83], [.46, .77], [.68, .84], [.83
 const hubFeet: readonly FootPoint[] = [[.25, .81], [.46, .76], [.65, .79], [.83, .83]]
 const meetingKinds = ['plaza', 'cafe', 'venue', 'work', 'shop']
 
-export function lanternwellPresence(edition: LanternwellEdition, home: LanternwellHome, placeId: string, dateActor?: string) {
+export function lanternwellPresence(edition: LanternwellEdition, home: LanternwellHome, placeId: string, dateActor?: string, canon = false) {
   const place = edition.places.find(row => row.id === placeId)
   const area = edition.areas.find(row => row.id === place?.area)
   if (!area || !place || area.kind === 'city' || area.kind === 'hollow') return []
@@ -23,6 +23,9 @@ export function lanternwellPresence(edition: LanternwellEdition, home: Lanternwe
     if (dateActor) return person.id === dateActor
     if (home.turn.phase === 'night') return area.kind === 'house' && commons?.id === placeId &&
       (isHomeParticipant(home, person.id) || (home.bonds[person.id]?.spouse ?? 0) > 0)
+    if (canon && !home.storyLog?.some(receipt => receipt.actor === person.id && receipt.event === 'first')) {
+      return homeStoryOptions(edition, home, person.id).some(option => option.event === 'first' && option.scene.place === placeId)
+    }
     if (person.quarter !== quarter) return false
     return atFarm ? isHomeParticipant(home, person.id) && home.turn.phase === 'morning'
       : place.id === hub?.id && (home.turn.phase !== 'morning' || !isHomeParticipant(home, person.id))
@@ -41,16 +44,17 @@ export function HomePresence({ place, dateActor }: { place: string; dateActor?: 
   const navigate = useNavigate()
   if (!game) return null
   const { release, rules, play } = game
-  const people = lanternwellPresence(rules.edition, play.home, place, dateActor)
+  const people = lanternwellPresence(rules.edition, play.home, place, dateActor, !!game.identity)
   if (!people.length) return null
   const actors = people.flatMap(({ start, stop, ...person }) => start && stop ? [{ ...person, start, stop }] : [])
   const farm = rules.places.get(place)?.kind === 'farm'
+  const visit = (actor: string) => personHref(actor, game.identity ? '?at=' + encodeURIComponent(place) : '')
   return <>
     <ActorLayer actors={actors} scope={{ mode: 'lanternwell', release }} consumer={dateActor ? 'date' : farm ? 'field' : 'town'}
       season={dateOf(play.home.turn.day).season} oneWay outfit={farm ? 'farm-work' : 'spring'}
-      onActivate={actor => navigate(personHref(actor))} />
-    {!dateActor && <nav aria-label="People here" className="absolute inset-x-2 top-1 right-2 flex flex-wrap gap-2">
-      {people.map(person => <Link className="lw-inline min-h-11" key={person.id} to={personHref(person.id)}>{person.name}</Link>)}
+      onActivate={actor => navigate(visit(actor))} />
+    {!dateActor && <nav aria-label={game?.identity ? 'Heroines here' : 'People here'} className="absolute inset-x-2 top-1 right-2 flex flex-wrap gap-2">
+      {people.map(person => <Link className="lw-inline min-h-11" key={person.id} to={visit(person.id)}>{person.name}</Link>)}
     </nav>}
   </>
 }

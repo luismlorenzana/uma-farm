@@ -36,3 +36,11 @@ export async function legacyBook(value: unknown): Promise<ReleaseChoice | undefi
   const pin = { release: await digest(new TextEncoder().encode(text)), commands: LANTERNWELL_LEGACY_COMMAND_VERSION }
   return { kind: edition.source, profile: edition.source, book: await verifyBook(pin, text, edition.source) }
 }
+
+/** Fresh canon play starts from a selected, authored Lantern House opening. */
+export function requireCanonBook(book: VerifiedBook) {
+  if (book.edition.source !== 'accepted' || !book.edition.campaign?.opening?.length) {
+    throw new Error('The Lantern House opening is unavailable.')
+  }
+  return book
+}

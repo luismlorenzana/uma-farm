@@ -2,6 +2,10 @@
 
 LW1 owns the versioned compiler, the authenticated reader and the device journal. LW2 uses the journal to run Home, Road and Hollow. LW3 owns the accepted Story and standard Art cutover.
 
+## Canon entry
+
+The installed title reads the owner-guarded accepted manifest at `release.json` for a fresh game. The opening must be present in the verified immutable book. A returning device opens its recorded book and command version before checking for any newer selection. The canon identity and opening command begin together under `[owner, "lanternwell-canon"]`. Completed commands and compatible updates use the existing journal revision and archive guards. The release picker and historical keys stay outside the canon entry. [First session and cutover](../handoff/tasks/farm-canon-entry.md)
+
 ## Release input and owner reader
 
 Manifest v1 describes one playable release. `kind` is `accepted` or `rehearsal`. Local development also allows `draft`. `profile` is a stable lowercase slug of up to 64 characters. Use `accepted` and `rehearsal` for their respective default profiles. `commands` names the command semantics and accepts 1 for retained journals, 2 for the Home Calendar and prepared fronts, and 3 for authored Home scenes. `release` is the lowercase SHA-256 of the UTF-8 payload and `bytes` is its exact length.
