@@ -145,7 +145,7 @@ sets the approval list for each outfit. [The art brief](#the-art-brief) describe
 
 | Piece | Count |
 |---|---|
-| Portrait bases | One neutral bust for each outfit used in dialogue, starting with the 12 standard outfits |
+| Portrait bases | One neutral bust per dialogue outfit, starting with the ten standard Base Art outfits and the Pajamas date slot |
 | Shared face layers | One per expression needed by the scenes. Reuse it across outfits and preview the combinations in the matrix. |
 | Illustrations | Up to ten regular outfit-date splashes and available shared duo art |
 
@@ -186,6 +186,9 @@ Draw her the same way in every outfit, with the same pose and angle, so her face
 Uma is drawn as an adult, and every picture is tasteful: tender, never explicit.
 
 ### The outfits
+
+The notes below include older Valley looks. Current Base Art also includes Magical Girl and Awakened. Older Kimono and
+Dinner requests resolve to Garden Party, and wedding-night artwork resolves to the regular Wedding splash.
 
 | Outfit | Notes |
 |---|---|
