@@ -111,7 +111,11 @@ export function ChapterBoard({ catalog, index, selected, here }: BoardProps & { 
   const status = (chapter: LanternwellChapter) => game ? chapterAccess(game.rules, game.play, chapter) : chapterStatus(chapter)
   const ranks: Record<string, number> = { Continue: 0, 'Ready here': 1, 'Travel required': 2, 'Needs chapters': 3, 'Meet her first': 3, Planned: 4, Completed: 5 }
   const pool = game?.identity ? catalog.chapters.filter(chapter => game.rules.scripts.has(chapter.id)) : catalog.chapters
-  const chapters = filterChapters(pool, index, filters, here)
+  const entryArea = game?.identity ? (id: string) => {
+    const entry = game.rules.scripts.get(id)?.entry
+    return entry ? index.places.get(entry)?.area : undefined
+  } : undefined
+  const chapters = filterChapters(pool, index, filters, here, entryArea)
     .filter(chapter => !journal || status(chapter) === 'Completed')
     .sort((left, right) => (ranks[status(left)] ?? 4) - (ranks[status(right)] ?? 4))
   const pager = paginate({ search, total: chapters.length, base: tabHref('chapters') })

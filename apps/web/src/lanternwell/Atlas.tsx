@@ -1,13 +1,14 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
-import { Link, useSearchParams } from 'react-router'
+import { Link, useLocation, useSearchParams } from 'react-router'
 import { roadCityReleased, type LanternwellArea, type LanternwellAreaMap, type LanternwellCatalog, type LanternwellPlace } from '@farm/domain'
-import { areaHref, chapterFilter, cityGroups, currentCity, isHomeArea, peopleFilter, tabHref, type CatalogIndex, type MapTab, type PlaceGroup } from './model'
+import { areaHref, chapterFilter, cityGroups, currentCity, isHomeArea, peopleFilter, tabHref, withHomeReturn, type CatalogIndex, type MapTab, type PlaceGroup } from './model'
 
 import { useLanternwellGame } from './GameContext'
 import { placePlate, StandardPicture } from './Presentation'
 import { HomeSceneTargets } from './HomeStoryPlay'
 import { HomePresence } from './HomePresence'
 import { PlacePlay } from './PlacePlay'
+import { datesHref } from './SocialPlay'
 
 export type RenderMode = 'balanced' | 'saver'
 interface Stop { id: string; name: string; to: string; detail?: string; state?: { from: string } }
@@ -238,13 +239,16 @@ interface AtlasProps {
 
 export function Atlas({ tab, route, catalog, index, mode }: AtlasProps) {
   const [search] = useSearchParams()
+  const location = useLocation()
   const game = useLanternwellGame()
   const [areaId, placeId, extra] = route
   if (!areaId) return <Overview tab={tab} catalog={catalog} mode={mode} />
   const area = index.areas.get(areaId)
   const place = placeId ? index.places.get(placeId) : undefined
-  if (!area || isHomeArea(area) !== (tab === 'home') || extra || (placeId && place?.area !== area.id)) {
-    return <div className="lw-empty"><h1>Location unavailable</h1><Link to={tabHref(tab)}>Back to map</Link></div>
+  const onMap = area && isHomeArea(area) === (tab === 'home')
+  if (!area || !onMap || extra || (placeId && place?.area !== area.id)) {
+    return <div className="lw-empty"><h1>Location unavailable</h1>
+      <Link to={game?.identity && onMap ? areaHref(area) : tabHref(tab)}>Back to map</Link></div>
   }
   const roadCity = area.kind === 'city' ? area.id : area.city
   if (game && roadCity && !roadCityReleased(game.rules, roadCity)) {
@@ -258,14 +262,17 @@ export function Atlas({ tab, route, catalog, index, mode }: AtlasProps) {
   const mirror = catalog.areas.find(candidate => candidate.city === area.id)
   const city = area.city ? index.areas.get(area.city) : undefined
   const parent = city ? areaHref(city) : tabHref(tab)
-  const back = place ? areaHref(area, undefined, placeGroup?.id) : selected ? areaHref(area) : parent
-  const stops = (selected || groups.length === 0)
-    ? (selected?.places ?? places).map(stop => ({ id: stop.id, name: stop.name, to: areaHref(area, stop.id), detail: placeType(stop) }))
+  const canonQuarter = game?.identity && area.kind === 'quarter'
+  const returnGroup = canonQuarter ? selected : placeGroup
+  const back = place ? areaHref(area, undefined, returnGroup?.id) : selected ? areaHref(area) : parent
+  const stops = (canonQuarter || selected || groups.length === 0)
+    ? (selected?.places ?? places).map(stop => ({ id: stop.id, name: stop.name, to: areaHref(area, stop.id, canonQuarter ? selected?.id : undefined), detail: placeType(stop) }))
     : groups.map(group => ({ id: group.id, name: group.title, to: areaHref(area, undefined, group.id), detail: group.places.length + ' stops' }))
   const directArrivals = !place && !selected && area.kind === 'city' ? groups.find(group => group.id === 'arrival')?.places ?? [] : []
   const choices: Stop[] = [
     ...directArrivals.map(stop => ({ id: stop.id, name: stop.name, to: areaHref(area, stop.id), detail: placeType(stop) })),
-    { id: 'chapters', name: 'Chapters here', to: chapterFilter('area', area.id) },
+    { id: 'chapters', name: 'Chapters here', to: chapterFilter('area', area.id),
+      ...(game?.identity && { state: { from: location.pathname + location.search } }) },
     ...(area.kind === 'quarter' ? [{ id: 'people', name: game?.identity ? 'Heroines here' : 'People here', to: peopleFilter('quarter', area.id) }] : []),
     ...(mirror ? [{ id: 'mirror', name: mirror.name, to: areaHref(mirror), detail: 'Hollow map' }] : []),
     ...(city ? [{ id: 'street', name: city.name, to: areaHref(city), detail: 'Return to city' }] : []),
@@ -276,6 +283,8 @@ export function Atlas({ tab, route, catalog, index, mode }: AtlasProps) {
       <LocationStage area={area} place={place} mode={mode} tone={tone} />
       {isHomeArea(area) && <HomeSceneTargets place={place.id} />}
       <PlacePlay area={area} place={place} index={index} />
+      {game?.identity && isHomeArea(area) && game.rules.edition.campaign?.dates?.some(date => date.place === place.id) &&
+        <div className="lw-action-row"><Link to={withHomeReturn(datesHref(undefined, place.id), location.pathname + location.search)}>Dates here</Link></div>}
       <StopList stops={choices} name="Around this stop" />
     </> : <>
       <header className="lw-title"><h1>{selected?.title ?? area.name}</h1>{selected && <p>{area.name}</p>}</header>

@@ -11,12 +11,15 @@ import { LanternwellStage, RenderSettings, useRenderSetting, Workspace } from '.
 import { adoptProfile, canonOpeningComplete, prepareCanonProfile, readCanonProfile, rememberCanonLocation, renameCanonMayor, type ProfileView } from './profile'
 
 import { calendarHref } from './SocialPlay'
-import { chapterHref, personHref, tabHref } from './model'
+import { chapterHref, homeOrigin, personHref, tabHref, withHomeReturn } from './model'
 
 function resumeLocation(view: ProfileView) {
   if (!canonOpeningComplete(view.play)) return tabHref('home')
   const story = view.play.home.activeStory
-  if (view.play.home.activeDate || isHomeDateScene(story)) return calendarHref
+  if (view.play.home.activeDate || isHomeDateScene(story)) {
+    const anchor = view.location ? homeOrigin(view.location, view.rules.edition) : undefined
+    return withHomeReturn(calendarHref, anchor?.href)
+  }
   const chapter = view.play.active && chapterHref(view.play.active.chapter)
   if (!story || (chapter && chapter === view.location?.split('?')[0])) return chapter ?? view.location ?? tabHref('home')
   const venue = homeSceneFor(view.rules.edition, story.actor, story.scene)?.place

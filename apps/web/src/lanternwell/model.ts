@@ -1,4 +1,4 @@
-import type { LanternwellArea, LanternwellCatalog, LanternwellChapter, LanternwellPlace } from '@farm/domain'
+import { lanternwellReturnPath, type LanternwellArea, type LanternwellCatalog, type LanternwellChapter, type LanternwellPlace } from '@farm/domain'
 
 export const BASE = '/lanternwell'
 export const TABS = ['home', 'road', 'chapters', 'people', 'menu'] as const
@@ -16,6 +16,36 @@ export const chapterHref = (id: string, search = '') => tabHref('chapters') + '/
 export const personHref = (id: string, search = '') => tabHref('people') + '/' + id + search
 export const chapterFilter = (key: string, value: string | number) => tabHref('chapters') + '?' + key + '=' + encodeURIComponent(value)
 export const peopleFilter = (key: string, value: string | number) => tabHref('people') + '?' + key + '=' + encodeURIComponent(value)
+
+export function homeReturn(value: unknown, catalog: LanternwellCatalog) {
+  const path = lanternwellReturnPath(value)
+  if (!path) return
+  const [pathname, search] = path.split('?')
+  const params = new URLSearchParams(search)
+  const [, , tab, id, placeId] = pathname!.split('/')
+  if (tab === 'people' && id && !placeId) {
+    const actor = catalog.people.find(row => row.id === id)
+    const at = catalog.places.find(row => row.id === params.get('at'))
+    if (actor) return { href: personHref(actor.id, at ? '?at=' + encodeURIComponent(at.id) : ''), label: actor.name }
+  }
+  if (tab !== 'home' || !id || params.has('service')) return
+  const area = catalog.areas.find(row => row.id === id && isHomeArea(row))
+  const place = placeId && catalog.places.find(row => row.id === placeId && row.area === id)
+  if (!area || (placeId && !place)) return
+  const district = params.get('district')
+  const groups = area.kind === 'quarter' ? ['public', 'homes'] : area.kind === 'house' ? ['commons', 'rooms'] : []
+  return { href: areaHref(area, place ? place.id : undefined, district && groups.includes(district) ? district : undefined),
+    label: place ? place.name : area.name }
+}
+
+export function homeOrigin(path: string, catalog: LanternwellCatalog) {
+  const [, search] = path.split('?')
+  const params = new URLSearchParams(search)
+  return homeReturn(params.has('service') ? params.get('from') : path, catalog)
+}
+
+export const withHomeReturn = (href: string, from?: string) =>
+  from ? href + (href.includes('?') ? '&' : '?') + 'from=' + encodeURIComponent(from) : href
 
 export const cityOf = (area?: LanternwellArea) => area?.kind === 'city' ? area.id : area?.city
 
@@ -70,12 +100,14 @@ interface ChapterFilters {
   query: string
 }
 
-export function filterChapters(chapters: readonly LanternwellChapter[], index: CatalogIndex, filters: ChapterFilters, here?: string) {
+export function filterChapters(chapters: readonly LanternwellChapter[], index: CatalogIndex, filters: ChapterFilters, here?: string,
+  entryArea?: (chapter: string) => string | undefined) {
+  const inArea = (chapter: LanternwellChapter, area: string) => chapter.area === area || entryArea?.(chapter.id) === area
   const query = filters.query.trim().toLocaleLowerCase()
   return chapters.filter(chapter => {
     if (filters.act && String(chapter.act) !== filters.act) return false
-    if (filters.area && chapter.area !== filters.area) return false
-    if (filters.nearby && (!here || chapter.area !== here)) return false
+    if (filters.area && !inArea(chapter, filters.area)) return false
+    if (filters.nearby && (!here || !inArea(chapter, here))) return false
     const city = cityOf(chapter.area ? index.areas.get(chapter.area) : undefined) ??
       (chapter.team ? index.teams.get(chapter.team)?.city : undefined)
     if (filters.city && city !== filters.city) return false

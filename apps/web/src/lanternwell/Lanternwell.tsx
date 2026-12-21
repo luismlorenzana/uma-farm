@@ -16,7 +16,7 @@ import { GameProvider, LanternwellPause, useLanternwellGame } from './GameContex
 import { calendarHref } from './SocialPlay'
 import { HomeClock, HomeLinks, HomeService, homeService } from './HomePlay'
 import { HomeOpening } from './HomeStoryPlay'
-import { chapterHref, LEGACY_TRAIL_KEY, personHref, TABS, indexCatalog, tabHref, type Tab } from './model'
+import { chapterHref, LEGACY_TRAIL_KEY, homeOrigin, personHref, TABS, indexCatalog, tabHref, withHomeReturn, type Tab } from './model'
 import './lanternwell.css'
 import './playable.css'
 
@@ -103,7 +103,7 @@ export function Workspace({ catalog, chooseProfile, updateStory, updating, leave
   const content = useRef<HTMLElement>(null)
 
   useEffect(() => {
-    if (!tab || opening || canon && service === 'calendar') return
+    if (!tab || opening || (canon && service)) return
     trail.current[tab] = pathname + search
     if (tab === 'home' || tab === 'road') trail.current.nearby = area && index.areas.has(area) ? area : undefined
     if (canon) return
@@ -128,6 +128,9 @@ export function Workspace({ catalog, chooseProfile, updateStory, updating, leave
     </div>{pause}</div></LanternwellPause.Provider>
   }
   if (!tab) return <Navigate to={tabHref('home')} replace />
+  const anchor = canon ? homeOrigin(pathname + search, catalog) : undefined
+  const calendar = withHomeReturn(calendarHref, anchor?.href)
+  const homeBack = anchor?.href.startsWith(tabHref('home') + '/') ? anchor.href : undefined
   const story = game?.play.home.activeStory
   const dateStory = isHomeDateScene(story)
   const storyVenue = game && story && homeSceneFor(game.rules.edition, story.actor, story.scene)?.place
@@ -135,17 +138,18 @@ export function Workspace({ catalog, chooseProfile, updateStory, updating, leave
   return <LanternwellPause.Provider value={paused}><div className="lw-shell" data-render-mode={mode}>
     <nav className="lw-rail" inert={paused} data-canon={canon || undefined} aria-label="Lanternwell navigation">
       {(canon ? canonTabs : TABS).map(item => <Fragment key={item}>
-        <Link to={item === tab ? tabHref(item) : trail.current[item] ?? tabHref(item)}
-          aria-current={item === tab && (!canon || service !== 'calendar') ? 'page' : undefined}>
+        <Link to={item === tab && !(canon && service) ? tabHref(item) :
+          (item === 'home' ? homeBack : undefined) ?? trail.current[item] ?? tabHref(item)}
+          aria-current={item === tab && (!canon || !service) ? 'page' : undefined}>
           {!canon && <span aria-hidden="true">{marks[item]}</span>}{canon && item === 'people' ? 'Heroines' : labels[item]}</Link>
-        {canon && item === 'home' && <Link to={calendarHref} aria-current={service === 'calendar' ? 'page' : undefined}>
+        {canon && item === 'home' && <Link to={calendar} aria-current={service === 'calendar' ? 'page' : undefined}>
           Calendar</Link>}
       </Fragment>)}
       {menuButton}
     </nav>
     <div className="lw-frame" inert={paused}>
       <div className="lw-top"><span>Lanternwell</span><span>{canon ? (tab === 'road' || tab === 'chapters' ? 'Lamplighter' : 'Mayor') : editionLabel(catalog.source)}</span>{game?.play.active && <Link to={chapterHref(game.play.active.chapter)}>Continue chapter</Link>}
-        {(game?.play.home.activeDate || dateStory) && <Link to={calendarHref}>Continue date</Link>}
+        {(game?.play.home.activeDate || dateStory) && <Link to={calendar}>Continue date</Link>}
         {story?.event === 'opening' ? <Link to={tabHref('home')}>Continue opening</Link>
           : story && !dateStory && <Link to={personHref(story.actor, storyVenue ? '?at=' + encodeURIComponent(storyVenue) : '')}>Continue visit</Link>}</div>
       <main className="lw-content" ref={content}>

@@ -4,7 +4,7 @@ import { activeNode, chapterAccess, homeStoryOptions, homeWell, type Lanternwell
 import { useLanternwellGame } from './GameContext'
 import { datesHref } from './SocialPlay'
 import { homeService } from './HomePlay'
-import { areaHref, chapterFilter, chapterHref, chapterTitle, personHref, type CatalogIndex } from './model'
+import { areaHref, chapterFilter, chapterHref, chapterTitle, personHref, withHomeReturn, type CatalogIndex } from './model'
 
 function CityBase({ area }: { area: LanternwellArea }) {
   const game = useLanternwellGame()
@@ -66,8 +66,8 @@ export function PlacePlay({ area, place, index }: {
     const well = !!place && place.id === homeWell(rules.edition)?.id
     if (!well && place?.kind !== 'cafe' && !chapterLinks.length) return null
     return <div className="lw-action-row">
-      {place?.kind === 'cafe' && <><Link to={homeService('work')}>Kitchen supplies</Link><Link to={homeService('calendar')}>Date nights</Link>
-        <Link to={datesHref(undefined, place.id)}>Dates here</Link>
+      {place?.kind === 'cafe' && <><Link to={homeService('work')}>Kitchen supplies</Link><Link to={withHomeReturn(homeService('calendar'), game.identity ? origin.from : undefined)}>Date nights</Link>
+        {!game.identity && <Link to={datesHref(undefined, place.id)}>Dates here</Link>}
         <Link to={homeService('visits')}>Home visits</Link></>}
       {well && play.active && <Link to={chapterHref(play.active.chapter)}>Continue chapter</Link>}
       {chapterLinks}
