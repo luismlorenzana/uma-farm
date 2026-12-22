@@ -2,6 +2,12 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useHost } from './host'
 import { WORDS } from './words'
 
+/** A button for the right thumb while the left one's still pushing. A phone sends no click for a second finger, so it acts the
+ * moment it's touched; a keyboard or a screen reader still clicks it. */
+export const thumb = (act: () => void) => ({
+  onPointerDown: (event: React.PointerEvent) => { if (event.button === 0) { event.stopPropagation(); act() } },
+  onClick: (event: React.MouseEvent) => { if (event.detail === 0) act() },
+})
 /** The left thumb: put it down anywhere on the left and push. Arrow keys and WASD do the same on a computer. Writes where
  * it's pushing into `push`, so nothing redraws while you walk. */
 export function Stick({ push, onKey, hint = true }: { push: RefObject<{ x: number; y: number }>; onKey?: (key: string) => void; hint?: boolean }) {

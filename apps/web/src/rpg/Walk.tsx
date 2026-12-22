@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useHost } from './host'
 import type { Arena } from './stage/arena'
-import { Stick } from './Stick'
+import { Stick, thumb } from './Stick'
 import { WORDS } from './words'
 
 const LOWERED = 2.4, RAISED = 5.6, SPEED = 4.4
@@ -31,6 +31,6 @@ export function Walk({ arena, onFound }: { arena: Arena; onFound: () => void }) 
   return <div className="hw-layer">
     <Stick push={push} onKey={key => { if (key === ' ') lift(!raised) }} />
     <p className="hw-goal"><b>{WORDS.walk.goal}</b>{raised && <span>{WORDS.walk.trail}</span>}</p>
-    <button type="button" className={'hw-command hw-raise' + (raised ? ' hw-on' : moved ? ' hw-nudge' : '')} aria-pressed={raised} onClick={() => lift(!raised)}>{raised ? WORDS.walk.lower : WORDS.walk.raise}</button>
+    <button type="button" className={'hw-command hw-raise' + (raised ? ' hw-on' : moved ? ' hw-nudge' : '')} aria-pressed={raised} {...thumb(() => lift(!raised))}>{raised ? WORDS.walk.lower : WORDS.walk.raise}</button>
   </div>
 }

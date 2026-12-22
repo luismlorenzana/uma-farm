@@ -7,7 +7,7 @@ import { useHost } from './host'
 import { Face, Lantern } from './Hud'
 import './rpg.css'
 import type { Arena } from './stage/arena'
-import { Stick } from './Stick'
+import { Stick, thumb } from './Stick'
 import { GLASS, VARIABLES } from './theme'
 import { useArena } from './useArena'
 import { WORDS } from './words'
@@ -138,8 +138,8 @@ export function Out({ arena, night, onDone }: { arena: Arena; night: rpg.Night; 
       {part === 'walk' && !over && <div className="hw-five" aria-hidden="true">{night.order.party.map(id => { const one = night.team[id]!, who = fighterOf(id); return <span key={id} style={{ '--hue': GLASS[who.element].hue } as CSSProperties}><Face who={who} /><meter value={one.health} max={health.get(id)} /></span> })}</div>}
       {note && <p className="hw-found" role="status">{note}</p>}
       {part === 'walk' && !over && <>
-        {flash && <button type="button" className="hw-command hw-flash hw-on" onClick={() => void meet(flash, 'flash')}>{W.flash}<small>{rpg.NIGHT.flash}</small></button>}
-        <button type="button" className={'hw-command hw-raise' + (raised ? ' hw-on' : '')} aria-pressed={raised} onClick={() => lift(!raised)}>{raised ? WORDS.walk.lower : WORDS.walk.raise}</button>
+        {flash && <button type="button" className="hw-command hw-flash hw-on" {...thumb(() => void meet(flash, 'flash'))}>{W.flash}<small>{rpg.NIGHT.flash}</small></button>}
+        <button type="button" className={'hw-command hw-raise' + (raised ? ' hw-on' : '')} aria-pressed={raised} {...thumb(() => lift(!raised))}>{raised ? WORDS.walk.lower : WORDS.walk.raise}</button>
       </>}
       {part === 'lamp' && <Lamp night={night} fresh={lit} onCross={cross} onStay={() => setPart('walk')} onHome={() => setPart('leaving')} />}
       {part === 'leaving' && !over && <section className="hw-card hw-ask"><h2>{W.homeAsk}</h2><p>{W.homeNote}</p><div><button type="button" className="hw-command hw-on" onClick={() => send({ type: 'rpg/home' })}>{W.home}</button><button type="button" className="hw-command" onClick={() => setPart('walk')}>{W.stay}</button></div></section>}
