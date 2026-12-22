@@ -1,9 +1,9 @@
 # The Hollow · Uma Farm's RPG
 
-> **Status: the definition, 21 December 2026. Nothing here is built yet.** It says what the night half of the new Uma
-> Farm is, before the playable slice At `/next/rpg`, loaded on demand. The live game's Hollow stays as it is. Calls are numbered HR1–HR34
-> so you can answer by number. The numbers are starting points, checked with a small model (`node docs/rpg/model.mjs`),
-> not with a player.
+> **Status: 21 December 2026. The first fight is built** and playable by itself ([how to open it](#whats-built)); the rest is
+> still a definition. It says what the night half of the new Uma Farm is, for `/next/rpg`. The live game's Hollow stays as
+> it is. Calls are numbered HR1–HR34 so you can answer by number. The first fight's numbers come from its real rules. The
+> others are starting points, checked with a small model (`node docs/rpg/model.mjs`), not with a player.
 
 ## The short answer
 
@@ -286,14 +286,14 @@ lantern for most of its Light. She can't kill it in time. But her colour is the 
 before the blow lands and gives her another turn, for the other one. That's the whole game in one move: *knock it down, go
 again.*
 
-2,000 tries for each way of playing it, in the model:
+2,000 tries for each way of playing it, by the game's own rules on Normal:
 
 | What you do | You win | Lantern left, of 40 |
 |---|---|---|
 | **Only Strike** | Never | |
-| **Tap anything** | 23% | 23 |
+| **Tap anything** | 18% | 21 |
 | **Use her colour, always on the nearest one** | 50% | 8 |
-| **Use her colour on either** | 82% | 30 |
+| **Use her colour on either** | 82% | 29 |
 | **Knock both down** | Always | 36 |
 
 Nothing is marked for you in this one fight, or the game would be playing it. If the lantern goes out, she tells you what
@@ -630,14 +630,13 @@ fit together. Nobody speaks: there are no recorded voices.
 
 ## What I need from the other tracks
 
+Life has settled the rest: it holds the perk lights for all three games (Friend above 0, Trusted above 25, Dating above 50,
+True Love above 75), and gives the Mayor's work by day a home. A night in progress lives in the Hollow's own part of the save.
+
 | Track | What | Why |
 |---|---|---|
-| **Engine** | Room in a save for a night in progress: health, Breath, Light, seed, place. The journal keeps what happened (a fight entered, a thing found), never each step | The shared `Battle` shape covers one fight, and here state carries between fights |
 | **Engine** | Sounds by name, ready before the fight opens, with music in layers that can join and leave on the beat | A hit's sound has to land with its frame |
 | **Engine** | A new game that goes straight into her opening | The first fight has to end before minute five |
-| **Engine** | A few more fields in the report: what was found, who was freed, the lantern's rank | Life and the city need them |
-| **Life** | Lit perks as four yes-or-no values, as the contract has them. My suggestion: Friend above 0, Trusted from 25, Dating from 50, True Love from 75 | The top one dims first (UC34) |
-| **Life** | A home for the lost list, mended lamps and the coven women by day | The mirror needs a day side, and no track owns the Mayor's work yet |
 | **Stand-in story** | The first fight's few lines, then asks (four moods, three answers), offers, lamp talk, hints after a loss | They're short, funny and many |
 | **Stand-in art** | Battle figures with five poses (ready, strike, cast, hurt, kneel), her day clothes and her Bloom, a finishing picture, ten element shapes | The fight reads by pose |
 | **Stand-in art** | Six lost things to fight, small and big, each able to wind up, fall and go home | No foe is ever a card with a name |
@@ -660,6 +659,25 @@ At `/next/rpg`, loaded on demand and not linked from the live game, with invente
 - winning, losing, trying again, and closing the app in the middle.
 
 The rules are pure and seeded, `(state, command) → state`, and every fight can be replayed from its commands in a test.
+
+### What's built
+
+**The first fight, from the street going grey to the win:** the walk with the lantern raised or lowered, the corner, her
+first Bloom, the fight, both endings, trying again, sound, and closing the game half-way through.
+
+**To play it,** start the preview's `farm-web` (or `pnpm web`) and open `http://localhost:5194/src/rpg/dev.html`. On a phone
+on the same Wi-Fi, use the Mac's address in place of `localhost`. It isn't in the built game: `/next/rpg` opens it once the
+engine's shell lands here. Winning brings the next of five invented Heroines.
+
+| To change | Where |
+|---|---|
+| **How hard it is** | `packages/domain/src/rpg/numbers.ts`: every number, and what Stroll, Normal and Hard do. The tests say what has to stay true |
+| **The look** | `apps/web/src/rpg/theme.ts`: element colours and shapes, the interface's colours, how long a hit holds |
+| **The words** | `apps/web/src/rpg/words.ts` |
+| **The glass** | Not built yet. It goes behind one rule when it comes |
+
+**Stand-ins to replace:** the figures are paper drawings made in code (`art/paper.ts`), and the sounds are made by the phone
+(`sound.ts`).
 
 ## What needs your taste
 

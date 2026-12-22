@@ -272,3 +272,5 @@ export * from './region/valley-endings'
 export type { ValleyEndingRun } from './region/ending-state'
 export type { ValleyDateRun, ValleyDates } from './region/date-state'
 export * from './story/calendar-art'
+// The Hollow's RPG (docs/rpg/definition.md), on its own name: it shares words with Lanternwell's Hollow and nothing else.
+export * as rpg from './rpg'
