@@ -1,5 +1,5 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
+import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { join, relative, resolve, sep } from 'node:path'
 import tailwindcss from '@tailwindcss/vite'
 import react from '@vitejs/plugin-react'
 import { loadEnv, type Plugin } from 'vite'
@@ -31,6 +31,8 @@ function chunkModules(): Plugin {
 }
 
 export default defineConfig(({ mode }) => {
+  const privateRelease = mode === 'development' && existsSync(resolve(process.cwd(),
+    process.env.UMA_PLATFORM_GAME_RELEASES ?? '../../../uma-platform/content/authoring/ranker/game-releases', 'uma-farm/lanternwell/release.json'))
   // A production build without the Firebase web config would run signed out and every API call would get a 401.
   // Fail the build instead (apps/web/.env.production is committed).
   if (mode === 'production') {
@@ -112,9 +114,8 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5194,
       strictPort: true,
-      // `host: true` exposes the dev server on the LAN so the iPhone can load it directly.
-      host: true,
-      proxy: { '/api': { target: process.env.API_PROXY_TARGET ?? 'http://localhost:8101', changeOrigin: true } },
+      host: privateRelease ? '127.0.0.1' : true,
+      proxy: { '/api': { target: process.env.API_PROXY_TARGET ?? 'http://127.0.0.1:8101', changeOrigin: true } },
     },
     preview: { port: 5194 },
     build: {

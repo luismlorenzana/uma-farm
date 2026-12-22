@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { BadGatewayException } from '@nestjs/common'
 import { BucketFileSource, DirectoryFileSource, PrivatePackModule, type FileSource } from '@luismlorenzana/uma-server/content'
@@ -96,7 +97,12 @@ export function lanternwellSource(env: NodeJS.ProcessEnv = process.env, cwd = pr
     return lanternwellCatalogs(new BucketFileSource(env.STORY_BUCKET), 'private')
   }
   if (!env.STORY_BUCKET && env.NODE_ENV !== 'production' && env.AUTH_MODE === 'disabled') {
-    return lanternwellCatalogs(new DirectoryFileSource(resolve(cwd, '../../content/lanternwell')), 'development')
+    const local = new DirectoryFileSource(resolve(cwd, '../../content/lanternwell'))
+    const archive = resolve(cwd, env.UMA_PLATFORM_GAME_RELEASES ??
+      '../../../uma-platform/content/authoring/ranker/game-releases', 'uma-farm/lanternwell')
+    if (!existsSync(resolve(archive, LANTERNWELL_RELEASE_FILE))) return lanternwellCatalogs(local, 'development')
+    const mirror = new DirectoryFileSource(archive)
+    return lanternwellCatalogs({ read: async path => (await mirror.read(path)) ?? local.read(path) }, 'development')
   }
   return { read: async () => null, ready: async () => env.NODE_ENV !== 'production' }
 }

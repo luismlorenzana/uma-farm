@@ -68,7 +68,8 @@ async function world(t, { plan = true, master = true } = {}) {
       ] },
     })
   }
-  return { root, pack, platform, env: { STORY_DIR: pack, STORY_PLATFORM_DIR: platform } }
+  return { root, pack, platform, env: { STORY_DIR: pack, STORY_PLATFORM_DIR: platform,
+    ...(plan ? { STORY_RANKER_PLAN: join(platform, 'content/authoring/ranker/plan.json') } : {}) } }
 }
 
 test('tier selection uses native Uma franchise slots and leaves an empty current tier empty', async (t) => {
@@ -191,7 +192,7 @@ test('no master data: a dry run lists by id, a real run is refused before it wri
 
 test('no plan: --tier says to name the Umas; the command line names them one way', async (t) => {
   const { env } = await world(t, { plan: false })
-  await assert.rejects(scaffold({ tier: '1', env, log: quiet }), /No Ranker plan at .*--ids <id,…>/)
+  await assert.rejects(scaffold({ tier: '1', env, log: quiet }), /stories:import-canon.*--ids/)
   assert.deepEqual(parseArgs(['--tier', '1', '--dry-run']), { dryRun: true, tier: '1' })
   assert.deepEqual(parseArgs(['--', '--ids', `${id(1)},${id(2)}`, '--from', 'x']), { dryRun: false, ids: `${id(1)},${id(2)}`, from: 'x' })
   assert.throws(() => parseArgs(['--dry-run']), /Name the Umas: --tier <n> or --ids <id,…>/)
