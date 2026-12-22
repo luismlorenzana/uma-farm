@@ -25,7 +25,7 @@ const pools = (night: rpg.Night): [number, number, number][] => {
 export default function Streets({ seed, difficulty, onDone }: { seed: number; difficulty?: rpg.Difficulty; onDone: () => void }) {
   const { state, send } = useHost(), { canvas, arena, ready, failed } = useArena(), { night } = state
   const start = ({ bonds, noticed }: Tonight) => {
-    send({ type: 'rpg/night', order: { party: CAST.map(one => one.id), bonds, noticed, seed, heroes: CAST.map(one => heroSpec(one)), panes: [...new Set<rpg.Element>(['dream', 'tide', 'thorn', ...state.glass.filter(pane => pane === rpg.WALL_GLASS)])], ...(difficulty && { difficulty }) } })
+    send({ type: 'rpg/night', order: { party: CAST.map(one => one.id), bonds, noticed, seed, heroes: CAST.map(one => heroSpec(one, false, state.petals?.[one.id])), panes: [...new Set<rpg.Element>(['dream', 'tide', 'thorn', ...state.glass.filter(pane => pane === rpg.WALL_GLASS)])], ...(difficulty && { difficulty }) } })
   }
   return <div className="hw" style={VARIABLES as CSSProperties} data-ready={ready || undefined}>
     <canvas ref={canvas} className="hw-stage" />

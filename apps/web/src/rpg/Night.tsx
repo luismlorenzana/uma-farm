@@ -19,7 +19,7 @@ export default function Night({ which, who, seed, difficulty, onDone }: { which:
   // A fight you closed in the middle opens where it was.
   const [part, setPart] = useState<'evening' | 'walk' | 'cornered' | 'bloom' | 'fight'>(() => (state.fight ? 'fight' : which === 'masks' ? 'evening' : 'walk')), [tonight, setTonight] = useState<Tonight>({ bonds: [], noticed: false }), [walking, setWalking] = useState(false)
   const team = which === 'first' ? [who] : CAST
-  const order: rpg.Order = { party: team.map(one => one.id), bonds: tonight.bonds, noticed: tonight.noticed, encounter: which, seed, heroes: team.map(one => heroSpec(one, which === 'first')), ...(which !== 'first' && { panes: [...new Set<rpg.Element>(['dream', ...state.glass, 'tide', 'thorn'])].slice(0, 3) }), ...(difficulty && { difficulty }) }
+  const order: rpg.Order = { party: team.map(one => one.id), bonds: tonight.bonds, noticed: tonight.noticed, encounter: which, seed, heroes: team.map(one => heroSpec(one, which === 'first', state.petals?.[one.id])), ...(which !== 'first' && { panes: [...new Set<rpg.Element>(['dream', ...state.glass, 'tide', 'thorn'])].slice(0, 3) }), ...(difficulty && { difficulty }) }
   const fight = () => { const reply = send({ type: 'rpg/begin', order }); if (reply.ok) setPart('fight') }
 
   useEffect(() => {

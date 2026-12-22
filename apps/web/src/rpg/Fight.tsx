@@ -13,7 +13,7 @@ const W = WORDS.fight
 /** Events that aren't part of her turn: she steps back before anybody else moves. */
 const THEIRS = new Set<rpg.FightEvent['is']>(['round', 'turn', 'nip', 'swing', 'blow', 'bolt', 'rise', 'open', 'doze', 'crack'])
 type Kind = 'plain' | 'weak' | 'loss' | 'word' | 'good'
-interface Pop { id: number; at: string; text: string; kind: Kind }
+interface Pop { id: number; at: string; text: string; kind: Kind; row: number }
 export type Says = keyof typeof WORDS.says
 
 /** What the screen should show once one event has landed. The rules are already ahead; the picture catches up. */
@@ -40,6 +40,8 @@ function reflect(view: rpg.Fight, event: rpg.FightEvent, now: rpg.Fight): rpg.Fi
     case 'draw': return { ...view, lantern: { used: true, drawn: true } }
     case 'bloom': return { ...view, offer: false, foes: view.foes.map(one => ({ ...one, health: event.left[one.id] ?? one.health, dazzled: false, trouble: null })) }
     case 'rise': return foe(event.who, { dazzled: false, trouble: null, wary: !event.bare })
+    case 'flourish': return breath(view)
+    case 'warm': return { ...breath(view), heroes: breath(view).heroes.map(one => ({ ...one, health: event.left[one.id] ?? one.health, dazzled: one.dazzled && now.heroes.find(other => other.id === one.id)!.dazzled })) }
     case 'asked': return { ...view, offer: false }
     case 'spoke': return { ...view, asking: null }
     case 'thanks': return { ...view, asking: null, panes: now.panes, light: { ...view.light, now: event.left } }
@@ -67,7 +69,11 @@ export function Fight({ arena, onDone, known }: { arena: Arena; onDone: (report:
   const layer = useRef<HTMLDivElement>(null), said = useRef(known ?? new Set<Says>()), chain = useRef(0), count = useRef(0), stepped = useRef<string | null>(null), live = useRef(true)
   const many = view.heroes.length > 1, lead = view.heroes[0]!.id, hero = rpg.holder(view) ?? view.heroes.find(one => one.health > 0) ?? view.heroes[0]!, who = fighterOf(hero.id), standing = rpg.standing(view.foes)
 
-  const pop = useCallback((at: string, text: string, kind: Kind) => setPops(list => [...list.slice(-9), { id: ++count.current, at, text, kind }]), [])
+  const pop = useCallback((at: string, text: string, kind: Kind) => setPops(list => {
+    // Two stamps at once sit one above the other.
+    const rows = list.filter(one => one.kind === 'word' && kind === 'word').map(one => one.row)
+    return [...list.slice(-9), { id: ++count.current, at, text, kind, row: rows.includes(0) ? (rows.includes(1) ? 0 : 1) : 0 }]
+  }), [])
   const say = useCallback((key: Says, speaker: string) => { if (said.current.has(key)) return; said.current.add(key); setLine({ who: speaker, text: WORDS.says[key] }) }, [])
   useEffect(() => { if (!line) return; const timer = setTimeout(() => setLine(null), 2800); return () => clearTimeout(timer) }, [line])
 
@@ -92,6 +98,8 @@ export function Fight({ arena, onDone, known }: { arena: Arena; onDone: (report:
         else if (event.how === 'take') for (const one of event.mask === 1 ? ['lantern'] : rpg.standing(seen.heroes).map(one => one.id)) pop(one, '+', 'good')
         break
       }
+      case 'flourish': pop(event.whom ?? event.who, WORDS.flourish[event.which].pop, 'word'); break
+      case 'warm': hear('heal'); for (const one of rpg.standing(seen.heroes)) pop(one.id, '+', 'good'); break
       case 'spoke': pop(event.who, W.moods[event.mood], event.well ? 'word' : 'loss'); if (!event.well) setLine({ who: event.who, text: WORDS.ask[event.mood].badly }); break
       case 'thanks': if (event.pick === 'light') pop('lantern', '+' + rpg.NUMBERS.ask.light, 'good'); break
       case 'mask': pop(event.who, String(event.amount), 'weak'); break
@@ -197,6 +205,8 @@ export function Fight({ arena, onDone, known }: { arena: Arena; onDone: (report:
     setOpen(false)
     const why = rpg.whyNot(view, { do: how, at: forFriend(how) ? hero.id : standing[0]!.id })
     if (why) { sound.play('turn.no'); setLine({ who: hero.id, text: why }); return }
+    // Her part's skill can be for everybody at once.
+    if (how === 'part' && rpg.forAll(hero)) return void act({ do: 'part', at: hero.id })
     if (!forFriend(how) && (standing.length === 1 || (how === 'colour' && hero.style === 'spell'))) return void act({ do: how, at: standing[0]!.id })
     setPick(pick === how ? null : how); sound.play('turn.pick')
   }
@@ -225,7 +235,7 @@ export function Fight({ arena, onDone, known }: { arena: Arena; onDone: (report:
     {!over && <TurnLine view={view} />}
     {standing.map(foe => <FoeTag key={foe.id} foe={foe} view={view} aside={(focus !== null && focus !== foe.id) || (talk && view.asking !== null && view.asking.foe !== foe.id)} target={toFoe} onTap={() => void act({ do: asking ? 'ask' : pick!, at: foe.id })} />)}
     {swinging && !over && <p className="hw-warning">{W.goingFor}</p>}
-    {pops.map(one => <span key={one.id} data-at={one.at} className={'hw-pop hw-pop-' + one.kind} onAnimationEnd={() => setPops(list => list.filter(other => other.id !== one.id))}><b>{one.text}</b></span>)}
+    {pops.map(one => <span key={one.id} data-at={one.at} className={'hw-pop hw-pop-' + one.kind} data-row={one.row || undefined} onAnimationEnd={() => setPops(list => list.filter(other => other.id !== one.id))}><b>{one.text}</b></span>)}
     {line && !over && <p data-at={line.who} data-foe={view.foes.some(foe => foe.id === line.who) || undefined} className="hw-say" key={line.text}><span>{line.text}</span></p>}
 
     {!over && <LanternPanel view={view} open={open && choosing} usable={choosing && !view.lantern.used} hint={choosing && !view.lantern.used && many && rpg.missing(view) !== undefined && view.tint === null} target={toFriend && (pick === 'guard' || hero.part === 'shield')} onToggle={lantern} onMove={move => void act(move)} />}

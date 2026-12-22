@@ -61,7 +61,7 @@ export function Party({ view, pick, busy, helpers, onTap }: { view: rpg.Fight; p
   return <div className="hw-party">{view.heroes.map(hero => {
     const who = fighterOf(hero.id), out = hero.health <= 0, can = !busy && (pick === 'friend' ? !out : pick === 'pass' ? rpg.whyNot(view, { do: 'pass', at: hero.id }) === null : false)
     return <button type="button" key={hero.id} className="hw-face" style={{ '--hue': GLASS[hero.element].hue } as CSSProperties} disabled={busy || !pick || out} data-turn={view.turn === hero.id || undefined} data-out={out || undefined} data-floored={hero.dazzled || undefined}
-      data-can={can || undefined} data-helper={(can && helpers.includes(hero.id)) || undefined} data-about={WORDS.about.her} onClick={() => onTap(hero.id)} aria-label={`${who.name}, ${hero.health} of ${hero.most.health}${hero.dazzled ? ', ' + W.floored : ''}${can && pick === 'pass' ? ', ' + W.pass : ''}`}>
+      data-can={can || undefined} data-helper={(can && helpers.includes(hero.id)) || undefined} data-about={WORDS.about.her + (hero.flourish ? ' ' + WORDS.flourish[hero.flourish].does : '')} onClick={() => onTap(hero.id)} aria-label={`${who.name}, ${hero.health} of ${hero.most.health}${hero.dazzled ? ', ' + W.floored : ''}${can && pick === 'pass' ? ', ' + W.pass : ''}`}>
       <i className="hw-ring" data-full={hero.ring >= 100 || undefined} style={{ '--ring': hero.ring + '%' } as CSSProperties} /><Face who={who} down={out || hero.dazzled} /><b>{who.name}</b>
       {hero.perks.friend && <span className="hw-perks" data-about={WORDS.about.perks}>{(['friend', 'trusted', 'dating', 'trueLove'] as const).map(perk => <i key={perk} data-lit={hero.perks[perk] || undefined} />)}</span>}
       {storm && view.marked === hero.id && !out && <span className="hw-marked" data-about={WORDS.about.bolt}><Bolt /></span>}
@@ -95,6 +95,8 @@ export function LanternPanel({ view, open, usable, hint, target, onToggle, onMov
   </>
 }
 
+/** What the petal you've turned up does to one of her skills, for when you hold a finger on it. */
+const turned = (hero: rpg.Hero, on: rpg.Style | rpg.Part) => { const petal = hero.petals?.find(one => (rpg.PETALS[on] as readonly rpg.Petal[]).includes(one)); return petal ? ' ' + WORDS.petal[petal][1] : '' }
 /** What she can do, under the right thumb. Alone she has two; with the others, four. */
 export function Commands({ view, hero, who, pick, busy, onPick }: { view: rpg.Fight; hero: rpg.Hero; who: Fighter; pick: Pick | null; busy: boolean; onPick: (pick: Pick) => void }) {
   const element = view.tint ?? hero.element, many = view.heroes.length > 1, reach = hero.style === 'spell' ? W.all : hero.style === 'shot' ? W.twice : null
@@ -104,8 +106,8 @@ export function Commands({ view, hero, who, pick, busy, onPick }: { view: rpg.Fi
   }
   return <div className="hw-commands" aria-label="Commands" style={{ '--hers': GLASS[element].hue } as CSSProperties}>
     {rpg.canDuo(hero) && row('duo', WORDS.about.duo, <span>{W.duo}</span>, 0, 'hw-duo')}
-    {row('colour', WORDS.about.colour(GLASS[element].name, rpg.costOf(view, 'colour'), hero.style), <><Half element={element} side="left" /><span>{who.skill}</span>{many && reach && <i>{reach}</i>}</>, rpg.costOf(view, 'colour'), 'hw-colour')}
-    {many && row('part', WORDS.about.part[hero.part], <span>{who.gift}</span>, rpg.costOf(view, 'part'))}
+    {row('colour', WORDS.about.colour(GLASS[element].name, rpg.costOf(view, 'colour'), hero.style) + turned(hero, hero.style), <><Half element={element} side="left" /><span>{who.skill}</span>{many && reach && <i>{reach}</i>}</>, rpg.costOf(view, 'colour'), 'hw-colour')}
+    {many && row('part', WORDS.about.part[hero.part] + turned(hero, hero.part), <><span>{who.gift}</span>{rpg.forAll(hero) && <i>{W.all}</i>}</>, rpg.costOf(view, 'part'))}
     {row('strike', WORDS.about.strike, <span>{W.strike}</span>, 0)}
     {many && row('guard', WORDS.about.guard, <span>{W.guard}</span>, 0)}
     {pick && <p className="hw-who">{W.chooseFoe}</p>}

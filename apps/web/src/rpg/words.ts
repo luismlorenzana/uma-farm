@@ -1,6 +1,28 @@
 // Every word the Hollow shows. Short, in the Farm's teasing voice, and stand-ins until the stories bring her own.
+import type { rpg } from '@farm/domain'
+
 export const WORDS = {
   pick: { title: 'The Hollow', first: 'Her opening', firstNote: 'One of them, two lost things, and you', five: 'All five', fiveNote: 'Pass the light, and bring your glass', masks: 'The Herald', masksNote: 'Three masks, and an offer you can refuse' },
+  /** Her page: what makes her who she is in a fight, and the two petals you can turn over. */
+  page: {
+    title: 'Your five', back: 'Back', note: 'Turn a petal over whenever you like, before you go down.', flourish: 'Only she does this', on: (skill: string) => `When she uses ${skill}`,
+    style: { blade: 'Blade', shot: 'Shot', spell: 'Spell' }, part: { star: 'Star', trickster: 'Trickster', shield: 'Shield', healer: 'Healer', muse: 'Muse' },
+  },
+  /** One rule each. The pop is what's stamped on it when it happens. */
+  flourish: {
+    finisher: { name: 'And another', does: 'Sending one home gives her another go.', pop: 'And another!' },
+    jumps: { name: 'Catching', does: 'When a foe with a trouble goes home, it hops to the next one.', pop: 'It\'s catching' },
+    lends: { name: 'Take it away', does: 'Whoever she passes the light to hits a third harder.', pop: 'Take it away!' },
+    feeds: { name: 'Breathe', does: 'Whoever she covers gets 6 Breath.', pop: 'Breathe!' },
+    lowlight: { name: 'By candlelight', does: 'The darker your lantern, the more she heals.', pop: 'By candlelight' },
+  },
+  petal: {
+    through: ['Right through', 'It hits a second foe too, half as hard.'], thrift: ['Easy does it', 'It costs 2 Breath less.'], split: ['One each', 'Her two arrows find two foes.'],
+    focus: ['All for you', 'With one foe left, it gets the lot.'], warm: ['Warm the room', 'Everybody standing gets 3 health back.'],
+    long: ['Build to it', 'Each pass of the light adds more.'], steady: ['Cold open', 'It\'s harder from the start. Passes add nothing.'], spread: ['Pass it round', 'Her trouble lands on two of them.'], deep: ['It lingers', 'Her trouble lasts twice as long.'],
+    wall: ['All of you', 'She covers everybody, and doesn\'t hit back.'], thorns: ['Try me', 'She hits back twice as hard.'], all: ['Come here, all of you', 'She heals everybody, a little less each.'], lift: ['Good as new', 'Whoever she heals hits harder for two turns.'],
+    two: ['You and me', 'She lifts herself as well.'], swift: ['Go, go, go', 'Whoever she lifts moves next, if she hasn\'t yet.'],
+  } as Record<rpg.Petal, readonly [string, string]>,
   /** What you did today, before going down. */
   evening: {
     title: 'How was your evening?', work: 'You worked late', workNote: 'A reception at the assembly. One guest kept looking at her own bare hand.',

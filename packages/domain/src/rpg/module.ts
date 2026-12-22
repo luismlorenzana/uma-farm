@@ -2,7 +2,7 @@
 // take it as it is. A fight is kept whole, so closing the game in the middle loses nothing.
 import { refuse } from './contracts'
 import { lastMask, prepare, step, type Fight, type Move, type Order } from './battle'
-import type { Element } from './elements'
+import type { Element, Petals } from './elements'
 import { applyNight, backOut, beginNight, meet, type Night, type NightCommand } from './night'
 import { WALL_GLASS } from './streets'
 
@@ -12,6 +12,8 @@ export interface RpgState {
   night?: Night
   /** Each encounter's wins. */
   won: Record<string, number>
+  /** Which side of each petal you've turned up, for whoever you've changed. */
+  petals?: Record<string, Petals>
   /** The panes your lantern can hold. */
   glass: Element[]
 }
@@ -20,6 +22,8 @@ export type RpgCommand =
   | { type: 'rpg/move'; move: Move }
   /** After a loss: from the start, or from the mask you'd reached. */
   | { type: 'rpg/again'; from?: 'start' | 'mask' }
+  /** Turns a petal over: her colour's, or her part's. Only between nights. */
+  | { type: 'rpg/petal'; who: string; petals: Petals }
   /** Puts away a fight that's over, or a night that is. */
   | { type: 'rpg/leave' }
   | NightCommand
@@ -49,6 +53,9 @@ export function applyRpg(state: RpgState, command: RpgCommand): RpgState {
       if (!fight?.now.over) return refuse('Finish the fight first.')
       return { ...rest, ...(night && { night: night.meeting ? backOut(night, fight.now) : night }) }
     }
+    case 'rpg/petal':
+      if (fight || night) return refuse('Do that at home, before you go down.')
+      return { ...state, petals: { ...state.petals, [command.who]: command.petals } }
     case 'rpg/night':
       if (fight || (night && !night.over)) return refuse('You\'re out already.')
       return { ...state, night: beginNight(command.order) }

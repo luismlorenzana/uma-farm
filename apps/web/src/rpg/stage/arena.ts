@@ -496,6 +496,12 @@ export class Arena {
         await this.wait(420); await Promise.all(up.map(one => this.back(one.who.id))); foe.relax(true)
         return
       }
+      case 'flourish': { const { figure, who } = this.hero(event.whom ?? event.who); land(); this.burst(this.chest(figure), who.look.dress, 10, 0.6); return this.wait(140) }
+      case 'warm': {
+        const by = this.hero(event.by); this.choose(5); by.figure.pose(POSES.win, 110); land()
+        for (const { figure, down } of this.heroes.values()) if (!down) this.burst(this.chest(figure), '#d9ffe9', 7, 0.5)
+        await this.wait(260); return this.rest(event.by)
+      }
       case 'asked': this.lean(event.who); this.pace = 6; land(); return this.wait(360)
       case 'spoke': {
         const foe = this.at(event.who)

@@ -40,6 +40,10 @@ export const NUMBERS = {
   },
   /** What a lost thing leaves you if you answer it well, and how many panes your lantern can hold. */
   ask: { light: 10, panes: 6 },
+  /** What flourishes do: Breath for whoever's covered, and how much more a heal does with the lantern nearly out. */
+  flourish: { feeds: 6, lowlight: 0.8 },
+  /** What petals do to a skill, by name. */
+  petal: { through: 0.5, thrift: 2, focus: 1.5, warm: 3, long: 0.5, steady: 2.3, deep: 4, thorns: 2, all: 0.45, lift: 2 },
   /** What a coven woman gives when you take her offer, and how far her mask cracks if you say what she lost. */
   offer: { light: 30, health: 0.6, breath: 6, known: 0.35 },
 } as const

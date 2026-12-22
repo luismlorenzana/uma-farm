@@ -2,9 +2,10 @@ import { rpg } from '@farm/domain'
 import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, expect, it, vi } from 'vitest'
-import { CAST } from './cast'
+import { CAST, heroSpec } from './cast'
 import { Evening, type Tonight } from './Evening'
 import { HostProvider, type Host } from './host'
+import { Page } from './Page'
 import { SILENT } from './sound'
 import { id, table } from './testing'
 
@@ -65,4 +66,23 @@ it('offers the mask you\'d reached after a loss, or the start', async () => {
   expect(at.all('.hw-card button').map(one => one.textContent)).toEqual(['From her second mask', 'Start over'])
   await at.click(at.named('Start over'))
   expect(at.now()).toMatchObject({ over: null, round: 1 }); expect(at.box.querySelector('.hw-card')).toBeNull()
+})
+
+it('turns a petal over on her page, and takes it down with her', async () => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null); Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  const box = document.createElement('div'), root = createRoot(box); let state = rpg.startRpg()
+  const render = () => root.render(createElement(HostProvider, { value: { state, send: command => { state = rpg.applyRpg(state, command); render(); return { ok: true, state } }, muted: true, mute: () => undefined, still: true, turned: false, sound: SILENT } satisfies Host }, createElement(Page, { onDone: () => undefined })))
+  await act(async () => render())
+  const press = (text: string) => act(async () => { [...box.querySelectorAll('button')].find(one => (one.getAttribute('aria-label') ?? one.textContent)!.startsWith(text))!.click() })
+  await press('Linnet'); expect(box.textContent).toContain('Whoever she covers gets 6 Breath')
+  await press('All of you'); expect(state.petals).toEqual({ 'stand-in-linnet': [0, 1] })
+  expect([...box.querySelectorAll('[aria-pressed=true] b')].map(one => one.textContent)).toEqual(['Right through', 'All of you'])
+  expect(heroSpec(CAST[3]!, false, state.petals!['stand-in-linnet']).petals).toEqual(['through', 'wall'])
+  expect(heroSpec(CAST[3]!, true, state.petals!['stand-in-linnet']).petals).toBeUndefined()
+  await act(async () => root.unmount())
+})
+it('says whose rule it was when a flourish does something', async () => {
+  at = table('five'); at.moment('tansy', fight => { fight.foes[0]!.health = 1; fight.line = [id('sorrel')] }); await at.draw()
+  await at.click(at.named('Strike')); await at.click(at.named('Lost umbrella'))
+  expect(at.now()).toMatchObject({ again: true, turn: id('tansy') }); expect([...at.box.querySelectorAll('.hw-pop')].map(one => one.textContent)).toContain('And another!')
 })

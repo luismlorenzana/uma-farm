@@ -715,6 +715,22 @@ It's a real choice against a Full Bloom, on 150 nights each with no bonds:
 | **Always talk, and guess** | 83% | 48 | 52% |
 | **Always talk, and read them right** | Always | 96 | 73% |
 
+**Flourishes and petals** (HR22, HR25). **Your five**, on the Hollow's first page, opens each Heroine's own: her element, how she
+fights and her part, the one rule that's hers, and two petals. Tap a petal to turn it over, any time before you go down.
+
+| | Her flourish | Her colour's petal | Her part's petal |
+|---|---|---|---|
+| **Tansy** | Sending one home gives her another go | Hits a second foe too, or costs 2 Breath less | Each pass adds more, or it's harder from the start and passes add nothing |
+| **Bryony** | A trouble hops on when its foe goes home | Two arrows find two foes, or it costs less | Her trouble lands on two, or lasts twice as long |
+| **Sorrel** | Whoever she passes to hits a third harder | One foe left gets the lot, or everybody gets 3 health | Lifts herself too, or her friend moves next |
+| **Linnet** | Whoever she covers gets 6 Breath | As Tansy's | Hits back twice as hard, or covers everybody and doesn't |
+| **Marlow** | The darker the lantern, the more she heals | As Sorrel's | Her patient hits harder, or she heals everybody a little less |
+
+The first side is how she starts, and leaves her skill working the way you learned it. When a flourish does something, its name
+is stamped on whoever it happened to. Neither side is the right answer: with no bonds and careful play, the Herald is
+beaten 80% of the time with every first side up and 80% with every second, against 50% with no flourishes or petals. The
+other tables here were measured without them.
+
 **A night out,** from the evening before to home. You walk three streets with all five behind you: the market row, the tram
 bend and the café mile. Each has two lost things out on their beats, something from tonight's list lying about, and a lamp at
 the end, which you can't walk past. The Herald waits in the square after them.
@@ -747,7 +763,7 @@ the end, which you can't walk past. The Herald waits in the square after them.
 | **Flashing half of them**, playing carefully | Always | 84 | 79% |
 | **Meeting them head on, after supper for six** | Always | 84 | 99% |
 
-**Not built yet:** flourishes and petals, keepsakes, suppers, side doors, a lamp you mend by day, and freeing the
+**Not built yet:** the other flourishes, five petals each, keepsakes, suppers, side doors, a lamp you mend by day, and freeing the
 weakest ones with a flash. Going home and coming back starts a new night at the first street.
 
 **To play it,** start the preview's `farm-web` (or `pnpm web`) and open `http://localhost:5194/src/rpg/dev.html`. On a phone
@@ -760,6 +776,7 @@ a fight by itself. Her opening brings the next of five invented Heroines each ti
 | **How hard it is** | `packages/domain/src/rpg/numbers.ts`: every number, and what Stroll, Normal and Hard do. The tests say what has to stay true |
 | **The look** | `apps/web/src/rpg/theme.ts`: element colours and shapes, the interface's colours, how long a hit holds |
 | **The words** | `apps/web/src/rpg/words.ts` |
+| **Flourishes and petals** | `flourish` and `petal` in `numbers.ts`; which petals go together is `PETALS` in `elements.ts` |
 | **The streets** | `packages/domain/src/rpg/streets.ts`: what stands where, and each beat. The tests check you can walk everywhere |
 | **A night's Light** | `NIGHT` and `STREET_FIGHTS` in `numbers.ts`, and how lost things notice you in `NUMBERS.streets` |
 | **The bonds** | `bonds` and `ring` in `numbers.ts`. Who has which light comes from Uma Life |
