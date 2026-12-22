@@ -5,7 +5,7 @@ import { lazy, StrictMode, Suspense, useCallback, useEffect, useMemo, useRef, us
 import { createRoot } from 'react-dom/client'
 import { HostProvider, type Host, type Reply } from './host'
 import extension from './next'
-import { createHollowSound } from './sound'
+import { createHollowSound, SILENT, SOUND } from './sound'
 
 const KEY = 'farm.rpg-dev'
 const Screen = lazy(extension.screens[0]!.load)
@@ -14,7 +14,7 @@ const kept = (): rpg.RpgState => { try { return JSON.parse(localStorage.getItem(
 function Dev() {
   const [state, setState] = useState(kept), now = useRef(state)
   const [muted, setMuted] = useState(false), [size, setSize] = useState({ w: innerWidth, h: innerHeight })
-  const sound = useMemo(createHollowSound, [])
+  const sound = useMemo(() => (SOUND ? createHollowSound() : SILENT), [])
   useEffect(() => { const measure = () => setSize({ w: innerWidth, h: innerHeight }); addEventListener('resize', measure); return () => removeEventListener('resize', measure) }, [])
   const send = useCallback((command: rpg.RpgCommand): Reply => {
     try { now.current = rpg.applyRpg(now.current, command) } catch (error) { if (error instanceof rpg.Refusal) return { ok: false, why: error.message }; throw error }

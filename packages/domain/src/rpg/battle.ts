@@ -450,6 +450,18 @@ export function whatHappened(fight: Fight): 'no-colour' | 'let-it-swing' | 'hit-
   return blows > 0 ? 'let-it-swing' : wasted > 1 ? 'hit-the-same-one' : 'nearly'
 }
 
+/** Where her latest mask cracked, exactly as it was, by playing the same moves again. Nothing, before one has. If the numbers
+ * have changed since and a move no longer fits, it stops at the last one that did. */
+export function lastMask(order: Order, moves: readonly Move[]): { now: Fight; moves: Move[] } | null {
+  let now = prepare(order), found: { now: Fight; moves: Move[] } | null = null
+  for (const [i, move] of moves.entries()) {
+    if (now.over || whyNot(now, move)) break
+    now = step(now, move)
+    if (now.events.some(event => event.is === 'mask')) found = { now, moves: moves.slice(0, i + 1) }
+  }
+  return found
+}
+
 export function result(fight: Fight): BattleReport | null {
   if (!fight.over) return null
   const fought = fight.heroes.map(hero => hero.id), cost = fight.foes.some(foe => foe.masks) ? N.spark.boss : N.spark.fight

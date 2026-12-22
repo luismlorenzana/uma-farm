@@ -1,7 +1,7 @@
 // The Hollow's slice of a save: the fight in progress and what's been won. Shaped as uma-engine's `Module`, so the shell can
 // take it as it is. A fight is kept whole, so closing the game in the middle loses nothing.
 import { refuse } from './contracts'
-import { prepare, step, type Fight, type Move, type Order } from './battle'
+import { lastMask, prepare, step, type Fight, type Move, type Order } from './battle'
 import type { Element } from './elements'
 
 export interface RpgState {
@@ -14,7 +14,8 @@ export interface RpgState {
 export type RpgCommand =
   | { type: 'rpg/begin'; order: Order }
   | { type: 'rpg/move'; move: Move }
-  | { type: 'rpg/again' }
+  /** After a loss: from the start, or from the mask you'd reached. */
+  | { type: 'rpg/again'; from?: 'start' | 'mask' }
   | { type: 'rpg/leave' }
 
 export const startRpg = (): RpgState => ({ won: {}, glass: [] })
@@ -34,7 +35,7 @@ export function applyRpg(state: RpgState, command: RpgCommand): RpgState {
     }
     case 'rpg/again':
       if (fight?.now.over !== 'lost') return refuse('You can only try again after a loss.')
-      return { ...state, fight: { order: fight.order, now: prepare(fight.order), moves: [], tries: fight.tries + 1 } }
+      return { ...state, fight: { order: fight.order, ...((command.from === 'mask' && lastMask(fight.order, fight.moves)) || { now: prepare(fight.order), moves: [] }), tries: fight.tries + 1 } }
     case 'rpg/leave': {
       if (!fight?.now.over) return refuse('Finish the fight first.')
       const { fight: _, ...rest } = state

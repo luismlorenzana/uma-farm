@@ -23,3 +23,13 @@ export function Glass({ who, hues, title, fast }: { who: Fighter; hues: readonly
     <strong>{title}</strong>
   </div>
 }
+
+/** Her mask, splitting down the middle. */
+export const Cracking = ({ from, title }: { from: string; title: string }) => <div className="hw-window hw-cracking">
+  <svg viewBox="-422 -195 844 390" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path className="hw-shard-left" d="M-150-120Q-80-150 4-146L-22-60L24-10L-12 50L6 158Q-140 90-150-120z" fill={from} />
+    <path className="hw-shard-right" d="M4-146Q90-150 154-120Q146 88 6 158L-12 50L24-10L-22-60z" fill={from} />
+    <g className="hw-shard-left"><path d="M-112-34Q-70-74-30-36Q-70-2-112-34z" fill="#17161a" /></g><g className="hw-shard-right"><path d="M38-36Q80-74 118-34Q78-2 38-36z" fill="#17161a" /></g>
+  </svg>
+  <strong>{title}</strong>
+</div>

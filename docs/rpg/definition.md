@@ -1,9 +1,10 @@
 # The Hollow · Uma Farm's RPG
 
-> **Status: 21 December 2026. Two fights are built** and playable by themselves ([how to open them](#whats-built)): the first
-> one, and the first with all five. The rest is still a definition. It says what the night half of the new Uma Farm is, for `/next/rpg`. The live game's Hollow stays as
-> it is. Calls are numbered HR1–HR34 so you can answer by number. Those two fights' numbers come from their real rules. The
-> others are starting points, checked with a small model (`node docs/rpg/model.mjs`), not with a player.
+> **Status: 21 December 2026. Three fights are built** and playable by themselves ([how to open them](#whats-built)): the
+> first one, the first with all five, and a boss with three masks, with your bonds in it. The rest is still a definition. It
+> says what the night half of the new Uma Farm is, for `/next/rpg`. The live game's Hollow stays as it is. Calls are numbered
+> HR1–HR34 so you can answer by number. The built fights' numbers come from their real rules. The others are starting points,
+> checked with a small model (`node docs/rpg/model.mjs`), not with a player. **Sound is off for now,** as you asked.
 
 ## The short answer
 
@@ -444,7 +445,7 @@ A Lieutenant has the first and the last. A Queen wears a second pact mask, with 
 
 **When a mask cracks, all five strike together,** straight into the next one. Then she makes you an **offer**: rest the
 lantern, for the glass in it; save one Heroine, for another. If you met her by day and noticed what she lost, there's one
-more answer, and it cracks the next mask halfway. She acts twice a round, and Wary applies to her too.
+more answer, and it takes the next mask down to a third. She acts twice a round, and Wary applies to her too.
 
 **Each coven has one rule, and all nine of its women use it.** Learn it on a Lieutenant, face it whole on the Queen.
 
@@ -544,7 +545,8 @@ motion on, holds stay and shakes and tilts go.
 - **By day** the city has radio pop. **In the streets** it's a slow music box over a soft beat. **In a fight** the same tune
   comes back fast, with a voice.
 - **Each pass in a chain adds a layer** and lifts the chime one note, so a perfect chain sounds like a phrase finishing.
-- **Everything works with the sound off.** Plenty of phones are muted.
+- **Everything works with the sound off.** Plenty of phones are muted. It's how the game plays today: sound is parked until
+  you want it, behind one switch (`SOUND` in `apps/web/src/rpg/sound.ts`), and there's no mute button.
 
 **HR34. These are the moments that need a sound.** The engine plays them and Stand-in Art makes them. "First" means the
 playable piece needs it. Every chime is a note of D minor pentatonic, and the fight music stays in D minor, so they always
@@ -663,7 +665,7 @@ The rules are pure and seeded, `(state, command) → state`, and every fight can
 ### What's built
 
 **Her opening,** from the street going grey to the win: the walk with the lantern raised or lowered, the corner, her first
-Bloom, the fight, both endings, trying again, sound, and closing the game half-way through.
+Bloom, the fight, both endings, trying again, and closing the game half-way through.
 
 **All five,** against an umbrella, a suitcase and a clock: one mixed turn line, passing the light, the lantern's glass, Full
 Bloom, guarding and the five parts, troubles and openings, and foes who hit weaknesses back. Each new idea is spoken up for
@@ -678,7 +680,27 @@ once, by whoever it helps, the first time it's useful. There are two good ways t
 
 That's 400 tries each, by a simple player in code.
 
-**Not built yet:** exploring, asking, her Colour, flourishes and petals, bonds in a fight, and bosses with masks.
+**The Herald,** a boss from Storm with three masks. Her lightning falls on whoever last held the light, and a mark shows who
+that is. She acts twice a round. A cracked mask brings all five in at once, then she leans in with an offer: rest the lantern
+for its glass, or mend everyone for their Breath. Lose, and you can go back to the mask you'd reached.
+
+**Your bonds, at night.** Until Uma Life's real days are here, the fight starts by asking how your evening was. Its answer
+is what you bring down with you:
+
+| Your evening | What it does in the fight | You win on Normal | Rounds |
+|---|---|---|---|
+| **None of it** (for comparison) | Nothing | 72% | 9 |
+| **You worked late** | You noticed what the Herald lost. Say so when she makes her offer, and she's dazzled, with only a third of that mask left | 96% | 7 |
+| **Supper for six** | Every one of them is a **Friend** and **Trusted**: the two attackers follow up each other's hits, the other three step in front of a blow that would put somebody out, and every pass counts double | Always | 7 |
+| **An evening in with one of them** | She has all four: **Dating** makes her 15% tougher and stronger, and **True Love** gives her a **Duo Bloom** with you, once a fight. The others are Friends | Always | 6 |
+
+That's 250 tries each, by the same kind of player. Only striking never wins, whatever your evening was. Her **Colour** is
+built too: a ring round her picture that her own habit fills, and a full one makes her next move free and half as strong again.
+
+**Every moment reads without sound.** The warnings are marks, a red edge when the lantern's low, words on the hit, and what
+she answers when you turn her down.
+
+**Not built yet:** exploring, asking, flourishes and petals.
 
 **To play it,** start the preview's `farm-web` (or `pnpm web`) and open `http://localhost:5194/src/rpg/dev.html`. On a phone
 on the same Wi-Fi, use the Mac's address in place of `localhost`. It isn't in the built game: `/next/rpg` opens it once the
@@ -690,10 +712,12 @@ opening brings the next of five invented Heroines each time you win it.
 | **How hard it is** | `packages/domain/src/rpg/numbers.ts`: every number, and what Stroll, Normal and Hard do. The tests say what has to stay true |
 | **The look** | `apps/web/src/rpg/theme.ts`: element colours and shapes, the interface's colours, how long a hit holds |
 | **The words** | `apps/web/src/rpg/words.ts` |
+| **The bonds** | `bonds` and `ring` in `numbers.ts`. Who has which light comes from Uma Life |
+| **The sound** | `SOUND` in `apps/web/src/rpg/sound.ts`, on or off |
 | **The glass** | `shine` in `packages/domain/src/rpg/battle.ts`, one rule. Give a fight no panes and it plays without |
 
-**Stand-ins to replace:** the figures are paper drawings made in code (`art/paper.ts`), and the sounds are made by the phone
-(`sound.ts`).
+**Stand-ins to replace:** the figures are paper drawings made in code (`art/paper.ts`), and the evening's three answers
+(`Evening.tsx`), once Uma Life sends real bonds.
 
 ## What needs your taste
 
