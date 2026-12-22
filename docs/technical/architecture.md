@@ -581,7 +581,7 @@ pnpm lint && pnpm test && pnpm build
   `content/story/` (read by the game's own reader, its errors and notes shown with counts; nothing blocks), the chapter
   drafts in `docs/story/chapters/`, and the game's
   story code, on every request. Its only write is the owner's reviews, to `content/story/reviews.json`. It has no
-  dependencies, binds to 127.0.0.1 and refuses other hosts. `pnpm stories:import-pack` brings in the Umas' pictures.
+  dependencies, binds to 127.0.0.1 and refuses other hosts. `pnpm stories:import-canon` installs the neutral Farm roster and story handoff.
 
 ## The live docs
 

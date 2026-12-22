@@ -45,7 +45,7 @@ export function profileRef(owner: string, { kind, profile }: LanternwellScope): 
 }
 
 function canonRef(owner: string): ProfileRef {
-  return { id: JSON.stringify([owner, 'lanternwell-canon']), owner, family: 'canon', kind: 'accepted', profile: 'canon' }
+  return { id: JSON.stringify([owner, 'lanternwell-canon-souls']), owner, family: 'canon', kind: 'accepted', profile: 'canon' }
 }
 
 function isArchivedProfileKey(id: unknown, owner: string, kind: LanternwellScope['kind'], profile: string) {

@@ -15,7 +15,7 @@ export function mayorIdentity(input: unknown): MayorIdentity {
   return { name, pronouns }
 }
 
-export const CANON_SAVE_PATH = '/api/save/lanternwell'
+export const CANON_SAVE_PATH = '/api/save/lanternwell-souls'
 export const CANON_SAVE_FAMILY = 'lanternwell-canon'
 
 export interface CanonSave {

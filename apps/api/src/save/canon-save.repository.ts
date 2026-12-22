@@ -43,14 +43,14 @@ export class FirestoreCanonSaves implements CanonSaveRepository {
   }
 
   async load(owner: string) {
-    return this.envelope(await this.db().collection('lanternwellCanonSaves').doc(owner).get(), owner)
+    return this.envelope(await this.db().collection('lanternwellSoulSaves').doc(owner).get(), owner)
   }
 
   put(owner: string, baseRevision: number, save: CanonSave) {
     const encoded = cloudJsonValue(save)
     if (Buffer.byteLength(encoded) > 950_000) throw new CanonCloudSizeError()
     const db = this.db()
-    const ref = db.collection('lanternwellCanonSaves').doc(owner)
+    const ref = db.collection('lanternwellSoulSaves').doc(owner)
     return db.runTransaction(async tx => {
       const current = this.envelope(await tx.get(ref), owner)
       const next = nextEnvelope(current, baseRevision, save)
