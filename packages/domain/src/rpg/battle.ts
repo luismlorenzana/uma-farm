@@ -1,11 +1,11 @@
 // The Hollow's battle (docs/rpg/definition.md): pure, seeded and replayable. A state and a move give the next state and the
 // events that led there, in order, which is all a screen needs to play it.
-import { refuse, type BattleOrder, type BattleReport, type Moment } from './contracts'
-import { OPPOSITE, TROUBLES, troubleOf, type Element, type Part, type Style, type Trouble } from './elements'
+import { refuse, type BattleOrder, type BattleReport, type Moment, type PerkName } from './contracts'
+import { OPPOSITE, TROUBLES, troubleOf, type Element, type Habit, type Part, type Style, type Trouble } from './elements'
 import { encounter, type FoeSpec } from './encounters'
 import { DIFFICULTY, NUMBERS as N, type Difficulty } from './numbers'
 
-export interface HeroSpec { id: string; element: Element; style: Style; part: Part; health: number; power: number; pace: number; breath: number }
+export interface HeroSpec { id: string; element: Element; style: Style; part: Part; habit: Habit; health: number; power: number; pace: number; breath: number }
 export interface Hero extends HeroSpec {
   most: { health: number; breath: number }
   /** Knocked down by her opposite: until her own turn she can't take the light or stand in front of anyone (HR14). */
@@ -16,6 +16,12 @@ export interface Hero extends HeroSpec {
   answers: boolean
   /** Turns left of hitting harder. */
   bright: number
+  /** Her Colour, 0 to 100. */
+  ring: number
+  /** Her bond's perks that are lit tonight. Life says which. */
+  perks: Record<PerkName, boolean>
+  /** What she has already done for a friend: her extra hit this round, her rescue and her strike with you this fight. */
+  did: { follow: boolean; save: boolean; duo: boolean }
 }
 export interface Foe extends FoeSpec {
   most: number
@@ -27,19 +33,24 @@ export interface Foe extends FoeSpec {
   swinging: boolean
   /** Who she's looking at: `lantern`, or a Heroine. */
   aim: string
+  /** Which mask she's wearing. */
+  mask: number
+  /** Storm only: whether lightning is what comes next. */
+  bolt: boolean
   trouble: Trouble | null
   /** Moves until it wears off. */
   troubled: number
 }
 
 export type Move =
-  | { do: 'strike' | 'colour' | 'part' | 'guard' | 'pass' | 'rekindle'; at: string }
+  | { do: 'strike' | 'colour' | 'part' | 'duo' | 'guard' | 'pass' | 'rekindle'; at: string }
   | { do: 'shine'; pane: Element }
-  | { do: 'draw' | 'bloom' | 'hold' }
+  | { do: 'draw' | 'bloom' | 'hold' | 'take' | 'refuse' | 'know' }
+type Blow = 'strike' | 'colour' | 'part' | 'answer' | 'follow' | 'duo'
 export type FightEvent =
   | { is: 'round'; n: number }
   | { is: 'turn'; who: string }
-  | { is: 'hit'; by: string; at: string; how: 'strike' | 'colour' | 'part' | 'answer'; element: Element | null; amount: number; weak: boolean; left: number }
+  | { is: 'hit'; by: string; at: string; how: Blow; element: Element | null; amount: number; weak: boolean; left: number }
   | { is: 'opened'; who: string; trouble: Trouble }
   | { is: 'trouble'; who: string; trouble: Trouble }
   | { is: 'dazzled'; who: string; stopped: boolean }
@@ -60,6 +71,13 @@ export type FightEvent =
   | { is: 'crack'; who: string; amount: number; left: number }
   | { is: 'nip'; by: string; at: string; on: string; amount: number; left: number }
   | { is: 'swing'; by: string }
+  | { is: 'bolt'; by: string; at: string; on: string; amount: number; left: number }
+  | { is: 'mask'; who: string; mask: number; element: Element; amount: number; left: number }
+  | { is: 'offered'; who: string; mask: number }
+  | { is: 'answered'; how: 'take' | 'refuse' | 'know'; mask: number }
+  | { is: 'full-colour'; who: string }
+  | { is: 'duo'; who: string }
+  | { is: 'saved'; who: string; by: string }
   | { is: 'blow'; by: string; on: string; amount: number; left: number }
   | { is: 'floored'; who: string }
   | { is: 'foe-again'; who: string }
@@ -91,16 +109,22 @@ export interface Fight {
   again: boolean
   /** They're all down: strike together, or carry on. */
   offer: boolean
+  /** She's waiting for an answer: which mask just cracked. */
+  deal: number | null
+  /** You noticed what she lost, by day. */
+  noticed: boolean
+  /** Who last held the light. Storm women look for her. */
+  marked: string | null
   /** How often the light has been passed in this chain, and who has held it. */
   chain: { count: number; held: string[] }
   over: 'won' | 'lost' | null
   /** What a loss was about, for her hint. */
-  tally: { colours: number; blows: number; wasted: number; passes: number; shines: number }
+  tally: { colours: number; blows: number; wasted: number; passes: number; shines: number; bolts: number }
   moments: Moment[]
   /** What the last step did, in order. */
   events: FightEvent[]
 }
-export interface Order extends BattleOrder { heroes: HeroSpec[]; panes?: Element[]; difficulty?: Difficulty }
+export interface Order extends BattleOrder { heroes: HeroSpec[]; panes?: Element[]; noticed?: boolean; difficulty?: Difficulty }
 
 /** mulberry32: the same seed and count give the same roll on every device. */
 function roll(fight: Fight): number {
@@ -112,7 +136,8 @@ function roll(fight: Fight): number {
 const pick = <T>(fight: Fight, list: readonly T[]): T => list[Math.floor(roll(fight) * list.length)]!
 export const standing = <T extends { health: number }>(list: readonly T[]): T[] => list.filter(one => one.health > 0)
 const paceOf = (one: Hero | Foe) => ('trouble' in one && one.trouble === 'snared' ? 0 : one.pace)
-const byPace = (fight: Fight) => [...standing<Hero | Foe>(fight.heroes), ...standing<Hero | Foe>(fight.foes)].sort((a, b) => paceOf(b) - paceOf(a)).map(one => one.id)
+const byPace = (fight: Fight) => [...standing<Hero | Foe>(fight.heroes), ...standing<Hero | Foe>(fight.foes)]
+  .flatMap(one => ('turns' in one && one.turns ? [{ id: one.id, pace: paceOf(one) }, { id: one.id, pace: paceOf(one) - 5 }] : [{ id: one.id, pace: paceOf(one) }])).sort((a, b) => b.pace - a.pace).map(one => one.id)
 const fits = (element: Element, foe: Pick<Foe, 'element'>) => OPPOSITE[foe.element] === element
 const isOpen = (foe: Foe) => !foe.dazzled && !foe.wary
 export const holder = (fight: Fight): Hero | undefined => fight.heroes.find(one => one.id === fight.turn)
@@ -123,20 +148,27 @@ export function prepare(order: Order): Fight {
   const { light, foes, id, gentle = false } = encounter(order.encounter, lead.element), scale = DIFFICULTY[order.difficulty ?? 'normal'], most = Math.round(light * scale.light)
   const fight: Fight = {
     encounter: id, gentle, seed: order.seed, rolls: 0, round: 0, light: { now: most, most }, lantern: { used: false, drawn: false }, panes: order.panes ?? [], tint: null,
-    heroes: order.heroes.map(hero => ({ ...hero, ...(gentle && { style: 'blade' as const }), most: { health: hero.health, breath: hero.breath }, dazzled: false, guards: [], answers: false, bright: 0 })),
-    foes: foes.map(foe => {
-      const health = Math.round(foe.health * scale.foeHealth)
-      return { ...foe, health, most: health, power: Math.round(foe.power * scale.foePower), dazzled: false, wary: false, swinging: false, aim: 'lantern', trouble: null, troubled: 0 }
+    heroes: order.heroes.map(hero => {
+      const perks = order.bonds.find(bond => bond.heroine === hero.id)?.perks ?? { friend: false, trusted: false, dating: false, trueLove: false }, more = perks.dating ? N.bonds.radiant : 1, health = Math.round(hero.health * more)
+      return { ...hero, ...(gentle && { style: 'blade' as const }), health, power: hero.power * more, most: { health, breath: hero.breath }, dazzled: false, guards: [], answers: false, bright: 0, ring: 0, perks, did: { follow: false, save: false, duo: false } }
     }),
-    line: [], turn: null, again: false, offer: false, chain: { count: 0, held: [] }, over: null, tally: { colours: 0, blows: 0, wasted: 0, passes: 0, shines: 0 }, moments: [], events: [],
+    foes: foes.map(foe => {
+      const strong = (power: number) => Math.round(power * scale.foePower), health = Math.round(foe.health * scale.foeHealth)
+      const masks = foe.masks?.map(mask => ({ ...mask, health: Math.round(mask.health * scale.foeHealth), power: strong(mask.power), bolt: strong(mask.bolt) }))
+      return { ...foe, health, most: health, power: strong(foe.power), ...(masks && { masks }), dazzled: false, wary: false, swinging: false, aim: 'lantern', mask: 0, bolt: true, trouble: null, troubled: 0 }
+    }),
+    line: [], turn: null, again: false, offer: false, deal: null, noticed: order.noticed ?? false, marked: null, chain: { count: 0, held: [] }, over: null, tally: { colours: 0, blows: 0, wasted: 0, passes: 0, shines: 0, bolts: 0 }, moments: [], events: [],
   }
   for (const foe of fight.foes) foe.aim = look(fight, foe)
   runOn(fight)
   return fight
 }
 
-/** What her skills cost right now. After four passes they're free. */
-export const costOf = (fight: Fight, how: 'colour' | 'part') => (fight.chain.count >= N.pass.free ? 0 : how === 'colour' ? N.colourCost : N.partCost)
+/** Her Colour is full and she'll use it on her next skill, unless she's keeping it to strike with you. */
+export const inFullColour = (hero: Hero) => hero.ring >= 100 && !canDuo(hero)
+export const canDuo = (hero: Hero) => hero.ring >= 100 && hero.perks.trueLove && !hero.did.duo
+/** What her skills cost right now. After four passes, or in full colour, they're free. */
+export const costOf = (fight: Fight, how: 'colour' | 'part') => { const hero = holder(fight); return fight.chain.count >= N.pass.free || (hero && inFullColour(hero)) ? 0 : how === 'colour' ? N.colourCost : N.partCost }
 /** Whether her part's skill is for a friend and not for a foe. */
 export const helps = (part: Part) => part === 'shield' || part === 'healer' || part === 'muse'
 
@@ -145,11 +177,14 @@ export function whyNot(fight: Fight, move: Move): string | null {
   if (fight.over) return 'This fight is over.'
   const hero = holder(fight), friend = 'at' in move ? fight.heroes.find(one => one.id === move.at) : undefined
   if (!hero) return 'It isn\'t her turn.'
+  if (move.do === 'take' || move.do === 'refuse' || move.do === 'know') return fight.deal === null ? 'Nobody has offered you anything.' : move.do === 'know' && !fight.noticed ? 'You don\'t know what she lost.' : null
+  if (fight.deal !== null) return 'She\'s waiting for an answer.'
   switch (move.do) {
     case 'strike': case 'colour': case 'part':
       if (move.do !== 'strike' && hero.breath < costOf(fight, move.do)) return 'She\'s out of Breath. A Strike gets some back.'
       if (move.do === 'part' && helps(hero.part)) return friend?.health || (hero.part === 'shield' && move.at === 'lantern') ? null : 'Pick somebody who\'s still standing.'
       return standing(fight.foes).some(one => one.id === move.at) ? null : 'Pick somebody who\'s still standing.'
+    case 'duo': return !canDuo(hero) ? 'Not yet. Her Colour isn\'t full.' : standing(fight.foes).some(one => one.id === move.at) ? null : 'Pick somebody who\'s still standing.'
     case 'guard': return move.at === 'lantern' || friend?.health ? null : 'Pick somebody who\'s still standing.'
     case 'pass':
       if (!fight.again) return 'She can pass the light once she\'s knocked somebody down.'
@@ -174,45 +209,52 @@ export function step(before: Fight, move: Move): Fight {
   if (why) return refuse(why)
   const fight: Fight = {
     ...before, light: { ...before.light }, lantern: { ...before.lantern }, line: [...before.line], chain: { count: before.chain.count, held: [...before.chain.held] }, tally: { ...before.tally }, moments: [...before.moments], events: [],
-    heroes: before.heroes.map(one => ({ ...one })), foes: before.foes.map(one => ({ ...one })),
+    heroes: before.heroes.map(one => ({ ...one, did: { ...one.did } })), foes: before.foes.map(one => ({ ...one })),
   }
   const hero = holder(fight)!, friend = 'at' in move ? fight.heroes.find(one => one.id === move.at) : undefined, foe = 'at' in move ? fight.foes.find(one => one.id === move.at) : undefined
+  // In full colour her skill is free and hits half as hard again.
+  const full = (move.do === 'colour' || move.do === 'part') && inFullColour(hero) ? N.ring.more : 1
+  if (full > 1) { fight.events.push({ is: 'full-colour', who: hero.id }) }
   switch (move.do) {
     case 'strike': hero.breath = Math.min(hero.most.breath, hero.breath + N.strikeBreath); return after(fight, hero, land(fight, hero, foe!, 1, 'strike', null))
     case 'colour': {
-      hero.breath -= costOf(fight, 'colour'); fight.tally.colours++
+      hero.breath -= costOf(fight, 'colour'); fight.tally.colours++; if (full > 1) hero.ring = 0
       const element = fight.tint ?? hero.element, hits = hero.style === 'spell' ? standing(fight.foes) : hero.style === 'shot' ? [foe!, foe!] : [foe!]
       let down = false
-      for (const one of hits) if (one.health > 0) down = land(fight, hero, one, N.colour[hero.style], 'colour', element) || down
+      for (const one of hits) if (one.health > 0) down = land(fight, hero, one, N.colour[hero.style] * full, 'colour', element) || down
       return after(fight, hero, down)
     }
     case 'part': {
       const element = fight.tint ?? hero.element
-      hero.breath -= costOf(fight, 'part')
+      hero.breath -= costOf(fight, 'part'); if (full > 1) hero.ring = 0
       switch (hero.part) {
-        case 'star': return after(fight, hero, land(fight, hero, foe!, N.star.hit + N.star.chain * fight.chain.count, 'part', element))
+        case 'star': return after(fight, hero, land(fight, hero, foe!, (N.star.hit + N.star.chain * fight.chain.count) * full, 'part', element))
         case 'trickster': {
-          const down = land(fight, hero, foe!, N.trouble, 'part', element), trouble = troubleOf(element), up = standing(fight.foes)
+          const down = land(fight, hero, foe!, N.trouble * full, 'part', element), trouble = troubleOf(element), up = standing(fight.foes)
           // Drenched runs off onto whoever's beside her.
           for (const one of trouble === 'drenched' ? up.slice(Math.max(0, up.indexOf(foe!)), up.indexOf(foe!) + 2) : [foe!]) if (one.health > 0) { one.trouble = trouble; one.troubled = 2; fight.events.push({ is: 'trouble', who: one.id, trouble }) }
           return after(fight, hero, down)
         }
         case 'shield': return stand(fight, hero, [...new Set([hero.id, move.at, 'lantern'])], true)
         case 'healer': {
-          const amount = Math.min(N.heal, friend!.most.health - friend!.health)
+          fill(hero, 'heal'); const amount = Math.min(Math.round(N.heal * full), friend!.most.health - friend!.health)
           friend!.health += amount; friend!.dazzled = false; fight.events.push({ is: 'heal', by: hero.id, at: friend!.id, amount, left: friend!.health })
           return end(fight, hero)
         }
-        case 'muse': friend!.bright = N.bright.turns + (friend === hero ? 1 : 0); fight.events.push({ is: 'bright', by: hero.id, at: friend!.id }); return end(fight, hero)
+        case 'muse': fill(hero, 'lift'); friend!.bright = N.bright.turns + (friend === hero ? 1 : 0); fight.events.push({ is: 'bright', by: hero.id, at: friend!.id }); return end(fight, hero)
       }
       break
     }
+    case 'duo':
+      hero.ring = 0; hero.did.duo = true; fight.events.push({ is: 'duo', who: hero.id }); fight.moments.push({ kind: 'duo-bloom', by: hero.id })
+      return after(fight, hero, land(fight, hero, foe!, N.bonds.duo, 'duo', OPPOSITE[foe!.element]))
+    case 'take': case 'refuse': case 'know': return answer(fight, hero, move.do)
     case 'guard': hero.breath = Math.min(hero.most.breath, hero.breath + N.guardBreath); return stand(fight, hero, [...new Set([hero.id, move.at])], false)
     case 'pass':
-      fight.chain.count++; fight.chain.held.push(friend!.id); fight.tally.passes++; fight.turn = friend!.id; fight.again = fight.offer = false; fight.tint = null
+      fight.chain.count += hero.perks.trusted || friend!.perks.trusted ? N.bonds.trusted : 1; fight.chain.held.push(friend!.id); fight.marked = friend!.id; fill(friend!, 'held'); fight.tally.passes++; fight.turn = friend!.id; fight.again = fight.offer = false; fight.tint = null
       friend!.breath = Math.min(friend!.most.breath, friend!.breath + N.pass.breath); if (hero.bright) hero.bright--
       fight.events.push({ is: 'pass', by: hero.id, to: friend!.id, count: fight.chain.count })
-      if (fight.chain.count === N.pass.free) fight.moments.push({ kind: 'perfect-chain', by: friend!.id })
+      if (fight.chain.held.length === 5) fight.moments.push({ kind: 'perfect-chain', by: friend!.id })
       return fight
     case 'shine': fight.lantern.used = true; fight.light.now -= N.shine; fight.tint = move.pane; fight.tally.shines++; fight.events.push({ is: 'shine', pane: move.pane, who: hero.id, left: fight.light.now }); return fight
     case 'draw': fight.lantern = { used: true, drawn: true }; fight.events.push({ is: 'draw' }); return fight
@@ -235,8 +277,8 @@ export function step(before: Fight, move: Move): Fight {
 
 const powerOf = (hero: Hero) => hero.power * (hero.bright ? 1 + N.bright.more : 1)
 /** Lands one hit. True when it knocked her down, through her weakness or through a trouble this way of fighting opens. */
-function land(fight: Fight, hero: Hero, foe: Foe, times: number, how: 'strike' | 'colour' | 'part' | 'answer', element: Element | null): boolean {
-  const weak = element !== null && fits(element, foe), opens = foe.trouble && how !== 'answer' ? TROUBLES[foe.trouble].opens : null
+function land(fight: Fight, hero: Hero, foe: Foe, times: number, how: Blow, element: Element | null): boolean {
+  const weak = element !== null && fits(element, foe), extra = how === 'answer' || how === 'follow', opens = foe.trouble && !extra ? TROUBLES[foe.trouble].opens : null
   const opened = opens !== null && (opens === 'any' || opens === hero.style) && isOpen(foe)
   const base = powerOf(hero) * times * (weak ? N.weakness : element === foe.element ? N.ownColour : 1) * (1 + N.pass.step * fight.chain.count)
   const amount = Math.round(base * (foe.dazzled ? N.dazzledTarget : 1) * (1 - N.spread + roll(fight) * N.spread * 2)), down = (weak || opened) && isOpen(foe)
@@ -250,16 +292,43 @@ function land(fight: Fight, hero: Hero, foe: Foe, times: number, how: 'strike' |
     if (foe.swinging) fight.moments.push({ kind: 'saved-lantern', by: hero.id, foe: foe.thing })
     foe.swinging = false
   }
-  if (foe.health === 0) fight.events.push({ is: 'home', who: foe.id })
+  if (down && !extra) {
+    fill(hero, 'weak')
+    // A friend who's quick to join in adds a hit, once a round.
+    const friend = foe.health > 0 && fight.heroes.find(one => one !== hero && one.health > 0 && !one.dazzled && one.perks.friend && !one.did.follow && (one.part === 'star' || one.part === 'trickster'))
+    if (friend) { friend.did.follow = true; fight.moments.push({ kind: 'followed-up', by: friend.id, whom: hero.id }); land(fight, friend, foe, N.bonds.follow, 'follow', null) }
+  }
+  if (foe.health === 0 && !fight.events.some(event => event.is === 'home' && event.who === foe.id)) fell(fight, foe)
   return down
+}
+/** Her Colour fills when she's being herself. Alone in her opening, there's only one thing to learn. */
+function fill(hero: Hero, habit: Habit): void { if (hero.habit === habit) hero.ring = Math.min(100, hero.ring + N.ring.step) }
+/** Nothing left. A mask cracks, everybody strikes into the next one, and she makes you an offer; or she goes home. */
+function fell(fight: Fight, foe: Foe): void {
+  const next = foe.masks?.[foe.mask + 1]
+  if (!next) { fight.events.push({ is: 'home', who: foe.id }); if (foe.masks) fight.moments.push({ kind: 'freed', by: fight.turn ?? fight.heroes[0]!.id, foe: foe.thing }); return }
+  const amount = Math.round(standing(fight.heroes).reduce((sum, one) => sum + powerOf(one), 0))
+  Object.assign(foe, { mask: foe.mask + 1, element: next.element, most: next.health, health: next.health - amount, power: next.power, dazzled: false, wary: true, trouble: null, bolt: true })
+  fight.events.push({ is: 'mask', who: foe.id, mask: foe.mask, element: foe.element, amount, left: foe.health })
+  if (fight.turn) fight.deal = foe.mask
+}
+/** Her offer: your glass for Light, then their Breath for their health. Or you say what she lost, and it floors her. */
+function answer(fight: Fight, hero: Hero, how: 'take' | 'refuse' | 'know'): Fight {
+  const mask = fight.deal!, foe = fight.foes.find(one => one.masks)!
+  fight.deal = null; fight.events.push({ is: 'answered', how, mask })
+  if (how === 'know') { fight.noticed = false; foe.health = Math.min(foe.health, Math.round(foe.most * N.offer.known)); foe.dazzled = true; foe.wary = false; fight.moments.push({ kind: 'saw-through-her', by: hero.id, foe: foe.thing }) }
+  else if (how === 'take' && mask === 1) { fight.light.now = Math.min(fight.light.most, fight.light.now + N.offer.light); fight.panes = [] }
+  else if (how === 'take') for (const one of fight.heroes) { one.health = Math.max(one.health, Math.round(one.most.health * N.offer.health)); one.breath = Math.min(one.breath, N.offer.breath); one.dazzled = false }
+  return end(fight, hero)
 }
 /** After her hit: she goes again if somebody fell over, and they strike together if everybody did. */
 function after(fight: Fight, hero: Hero, down: boolean): Fight {
   fight.tint = null
   if (settle(fight)) return fight
+  if (fight.deal !== null) { fight.events.push({ is: 'offered', who: fight.foes.find(foe => foe.masks)!.id, mask: fight.deal }); return fight }
   if (!down) return end(fight, hero)
   fight.again = true; fight.events.push({ is: 'again', who: hero.id })
-  if (standing(fight.heroes).length > 1 && standing(fight.foes).every(foe => foe.dazzled)) { fight.offer = true; fight.events.push({ is: 'offer' }) }
+  if (standing(fight.heroes).length > 1 && standing(fight.foes).every(foe => foe.dazzled && !foe.masks)) { fight.offer = true; fight.events.push({ is: 'offer' }) }
   return fight
 }
 function stand(fight: Fight, hero: Hero, guards: string[], answers: boolean): Fight {
@@ -285,11 +354,11 @@ function settle(fight: Fight): boolean {
 /** Plays the foes' moves until a Heroine has to choose. */
 function runOn(fight: Fight): void {
   while (!fight.over) {
-    if (!fight.line.length) { fight.line = byPace(fight); fight.lantern = { used: false, drawn: false }; fight.events.push({ is: 'round', n: ++fight.round }) }
+    if (!fight.line.length) { fight.line = byPace(fight); fight.lantern = { used: false, drawn: false }; for (const one of fight.heroes) one.did.follow = false; fight.events.push({ is: 'round', n: ++fight.round }) }
     const id = fight.line.shift()!, hero = standing(fight.heroes).find(one => one.id === id)
     if (hero) {
       hero.dazzled = hero.answers = false; hero.guards = []
-      fight.turn = id; fight.chain = { count: 0, held: [id] }; fight.events.push({ is: 'turn', who: id })
+      fight.turn = fight.marked = id; fight.chain = { count: 0, held: [id] }; fight.events.push({ is: 'turn', who: id })
       return
     }
     const foe = standing(fight.foes).find(one => one.id === id)
@@ -309,38 +378,47 @@ function act(fight: Fight, foe: Foe): void {
   if (foe.trouble === 'dozing') { foe.trouble = null; fight.events.push({ is: 'doze', who: foe.id }); return }
   if (foe.trouble === 'cracked') {
     foe.health = Math.max(0, foe.health - N.crack); fight.events.push({ is: 'crack', who: foe.id, amount: N.crack, left: foe.health })
-    if (!foe.health) { fight.events.push({ is: 'home', who: foe.id }); return }
+    if (!foe.health) { fell(fight, foe); return }
   }
-  if (foe.trouble === 'blinded' && foe.plan === 'nip') foe.aim = pick(fight, ['lantern', ...standing(fight.heroes).map(hero => hero.id)])
+  if (foe.trouble === 'blinded' && foe.plan !== 'swing') foe.aim = pick(fight, ['lantern', ...standing(fight.heroes).map(hero => hero.id)])
   if (foe.plan === 'swing') {
     foe.swinging = !foe.swinging
     if (foe.swinging) fight.events.push({ is: 'swing', by: foe.id })
     else { fight.tally.blows++; reach(fight, foe, 'blow') }
+  } else if (foe.plan === 'storm' && foe.bolt) {
+    // Lightning for whoever last held the light. Behind her last mask it's wild, and finds somebody else too.
+    const first = standing(fight.heroes).find(hero => hero.id === fight.marked) ?? pick(fight, standing(fight.heroes)), others = standing(fight.heroes).filter(hero => hero !== first)
+    for (const at of foe.mask === 2 && others.length ? [first, pick(fight, others)] : [first]) if (at.health > 0 && foe.health > 0) { foe.aim = at.id; reach(fight, foe, 'bolt') }
   } else if (reach(fight, foe, 'nip') && fight.light.now > 0 && standing(fight.heroes).length && foe.health > 0) {
     // She knocked somebody down through her weakness, so she goes again too, for somebody else.
     fight.events.push({ is: 'foe-again', who: foe.id }); foe.aim = look(fight, foe, foe.aim); reach(fight, foe, 'nip')
   }
+  if (foe.plan === 'storm') foe.bolt = !foe.bolt
   if (foe.trouble && --foe.troubled <= 0) foe.trouble = null
   foe.aim = look(fight, foe)
 }
 /** One attack: whoever stands in front takes half. True when it knocked a Heroine down. */
-function reach(fight: Fight, foe: Foe, is: 'nip' | 'blow'): boolean {
-  const up = standing(fight.heroes)
+function reach(fight: Fight, foe: Foe, is: 'nip' | 'blow' | 'bolt'): boolean {
+  const up = standing(fight.heroes), power = is === 'bolt' ? foe.masks![foe.mask]!.bolt : foe.power
   if (foe.aim !== 'lantern' && !up.some(hero => hero.id === foe.aim)) foe.aim = 'lantern'
-  const at = foe.aim, guard = up.find(hero => hero.guards.includes(at) && hero.id === at) ?? up.find(hero => hero.guards.includes(at)), hero = guard ?? up.find(one => one.id === at)
-  let floored = false
-  if (!hero) {
-    const amount = Math.round(foe.power * (fight.lantern.drawn ? N.drawn : 1))
-    fight.light.now = Math.max(0, fight.light.now - amount)
-    fight.events.push(is === 'blow' ? { is, by: foe.id, on: 'lantern', amount, left: fight.light.now } : { is, by: foe.id, at, on: 'lantern', amount, left: fight.light.now })
+  const at = foe.aim, aimed = up.find(one => one.id === at), guard = aimed?.guards.includes(at) ? aimed : up.find(hero => hero.guards.includes(at))
+  const tell = (on: string, amount: number, left: number) => fight.events.push(is === 'blow' ? { is, by: foe.id, on, amount, left } : { is, by: foe.id, at, on, amount, left })
+  if (!guard && !aimed) {
+    const amount = Math.round(power * (fight.lantern.drawn ? N.drawn : 1))
+    fight.light.now = Math.max(0, fight.light.now - amount); tell('lantern', amount, fight.light.now)
     return false
   }
-  const weak = !guard && !fight.gentle && fits(foe.element, hero), amount = Math.round(foe.power * (guard ? N.guard : weak ? N.weakness : 1))
-  hero.health = Math.max(0, hero.health - amount)
-  fight.events.push(is === 'blow' ? { is, by: foe.id, on: hero.id, amount, left: hero.health } : { is, by: foe.id, at, on: hero.id, amount, left: hero.health })
-  if (guard && at !== hero.id) fight.moments.push(at === 'lantern' ? { kind: 'covered', by: hero.id, foe: foe.thing } : { kind: 'covered', by: hero.id, whom: at })
+  const weak = !guard && !fight.gentle && fits(foe.element, aimed!), full = Math.round(power * (weak ? N.weakness : 1))
+  // Somebody who loves her won't watch her go out: once a fight she takes the blow herself.
+  const saver = !guard && full >= aimed!.health ? up.find(one => one !== aimed && !one.dazzled && one.perks.friend && !one.did.save && helps(one.part)) : undefined
+  if (saver) { saver.did.save = true; fight.events.push({ is: 'saved', who: at, by: saver.id }); fight.moments.push({ kind: 'saved-her', by: saver.id, whom: at }) }
+  const hero = guard ?? saver ?? aimed!, floors = weak && !saver, amount = guard || saver ? Math.round(power * N.guard) : full
+  let floored = false
+  hero.health = Math.max(0, hero.health - amount); tell(hero.id, amount, hero.health)
+  if (is === 'bolt' && !guard) fight.tally.bolts++
+  if (guard) { fill(guard, 'cover'); if (at !== guard.id) fight.moments.push(at === 'lantern' ? { kind: 'covered', by: guard.id, foe: foe.thing } : { kind: 'covered', by: guard.id, whom: at }) }
   if (!hero.health) { hero.guards = []; hero.dazzled = false; hero.bright = 0; fight.events.push({ is: 'guttered', who: hero.id }); fight.moments.push({ kind: 'guttered', by: hero.id }); for (const one of standing(fight.foes)) if (one.aim === hero.id) one.aim = look(fight, one) }
-  else if (weak && !hero.dazzled) { hero.dazzled = floored = true; hero.guards = []; fight.events.push({ is: 'floored', who: hero.id }) }
+  else if (floors && !hero.dazzled) { hero.dazzled = floored = true; hero.guards = []; fight.events.push({ is: 'floored', who: hero.id }) }
   if (guard?.answers && guard.health > 0) land(fight, guard, foe, 1, 'answer', null)
   const left = standing(fight.heroes)
   if (floored && left.length > 1 && left.every(one => one.dazzled)) { fight.light.now = Math.max(0, fight.light.now - N.dark); fight.events.push({ is: 'dark', amount: N.dark, left: fight.light.now }) }
@@ -364,15 +442,28 @@ export const missing = (fight: Fight): Element | undefined => {
 }
 
 /** What went wrong, for a hint after a loss. */
-export function whatHappened(fight: Fight): 'no-colour' | 'let-it-swing' | 'hit-the-same-one' | 'no-pass' | 'no-glass' | 'nearly' {
-  const { colours, blows, wasted, passes, shines } = fight.tally
+export function whatHappened(fight: Fight): 'no-colour' | 'let-it-swing' | 'hit-the-same-one' | 'no-pass' | 'no-glass' | 'lightning' | 'nearly' {
+  const { colours, blows, wasted, passes, shines, bolts } = fight.tally
   if (colours < 2) return 'no-colour'
+  if (fight.foes.some(foe => foe.masks) && bolts > 2) return 'lightning'
   if (fight.heroes.length > 1) return !passes ? 'no-pass' : !shines && fight.panes.length ? 'no-glass' : blows > 1 ? 'let-it-swing' : 'nearly'
   return blows > 0 ? 'let-it-swing' : wasted > 1 ? 'hit-the-same-one' : 'nearly'
 }
 
+/** Where her latest mask cracked, exactly as it was, by playing the same moves again. Nothing, before one has. If the numbers
+ * have changed since and a move no longer fits, it stops at the last one that did. */
+export function lastMask(order: Order, moves: readonly Move[]): { now: Fight; moves: Move[] } | null {
+  let now = prepare(order), found: { now: Fight; moves: Move[] } | null = null
+  for (const [i, move] of moves.entries()) {
+    if (now.over || whyNot(now, move)) break
+    now = step(now, move)
+    if (now.events.some(event => event.is === 'mask')) found = { now, moves: moves.slice(0, i + 1) }
+  }
+  return found
+}
+
 export function result(fight: Fight): BattleReport | null {
   if (!fight.over) return null
-  const fought = fight.heroes.map(hero => hero.id)
-  return { encounter: fight.encounter, won: fight.over === 'won', fought, moments: fight.moments, barSpent: Object.fromEntries(fought.map(id => [id, N.spark.fight])) }
+  const fought = fight.heroes.map(hero => hero.id), cost = fight.foes.some(foe => foe.masks) ? N.spark.boss : N.spark.fight
+  return { encounter: fight.encounter, won: fight.over === 'won', fought, moments: fight.moments, barSpent: Object.fromEntries(fight.heroes.map(hero => [hero.id, cost + (hero.did.duo ? N.spark.duo : 0)])) }
 }

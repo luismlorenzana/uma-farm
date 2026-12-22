@@ -38,6 +38,8 @@
 .hw-tag .hw-half { position: absolute; left: 50%; top: 0; width: 44px; height: 44px; margin-left: -22px }
 .hw-tag meter { position: absolute; left: 22px; right: 22px; top: 43px; width: auto; height: 6px }
 .hw-tag { transition: opacity .15s }
+/* Nothing shows until its first frame has put it somewhere. */
+.hw-fight > [data-at]:not([style*=translate]) { visibility: hidden }
 .hw-tag[data-down] .hw-half { opacity: .35 }
 .hw-tag[data-aside], .hw-fight:has(.hw-card) .hw-tag { opacity: 0 }
 [data-pick=foe] .hw-tag button { pointer-events: auto }
@@ -90,7 +92,7 @@
 .hw-card h2 { white-space: nowrap; font: italic 800 40px/1 var(--big); padding: 13px 34px 15px 28px !important; background: var(--paper); color: var(--ink); clip-path: polygon(16px 0, 100% 0, calc(100% - 16px) 100%, 0 100%) }
 .hw-card p { font-size: 19px; padding: 9px 22px 10px 20px !important; background: var(--ink); display: flex; align-items: center; gap: 8px; margin-left: 14px !important }
 .hw-card p svg { width: 20px; flex: none } .hw-card em { color: var(--hers) }
-.hw-card .hw-command { margin-left: 28px !important; min-height: 54px }
+.hw-card .hw-command { margin-left: 28px !important; min-height: 54px; white-space: nowrap } .hw-card div { display: flex } .hw-card div .hw-command + .hw-command { margin-left: -4px !important }
 .hw-card-lost::before { content: ""; position: absolute; inset: -2000px; background: rgb(23 22 26 / .5); z-index: -1 }
 .hw-card-lost h2 { font-size: 31px; background: var(--danger); color: #fff } .hw-card-lost p { font-size: 23px; display: block; background: var(--paper); color: var(--ink) } .hw-card-lost em { color: var(--danger); font-style: italic }
 
@@ -116,6 +118,7 @@
 .hw-window canvas { position: absolute; left: 50%; top: 50%; height: 84%; translate: -50% -50%; animation: hw-rise .7s 1.5s cubic-bezier(.2, 1.2, .4, 1) both }
 .hw-window strong { position: absolute; left: 6%; bottom: 11%; font: italic 800 68px/1 var(--big); padding: 6px 44px 12px 30px; background: var(--ink); clip-path: polygon(20px 0, 100% 0, calc(100% - 20px) 100%, 0 100%); animation: hw-slide .3s 2.1s cubic-bezier(.2, 1.2, .4, 1) both }
 .hw-window-fast path { animation-duration: .16s } .hw-window-fast circle { animation: hw-pane .18s .16s both } .hw-window-fast canvas { animation: hw-rise .22s .22s cubic-bezier(.2, 1.2, .4, 1) both } .hw-window-fast strong { animation: hw-slide .18s .3s both }
+.hw-window-team .hw-band { stroke-width: 9; animation: hw-pane .18s .12s both } .hw-window-team canvas { inset: 0; width: 100%; height: 100%; translate: none; object-fit: cover; animation: hw-charge .26s .2s cubic-bezier(.2, 1.1, .4, 1) both } .hw-window-team strong { font-size: 58px; bottom: 5%; left: 4% }
 .hw-cut { background: var(--paper) !important; animation: hw-flash .12s both }
 
 /* The five. Tap one to pass her the light, or to help her. */
@@ -152,7 +155,7 @@ button.hw-lantern[data-hint] { animation: hw-nudge .8s ease-in-out infinite } .h
 /* Four commands need less room each, and leave the five theirs. */
 [data-many] .hw-commands { width: 236px; min-width: 0 } [data-many] .hw-commands .hw-command { padding-right: 20px !important } [data-many] .hw-commands span { white-space: nowrap }
 [data-many] .hw-commands .hw-command { min-height: 45px; font-size: 21px !important } [data-many] .hw-commands .hw-colour { min-height: 54px; font-size: 20px !important; gap: 6px } [data-many] .hw-colour .hw-half { width: 42px; height: 42px }
-[data-many] .hw-warning { left: 63% } [data-many] .hw-say span { animation-delay: .5s } [data-many] .hw-commands .hw-command:nth-child(n + 2) { margin-left: 16px }
+[data-many] .hw-warning { left: 63% } [data-many] .hw-say span { animation-delay: .5s } [data-many] .hw-say[data-foe] span { animation-delay: .1s } [data-many] .hw-commands .hw-command:nth-child(n + 2) { margin-left: 16px }
 .hw-commands i { font: 800 13px/1 var(--big); padding: 3px 6px; background: var(--ink); color: var(--hers) }
 [data-offer] .hw-commands { translate: 34px 0; opacity: 0; pointer-events: none }
 
@@ -162,10 +165,38 @@ button.hw-lantern[data-hint] { animation: hw-nudge .8s ease-in-out infinite } .h
 .hw-offer b { font: italic 800 48px/1 var(--big) } .hw-offer span { font-weight: 700 } .hw-offer button + button { height: 58px; margin-left: 34px; width: 330px; background: var(--dim) !important; animation-delay: .07s } .hw-offer button + button b { font-size: 27px }
 
 /* Which fight. */
-.hw-menu { background: var(--ink); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 22px var(--right) 26px var(--left); grid-template-rows: auto 1fr }
+.hw-menu { background: var(--ink); display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; padding: 22px var(--right) 26px var(--left); grid-template-rows: auto 1fr }
 .hw-menu h1 { grid-column: 1 / -1; margin: 0; font: italic 800 46px/1 var(--big) }
 .hw-menu button { position: relative; overflow: hidden; background: var(--pane) !important; text-align: left; display: grid; align-content: end; gap: 4px; padding: 0 34px 22px 40px !important; clip-path: polygon(26px 0, 100% 0, calc(100% - 26px) 100%, 0 100%) }
-.hw-menu b { font: italic 800 37px/1 var(--big); position: relative } .hw-menu small { font-size: 15px; position: relative } .hw-stripes { position: absolute; inset: 0 0 42%; display: flex; gap: 5px } .hw-stripes i { flex: 1; transform: skewX(-8deg) scaleX(1.12) }
+.hw-menu b { font: italic 800 33px/1 var(--big); position: relative } .hw-menu small { font-size: 15px; position: relative } .hw-stripes { position: absolute; inset: 0 0 42%; display: flex; gap: 5px } .hw-stripes i { flex: 1; transform: skewX(-8deg) scaleX(1.12) }
+
+/* Her Colour, round her picture; her bond, lit; and who the lightning's looking for. */
+.hw-ring { position: absolute; left: 10px; top: -17px; width: 46px; height: 46px; border-radius: 50%; background: conic-gradient(var(--hue) var(--ring), rgb(23 22 26 / .7) 0) } .hw-ring::after { content: ""; position: absolute; inset: 4px; border-radius: 50%; background: #55535a }
+.hw-face[data-turn] .hw-ring { background: conic-gradient(var(--ink) var(--ring), rgb(255 255 255 / .5) 0) } .hw-ring[data-full] { box-shadow: 0 0 12px 3px var(--hue); animation: hw-pulse .7s infinite }
+.hw-perks { position: absolute; right: 13px; top: 6px; display: grid; gap: 2px } .hw-perks i { width: 9px; height: 7px; background: rgb(23 22 26 / .75); clip-path: polygon(3px 0, 100% 0, calc(100% - 3px) 100%, 0 100%) } .hw-perks i[data-lit] { background: #ff8fb3 }
+.hw-face:has(.hw-perks) .hw-badge { right: 26px }
+.hw-marked { position: absolute; left: 50%; top: -31px; width: 27px; height: 27px; padding: 4px; margin-left: -13px; border-radius: 50%; background: #7ea2ff; color: var(--ink); animation: hw-hop .6s infinite; z-index: 2 }
+.hw-duo::before { background: linear-gradient(100deg, var(--amber), var(--hers)) !important } .hw-duo { color: var(--ink) !important }
+.hw-masks { position: absolute; left: 50%; top: -9px; translate: -50% 0; display: flex; gap: 3px } .hw-masks i { width: 19px; height: 9px; outline: 2px solid var(--ink); clip-path: polygon(4px -2px, 120% -2px, calc(100% - 4px) 120%, -2px 120%) } .hw-masks i[data-gone] { background: var(--pane) !important; opacity: .55 }
+[data-many] .hw-tag[data-boss] button { left: -76px; width: 152px } .hw-tag[data-boss] meter { height: 9px !important }
+
+/* The lantern's nearly out: you can see it from the edges of the screen. */
+.hw-fight[data-low]::before { content: ""; position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 70px 16px rgb(194 37 90 / .55); animation: hw-heart 1.1s ease-in-out infinite }
+
+/* A mask cracking, and what she offers behind it. */
+.hw-crack { background: var(--ink) !important } .hw-cracking path { stroke: var(--paper); stroke-width: 6; animation: none } .hw-shard-left { animation: hw-left .9s .22s cubic-bezier(.5, 0, .3, 1) both !important } .hw-shard-right { animation: hw-right .9s .22s cubic-bezier(.5, 0, .3, 1) both !important } .hw-cracking strong { animation: hw-slide .18s .3s both }
+/* Whose turn it is can wait while she's talking. */
+.hw-fight:has(.hw-deal) .hw-line { visibility: hidden }
+.hw-deal { position: absolute; left: var(--left); right: 42%; bottom: calc(var(--foot) + 98px); display: grid; gap: 6px; z-index: 4; animation: hw-in .2s both }
+.hw-deal p { background: var(--paper); color: var(--ink); padding: 11px 24px 13px 22px !important; font-size: 17px; line-height: 1.3; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%) } .hw-deal p b { display: block; font: italic 800 21px/1.1 var(--big) }
+.hw-deal button { min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 24px 1px 22px !important; background: var(--pane) !important; text-align: left; clip-path: polygon(12px 0, 100% 0, calc(100% - 12px) 100%, 0 100%) } .hw-deal button b { font: italic 800 21px/1 var(--big); white-space: nowrap } .hw-deal button span { font-size: 13.5px; text-align: right }
+.hw-deal .hw-know { background: var(--amber) !important; color: var(--ink) !important }
+
+/* The evening before. */
+.hw-evening { position: absolute; inset: 0; background: #2a2330; z-index: 10; display: grid; grid-template: auto 1fr / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr); gap: 8px; padding: 22px var(--right) 26px var(--left) }
+.hw-evening h1 { grid-column: 1 / -1; margin: 0; font: italic 800 42px/1 var(--big) }
+.hw-evening > button, .hw-evening section { display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; gap: 7px; text-align: left; padding: 0 34px 22px 38px !important; clip-path: polygon(24px 0, 100% 0, calc(100% - 24px) 100%, 0 100%); background: #ffc870 !important; color: var(--ink) !important } .hw-evening > button + button { background: #f2a07c !important } .hw-evening section { background: #f7a8bf !important }
+.hw-evening > button > svg { width: 74px; height: 74px } .hw-evening > button > i { display: flex; height: 58px } .hw-evening > button canvas { width: 58px; height: 58px; margin-right: -24px } .hw-evening b { font: italic 800 31px/1 var(--big) } .hw-evening span { font-size: 15.5px; line-height: 1.3 } .hw-evening div { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px } .hw-evening div canvas { display: block; width: 46px; height: 42px; object-fit: cover; object-position: top; margin: 0 auto 1px } .hw-evening div button { min-height: 60px; padding-bottom: 5px !important; font: italic 800 17px/1 var(--big) !important; color: var(--ink) !important; clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%) }
 
 @keyframes hw-in { from { opacity: 0; scale: .92 } }
 @keyframes hw-number { 0% { opacity: 0; scale: .3 } 18% { opacity: 1; scale: 1.15 } 30%, 70% { opacity: 1; scale: 1; transform: none } 100% { opacity: 0; transform: translateY(-34px) } }
@@ -173,12 +204,16 @@ button.hw-lantern[data-hint] { animation: hw-nudge .8s ease-in-out infinite } .h
 @keyframes hw-march { to { stroke-dashoffset: -35 } }
 @keyframes hw-nudge { 50% { scale: 1.06 } }
 @keyframes hw-pane { from { opacity: 0; scale: .2 } }
+@keyframes hw-charge { from { opacity: 0; transform: translateX(-220px) } }
 @keyframes hw-rise { from { opacity: 0; transform: translateY(90px) scale(.8) } }
 @keyframes hw-slide { from { opacity: 0; transform: translateX(-160px) } }
+@keyframes hw-heart { 50% { opacity: .35 } }
+@keyframes hw-left { to { transform: translate(-210px, 60px) rotate(-24deg); opacity: 0 } }
+@keyframes hw-right { to { transform: translate(210px, 40px) rotate(20deg); opacity: 0 } }
 @keyframes hw-hop { 50% { transform: translateY(-6px) } }
 @keyframes hw-flash { from { opacity: 0 } }
 @keyframes hw-pulse { 50% { filter: brightness(1.35) } }
 /* Hers and theirs pulse together: the two halves of one pane. */
 .hw-colour .hw-half, .hw-tag:not([data-shut]):not([data-down]) .hw-half { animation: hw-pulse 1.2s ease-in-out infinite }
-@container (max-width: 720px) { .hw-commands { min-width: 184px } .hw-command { font-size: 20px !important; padding-left: 18px !important } .hw-colour { font-size: 21px !important; padding-left: 10px !important } .hw-her { width: 128px } .hw-card h2 { font-size: 34px } .hw-warning { font-size: 18px; left: 60% } [data-many] .hw-warning { left: 67% } [data-many] .hw-commands { width: 190px } [data-many] .hw-commands i { display: none } [data-many] .hw-colour .hw-half { width: 38px; height: 38px } .hw-party { right: calc(var(--right) + 192px); left: calc(var(--left) + 82px) } .hw-face b { font-size: 14px !important; left: 9px } .hw-face canvas { left: 0 } [data-many] .hw-commands .hw-command { font-size: 18px !important } [data-many] .hw-commands .hw-colour { font-size: 19px !important } .hw-line li { width: 36px } .hw-offer button { width: 390px } }
+@container (max-width: 720px) { .hw-commands { min-width: 184px } .hw-command { font-size: 20px !important; padding-left: 18px !important } .hw-colour { font-size: 21px !important; padding-left: 10px !important } .hw-her { width: 128px } .hw-card h2 { font-size: 34px } .hw-warning { font-size: 18px; left: 60% } [data-many] .hw-warning { left: 67% } [data-many] .hw-commands { width: 190px } [data-many] .hw-commands i { display: none } [data-many] .hw-colour .hw-half { width: 38px; height: 38px } .hw-party { right: calc(var(--right) + 192px); left: calc(var(--left) + 82px) } .hw-face b { font-size: 14px !important; left: 9px } .hw-face canvas { left: 0 } .hw-perks { right: 10px; top: 3px } .hw-perks i { width: 8px; height: 5px } .hw-evening { padding-top: 14px; padding-bottom: 14px } .hw-evening h1 { font-size: 34px } .hw-evening > button, .hw-evening section { padding: 0 24px 16px 32px !important } .hw-evening section { padding-right: 16px !important; padding-left: 28px !important } .hw-evening b { font-size: 26px } .hw-evening > button > i { height: 44px } .hw-evening > button canvas { width: 44px; height: 44px; margin-right: -20px } .hw-evening div button { font-size: 15px !important } .hw-evening span { font-size: 14.5px } .hw-deal p { font-size: 16px; padding-top: 8px !important; padding-bottom: 9px !important } .hw-deal button { min-height: 44px } [data-many] .hw-commands .hw-command { font-size: 18px !important } [data-many] .hw-commands .hw-colour { font-size: 19px !important } .hw-line li { width: 36px } .hw-offer button { width: 390px } }
 @media (prefers-reduced-motion: reduce) { .hw *, .hw *::before { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important } .hw-pop b { animation-duration: .9s !important } }

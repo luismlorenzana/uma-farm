@@ -5,7 +5,7 @@ import { applyRpg, startRpg } from './module'
 import { NUMBERS } from './numbers'
 
 const order = (seed = 1, element: Element = 'gale', difficulty?: Order['difficulty']): Order => ({
-  party: ['reed'], bonds: [], encounter: 'first', seed, heroes: [{ id: 'reed', element, style: 'blade', part: 'star', ...NUMBERS.hero }], ...(difficulty && { difficulty }),
+  party: ['reed'], bonds: [], encounter: 'first', seed, heroes: [{ id: 'reed', element, style: 'blade', part: 'star', habit: 'held', ...NUMBERS.hero }], ...(difficulty && { difficulty }),
 })
 type Player = (fight: Fight, random: () => number) => Move
 const lcg = (seed: number) => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296 }

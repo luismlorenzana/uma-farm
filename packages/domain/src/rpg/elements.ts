@@ -11,6 +11,9 @@ export type Style = 'blade' | 'shot' | 'spell'
 /** What she does for the others. */
 export type Part = 'star' | 'trickster' | 'shield' | 'healer' | 'muse'
 
+/** What fills her Colour: what she's like, as a rule (HR23). */
+export type Habit = 'held' | 'weak' | 'lift' | 'cover' | 'heal'
+
 /** Each pair leaves one trouble on a foe, and one way of fighting opens it: a second way to knock her down (HR15). */
 export const TROUBLES = {
   cracked: { from: ['flame', 'frost'], opens: 'blade' }, blinded: { from: ['radiance', 'shade'], opens: 'shot' }, drenched: { from: ['storm', 'tide'], opens: 'spell' },

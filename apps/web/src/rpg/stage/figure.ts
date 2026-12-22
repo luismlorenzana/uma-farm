@@ -4,6 +4,9 @@ import { CanvasTexture, Color, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SR
 import { between, CELL } from '../art/paper'
 
 const SCALE = 0.0088
+export type Mood = 'wind' | 'hit' | 'hurt' | 'down' | 'home' | 'offer'
+/** A foe's poses by what's happening to her, so a suitcase and a woman play the same scene. */
+export interface Moods<P> { rest: readonly [P, P]; shut: readonly [P, P]; when: Record<Exclude<Mood, 'offer'>, P> & { offer?: P } }
 export class Figure<P> {
   readonly root = new Group()
   readonly card: Mesh<PlaneGeometry, MeshBasicMaterial>
@@ -19,7 +22,7 @@ export class Figure<P> {
   private idle: readonly [P, P] | null
   private clock = Math.random() * 4
 
-  constructor(private draw: (g: CanvasRenderingContext2D, pose: P) => void, idle: readonly [P, P], soft: Texture, readonly tall: number, scale = 1) {
+  constructor(private draw: (g: CanvasRenderingContext2D, pose: P) => void, idle: readonly [P, P], soft: Texture, readonly tall: number, scale = 1, private readonly moods?: Moods<P>) {
     this.canvas.width = CELL.width; this.canvas.height = CELL.height
     this.texture = new CanvasTexture(this.canvas); this.texture.colorSpace = SRGBColorSpace; this.texture.anisotropy = 4
     const w = CELL.width * SCALE, h = CELL.height * SCALE, plane = new PlaneGeometry(w, h)
@@ -36,6 +39,9 @@ export class Figure<P> {
   redraw(draw: (g: CanvasRenderingContext2D, pose: P) => void) { this.draw = draw; this.paint() }
   /** Moves to a pose over `ms`, and stays there until told otherwise. */
   pose(to: P, ms = 120) { this.idle = null; this.from = this.now; this.to = to; this.t = 0; this.length = Math.max(1, ms) }
+  mood(name: Mood, ms = 120) { const to = this.moods?.when[name]; if (to) this.pose(to, ms) }
+  /** On her feet: open, or braced with her pane shut. */
+  relax(shut = false, ms = 220) { if (this.moods) this.rest(shut ? this.moods.shut : this.moods.rest, ms) }
   /** Goes back to breathing between two poses. */
   rest(idle: readonly [P, P], ms = 220) { this.pose(idle[0], ms); this.idle = idle }
   update(ms: number, face: number) {

@@ -19,6 +19,7 @@ export const POSES = {
   hurt: pose({ hip: [118, 182], neck: [100, 114], head: [92, 85], near: [[84, 154], [112, 174]], far: [[126, 156], [152, 178]], nearLeg: [[105, 243], [92, 297]], farLeg: [[137, 238], [156, 295]], tail: [[84, 188], [76, 250]], skirt: 0.8, ears: 0.9, blade: 0.8, eyes: 0 }),
   kneel: pose({ hip: [117, 234], neck: [127, 162], head: [137, 135], near: [[110, 200], [138, 226]], far: [[151, 196], [164, 230]], nearLeg: [[160, 234], [153, 297]], farLeg: [[98, 292], [52, 297]], tail: [[78, 248], [44, 288]], skirt: 0.3, ears: 1, blade: 1.2, eyes: 0 }),
   guard: pose({ hip: [118, 182], neck: [121, 110], head: [127, 81], near: [[140, 132], [156, 112]], far: [[150, 150], [170, 130]], nearLeg: [[96, 242], [84, 297]], farLeg: [[142, 236], [166, 295]], tail: [[78, 178], [60, 238]], skirt: 0.4, ears: -0.3, blade: -1.35 }),
+  offer: pose({ hip: [120, 171], neck: [130, 97], head: [137, 68], near: [[99, 132], [88, 160]], far: [[164, 134], [208, 122]], blade: -0.95 }),
   win: pose({ neck: [125, 96], head: [129, 66], near: [[87, 86], [94, 42]], far: [[152, 136], [149, 172]], tail: [[80, 152], [44, 174]], ears: -0.2, blade: -1.7 }),
   bloom: pose({ hip: [126, 168], neck: [127, 94], head: [129, 64], near: [[81, 74], [58, 28]], far: [[173, 74], [197, 28]], nearLeg: [[118, 228], [98, 288]], farLeg: [[144, 226], [166, 280]], tail: [[76, 148], [20, 142]], skirt: -0.7, ears: -0.4, blade: -1.6 }),
 } satisfies Record<string, Pose>
@@ -32,7 +33,9 @@ export function between<T>(a: T, b: T, t: number): T {
   return Object.fromEntries(Object.entries(a as object).map(([key, value]) => [key, between(value as unknown, (b as Record<string, unknown>)[key], t)])) as T
 }
 
-export interface Look { hair: string; hairDark: string; eyes: string; dress: string; dressDark: string; trim: string; cut?: keyof typeof BACKS; holds?: 'sword' | 'bow' | 'staff' }
+export interface Look { hair: string; hairDark: string; eyes: string; dress: string; dressDark: string; trim: string; cut?: keyof typeof BACKS; holds?: 'sword' | 'bow' | 'staff'
+  /** A coven woman: no Uma's ears or tail, a long gown, and the mask she's wearing (2 is the last one, half gone). */
+  masked?: { mask: number; hue: string } }
 const HEAD = 0.53
 const INK = '#17161a', SKIN = '#f4d6c1', SKIN_SHADE = '#dfae95'
 
@@ -55,7 +58,7 @@ export function drawHeroine(g: Draw, look: Look, p: Pose, plain = false): void {
   inked(g, ink => {
     const c = (colour: string) => (ink ? INK : colour), w = (width: number) => (ink ? width + 7 : width)
     // Tail, far limbs, near leg.
-    line(g, [[hx - 4, hy - 8], p.tail[0], p.tail[1]], w(15), c(look.hair))
+    if (!look.masked) line(g, [[hx - 4, hy - 8], p.tail[0], p.tail[1]], w(15), c(look.hair))
     line(g, [[nx + 11, ny + 14], ...p.far], w(9), c(SKIN_SHADE))
     line(g, [[hx + 9, hy + 6], ...p.farLeg], w(12.5), c(SKIN_SHADE))
     line(g, [between(p.farLeg[0], p.farLeg[1], 0.35), p.farLeg[1]], w(13), c(dark))
@@ -73,7 +76,14 @@ export function drawHeroine(g: Draw, look: Look, p: Pose, plain = false): void {
   const flare = p.skirt * 15
   const bust = [nx + 21 + (hx - nx) * 0.3, ny + 28] as const, waist = [nx + (hx - nx) * 0.66, ny + (hy - ny) * 0.6] as const
   const body = `M${nx - 17} ${ny + 6}Q${nx} ${ny + 1} ${nx + 16} ${ny + 6}Q${bust[0] + 6} ${bust[1] - 6} ${bust[0] + 1} ${bust[1] + 5}Q${waist[0] + 13} ${waist[1] - 8} ${waist[0] + 11} ${waist[1]}Q${hx + 22} ${hy - 14} ${hx + 24} ${hy}L${hx + 37 - flare} ${hy + 29 - Math.abs(flare) * 0.4}Q${hx + 18} ${hy + 39} ${hx - 2} ${hy + 35}Q${hx - 24} ${hy + 40} ${hx - 37 - flare} ${hy + 27}L${hx - 23} ${hy}Q${hx - 21} ${hy - 14} ${waist[0] - 12} ${waist[1]}Q${nx - 19} ${ny + 28} ${nx - 17} ${ny + 6}z`
-  g.lineWidth = 7; g.strokeStyle = INK; g.lineJoin = 'round'; g.stroke(new Path2D(body)); fill(g, body, dress)
+  g.lineWidth = 7; g.strokeStyle = INK; g.lineJoin = 'round'
+  if (look.masked) {
+    // The gown falls to the ground and trails behind her.
+    const gown = `M${hx - 22} ${hy - 8}Q${hx - 52 - flare} ${hy + 70} ${hx - 86 - flare * 1.6} 298Q${hx - 20} 312 ${hx + 40 - flare} 299Q${hx + 40} ${hy + 70} ${hx + 23} ${hy - 8}z`
+    g.stroke(new Path2D(gown)); fill(g, gown, dress); fill(g, `M${hx + 6} ${hy}Q${hx + 14} ${hy + 80} ${hx + 2} 304L${hx + 40 - flare} 299Q${hx + 40} ${hy + 70} ${hx + 23} ${hy - 8}z`, dark)
+    line(g, [[hx - 80 - flare * 1.6, 293], [hx - 20, 304], [hx + 36 - flare, 294]], 6, trim); line(g, [[hx - 12, hy + 4], [hx - 24, hy + 60], [hx - 44, 290]], 3, trim)
+  }
+  g.stroke(new Path2D(body)); fill(g, body, dress)
   g.save(); g.clip(new Path2D(body))
   fill(g, `M${hx + 4} ${ny}L${hx + 80} ${ny}V${hy + 60}H${hx + 18}L${waist[0] + 3} ${waist[1]}z`, dark)
   if (!plain) { line(g, [[hx - 60, hy + 24], [hx, hy + 35], [hx + 60, hy + 24]], 5, trim); fill(g, `M${waist[0] - 20} ${waist[1] - 3}h40v7h-40z`, trim) }
@@ -82,7 +92,7 @@ export function drawHeroine(g: Draw, look: Look, p: Pose, plain = false): void {
   // Neck and head.
   line(g, [[nx + 1, ny + 8], [cx - 2, cy + 14]], 15, INK); line(g, [[nx + 1, ny + 8], [cx - 2, cy + 14]], 9, SKIN_SHADE)
   g.save(); g.translate(cx, cy); g.rotate(tilt); g.scale(HEAD, HEAD)
-  for (const [x, turn] of [[-15, -0.28], [15, 0.2]] as const) {
+  for (const [x, turn] of look.masked ? [] : [[-15, -0.28], [15, 0.2]] as const) {
     g.save(); g.translate(x, -30); g.rotate(turn + p.ears * (x < 0 ? -0.5 : 0.5))
     const ear = 'M-9 6Q-11-20 1-34Q12-18 9 6z'
     g.lineWidth = 7; g.stroke(new Path2D(ear)); fill(g, ear, look.hair); fill(g, 'M-4 2Q-5-14 1-24Q6-12 5 2z', plain ? '#e5b7a4' : dress)
@@ -99,7 +109,8 @@ export function drawHeroine(g: Draw, look: Look, p: Pose, plain = false): void {
   line(g, [[9, 11], [11, 14], [8, 15]], 1.8, '#b98a72'); line(g, [[3, 24], [9, 27], [15, 23]], 3, '#b04a4e')
   g.lineWidth = 7; g.stroke(new Path2D(FRONT)); fill(g, FRONT, look.hair)
   fill(g, 'M-22-24Q-4-42 20-30Q0-32-16-14z', 'rgba(255,255,255,.28)')
-  if (!plain) { fill(g, 'M-28-16l-13-9 2 17 11-3 6 12 4-15z', trim); fill(g, 'M-30-14l5-5 6 5-5 6z', '#fff') }
+  if (look.masked) drawMask(g, look.masked.mask, look.masked.hue)
+  else if (!plain) { fill(g, 'M-28-16l-13-9 2 17 11-3 6 12 4-15z', trim); fill(g, 'M-30-14l5-5 6 5-5 6z', '#fff') }
   g.restore()
   // Near arm and what she holds.
   if (!plain) {
@@ -119,6 +130,17 @@ export function drawHeroine(g: Draw, look: Look, p: Pose, plain = false): void {
   inked(g, ink => { line(g, [[nx - 11, ny + 14], ...p.near], ink ? 16 : 10, ink ? INK : SKIN) })
   fill(g, `M${nx - 18} ${ny + 8}q8-6 15 0l-2 12q-9 3-15-3z`, dress)
   g.restore()
+}
+/** Over her eyes: a charming one, then the pact's in her coven's colour, then what's left of it. */
+function drawMask(g: Draw, mask: number, hue: string) {
+  const whole = 'M-32-16Q-30-29 0-26Q33-30 35-13Q33 14 15 12Q7 11 6 4Q2 12-10 13Q-31 13-32-16z', half = 'M-32-16Q-30-29-4-26L2-18L-5-10L4-2L-3 6Q-4 12-10 13Q-31 13-32-16z', shape = mask === 2 ? half : whole
+  g.lineWidth = 6; g.strokeStyle = INK
+  if (mask === 1) for (const horn of ['M-24-24L-34-56L-10-27z', 'M14-27L34-58L30-22z']) { g.stroke(new Path2D(horn)); fill(g, horn, hue) }
+  g.stroke(new Path2D(shape)); fill(g, shape, mask === 0 ? '#f6f3ec' : hue)
+  if (mask === 1) fill(g, 'M2-27Q33-30 35-13Q33 14 15 12Q7 11 6 4z', 'rgba(23,22,26,.25)')
+  for (const eye of mask === 2 ? ['M-22-6Q-14-14-6-5Q-14 1-22-6z'] : ['M-22-6Q-14-14-6-5Q-14 1-22-6z', 'M11-5Q19-14 27-6Q19 1 11-5z']) fill(g, eye, INK)
+  if (mask === 0) { fill(g, 'M-29 0q6 8 13 7l-1 4q-10 0-12-11z', '#c2255a'); line(g, [[-12, -20], [-4, -23]], 3, '#ffd98f') }
+  if (mask === 2) fill(g, 'M26 6q6 10 0 15-7-5 0-15z', '#a7dcf5')
 }
 const FACE = 'M-29-10Q-30-36 2-37Q31-36 30-6Q30 18 18 32Q9 43 2 43Q-7 42-16 31Q-29 16-29-10z'
 const BACK = 'M-2-46Q42-46 40-2Q44 40 38 82Q24 72 17 30L-18 30Q-22 86-52 108Q-38 70-42 18Q-50-44-2-46z'

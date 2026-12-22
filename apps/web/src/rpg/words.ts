@@ -1,20 +1,26 @@
 // Every word the Hollow shows. Short, in the Farm's teasing voice, and stand-ins until the stories bring her own.
 export const WORDS = {
-  pick: { title: 'The Hollow', first: 'Her opening', firstNote: 'One of them, two lost things, and you', five: 'All five', fiveNote: 'Pass the light, and bring your glass' },
+  pick: { title: 'The Hollow', first: 'Her opening', firstNote: 'One of them, two lost things, and you', five: 'All five', fiveNote: 'Pass the light, and bring your glass', masks: 'The Herald', masksNote: 'Three masks, and an offer you can refuse' },
+  /** What you did today, before going down. */
+  evening: {
+    title: 'How was your evening?', work: 'You worked late', workNote: 'A reception at the assembly. One guest kept looking at her own bare hand.',
+    supper: 'Supper for six', supperNote: 'All five of them, and far too much bread.', alone: 'An evening in', aloneNote: 'Just you and…', perks: { friend: 'Friend', trusted: 'Trusted', dating: 'Dating', trueLove: 'True Love' },
+  },
   walk: { goal: 'Find her', move: 'Move', raise: 'Raise', lower: 'Lower', trail: 'Petals. She came this way.' },
   cornered: { line: 'Mayor! Whatever that lantern does, do more of it!', button: 'Raise the lantern' },
   bloom: { skip: 'Skip' },
   failed: 'This phone couldn\'t open the street.',
   fight: {
-    strike: 'Strike', guard: 'Guard', next: 'Next', chooseFoe: 'Who?', dazzled: 'Dazzled', again: 'Go again', goingFor: 'Going for your lantern', stopped: 'Stopped it', covered: 'Got it',
+    strike: 'Strike', guard: 'Guard', next: 'Next', chooseFoe: 'Who?', dazzled: 'Dazzled', again: 'Go again', goingFor: 'Going for your lantern', stopped: 'Stopped it', covered: 'Got it', caught: 'Caught out',
     light: 'Light', breath: 'Breath', pass: 'Pass', chain: 'Chain', opened: 'Opened', floored: 'Knocked down', lantern: 'Your lantern', draw: 'Draw it in', back: (name: string) => `Bring ${name} back`, free: 'Free',
-    all: 'All', twice: '×2', fullBloom: 'Full Bloom', fullBloomNote: 'Everyone strikes', notYet: 'Not yet', notYetNote: 'Carry on', dark: 'The dark closes in',
+    all: 'All', twice: '×2', fullBloom: 'Full Bloom', fullBloomNote: 'Everyone strikes', notYet: 'Not yet', notYetNote: 'Carry on', dark: 'The dark closes in', duo: 'Duo Bloom', inColour: 'In full colour', saved: 'I\'ve got you', bolt: 'Lightning next', mask: 'Her mask cracks',
   },
   /** One line each, the first time it happens. */
   says: {
     first: 'Two of them, one of me. I like it.', five: 'Five of us. That seems unfair. On them.', swing: 'The big one\'s going for your lantern!', again: 'Again? Oh, go on then.',
     wary: 'It\'s braced. Give it a second.', low: 'That\'s nearly out. Do something clever.', blow: 'Right. That one hits things.',
     pass: 'Here! Give it to me!', glass: 'None of us is that colour. Mayor?', floored: 'It\'s my opposite! Somebody stand in front of me.', guttered: 'She\'s out! The lantern can bring her back.',
+    herald: 'That\'s a very good coat for down here.', bolt: 'It finds whoever held the light last! End on somebody who\'s guarding.', ring: 'Oh, I\'m going to enjoy this one.',
   },
   /** What a thing is, while you hold a finger on it. */
   about: {
@@ -26,19 +32,28 @@ export const WORDS = {
     },
     light: 'Your lantern. If it goes out, you all go home. Once a round, tap it to use it.', her: 'Her health, and the Breath her colour uses.',
     foe: (name: string) => `Its colour is ${name}. Hit it with the opposite and it falls over.`, shut: 'It\'s only just up, and it\'s braced. It opens again once it has moved.', line: 'Who moves next, from the left.',
+    duo: 'Everything she has, with your lantern behind it. Once a fight.', perks: 'Her bond with you, and what it does tonight.', bolt: 'Her lightning comes next, for whoever last held the light.',
     pane: (name: string, cost: number) => `Her next hit is ${name}, whatever she is. ${cost} Light.`, draw: 'The lantern takes half until the next round. It costs nothing.',
   },
   won: {
     title: 'They\'re going home', button: 'Carry on',
     first: (name: string) => `Your first pane of glass: ${name}`, five: 'And all five of you are still standing', some: 'Somebody owes the lantern a thank you',
+    herald: 'She\'s going home', freed: 'Her pact is broken, and she\'s laughing',
   },
+  /** Her offers, when a mask cracks: what she says, and what you can say back. */
+  deal: [
+    { says: 'You\'re very good at this, Mayor. Let me rest that lantern for you. I\'d only want the glass.', take: 'Rest it', takeNote: '30 Light, and your glass is gone', refuse: 'It isn\'t for sale' },
+    { says: 'Look at them. They can hardly stand. I\'ll mend them, if they lend me their breath.', take: 'Mend them', takeNote: 'On their feet, almost no Breath', refuse: 'They\'ll manage' },
+  ],
+  answers: { take: 'A pleasure, Mayor.', refuse: 'They all say that, to begin with.', know: 'Who told you about that?' },
+  dealKnow: 'You lost a glove', dealKnowNote: 'You went back for it twice',
   lost: {
-    button: 'Try again', out: 'The lantern went out', guttered: 'All five are out',
+    button: 'Try again', start: 'Start over', fromMask: ['', 'From her second mask', 'From her last mask'], out: 'The lantern went out', guttered: 'All five are out',
     hint: {
       'no-colour': 'They don\'t mind being hit. They mind *our colours*.', 'let-it-swing': 'It winds up first. Get it *then*.',
       'hit-the-same-one': 'One\'s enough to knock it down. Then the other one!', nearly: 'So close. Same again, only better.',
-      'no-pass': 'When one of us knocks something down, *pass it on*. We were right there.', 'no-glass': 'None of us could touch the suitcase. That\'s what *your glass* is for.',
+      'no-pass': 'When one of us knocks something down, *pass it on*. We were right there.', 'lightning': 'Lightning finds whoever held the light last. *End on Linnet.*', 'no-glass': 'None of us could touch the suitcase. That\'s what *your glass* is for.',
     },
   },
-  thing: { umbrella: 'Lost umbrella', suitcase: 'Lost suitcase', clock: 'Lost clock' },
+  thing: { umbrella: 'Lost umbrella', suitcase: 'Lost suitcase', clock: 'Lost clock', herald: 'The Herald' },
 } as const
