@@ -137,6 +137,8 @@ export interface Street {
   animate(t: number): void
   /** Moves whatever's standing here out of the way of a fight, or puts it all back. */
   clear(x: number | null): void
+  /** Sends the tram on its way, 0 to 1. */
+  leave(k: number): void
   /** Lights the lamp at the end. */
   light(on: boolean): void
   /** What only a raised lantern finds, 0 hidden to 1 shown: the thing on the ground and the glass in the wall. */
@@ -209,11 +211,19 @@ export function buildStreet(reveal: Reveal, plan?: rpg.StreetPlan, tonight?: Ton
     add(new CylinderGeometry(0.62, 0.62, 0.07, 14), cream, 0, 0.8, 0); add(new CylinderGeometry(0.05, 0.05, 2.7, 6), iron, 0, 1.35, 0); add(new CylinderGeometry(0.04, 1.35, 0.55, 8), cloths[k % cloths.length]!, 0, 2.72, 0)
     for (const [cx, cz, a] of [[-0.95, 0.2, 0.3], [0.85, -0.4, 2.6]] as const) { add(new BoxGeometry(0.44, 0.07, 0.44), wood, cx, 0.5, cz, a); add(new BoxGeometry(0.44, 0.5, 0.06), wood, cx + Math.sin(a) * -0.2, 0.78, cz + Math.cos(a) * -0.2, a); add(new BoxGeometry(0.34, 0.5, 0.34), iron, cx, 0.24, cz, a) }
   })
+  const candle = new MeshBasicMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0.55 }), flame6 = glow(); textures.push(flame6); candle.map = flame6; made.push(candle)
   /** A tram that stopped here, with nobody in it. */
-  const tram = (px: number, pz: number) => prop(px, pz, () => {
+  let car: { group: Group; from: number } | null = null
+  const tram = (px: number, pz: number) => { prop(px, pz, () => {
     const side = painted(tramSide())
     add(new BoxGeometry(8.2, 2.5, 2.1), red, 0, 1.62, 0); add(new PlaneGeometry(8.2, 2.5), side, 0, 1.62, 1.06).castShadow = false
     add(new BoxGeometry(7.7, 0.24, 1.8), cream, 0, 2.98, 0); add(new BoxGeometry(7, 0.36, 1.7), iron, 0, 0.24, 0); add(new BoxGeometry(2.2, 0.08, 0.1), iron, 0.6, 3.5, 0); add(new BoxGeometry(0.08, 0.5, 0.08), iron, 0.6, 3.3, 0)
+  }); car = { group: props.at(-1)!.group, from: px } }
+  /** Laid for six, with the candles lit. */
+  const laid = (px: number, pz: number) => prop(px, pz, () => {
+    add(new CylinderGeometry(1.02, 1.02, 0.05, 18), cloths[0]!, 0, 0.84, 0)
+    for (let n = 0; n < 6; n++) { const a = n * Math.PI / 3; add(new CylinderGeometry(0.17, 0.15, 0.03, 12), cream, Math.cos(a) * 0.72, 0.89, Math.sin(a) * 0.72) }
+    for (const [cx, cz] of [[-0.16, 0.05], [0.18, -0.08]] as const) { add(new CylinderGeometry(0.04, 0.04, 0.34, 6), cream, cx, 1.05, cz); const flicker = new Mesh(new PlaneGeometry(1.5, 1.5), candle); flicker.position.set(cx, 1.28, cz + 0.05); made.push(flicker.geometry); into.add(flicker) }
   })
   const fountain = (px: number, pz: number) => prop(px, pz, () => {
     const water = solid('#6fc3d8')
@@ -236,6 +246,7 @@ export function buildStreet(reveal: Reveal, plan?: rpg.StreetPlan, tonight?: Ton
       if (kind === 'crates') { crate(px - 0.35, pz + 0.2, i % 3); crate(px + 0.45, pz - 0.45, (i + 1) % 3) }
       else ({ planter, stall, table, postbox, tram, fountain })[kind](px, pz, i % 3)
     })
+    if (plan.stop?.kind === 'table') { const [sx, sz] = plan.stop.at, near = plan.props.filter(one => one.kind === 'table').sort((a, b) => Math.hypot(a.at[0] - sx, a.at[1] - sz) - Math.hypot(b.at[0] - sx, b.at[1] - sz))[0]!; laid(...near.at) }
     for (let lx = -11; lx < plan.length + 14; lx += 7.6) if (!plan.lamp || Math.abs(lx - plan.lamp[0]) > 2) post(lx)
     for (let bx = 4; bx < plan.length; bx += 15) bench(bx + turn)
     for (let sx = -8 + turn; sx < plan.length + 8; sx += 9.5) strings.push(sx)
@@ -291,6 +302,7 @@ export function buildStreet(reveal: Reveal, plan?: rpg.StreetPlan, tonight?: Ton
       for (const one of glints) one.position.y = 0.66 + Math.sin(t * 2.4) * 0.08
     },
     clear(fight) { for (const { group, x } of props) group.visible = fight === null || Math.abs(x - fight) > 8.4 || group.position.z < -3.4 },
+    leave(k) { if (car) { car.group.position.x = car.from - k * k * 44; car.group.visible = k < 1 } },
     show(lost, glass) { foundMaterial.opacity = lost; glassMaterial.opacity = glass; sparkle.opacity = Math.max(lost, glass) * 0.55 },
     dispose() { for (const one of [...made, ...textures]) one.dispose(); root.traverse(one => { if (one instanceof InstancedMesh) one.dispose() }) },
   }

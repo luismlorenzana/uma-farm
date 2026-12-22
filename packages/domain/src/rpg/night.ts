@@ -5,7 +5,7 @@ import { lineUp, result, type Carried, type Fight, type Order } from './battle'
 import { refuse, type Moment } from './contracts'
 import type { Element } from './elements'
 import { DIFFICULTY, NIGHT as N } from './numbers'
-import { REGION, tonight, WALL_GLASS, type Lost, type Spot } from './streets'
+import { REGION, tonight, WALL_GLASS, type Lost, type Spot, type Stop } from './streets'
 
 /** Everything about a night that doesn't change once you're down there. */
 export type NightOrder = Omit<Order, 'encounter' | 'start' | 'light' | 'carried'>
@@ -20,6 +20,8 @@ export interface Night {
   /** Fights won, as `street:beat`, and what you've picked up. */
   clear: string[]
   found: Lost[]
+  /** What you've stopped for that wasn't a fight. */
+  stops?: Stop[]
   /** Streets whose lamp you've lit. */
   lamps: number[]
   /** Who you've run into. The fight's in the save beside this. */
@@ -41,6 +43,8 @@ export type NightCommand =
   | { type: 'rpg/meet'; foe: string; how: Meeting; at: Spot }
   | { type: 'rpg/find'; what: 'lost' | 'glass'; at: Spot }
   | { type: 'rpg/lamp'; at: Spot }
+  /** Sees the shy one home, rings the tram's bell, or sits down at the table with one of them. */
+  | { type: 'rpg/stop'; at: Spot; with?: string }
   | { type: 'rpg/cross' }
   | { type: 'rpg/home' }
 
@@ -52,7 +56,7 @@ const most = (night: Night, id: string) => lineUp(lineOf(night.order)).heroes.fi
 
 export function beginNight(order: NightOrder): Night {
   const light = Math.round(N.light * DIFFICULTY[order.difficulty ?? 'normal'].light), team = rested(order)
-  return { order, light: { now: light, most: light }, team, panes: order.panes ?? [], street: 0, at: START, clear: [], found: [], lamps: [], meeting: null, wake: { street: 0, at: START, light, team }, over: null, spent: {}, moments: [], fights: 0 }
+  return { order, light: { now: light, most: light }, team, panes: order.panes ?? [], street: 0, at: START, clear: [], found: [], stops: [], lamps: [], meeting: null, wake: { street: 0, at: START, light, team }, over: null, spent: {}, moments: [], fights: 0 }
 }
 /** The fight you've just run into, with everything you brought. */
 export function meet(night: Night, foe: string, how: Meeting, at: Spot): { night: Night; order: Order } {
@@ -93,6 +97,18 @@ export function applyNight(night: Night, command: Exclude<NightCommand, { type: 
       const light = { ...night.light, now: Math.min(night.light.most, night.light.now + N.lamp.light) }
       const team = Object.fromEntries(lineUp(lineOf(night.order)).heroes.map(one => { const had = night.team[one.id]!; return [one.id, { health: Math.min(one.most.health, Math.round(had.health + one.most.health * N.lamp.health)), breath: Math.min(one.most.breath, had.breath + N.lamp.breath), ring: had.ring }] }))
       return { ...night, at: command.at, light, team, lamps: [...night.lamps, night.street], wake: { street: night.street, at: command.at, light: light.now, team } }
+    }
+    case 'rpg/stop': {
+      const kind = plan.stop?.kind
+      if (!kind || (night.stops ?? []).includes(kind)) return refuse('There\'s nothing to stop for here.')
+      const after = { ...night, at: command.at, stops: [...(night.stops ?? []), kind] }
+      if (kind === 'shy') return { ...after, light: { ...night.light, now: Math.min(night.light.most, night.light.now + N.shy) }, moments: [...night.moments, { kind: 'coaxed-out', by: night.order.party[0]! }] }
+      if (kind === 'tram') return after
+      // Ten minutes at a table with you: she's rested, and as much herself as she'll ever be.
+      const her = command.with ? night.team[command.with] : undefined
+      if (!command.with || !her) return refuse('Sit down with one of them.')
+      const { most } = lineUp(lineOf(night.order)).heroes.find(one => one.id === command.with)!
+      return { ...after, team: { ...night.team, [command.with]: { health: Math.max(her.health, Math.round(most.health * 0.8)), breath: most.breath, ring: 100 } }, moments: [...night.moments, { kind: 'sat-with', by: command.with }] }
     }
     case 'rpg/cross':
       if (!night.lamps.includes(night.street)) return refuse('Light the lamp first.')

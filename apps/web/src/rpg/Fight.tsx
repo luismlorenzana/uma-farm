@@ -1,8 +1,7 @@
 import { rpg } from '@farm/domain'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { fighterOf } from './cast'
 import { Cracking, Glass } from './Glass'
-import { useHost } from './host'
+import { useFighter, useHost } from './host'
 import { Alone, Commands, Deal, FoeTag, LanternPanel, Lost, Offer, Party, TurnLine, Won, type Pick } from './Hud'
 import type { SoundName } from './sound'
 import type { Arena } from './stage/arena'
@@ -58,7 +57,7 @@ function reflect(view: rpg.Fight, event: rpg.FightEvent, now: rpg.Fight): rpg.Fi
 
 /** One fight on a stage that's already open. `known` is what's been said tonight, so nobody explains the same thing twice. */
 export function Fight({ arena, onDone, known }: { arena: Arena; onDone: (report: rpg.BattleReport) => void; known?: Set<Says> }) {
-  const { state, send, sound } = useHost(), saved = state.fight!
+  const { state, send, sound } = useHost(), fighterOf = useFighter(), saved = state.fight!
   const [view, setView] = useState(saved.now), [busy, setBusy] = useState(true), [over, setOver] = useState<rpg.Fight['over']>(null)
   const [pick, setPick] = useState<Pick | null>(null), [open, setOpen] = useState(false), [pops, setPops] = useState<Pop[]>([]), [line, setLine] = useState<{ who: string; text: string } | null>(null), [about, setAbout] = useState<string | null>(null)
   const [focus, setFocus] = useState<string | null>(null), [cut, setCut] = useState<{ who: string; title: string; mask?: true } | null>(null)
@@ -158,7 +157,7 @@ export function Fight({ arena, onDone, known }: { arena: Arena; onDone: (report:
     const before: rpg.Fight = { ...start, light: places.light, turn: null, heroes: places.heroes, foes: start.foes.map(one => ({ ...one, swinging: false })) }
     set(before); setView(before); arena.jump('wide'); sound.music('music.fight'); sound.layers(1)
     void arena.wait(fight.heroes.length > 1 ? 900 : 420).then(() => show(start, before))
-  }, [arena, saved.order, show, sound])
+  }, [arena, fighterOf, saved.order, show, sound])
   useEffect(() => { live.current = true; begin(saved.now, saved.moves.length === 0); return () => { live.current = false } },
     // Only when it opens: after that, moves drive it.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -34,6 +34,8 @@ export const NUMBERS = {
   streets: {
     speed: 4.4, stroll: 1.2, chase: 3.8, body: 0.3, back: -3.2, front: 4,
     notice: { lowered: 2.2, raised: 6 }, cone: 0.35, flash: 3.4, touch: 0.95, reach: { lowered: 3, raised: 6.8 },
+    /** How near the shy one lets you, how long it takes to come out, and how far a bell carries. */
+    shy: 3.4, coax: 2.2, bell: 16,
     rest: 1.4, alert: 0.55, lost: 1.6, giveUp: 8.5, pick: 1.1, lamp: 1.7, herald: 3.2,
   },
   /** What a coven woman gives when you take her offer, and how far her mask cracks if you say what she lost. */
@@ -47,6 +49,8 @@ export const NIGHT = {
   flash: 2, caught: 10,
   /** What a lamp gives back, once a night each. */
   lamp: { light: 12, health: 0.4, breath: 12 },
+  /** What the shy one leaves you. */
+  shy: 8,
   /** Whoever was out stands up after the fight with this much of her health. */
   stands: 0.25,
   /** Beaten, you wake at the last lamp with at least this much Light. */

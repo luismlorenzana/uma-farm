@@ -2,7 +2,8 @@
 import { rpg } from '@farm/domain'
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { drawHeroine, POSES } from './art/paper'
-import { fighterOf, type Fighter } from './cast'
+import type { Fighter } from './cast'
+import { useFighter } from './host'
 import { Half, Mark, Said } from './parts'
 import { GLASS } from './theme'
 import { WORDS } from './words'
@@ -23,6 +24,7 @@ const STYLE = { blade: 'M3 21l4-4L19 3l2 0 0 2L8 18l-3 4zM4 14l6 6', shot: 'M5 3
 const StyleMark = ({ style }: { style: rpg.Style }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={STYLE[style]} fill={style === 'spell' ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" /></svg>
 
 export function TurnLine({ view }: { view: rpg.Fight }) {
+  const fighterOf = useFighter()
   return <ol className="hw-line" data-about={WORDS.about.line} aria-label={W.next}>{rpg.nextUp(view, view.heroes.length > 1 ? 8 : 6).map((id, i) => {
     const foe = view.foes.find(one => one.id === id), hero = view.heroes.find(one => one.id === id), element = (foe ?? hero)!.element
     return <li key={i} data-foe={foe ? '' : undefined} data-down={foe?.dazzled || undefined} style={{ '--hue': GLASS[element].hue } as CSSProperties}>{foe ? <Thing thing={foe.thing} /> : <Mark element={element} />}<span className="hw-sr">{foe ? WORDS.thing[foe.thing] : fighterOf(id).name}</span></li>
@@ -55,7 +57,7 @@ export function Face({ who, down = false }: { who: Fighter; down?: boolean }) {
 }
 /** The five along the bottom. When she can go again, tapping a friend passes her the light. */
 export function Party({ view, pick, busy, helpers, onTap }: { view: rpg.Fight; pick: 'friend' | 'pass' | null; busy: boolean; helpers: readonly string[]; onTap: (id: string) => void }) {
-  const storm = rpg.standing(view.foes).some(foe => foe.plan === 'storm' && foe.bolt && !foe.dazzled)
+  const fighterOf = useFighter(), storm = rpg.standing(view.foes).some(foe => foe.plan === 'storm' && foe.bolt && !foe.dazzled)
   return <div className="hw-party">{view.heroes.map(hero => {
     const who = fighterOf(hero.id), out = hero.health <= 0, can = !busy && (pick === 'friend' ? !out : pick === 'pass' ? rpg.whyNot(view, { do: 'pass', at: hero.id }) === null : false)
     return <button type="button" key={hero.id} className="hw-face" style={{ '--hue': GLASS[hero.element].hue } as CSSProperties} disabled={busy || !pick || out} data-turn={view.turn === hero.id || undefined} data-out={out || undefined} data-floored={hero.dazzled || undefined}
@@ -76,7 +78,7 @@ export const Alone = ({ hero, who }: { hero: rpg.Hero; who: Fighter }) => <div c
 export const Lantern = () => <svg viewBox="0 0 80 96" aria-hidden="true"><path d="M28 3h24v9H28zM31 85h18v8H31z" fill="#17161a" /><path d="M24 11h32q16 15 16 37T56 86H24Q8 70 8 48t16-37z" fill="#ffd98f" stroke="#17161a" strokeWidth="4" /><path d="M10 33h60M10 64h60M26 12v74M54 12v74" stroke="#17161a" strokeWidth="3" /></svg>
 /** The lantern. In a team fight it's yours to use once a round: a pane, a rescue, or drawn in. */
 export function LanternPanel({ view, open, usable, hint, target, onToggle, onMove }: { view: rpg.Fight; open: boolean; usable: boolean; hint: boolean; target: boolean; onToggle: () => void; onMove: (move: rpg.Move) => void }) {
-  const low = view.light.now <= view.light.most * 0.4, out = view.heroes.filter(hero => hero.health <= 0)
+  const fighterOf = useFighter(), low = view.light.now <= view.light.most * 0.4, out = view.heroes.filter(hero => hero.health <= 0)
   const inner = <><Lantern /><b>{view.light.now}</b><meter aria-label={W.light} value={view.light.now} max={view.light.most} /></>
   if (view.heroes.length === 1) return <div className="hw-lantern" data-low={low || undefined} data-about={WORDS.about.light}>{inner}</div>
   const act = (move: rpg.Move, key: string, about: string, label: string, children: React.ReactNode, hue?: string) => {
