@@ -100,7 +100,7 @@ export class Arena {
   set(who: Fighter, foes: readonly rpg.Foe[], plain: boolean) {
     this.clear()
     const root = this.stage.current!.root, draw = (g: CanvasRenderingContext2D, pose: Pose) => drawHeroine(g, who.look, pose, plain)
-    const figure = new Figure(draw, plain ? [POSES.stand, POSES.stand] : [POSES.ready, POSES.breathe], this.soft, 2.75)
+    const figure = new Figure(draw, plain ? [POSES.stand, POSES.stand] : [POSES.ready, POSES.breathe], this.soft, 2.45)
     figure.root.position.set(HOME.hero[0], 0, HOME.hero[1]); root.add(figure.root)
     this.hero = { figure, who, plain }
     for (const spec of foes) {

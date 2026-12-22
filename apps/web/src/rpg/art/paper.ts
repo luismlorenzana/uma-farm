@@ -4,22 +4,22 @@
 /** Every figure's cell, and where its feet are in it. */
 export const CELL = { width: 512, height: 372, x: 256, y: 348 } as const
 export type Joint = readonly [number, number]
-/** A Heroine's pose: where her joints are, with her feet at (128, 300), facing right. She's a grown woman: about six heads tall. */
+/** A Heroine's pose: where her joints are, with her feet at (128, 300), facing right. She's a grown woman, six heads tall. */
 export interface Pose { hip: Joint; neck: Joint; head: Joint; near: readonly [Joint, Joint]; far: readonly [Joint, Joint]; nearLeg: readonly [Joint, Joint]; farLeg: readonly [Joint, Joint]; tail: readonly [Joint, Joint]; skirt: number; ears: number; blade: number; eyes: number }
 
-const base: Pose = { hip: [122, 184], neck: [127, 112], head: [131, 76], near: [[109, 146], [134, 164]], far: [[146, 142], [168, 156]], nearLeg: [[117, 240], [110, 296]], farLeg: [[137, 238], [147, 294]], tail: [[82, 176], [66, 240]], skirt: 0, ears: 0, blade: -0.5, eyes: 1 }
+const base: Pose = { hip: [122, 172], neck: [127, 98], head: [131, 68], near: [[106, 136], [134, 154]], far: [[148, 132], [172, 146]], nearLeg: [[117, 234], [110, 296]], farLeg: [[138, 232], [148, 294]], tail: [[80, 168], [64, 236]], skirt: 0, ears: 0, blade: -0.5, eyes: 1 }
 const pose = (change: Partial<Pose>): Pose => ({ ...base, ...change })
 export const POSES = {
-  stand: pose({ near: [[104, 146], [106, 184]], far: [[143, 146], [147, 182]] }),
+  stand: pose({ near: [[101, 136], [104, 176]], far: [[146, 136], [149, 174]] }),
   ready: base,
-  breathe: pose({ neck: [127, 115], head: [131, 80], near: [[108, 149], [134, 168]], far: [[146, 145], [168, 160]], tail: [[80, 180], [60, 236]], skirt: 0.2, ears: 0.1 }),
-  run: pose({ hip: [124, 184], neck: [148, 120], head: [161, 86], near: [[114, 146], [92, 170]], far: [[178, 142], [200, 126]], nearLeg: [[156, 228], [128, 278]], farLeg: [[100, 232], [56, 254]], tail: [[74, 154], [26, 152]], skirt: -0.9, ears: -0.7, blade: -2.6 }),
-  wind: pose({ hip: [114, 188], neck: [109, 118], head: [113, 82], near: [[78, 112], [60, 78]], far: [[134, 142], [156, 130]], nearLeg: [[96, 246], [80, 297]], farLeg: [[144, 240], [166, 295]], tail: [[74, 184], [52, 244]], skirt: 0.5, blade: -2.3 }),
-  strike: pose({ hip: [138, 194], neck: [164, 128], head: [177, 95], near: [[194, 142], [228, 160]], far: [[138, 160], [112, 178]], nearLeg: [[174, 240], [194, 297]], farLeg: [[102, 244], [60, 294]], tail: [[88, 168], [38, 168]], skirt: -1, ears: -0.6, blade: 0.35 }),
-  hurt: pose({ hip: [118, 192], neck: [102, 126], head: [95, 92], near: [[88, 164], [114, 184]], far: [[126, 166], [150, 188]], nearLeg: [[106, 248], [94, 297]], farLeg: [[136, 244], [154, 295]], tail: [[86, 196], [78, 254]], skirt: 0.8, ears: 0.9, blade: 0.8, eyes: 0 }),
-  kneel: pose({ hip: [118, 240], neck: [127, 172], head: [136, 140], near: [[113, 208], [138, 232]], far: [[149, 204], [162, 236]], nearLeg: [[158, 240], [152, 297]], farLeg: [[100, 292], [58, 297]], tail: [[80, 252], [48, 288]], skirt: 0.3, ears: 1, blade: 1.2, eyes: 0 }),
-  win: pose({ neck: [125, 110], head: [129, 74], near: [[90, 100], [96, 58]], far: [[150, 146], [147, 180]], tail: [[82, 160], [48, 180]], ears: -0.2, blade: -1.7 }),
-  bloom: pose({ hip: [126, 178], neck: [127, 106], head: [129, 70], near: [[84, 86], [62, 42]], far: [[170, 86], [192, 42]], nearLeg: [[118, 234], [100, 288]], farLeg: [[142, 232], [162, 280]], tail: [[78, 156], [24, 150]], skirt: -0.7, ears: -0.4, blade: -1.6 }),
+  breathe: pose({ neck: [127, 101], head: [131, 71], near: [[105, 139], [134, 158]], far: [[148, 135], [172, 150]], tail: [[78, 172], [58, 232]], skirt: 0.2, ears: 0.1 }),
+  run: pose({ hip: [124, 174], neck: [150, 108], head: [164, 80], near: [[113, 134], [90, 160]], far: [[182, 130], [206, 112]], nearLeg: [[158, 220], [130, 276]], farLeg: [[98, 226], [50, 250]], tail: [[72, 146], [22, 144]], skirt: -0.9, ears: -0.7, blade: -2.6 }),
+  wind: pose({ hip: [113, 178], neck: [107, 106], head: [111, 76], near: [[73, 100], [54, 64]], far: [[134, 131], [158, 118]], nearLeg: [[94, 242], [77, 297]], farLeg: [[146, 234], [170, 295]], tail: [[72, 176], [48, 240]], skirt: 0.5, blade: -2.3 }),
+  strike: pose({ hip: [138, 184], neck: [166, 116], head: [181, 88], near: [[198, 130], [234, 148]], far: [[137, 148], [109, 166]], nearLeg: [[176, 234], [199, 297]], farLeg: [[99, 238], [54, 294]], tail: [[86, 160], [34, 160]], skirt: -1, ears: -0.6, blade: 0.35 }),
+  hurt: pose({ hip: [118, 182], neck: [100, 114], head: [92, 85], near: [[84, 154], [112, 174]], far: [[126, 156], [152, 178]], nearLeg: [[105, 243], [92, 297]], farLeg: [[137, 238], [156, 295]], tail: [[84, 188], [76, 250]], skirt: 0.8, ears: 0.9, blade: 0.8, eyes: 0 }),
+  kneel: pose({ hip: [117, 234], neck: [127, 162], head: [137, 135], near: [[110, 200], [138, 226]], far: [[151, 196], [164, 230]], nearLeg: [[160, 234], [153, 297]], farLeg: [[98, 292], [52, 297]], tail: [[78, 248], [44, 288]], skirt: 0.3, ears: 1, blade: 1.2, eyes: 0 }),
+  win: pose({ neck: [125, 96], head: [129, 66], near: [[87, 86], [94, 42]], far: [[152, 136], [149, 172]], tail: [[80, 152], [44, 174]], ears: -0.2, blade: -1.7 }),
+  bloom: pose({ hip: [126, 168], neck: [127, 94], head: [129, 64], near: [[81, 74], [58, 28]], far: [[173, 74], [197, 28]], nearLeg: [[118, 228], [98, 288]], farLeg: [[144, 226], [166, 280]], tail: [[76, 148], [20, 142]], skirt: -0.7, ears: -0.4, blade: -1.6 }),
 } satisfies Record<string, Pose>
 export type PoseName = keyof typeof POSES
 
@@ -32,7 +32,7 @@ export function between<T>(a: T, b: T, t: number): T {
 }
 
 export interface Look { hair: string; hairDark: string; eyes: string; dress: string; dressDark: string; trim: string }
-const HEAD = 0.72
+const HEAD = 0.53
 const INK = '#17161a', SKIN = '#f4d6c1', SKIN_SHADE = '#dfae95'
 
 type Draw = CanvasRenderingContext2D
@@ -54,13 +54,14 @@ export function drawHeroine(g: Draw, look: Look, p: Pose, plain = false): void {
   inked(g, ink => {
     const c = (colour: string) => (ink ? INK : colour), w = (width: number) => (ink ? width + 7 : width)
     // Tail, far limbs, near leg.
-    line(g, [[hx - 4, hy - 8], p.tail[0], p.tail[1]], w(17), c(look.hair))
-    line(g, [[nx + 9, ny + 14], ...p.far], w(9.5), c(SKIN_SHADE))
-    line(g, [[hx + 9, hy + 6], ...p.farLeg], w(14), c(SKIN_SHADE))
-    line(g, [between(p.farLeg[0], p.farLeg[1], 0.35), p.farLeg[1]], w(15), c(dark))
-    line(g, [[hx - 4, hy + 6], ...p.nearLeg], w(15), c(SKIN))
-    line(g, [between(p.nearLeg[0], p.nearLeg[1], 0.3), p.nearLeg[1]], w(16), c(trim))
-    if (!ink) line(g, [p.nearLeg[1], [p.nearLeg[1][0] + 10, p.nearLeg[1][1] + 1]], 10, trim)
+    line(g, [[hx - 4, hy - 8], p.tail[0], p.tail[1]], w(15), c(look.hair))
+    line(g, [[nx + 11, ny + 14], ...p.far], w(9), c(SKIN_SHADE))
+    line(g, [[hx + 9, hy + 6], ...p.farLeg], w(12.5), c(SKIN_SHADE))
+    line(g, [between(p.farLeg[0], p.farLeg[1], 0.35), p.farLeg[1]], w(13), c(dark))
+    line(g, [[hx - 4, hy + 6], ...p.nearLeg], w(13.5), c(SKIN))
+    line(g, [between(p.nearLeg[0], p.nearLeg[1], 0.3), p.nearLeg[1]], w(14), c(trim))
+    // Boots with a heel and a toe.
+    for (const [[x, y], colour] of [[p.farLeg[1], dark], [p.nearLeg[1], trim]] as const) { line(g, [[x + 1, y - 1], [x + 14, y + 3]], w(8), c(colour)); line(g, [[x - 5, y - 3], [x - 5, y + 4]], w(5), c(colour)) }
   })
   // Hair behind.
   g.save(); g.translate(cx, cy); g.rotate(tilt); g.scale(HEAD, HEAD)
@@ -68,16 +69,16 @@ export function drawHeroine(g: Draw, look: Look, p: Pose, plain = false): void {
   g.restore()
   // Body and skirt.
   const flare = p.skirt * 15
-const bust = [nx + 19 + (hx - nx) * 0.3, ny + 26] as const, waist = [nx + (hx - nx) * 0.72, ny + (hy - ny) * 0.62] as const
-  const body = `M${nx - 14} ${ny + 6}Q${nx} ${ny + 1} ${nx + 14} ${ny + 6}Q${bust[0] + 5} ${bust[1] - 4} ${bust[0]} ${bust[1] + 5}Q${waist[0] + 13} ${waist[1] - 8} ${waist[0] + 12} ${waist[1]}L${hx + 21} ${hy - 6}L${hx + 41 - flare} ${hy + 30 - Math.abs(flare) * 0.4}Q${hx + 20} ${hy + 42} ${hx - 2} ${hy + 37}Q${hx - 26} ${hy + 43} ${hx - 41 - flare} ${hy + 28}L${hx - 20} ${hy - 6}L${waist[0] - 13} ${waist[1]}Q${nx - 17} ${ny + 26} ${nx - 14} ${ny + 6}z`
+  const bust = [nx + 21 + (hx - nx) * 0.3, ny + 28] as const, waist = [nx + (hx - nx) * 0.66, ny + (hy - ny) * 0.6] as const
+  const body = `M${nx - 17} ${ny + 6}Q${nx} ${ny + 1} ${nx + 16} ${ny + 6}Q${bust[0] + 6} ${bust[1] - 6} ${bust[0] + 1} ${bust[1] + 5}Q${waist[0] + 13} ${waist[1] - 8} ${waist[0] + 11} ${waist[1]}Q${hx + 22} ${hy - 14} ${hx + 24} ${hy}L${hx + 37 - flare} ${hy + 29 - Math.abs(flare) * 0.4}Q${hx + 18} ${hy + 39} ${hx - 2} ${hy + 35}Q${hx - 24} ${hy + 40} ${hx - 37 - flare} ${hy + 27}L${hx - 23} ${hy}Q${hx - 21} ${hy - 14} ${waist[0] - 12} ${waist[1]}Q${nx - 19} ${ny + 28} ${nx - 17} ${ny + 6}z`
   g.lineWidth = 7; g.strokeStyle = INK; g.lineJoin = 'round'; g.stroke(new Path2D(body)); fill(g, body, dress)
   g.save(); g.clip(new Path2D(body))
   fill(g, `M${hx + 4} ${ny}L${hx + 80} ${ny}V${hy + 60}H${hx + 18}L${waist[0] + 3} ${waist[1]}z`, dark)
-  if (!plain) { line(g, [[hx - 60, hy + 25], [hx, hy + 36], [hx + 60, hy + 25]], 6, trim); fill(g, `M${waist[0] - 20} ${waist[1] - 3}h40v9h-40z`, trim) }
+  if (!plain) { line(g, [[hx - 60, hy + 24], [hx, hy + 35], [hx + 60, hy + 24]], 5, trim); fill(g, `M${waist[0] - 20} ${waist[1] - 3}h40v7h-40z`, trim) }
   g.restore()
   fill(g, plain ? `M${nx - 13} ${ny + 5}l14 16 13-15z` : `M${nx + 2} ${ny + 15}l-17-9 3 18zM${nx + 2} ${ny + 15}l17-9-3 18z`, plain ? '#f6f3ec' : trim)
   // Neck and head.
-  line(g, [[nx + 1, ny + 8], [cx - 2, cy + 14]], 17, INK); line(g, [[nx + 1, ny + 8], [cx - 2, cy + 14]], 11, SKIN_SHADE)
+  line(g, [[nx + 1, ny + 8], [cx - 2, cy + 14]], 15, INK); line(g, [[nx + 1, ny + 8], [cx - 2, cy + 14]], 9, SKIN_SHADE)
   g.save(); g.translate(cx, cy); g.rotate(tilt); g.scale(HEAD, HEAD)
   for (const [x, turn] of [[-15, -0.28], [15, 0.2]] as const) {
     g.save(); g.translate(x, -30); g.rotate(turn + p.ears * (x < 0 ? -0.5 : 0.5))
@@ -86,11 +87,14 @@ const bust = [nx + 19 + (hx - nx) * 0.3, ny + 26] as const, waist = [nx + (hx - 
     g.restore()
   }
   g.lineWidth = 7; g.stroke(new Path2D(FACE)); fill(g, FACE, SKIN)
-  fill(g, 'M-30 12Q-20 32 8 34Q-8 26-14 6z', SKIN_SHADE)
+  fill(g, 'M-28 10Q-18 34 3 43Q-8 28-13 6z', SKIN_SHADE)
   if (p.eyes > 0.5) {
-    for (const x of [-3, 20]) { fill(g, `M${x - 6} 0q6-7 12 0v9q-6 7-12 0z`, INK); fill(g, `M${x - 4} 3h8v5q-4 4-8 0z`, look.eyes); fill(g, `M${x - 4} 0h4v4h-4z`, '#fff') }
-  } else for (const x of [-4, 19]) line(g, [[x - 5, 4], [x, 8], [x + 6, 4]], 3.5, INK)
-  line(g, [[7, 19], [11, 21], [15, 19]], 2.5, '#a85a50')
+    for (const x of [-4, 19]) {
+      fill(g, `M${x - 8} 1Q${x - 1}-7 ${x + 8}-1Q${x + 7} 7 ${x} 8Q${x - 6} 7 ${x - 8} 1z`, '#fff'); fill(g, `M${x - 4}-3h8v7q-4 5-8 0z`, look.eyes); fill(g, `M${x - 2}-2h4v5h-4z`, INK)
+      line(g, [[x - 9, 1], [x - 1, -7], [x + 9, -2]], 3.5, INK); line(g, [[x - 7, -13], [x + 1, -16], [x + 8, -13]], 2.5, look.hairDark)
+    }
+  } else for (const x of [-4, 19]) line(g, [[x - 7, 1], [x, 6], [x + 8, 1]], 3.5, INK)
+  line(g, [[9, 11], [11, 14], [8, 15]], 1.8, '#b98a72'); line(g, [[3, 24], [9, 27], [15, 23]], 3, '#b04a4e')
   g.lineWidth = 7; g.stroke(new Path2D(FRONT)); fill(g, FRONT, look.hair)
   fill(g, 'M-22-24Q-4-42 20-30Q0-32-16-14z', 'rgba(255,255,255,.28)')
   if (!plain) { fill(g, 'M-28-16l-13-9 2 17 11-3 6 12 4-15z', trim); fill(g, 'M-30-14l5-5 6 5-5 6z', '#fff') }
@@ -102,12 +106,12 @@ const bust = [nx + 19 + (hx - nx) * 0.3, ny + 26] as const, waist = [nx + (hx - 
     g.lineWidth = 7; g.strokeStyle = INK; g.stroke(new Path2D(blade)); fill(g, blade, '#fff'); fill(g, 'M4 1L94 3Q80 9 68 8L4 5z', dress); fill(g, 'M-3-11h6v23h-6z', trim)
     g.restore()
   }
-  inked(g, ink => { line(g, [[nx - 9, ny + 14], ...p.near], ink ? 17 : 10.5, ink ? INK : SKIN) })
-  fill(g, `M${nx - 16} ${ny + 8}q8-6 15 0l-2 12q-9 3-15-3z`, dress)
+  inked(g, ink => { line(g, [[nx - 11, ny + 14], ...p.near], ink ? 16 : 10, ink ? INK : SKIN) })
+  fill(g, `M${nx - 18} ${ny + 8}q8-6 15 0l-2 12q-9 3-15-3z`, dress)
   g.restore()
 }
-const FACE = 'M-31-8Q-32-34 2-35Q33-34 32-4Q31 22 10 33Q3 37-6 32Q-29 22-31-8z'
-const BACK = 'M-2-44Q42-44 40-2Q42 26 36 46Q22 40 16 24L-18 26Q-24 56-46 64Q-36 44-41 18Q-50-42-2-44z'
+const FACE = 'M-29-10Q-30-36 2-37Q31-36 30-6Q30 18 18 32Q9 43 2 43Q-7 42-16 31Q-29 16-29-10z'
+const BACK = 'M-2-46Q42-46 40-2Q44 40 38 82Q24 72 17 30L-18 30Q-22 86-52 108Q-38 70-42 18Q-50-44-2-46z'
 const FRONT = 'M-36 4Q-44-46 2-46Q44-46 38 2Q34-10 27-15Q18-6 9-17Q-2-4-13-16Q-19-2-27-8Q-33 6-30 24Q-37 16-36 4z'
 
 /** A lost thing's pose. `lean` turns it, `open` opens an umbrella or a suitcase's mouth, `shut` closes its pane. */
