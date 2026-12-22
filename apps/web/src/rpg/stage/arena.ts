@@ -1,0 +1,370 @@
+// The Hollow on the stage: the street, whoever's in it, the lantern and the camera. The rules decide what happens; this
+// shows it. `play` takes one event from the rules and resolves when it has been seen.
+import { rpg } from '@farm/domain'
+import { LookStage, type LookAssets } from '@luismlorenzana/uma-stage/look'
+import {
+  AdditiveBlending, CanvasTexture, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NoToneMapping, Object3D, PlaneGeometry,
+  RingGeometry, Shape, ShapeGeometry, Vector3,
+} from 'three'
+import { drawHeroine, drawThing, POSES, THING_POSES, type Pose, type ThingPose } from '../art/paper'
+import type { Fighter } from '../cast'
+import { AMBER, GLASS, HIT } from '../theme'
+import { Figure } from './figure'
+import { buildStreet, glowTexture, inTheHollow, LIGHT, newReveal, OBSTACLES, streetScene, type Street } from './street'
+
+const NO_PACK: LookAssets = { index: async () => ({ version: 1, kit: { path: '', bytes: 0, sha256: '' }, cast: {} }), kit: async () => new ArrayBuffer(0), sprite: async () => null }
+type Ease = (t: number) => number
+const EASE = { out: t => 1 - (1 - t) ** 3, in: t => t ** 3, both: t => t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, back: t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2 } satisfies Record<string, Ease>
+interface Tween { t: number; ms: number; ease: Ease; step: (k: number) => void; done: () => void }
+/** Where the camera looks from. It glides to a new shot, quickly or slowly. */
+interface Shot { x: number; y: number; z: number; elevation: number; azimuth: number; distance: number; fov: number; roll: number }
+const SHOTS = {
+  /** Up at the real city, hanging the wrong way up, before the camera comes down to the street. */
+  sky: { x: -20.5, y: 9.6, z: 0, elevation: -4, azimuth: 4, distance: 17, fov: 44, roll: 0 },
+  choose: { x: 0.7, y: 1.75, z: 0, elevation: 9, azimuth: -13, distance: 13.4, fov: 31, roll: 0 },
+  wide: { x: 0.4, y: 2.2, z: 0, elevation: 13, azimuth: 0, distance: 15.5, fov: 33, roll: 0 },
+  won: { x: -1.3, y: 1.9, z: 0, elevation: 8, azimuth: 10, distance: 12.5, fov: 31, roll: 0 },
+  lost: { x: -1.1, y: 1.2, z: 0.6, elevation: 14, azimuth: -14, distance: 9, fov: 32, roll: -3 },
+} satisfies Record<string, Shot>
+
+const HOME = { hero: [-3.1, 0.7], small: [1.5, -1], big: [4.3, 0.4], lantern: [-4.7, 1.7] } as const
+export interface OnScreen { x: number; y: number; top: number }
+
+export class Arena {
+  private readonly stage: LookStage
+  private readonly reveal = newReveal()
+  private readonly street: Street
+  private readonly soft = softShadow()
+  private readonly light = new Group()
+  private readonly halo: Mesh<PlaneGeometry, MeshBasicMaterial>
+  private readonly paper: MeshBasicMaterial
+  private readonly shards: InstancedMesh<ShapeGeometry, MeshBasicMaterial>
+  private readonly bits: { at: Vector3; go: Vector3; spin: number; life: number; size: number }[] = []
+  private readonly ring: Mesh<RingGeometry, MeshBasicMaterial>
+  private readonly slash: Mesh<PlaneGeometry, MeshBasicMaterial>
+  private readonly tweens = new Set<Tween>()
+  private readonly made: { dispose(): void }[] = []
+  private readonly foes = new Map<string, { figure: Figure<ThingPose>; spec: rpg.Foe; warm: number; home: readonly [number, number] }>()
+  private hero: { figure: Figure<Pose>; who: Fighter; plain: boolean } | null = null
+  private shot: Shot = { ...SHOTS.wide }
+  private aim: Shot = { ...SHOTS.wide }
+  private pace = 5
+  private frozen = 0
+  private shake = 0
+  private reach = 3
+  private clock = 0
+  /** Calmer: no shakes, no tilts. */
+  still = false
+  /** Twice as fast, while somebody's in a hurry. */
+  hurry = false
+  /** Every frame, once the camera has moved: the interface follows the figures with it. */
+  onFrame: (() => void) | null = null
+  /** The lantern's own place while you walk. */
+  readonly walker = new Vector3(-22, 0, 0.8)
+  walking = false
+
+  constructor(private readonly canvas: HTMLCanvasElement) {
+    this.stage = new LookStage({ canvas, assets: NO_PACK })
+    // Paper and glass keep the colours they're drawn in.
+    this.stage.renderer.toneMapping = NoToneMapping
+    this.street = buildStreet(this.reveal)
+    const root = new Group()
+    root.add(this.street.root)
+
+    const paper = lanternTexture(), glow = glowTexture()
+    this.made.push(paper, glow, this.soft)
+    this.paper = new MeshBasicMaterial({ map: paper, transparent: true, alphaTest: 0.05 })
+    const body = new Mesh(new PlaneGeometry(0.62, 0.8), this.paper)
+    this.halo = new Mesh(new PlaneGeometry(3.4, 3.4), new MeshBasicMaterial({ map: glow, transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0.8 }))
+    this.halo.position.z = -0.05
+    this.light.add(this.halo, body); root.add(this.light)
+
+    const shard = new Shape(); shard.moveTo(-0.13, -0.1); shard.lineTo(0.14, -0.05); shard.lineTo(0.02, 0.16); shard.closePath()
+    this.shards = new InstancedMesh(new ShapeGeometry(shard), new MeshBasicMaterial({ side: DoubleSide, transparent: true }), 72)
+    this.shards.frustumCulled = false
+    for (let i = 0; i < 72; i++) { this.bits.push({ at: new Vector3(), go: new Vector3(), spin: 0, life: 0, size: 1 }); this.shards.setMatrixAt(i, new Matrix4().makeScale(0, 0, 0)); this.shards.setColorAt(i, new Color('#fff')) }
+    this.ring = new Mesh(new RingGeometry(0.72, 1, 28), new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: DoubleSide }))
+    const arc = slashTexture()
+    this.slash = new Mesh(new PlaneGeometry(4.4, 2.6), new MeshBasicMaterial({ map: arc, transparent: true, opacity: 0, depthWrite: false, side: DoubleSide }))
+    this.made.push(arc)
+    root.add(this.shards, this.ring, this.slash)
+    for (const mesh of [body, this.halo, this.shards, this.ring, this.slash]) this.made.push(mesh.geometry, mesh.material)
+
+    const scene = streetScene(root, (_t, dt) => this.frame(dt), () => undefined)
+    this.stage.mount(scene, { tier: 'medium', life: { sway: false, shadowMap: 1024 } })
+    this.stage.presetCamera = false
+    this.jump('sky')
+  }
+
+  /** Puts her and the foes where the fight has them. */
+  set(who: Fighter, foes: readonly rpg.Foe[], plain: boolean) {
+    this.clear()
+    const root = this.stage.current!.root, draw = (g: CanvasRenderingContext2D, pose: Pose) => drawHeroine(g, who.look, pose, plain)
+    const figure = new Figure(draw, plain ? [POSES.stand, POSES.stand] : [POSES.ready, POSES.breathe], this.soft, 2.45)
+    figure.root.position.set(HOME.hero[0], 0, HOME.hero[1]); root.add(figure.root)
+    this.hero = { figure, who, plain }
+    for (const spec of foes) {
+      const big = spec.plan === 'swing', home = big ? HOME.big : HOME.small, entry = { figure: null as unknown as Figure<ThingPose>, spec, warm: 0, home }
+      entry.figure = new Figure((g, pose) => drawThing(g, spec.thing, GLASS[spec.element].hue, GLASS[spec.element].shape, pose, entry.warm), [THING_POSES.ready, THING_POSES.breathe], this.soft, 1.95, big ? 1.62 : 0.92)
+      entry.figure.root.position.set(home[0], 0, home[1])
+      if (spec.health <= 0) entry.figure.root.visible = false
+      else if (spec.dazzled) entry.figure.pose(THING_POSES.down, 1)
+      else if (spec.swinging) entry.figure.pose(THING_POSES.wind, 1)
+      root.add(entry.figure.root); this.foes.set(spec.id, entry)
+    }
+  }
+  /** Her own clothes, or her Bloom. */
+  dress(plain: boolean) {
+    if (!this.hero) return
+    const { figure, who } = this.hero
+    this.hero.plain = plain
+    figure.redraw((g, pose) => drawHeroine(g, who.look, pose, plain)); figure.rest(plain ? [POSES.stand, POSES.stand] : [POSES.ready, POSES.breathe])
+  }
+  private clear() {
+    for (const one of [this.hero?.figure, ...[...this.foes.values()].map(foe => foe.figure)]) if (one) { one.root.removeFromParent(); one.dispose() }
+    this.hero = null; this.foes.clear()
+  }
+
+  // ── the clock ──
+  private frame(dt: number) {
+    let ms = dt * 1000 * (this.hurry ? 2.2 : 1)
+    if (this.frozen > 0) { this.frozen -= dt * 1000; ms = 0 }
+    this.clock += ms / 1000
+    for (const tween of [...this.tweens]) {
+      tween.t = Math.min(1, tween.t + ms / tween.ms)
+      tween.step(tween.ease(tween.t))
+      if (tween.t >= 1) { this.tweens.delete(tween); tween.done() }
+    }
+    const { shot, aim } = this, k = 1 - Math.exp(-this.pace * dt)
+    for (const key of Object.keys(shot) as (keyof Shot)[]) shot[key] += (aim[key] - shot[key]) * k
+    this.shake *= Math.exp(-9 * dt)
+    const face = shot.azimuth * Math.PI / 180, e = shot.elevation * Math.PI / 180, { camera } = this.stage
+    const jolt = this.still ? 0 : this.shake, drift = this.still ? 0 : 1
+    const x = shot.x + Math.sin(this.clock * 0.5) * 0.09 * drift + (Math.random() - 0.5) * jolt, y = shot.y + Math.sin(this.clock * 0.7) * 0.05 * drift + (Math.random() - 0.5) * jolt
+    camera.position.set(x + shot.distance * Math.cos(e) * Math.sin(face), y + shot.distance * Math.sin(e), shot.z + shot.distance * Math.cos(e) * Math.cos(face))
+    camera.lookAt(x, y, shot.z); if (!this.still) camera.rotateZ(shot.roll * Math.PI / 180)
+    if (Math.abs(camera.fov - shot.fov) > 0.01) { camera.fov = shot.fov; camera.updateProjectionMatrix() }
+    this.stage.post.focus(shot.distance)
+
+    this.street.animate(this.clock)
+    const bob = Math.sin(this.clock * 2) * 0.07
+    if (this.walking) this.light.position.set(this.walker.x, 1.35 + bob + (this.reach > 4 ? 0.75 : 0), this.walker.z)
+    this.light.position.y += this.walking ? 0 : (1.7 + bob - this.light.position.y) * k
+    this.light.rotation.y = face; this.light.rotation.z = Math.sin(this.clock * 1.6) * 0.06
+    this.reveal.at.value.set(this.light.position.x, 0.6, this.light.position.z)
+    this.reveal.radius.value += (this.reach - this.reveal.radius.value) * (1 - Math.exp(-7 * dt))
+    this.hero?.figure.update(ms, face)
+    for (const { figure } of this.foes.values()) figure.update(ms, face)
+    this.ring.rotation.y = this.slash.rotation.y = face
+    this.bits.forEach((bit, i) => {
+      if (bit.life <= 0) return
+      bit.life -= ms / 1000; bit.go.y -= 9 * ms / 1000; bit.at.addScaledVector(bit.go, ms / 1000)
+      if (bit.at.y < 0.05) { bit.at.y = 0.05; bit.go.multiplyScalar(0.4); bit.go.y = Math.abs(bit.go.y) }
+      SPARE.position.copy(bit.at); SPARE.rotation.set(bit.spin * bit.life, face + bit.spin * bit.life * 2, bit.spin); SPARE.scale.setScalar(bit.life > 0 ? bit.size * Math.min(1, bit.life * 3) : 0)
+      SPARE.updateMatrix(); this.shards.setMatrixAt(i, SPARE.matrix)
+    })
+    this.shards.instanceMatrix.needsUpdate = true
+    this.onFrame?.()
+  }
+  start() { this.stage.resize(); this.stage.start() }
+  stop() { this.stage.stop() }
+  resize() { this.stage.resize() }
+  /** For slow phones: fewer effects, the same picture. */
+  lighter() { this.stage.useTier('saver'); this.stage.life.sway = false; this.stage.apply(); this.stage.presetCamera = false }
+  dispose() {
+    this.stage.stop(); this.onFrame = null
+    for (const tween of this.tweens) tween.done()
+    this.tweens.clear(); this.clear()
+    this.street.dispose(); for (const one of this.made) one.dispose(); this.shards.dispose()
+    this.stage.dispose()
+  }
+
+  private tween(ms: number, step: (k: number) => void, ease: Ease = EASE.out): Promise<void> {
+    return new Promise(done => { this.tweens.add({ t: 0, ms, ease, step, done }) })
+  }
+  wait(ms: number) { return this.tween(ms, () => undefined) }
+  private hold(kind: keyof typeof HIT) { this.frozen = HIT[kind].hold; this.shake = Math.max(this.shake, HIT[kind].shake * 0.03) }
+
+  // ── the camera and the lantern ──
+  camera(name: keyof typeof SHOTS, pace = 5) { this.aim = { ...SHOTS[name] }; this.pace = pace }
+  jump(name: keyof typeof SHOTS) { this.camera(name); this.shot = { ...this.aim } }
+  private close(at: Vector3, more: Partial<Shot> = {}) { this.aim = { x: at.x - 0.9, y: 1.6, z: at.z, elevation: 6, azimuth: 8, distance: 8.6, fov: 32, roll: -3.5, ...more }; this.pace = 11 }
+  /** How far the lantern's colour reaches. */
+  shine(reach: number) { this.reach = reach }
+  /** The whole street gets its colour back, or loses it. */
+  flood(to: number, ms = 1400) {
+    const from = this.reveal.flood.value, { stage } = this
+    return this.tween(ms, k => {
+      const now = this.reveal.flood.value = from + (to - from) * k
+      stage.key.intensity = LIGHT.key.intensity + now * 1.15; stage.hemi.intensity = LIGHT.hemi.intensity + now * 0.7
+      SKY.lerpColors(GREY_SKY, DAY_SKY, now); (stage.scene.background as Color).copy(SKY); stage.scene.fog?.color.copy(SKY)
+    }, EASE.both)
+  }
+  /** The lantern hangs behind her for the fight. */
+  hang() { this.walking = false; this.glow(1); this.light.position.set(HOME.lantern[0], 1.7, HOME.lantern[1]) }
+  /** How brightly the lantern burns: 0 is out. */
+  private glow(much: number) { this.halo.material.opacity = 0.8 * much; this.paper.color.setScalar(0.28 + 0.72 * much) }
+  /** One step of the walk. The street's things push back, and there's no leaving it. */
+  walk(dx: number, dz: number) {
+    const at = this.walker
+    at.x = Math.max(-23, Math.min(-4.2, at.x + dx)); at.z = Math.max(-2.6, Math.min(3.6, at.z + dz))
+    for (const [ox, oz, wide] of OBSTACLES) {
+      const x = at.x - ox, z = at.z - oz, away = Math.hypot(x, z)
+      if (away < wide && away > 0) { at.x = ox + x / away * wide; at.z = oz + z / away * wide }
+    }
+    this.aim = { x: at.x + 1.9, y: 1.7, z: at.z * 0.5, elevation: 13, azimuth: 4, distance: 11.5, fov: 33, roll: 0 }; this.pace = 4
+  }
+
+  /** Petals of her colour along the way she ran. Grey, like everything, until the light is on them. */
+  trail(hue: string) {
+    const petals = new InstancedMesh(new PlaneGeometry(0.2, 0.13), inTheHollow(new MeshBasicMaterial({ color: hue, side: DoubleSide }), this.reveal), 90)
+    for (let i = 0; i < 90; i++) {
+      const k = i / 89, x = -21 + k * 17.4, z = 0.8 + Math.sin(k * 11) * 1.7
+      SPARE.position.set(x + Math.sin(i * 7.3) * 0.35, 0.03 + (i % 5) * 0.004, z + Math.cos(i * 4.1) * 0.35); SPARE.rotation.set(-Math.PI / 2, 0, i * 1.9); SPARE.scale.setScalar(0.8 + (i % 4) * 0.2); SPARE.updateMatrix(); petals.setMatrixAt(i, SPARE.matrix)
+    }
+    petals.frustumCulled = false; this.stage.current!.root.add(petals); this.made.push(petals, petals.geometry, petals.material)
+  }
+  /** The light finds her, and they turn round. */
+  corner() {
+    this.aim = { x: -0.8, y: 1.5, z: 0.2, elevation: 6, azimuth: -20, distance: 10.8, fov: 32, roll: 3 }; this.pace = 3; this.reach = 5.6
+    this.hero?.figure.pose(POSES.hurt, 200)
+    for (const { figure, spec } of this.foes.values()) { figure.pose(THING_POSES.wind, 260); void this.hop(figure, HOME[spec.plan === 'swing' ? 'big' : 'small'][0] - 1.4, figure.root.position.z, 420, 0.8) }
+  }
+
+  // ── what the interface asks ──
+  /** Where somebody is on the screen, in CSS px: `hero`, `lantern` or a foe's id. */
+  where(id: string): OnScreen {
+    const { camera } = this.stage, w = this.canvas.clientWidth, h = this.canvas.clientHeight
+    const figure = id === 'hero' ? this.hero?.figure : this.foes.get(id)?.figure, at = id === 'lantern' || !figure ? this.light.position : figure.root.position
+    const foot = PROBE.copy(at).setY(figure ? figure.card.position.y : at.y).project(camera), x = (foot.x + 1) / 2 * w, y = (1 - foot.y) / 2 * h
+    const head = PROBE.copy(at).setY(figure ? figure.height : at.y + 0.5).project(camera), top = (1 - head.y) / 2 * h
+    return { x, y, top }
+  }
+  private at(id: string) { return this.foes.get(id)!.figure }
+  private chest(figure: Figure<never> | Figure<ThingPose> | Figure<Pose>) { return figure.root.position.clone().setY(figure.height * 0.5) }
+
+  private burst(at: Vector3, hue: string, count: number, force = 1) {
+    const colours = [hue, '#ffffff', hue, AMBER].map(one => new Color(one))
+    for (let n = 0; n < count; n++) {
+      const i = this.bits.reduce((best, bit, k) => (bit.life < this.bits[best]!.life ? k : best), 0), bit = this.bits[i]!, a = Math.random() * 7
+      bit.at.copy(at); bit.go.set(Math.cos(a) * (2 + Math.random() * 3.5) * force, 1.5 + Math.random() * 4.5 * force, Math.sin(a) * 2); bit.spin = Math.random() * 12 - 6; bit.life = 0.5 + Math.random() * 0.6; bit.size = 0.7 + Math.random() * 1.1
+      this.shards.setColorAt(i, colours[n % 4]!)
+    }
+    this.shards.instanceColor!.needsUpdate = true
+    const { ring } = this
+    ring.position.copy(at); ring.material.color.set(hue)
+    void this.tween(320, k => { ring.scale.setScalar(0.3 + k * 2.1 * force); ring.material.opacity = (1 - k) * 0.9 })
+  }
+  private async hop(figure: { root: Group; card: Object3D }, x: number, z: number, ms: number, high: number, ease: Ease = EASE.out) {
+    const from = figure.root.position.clone()
+    await this.tween(ms, k => { figure.root.position.set(from.x + (x - from.x) * k, 0, from.z + (z - from.z) * k); figure.card.position.y = Math.sin(k * Math.PI) * high }, ease)
+  }
+
+  /** Shows one thing the rules said. `land` fires at the moment of contact, for the number and the sound. */
+  async play(event: rpg.FightEvent, land: () => void): Promise<void> {
+    const hero = this.hero?.figure
+    if (!hero) return land()
+    switch (event.is) {
+      case 'turn': this.camera('choose', 4); hero.rest([POSES.ready, POSES.breathe]); land(); return this.wait(120)
+      case 'hit': {
+        const foe = this.at(event.at), target = foe.root.position, weak = event.weak, hue = this.hero!.who.look.dress
+        this.close(target, { azimuth: event.how === 'colour' ? 14 : 6 })
+        hero.pose(POSES.wind, 90); await this.wait(70)
+        hero.pose(POSES.run, 60)
+        await this.hop(hero, target.x - foe.height * 0.4 - 0.95, target.z + 0.55, 190, 0.45, EASE.in)
+        hero.pose(POSES.strike, 45)
+        const { slash } = this
+        slash.position.copy(this.chest(foe)).add(new Vector3(-0.35, 0.1, 0.3)); slash.material.color.set(event.how === 'colour' ? hue : '#ffffff')
+        void this.tween(260, k => { slash.material.opacity = (1 - k) * 0.95; slash.scale.set(0.5 + k * (event.how === 'colour' ? 0.9 : 0.5), event.how === 'colour' ? 1 : 0.6, 1); slash.rotation.z = -0.5 + k * 0.5 })
+        await this.wait(45)
+        land()
+        this.burst(this.chest(foe), event.how === 'colour' ? hue : '#ffffff', weak ? 22 : event.how === 'colour' ? 12 : 7, weak ? 1.15 : 0.7)
+        foe.pose(THING_POSES.hurt, 50); this.hold(weak ? 'weak' : 'plain')
+        const x = target.x
+        await this.tween(170, k => { foe.root.position.x = x + Math.sin(k * Math.PI) * (weak ? 0.55 : 0.28) })
+        foe.root.position.x = x
+        return
+      }
+      case 'dazzled': {
+        const foe = this.at(event.who)
+        this.close(foe.root.position, { distance: 7.6, roll: 5, azimuth: -6 })
+        foe.pose(THING_POSES.down, 230); await this.wait(150)
+        land(); this.hold('dazzle'); this.burst(foe.root.position.clone().setY(0.5), AMBER, 14, 0.9)
+        await this.wait(330)
+        return
+      }
+      case 'again': case 'round': case 'won': case 'lost': case 'guttered':
+        if (event.is === 'again') { hero.pose(POSES.run, 60); this.camera('choose', 6); land(); await this.hop(hero, HOME.hero[0], HOME.hero[1], 260, 0.7); hero.rest([POSES.ready, POSES.breathe]) }
+        else if (event.is === 'guttered') { hero.pose(POSES.kneel, 260); land(); await this.wait(420) }
+        else land()
+        return
+      case 'home': {
+        // It remembers what it was, gets its colours back, and goes.
+        const entry = this.foes.get(event.who)!, foe = entry.figure
+        this.camera('choose', 5); foe.pose(THING_POSES.home, 240)
+        await this.tween(420, k => { entry.warm = k; foe.redraw((g, pose) => drawThing(g, entry.spec.thing, GLASS[entry.spec.element].hue, GLASS[entry.spec.element].shape, pose, entry.warm)) })
+        land(); this.burst(this.chest(foe), AMBER, 16, 0.8)
+        const size = foe.root.scale.x
+        await this.tween(620, k => { foe.card.position.y = k * 5; foe.root.scale.setScalar(size * (1 - k * 0.72)); foe.card.material.opacity = 1 - k * k }, EASE.in)
+        foe.root.visible = false
+        return
+      }
+      case 'rise': { const foe = this.at(event.who); land(); foe.rest(SHUT, 260); return this.wait(260) }
+      case 'open': { const foe = this.at(event.who); land(); foe.rest([THING_POSES.ready, THING_POSES.breathe], 160); return this.wait(140) }
+      case 'swing': {
+        const foe = this.at(event.by), at = foe.root.position
+        this.close(at, { azimuth: -24, distance: 10.5, roll: 2, y: 1.9 }); this.pace = 5
+        foe.pose(THING_POSES.wind, 420); land()
+        const x = at.x
+        await this.tween(480, k => { at.x = x + k * 0.55 }, EASE.both)
+        this.camera('choose', 3)
+        return
+      }
+      case 'blow': case 'nip': {
+        const blow = event.is === 'blow', foe = this.at(event.by), entry = this.foes.get(event.by)!, onHer = event.is === 'nip' && event.at !== 'lantern'
+        const target = onHer ? hero.root.position : new Vector3(HOME.lantern[0], 0, HOME.lantern[1])
+        this.aim = { x: -1.6, y: 1.7, z: 0.4, elevation: 8, azimuth: 16, distance: blow ? 10.5 : 11.5, fov: 32, roll: blow ? 4 : 0 }; this.pace = 8
+        foe.pose(blow ? THING_POSES.wind : THING_POSES.home, 110); await this.wait(blow ? 160 : 90)
+        foe.pose(THING_POSES.hit, 150)
+        await this.hop(foe, target.x + (blow ? 1.7 : 0.9), target.z + 0.1, blow ? 300 : 240, blow ? 2 : 1, EASE.in)
+        land(); this.hold(blow ? 'blow' : 'plain')
+        this.burst(onHer ? this.chest(hero) : this.light.position.clone(), onHer ? '#ffffff' : AMBER, blow ? 26 : 8, blow ? 1.3 : 0.6)
+        if (onHer) hero.pose(POSES.hurt, 60)
+        else { const { halo } = this; void this.tween(500, k => { halo.material.opacity = 0.8 * (blow ? 0.15 + k * 0.85 : 0.5 + k * 0.5); this.light.rotation.z = Math.sin(k * 20) * (1 - k) * (blow ? 0.9 : 0.35) }) }
+        await this.wait(blow ? 260 : 110)
+        await this.hop(foe, entry.home[0], entry.home[1], 300, 0.7)
+        foe.rest([THING_POSES.ready, THING_POSES.breathe])
+        if (onHer) hero.rest([POSES.ready, POSES.breathe])
+        this.camera('choose', 4)
+        return
+      }
+    }
+  }
+  /** Back to her place after a turn that didn't go again. */
+  async settle() {
+    const hero = this.hero?.figure
+    if (!hero || Math.abs(hero.root.position.x - HOME.hero[0]) < 0.05) return
+    hero.pose(POSES.run, 60); this.camera('choose', 5)
+    await this.hop(hero, HOME.hero[0], HOME.hero[1], 250, 0.6)
+    hero.rest([POSES.ready, POSES.breathe])
+  }
+  async won() { this.hero?.figure.pose(POSES.win, 240); this.camera('won', 2.2); await this.flood(1) }
+  async lost() { this.camera('lost', 2); this.reach = 0.3; void this.tween(700, k => this.glow(1 - k)); this.hero?.figure.pose(POSES.kneel, 400); await this.wait(700) }
+}
+const SPARE = new Object3D(), PROBE = new Vector3(), SKY = new Color(), GREY_SKY = new Color('#85838a'), DAY_SKY = new Color('#a9d3e2')
+const SHUT: readonly [ThingPose, ThingPose] = [{ ...THING_POSES.ready, shut: 1, eye: 0.6 }, { ...THING_POSES.breathe, shut: 1, eye: 0.6 }]
+
+const drawn = (width: number, height: number, draw: (g: CanvasRenderingContext2D) => void) => {
+  const c = document.createElement('canvas'); c.width = width; c.height = height; draw(c.getContext('2d')!)
+  const texture = new CanvasTexture(c); texture.colorSpace = 'srgb'; return texture
+}
+const softShadow = () => drawn(128, 64, g => { g.scale(1, 0.5); const fade = g.createRadialGradient(64, 64, 4, 64, 64, 62); fade.addColorStop(0, 'rgba(255,255,255,1)'); fade.addColorStop(0.6, 'rgba(255,255,255,.6)'); fade.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = fade; g.fillRect(0, 0, 128, 128) })
+/** A paper lantern with lead lines, lit from inside. */
+const lanternTexture = () => drawn(124, 160, g => {
+  g.lineJoin = 'round'; g.fillStyle = '#17161a'; g.fillRect(40, 6, 44, 14); g.fillRect(44, 140, 36, 12)
+  const body = new Path2D('M36 18h52q26 26 26 61t-26 61H36q-26-26-26-61t26-61z')
+  const fade = g.createRadialGradient(62, 84, 6, 62, 80, 70); fade.addColorStop(0, '#fffbe9'); fade.addColorStop(0.5, '#ffdf9e'); fade.addColorStop(1, '#ffb352')
+  g.fillStyle = fade; g.fill(body); g.lineWidth = 6; g.strokeStyle = '#17161a'; g.stroke(body)
+  g.lineWidth = 4; g.beginPath(); for (const y of [54, 104]) { g.moveTo(14, y); g.lineTo(110, y) } for (const x of [40, 84]) { g.moveTo(x, 20); g.lineTo(x, 138) } g.stroke()
+})
+const slashTexture = () => drawn(256, 150, g => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(6, 130); g.quadraticCurveTo(110, -36, 252, 40); g.quadraticCurveTo(120, 14, 6, 130); g.fill(); g.globalAlpha = 0.6; g.beginPath(); g.moveTo(40, 142); g.quadraticCurveTo(140, 16, 244, 66); g.quadraticCurveTo(140, 44, 40, 142); g.fill() })
