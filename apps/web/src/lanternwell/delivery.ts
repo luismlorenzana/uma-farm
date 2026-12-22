@@ -5,6 +5,7 @@ import { FIREBASE } from '../app/firebase-config'
 import { legacyBook, requireCanonBook, verifyBook, type ReleaseChoice } from './book'
 import { cachedLegacyChoice, importLegacyProfile, listCheckpoints, listProfiles, type CheckpointListing, type ProfileListing } from './profile'
 import { loadDerivedVisuals } from '../content/derived-visuals'
+import { CANON_ROSTER_PACK, readEditionRoster } from './canon-roster'
 
 class CatalogError extends Error {
   constructor(readonly status: number, message: string) { super(message) }
@@ -35,7 +36,16 @@ async function readBook(pin: LanternwellPin, kind: LanternwellKind, token: strin
   const response = await read(lanternwellBookPath(pin.release), token)
   if (!response) throw new CatalogError(404, 'The recorded Lanternwell release is missing (' + pin.release.slice(0, 12) + ').')
   const text = new TextDecoder('utf-8', { fatal: true }).decode(await response.arrayBuffer())
-  return verifyBook(pin, text, kind, bytes)
+  const book = await verifyBook(pin, text, kind, bytes)
+  if (kind !== 'accepted') return book
+  const feed = await read(CANON_ROSTER_PACK, token).then(result => result?.json()).catch(() => undefined)
+  const roster = readEditionRoster(feed, 'uma-farm', pin.release)
+  const people = book.edition.people
+  const slots = roster?.locate(roster.edition.slots, people.length)
+  if (!slots || slots.some(soul => !soul)) return book
+  return { ...book, edition: { ...book.edition, people: people.map((person, index) => ({
+    ...person, name: slots[index]!.displayName, canonId: slots[index]!.id, keywords: slots[index]!.keywords,
+  })) } }
 }
 
 export async function readCanonArchive(pin: LanternwellPin) {
