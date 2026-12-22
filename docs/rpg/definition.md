@@ -1,8 +1,8 @@
 # The Hollow · Uma Farm's RPG
 
-> **Status: 21 December 2026. The first fight is built** and playable by itself ([how to open it](#whats-built)); the rest is
-> still a definition. It says what the night half of the new Uma Farm is, for `/next/rpg`. The live game's Hollow stays as
-> it is. Calls are numbered HR1–HR34 so you can answer by number. The first fight's numbers come from its real rules. The
+> **Status: 21 December 2026. Two fights are built** and playable by themselves ([how to open them](#whats-built)): the first
+> one, and the first with all five. The rest is still a definition. It says what the night half of the new Uma Farm is, for `/next/rpg`. The live game's Hollow stays as
+> it is. Calls are numbered HR1–HR34 so you can answer by number. Those two fights' numbers come from their real rules. The
 > others are starting points, checked with a small model (`node docs/rpg/model.mjs`), not with a player.
 
 ## The short answer
@@ -175,7 +175,7 @@ who's already Dazzled does a quarter more damage and gives no Kindle.
 **HR13. A foe who's just been Dazzled is Wary.** Until she has acted once more, a weakness still hurts her but can't Dazzle
 her. Without it, one good hit a round means she never moves, which is what happens today.
 
-**HR14. Foes can do it too.** Hit a Heroine with her opposite and she's Dazzled, and the foe acts again. She still gets her
+**HR14. Foes can do it too.** Hit a Heroine with her opposite and she's Dazzled, and the foe acts again, on somebody else. She still gets her
 own turn, but until then she can't take the light or cover anyone. If all five are Dazzled, the dark closes in and the
 lantern loses 20 Light. That's what guarding is for.
 
@@ -662,19 +662,35 @@ The rules are pure and seeded, `(state, command) → state`, and every fight can
 
 ### What's built
 
-**The first fight, from the street going grey to the win:** the walk with the lantern raised or lowered, the corner, her
-first Bloom, the fight, both endings, trying again, sound, and closing the game half-way through.
+**Her opening,** from the street going grey to the win: the walk with the lantern raised or lowered, the corner, her first
+Bloom, the fight, both endings, trying again, sound, and closing the game half-way through.
+
+**All five,** against an umbrella, a suitcase and a clock: one mixed turn line, passing the light, the lantern's glass, Full
+Bloom, guarding and the five parts, troubles and openings, and foes who hit weaknesses back. Each new idea is spoken up for
+once, by whoever it helps, the first time it's useful. There are two good ways through:
+
+| What you do, on Normal | You win | Rounds |
+|---|---|---|
+| **Only Strike** | Never | 3 |
+| **Use everyone's colours, and nothing else** | 57% | 5 |
+| **Pass, shine the missing colour, strike together** | Always | 3 |
+| **Keep the lantern covered** | Always | 5 |
+
+That's 400 tries each, by a simple player in code.
+
+**Not built yet:** exploring, asking, her Colour, flourishes and petals, bonds in a fight, and bosses with masks.
 
 **To play it,** start the preview's `farm-web` (or `pnpm web`) and open `http://localhost:5194/src/rpg/dev.html`. On a phone
 on the same Wi-Fi, use the Mac's address in place of `localhost`. It isn't in the built game: `/next/rpg` opens it once the
-engine's shell lands here. Winning brings the next of five invented Heroines.
+engine's shell lands here. Pick a fight there; her
+opening brings the next of five invented Heroines each time you win it.
 
 | To change | Where |
 |---|---|
 | **How hard it is** | `packages/domain/src/rpg/numbers.ts`: every number, and what Stroll, Normal and Hard do. The tests say what has to stay true |
 | **The look** | `apps/web/src/rpg/theme.ts`: element colours and shapes, the interface's colours, how long a hit holds |
 | **The words** | `apps/web/src/rpg/words.ts` |
-| **The glass** | Not built yet. It goes behind one rule when it comes |
+| **The glass** | `shine` in `packages/domain/src/rpg/battle.ts`, one rule. Give a fight no panes and it plays without |
 
 **Stand-ins to replace:** the figures are paper drawings made in code (`art/paper.ts`), and the sounds are made by the phone
 (`sound.ts`).

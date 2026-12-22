@@ -18,6 +18,7 @@ export const POSES = {
   strike: pose({ hip: [138, 184], neck: [166, 116], head: [181, 88], near: [[198, 130], [234, 148]], far: [[137, 148], [109, 166]], nearLeg: [[176, 234], [199, 297]], farLeg: [[99, 238], [54, 294]], tail: [[86, 160], [34, 160]], skirt: -1, ears: -0.6, blade: 0.35 }),
   hurt: pose({ hip: [118, 182], neck: [100, 114], head: [92, 85], near: [[84, 154], [112, 174]], far: [[126, 156], [152, 178]], nearLeg: [[105, 243], [92, 297]], farLeg: [[137, 238], [156, 295]], tail: [[84, 188], [76, 250]], skirt: 0.8, ears: 0.9, blade: 0.8, eyes: 0 }),
   kneel: pose({ hip: [117, 234], neck: [127, 162], head: [137, 135], near: [[110, 200], [138, 226]], far: [[151, 196], [164, 230]], nearLeg: [[160, 234], [153, 297]], farLeg: [[98, 292], [52, 297]], tail: [[78, 248], [44, 288]], skirt: 0.3, ears: 1, blade: 1.2, eyes: 0 }),
+  guard: pose({ hip: [118, 182], neck: [121, 110], head: [127, 81], near: [[140, 132], [156, 112]], far: [[150, 150], [170, 130]], nearLeg: [[96, 242], [84, 297]], farLeg: [[142, 236], [166, 295]], tail: [[78, 178], [60, 238]], skirt: 0.4, ears: -0.3, blade: -1.35 }),
   win: pose({ neck: [125, 96], head: [129, 66], near: [[87, 86], [94, 42]], far: [[152, 136], [149, 172]], tail: [[80, 152], [44, 174]], ears: -0.2, blade: -1.7 }),
   bloom: pose({ hip: [126, 168], neck: [127, 94], head: [129, 64], near: [[81, 74], [58, 28]], far: [[173, 74], [197, 28]], nearLeg: [[118, 228], [98, 288]], farLeg: [[144, 226], [166, 280]], tail: [[76, 148], [20, 142]], skirt: -0.7, ears: -0.4, blade: -1.6 }),
 } satisfies Record<string, Pose>
@@ -31,7 +32,7 @@ export function between<T>(a: T, b: T, t: number): T {
   return Object.fromEntries(Object.entries(a as object).map(([key, value]) => [key, between(value as unknown, (b as Record<string, unknown>)[key], t)])) as T
 }
 
-export interface Look { hair: string; hairDark: string; eyes: string; dress: string; dressDark: string; trim: string }
+export interface Look { hair: string; hairDark: string; eyes: string; dress: string; dressDark: string; trim: string; cut?: keyof typeof BACKS; holds?: 'sword' | 'bow' | 'staff' }
 const HEAD = 0.53
 const INK = '#17161a', SKIN = '#f4d6c1', SKIN_SHADE = '#dfae95'
 
@@ -65,7 +66,8 @@ export function drawHeroine(g: Draw, look: Look, p: Pose, plain = false): void {
   })
   // Hair behind.
   g.save(); g.translate(cx, cy); g.rotate(tilt); g.scale(HEAD, HEAD)
-  inked(g, ink => { if (ink) { g.lineWidth = 7; g.strokeStyle = INK; g.stroke(new Path2D(BACK)) } fill(g, BACK, look.hairDark) })
+  const back = BACKS[look.cut ?? 'long']
+  inked(g, ink => { if (ink) { g.lineWidth = 7; g.strokeStyle = INK; g.stroke(new Path2D(back)) } fill(g, back, look.hairDark) })
   g.restore()
   // Body and skirt.
   const flare = p.skirt * 15
@@ -102,8 +104,16 @@ export function drawHeroine(g: Draw, look: Look, p: Pose, plain = false): void {
   // Near arm and what she holds.
   if (!plain) {
     g.save(); g.translate(...p.near[1]); g.rotate(p.blade)
-    const blade = 'M-6-4L70-7Q92-2 96 3Q80 9 68 8L-6 5z'
-    g.lineWidth = 7; g.strokeStyle = INK; g.stroke(new Path2D(blade)); fill(g, blade, '#fff'); fill(g, 'M4 1L94 3Q80 9 68 8L4 5z', dress); fill(g, 'M-3-11h6v23h-6z', trim)
+    g.lineWidth = 7; g.strokeStyle = INK
+    if (look.holds === 'bow') {
+      g.rotate(0.5); line(g, [[-6, -56], [44, 0], [-6, 56]], 13, INK); line(g, [[-6, -56], [44, 0], [-6, 56]], 6, dress); line(g, [[-6, -56], [-6, 56]], 2, '#fff'); line(g, [[12, -14], [20, 0], [12, 14]], 8, trim)
+    } else if (look.holds === 'staff') {
+      g.rotate(-0.75); line(g, [[-40, 0], [78, 0]], 13, INK); line(g, [[-40, 0], [78, 0]], 6, trim)
+      const gem = 'M78-14L98 0L78 14L66 0z'; g.lineWidth = 8; g.strokeStyle = INK; g.stroke(new Path2D(gem)); fill(g, gem, dress); fill(g, 'M78-14L98 0L78 0z', '#fff')
+    } else {
+      const blade = 'M-6-4L70-7Q92-2 96 3Q80 9 68 8L-6 5z'
+      g.stroke(new Path2D(blade)); fill(g, blade, '#fff'); fill(g, 'M4 1L94 3Q80 9 68 8L4 5z', dress); fill(g, 'M-3-11h6v23h-6z', trim)
+    }
     g.restore()
   }
   inked(g, ink => { line(g, [[nx - 11, ny + 14], ...p.near], ink ? 16 : 10, ink ? INK : SKIN) })
@@ -112,6 +122,13 @@ export function drawHeroine(g: Draw, look: Look, p: Pose, plain = false): void {
 }
 const FACE = 'M-29-10Q-30-36 2-37Q31-36 30-6Q30 18 18 32Q9 43 2 43Q-7 42-16 31Q-29 16-29-10z'
 const BACK = 'M-2-46Q42-46 40-2Q44 40 38 82Q24 72 17 30L-18 30Q-22 86-52 108Q-38 70-42 18Q-50-44-2-46z'
+/** How she wears it: loose and long, cut to the jaw, tied up high, or in a wave over one shoulder. */
+const BACKS = {
+  long: BACK,
+  short: 'M-2-46Q42-46 40-2Q42 22 34 40Q24 38 17 26L-18 28Q-26 46-42 44Q-48 20-44-4Q-46-44-2-46z',
+  high: 'M-2-46Q42-46 38-2Q38 14 30 26L-20 26Q-34 20-38 2Q-60 14-66 60Q-68 104-50 126Q-92 104-90 48Q-88-6-44-28Q-28-46-2-46z',
+  wave: 'M-2-46Q42-46 40-2Q42 20 30 34L-14 30Q-10 62-30 80Q-14 104-34 132Q-66 116-54 84Q-72 58-50 34Q-44 20-42 0Q-46-44-2-46z',
+}
 const FRONT = 'M-36 4Q-44-46 2-46Q44-46 38 2Q34-10 27-15Q18-6 9-17Q-2-4-13-16Q-19-2-27-8Q-33 6-30 24Q-37 16-36 4z'
 
 /** A lost thing's pose. `lean` turns it, `open` opens an umbrella or a suitcase's mouth, `shut` closes its pane. */
@@ -124,9 +141,9 @@ export const THING_POSES = {
 } satisfies Record<string, ThingPose>
 
 /** Draws a lost thing with its foot at the origin of its cell, facing left. Grey, with one pane of its colour. */
-export function drawThing(g: Draw, thing: 'umbrella' | 'suitcase', hue: string, shape: string, p: ThingPose, warm = 0): void {
+export function drawThing(g: Draw, thing: 'umbrella' | 'suitcase' | 'clock', hue: string, shape: string, p: ThingPose, warm = 0): void {
   const grey = (a: string, b: string) => mixHex(a, b, warm)
-  g.save(); g.translate(CELL.x, CELL.y - Math.abs(Math.sin(p.lean)) * (thing === 'suitcase' ? 80 : 16)); g.rotate(-p.lean); g.scale(1 + p.squash, 1 - p.squash)
+  g.save(); g.translate(CELL.x, CELL.y - Math.abs(Math.sin(p.lean)) * (thing === 'suitcase' ? 80 : thing === 'clock' ? 34 : 16)); g.rotate(-p.lean); g.scale(1 + p.squash, 1 - p.squash)
   g.strokeStyle = INK; g.lineWidth = 8; g.lineJoin = 'round'
   const part = (path: string, colour: string) => { g.stroke(new Path2D(path)); fill(g, path, colour) }
   if (thing === 'umbrella') {
@@ -140,6 +157,14 @@ export function drawThing(g: Draw, thing: 'umbrella' | 'suitcase', hue: string, 
     g.save(); g.clip(new Path2D(canopy)); fill(g, `M0-220H120V0H${wide * 0.35}Q${wide * 0.5}-150 0-214z`, grey('#4f4c54', '#96282f')); fill(g, `M0-214Q${-wide * 0.4}-150 ${-wide * 0.5} 0H${-wide * 0.42}Q${-wide * 0.3}-150 0-214z`, INK); g.restore()
     part('M-4-224h8v14h-8z', '#8b888f')
     face(g, -wide * 0.3, -158, 1, hue, shape, p)
+  } else if (thing === 'clock') {
+    // A station clock on its post. Its hands spread when it's about to go for somebody.
+    part('M-8-112h16V-8H-8z', grey('#5a5760', '#3f6b57')); part('M-40-12h80v12h-80z', grey('#4b4850', '#2f5244')); part('M-14-226h28v16h-28z', grey('#5a5760', '#3f6b57'))
+    const round = (r: number, colour: string) => { g.beginPath(); g.arc(0, -156, r, 0, Math.PI * 2); g.lineWidth = 8; g.strokeStyle = INK; g.stroke(); g.fillStyle = colour; g.fill() }
+    round(58, grey('#77747b', '#4f8f74')); round(43, grey('#d2d0cd', '#fff7dc'))
+    for (let n = 0; n < 12; n++) { const a = n * Math.PI / 6; line(g, [[Math.sin(a) * 34, -156 + Math.cos(a) * 34], [Math.sin(a) * 39, -156 + Math.cos(a) * 39]], 3, INK) }
+    for (const [turn, long] of [[-0.5 - p.open * 1.4, 30], [0.4 + p.open * 1.2, 22]] as const) line(g, [[0, -156], [Math.sin(turn) * long, -156 - Math.cos(turn) * long]], 6, INK)
+    face(g, 2, -84, 0.92, hue, shape, p)
   } else {
     part('M-30-196v-14q0-14 14-14h32q14 0 14 14v14h-13v-10h-34v10z', '#4b4850')
     part('M-84-190h168q12 0 12 12V-22q0 12-12 12H-84q-12 0-12-12v-156q0-12 12-12z', grey('#77747b', '#a8683c'))

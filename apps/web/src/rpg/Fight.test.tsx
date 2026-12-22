@@ -11,9 +11,9 @@ import type { Arena } from './stage/arena'
 // A stage that shows everything at once: the screen and the rules are what's tested here.
 const arena = () => ({
   still: false, hurry: false, onFrame: null, hang: vi.fn(), shine: vi.fn(), set: vi.fn(), jump: vi.fn(), flood: vi.fn(async () => undefined), wait: vi.fn(async () => undefined),
-  settle: vi.fn(async () => undefined), won: vi.fn(async () => undefined), lost: vi.fn(async () => undefined), play: vi.fn(async (_event: rpg.FightEvent, land: () => void) => land()), where: () => ({ x: 0, y: 0, top: 0 }),
+  settle: vi.fn(async () => undefined), pose: vi.fn(), won: vi.fn(async () => undefined), lost: vi.fn(async () => undefined), play: vi.fn(async (_event: rpg.FightEvent, land: () => void) => land()), where: () => ({ x: 0, y: 0, top: 0 }),
 }) as unknown as Arena
-const order = (seed: number): rpg.Order => ({ party: [CAST[0]!.id], bonds: [], encounter: 'first', seed, heroes: [heroSpec(CAST[0]!)] })
+const order = (seed: number): rpg.Order => ({ party: [CAST[0]!.id], bonds: [], encounter: 'first', seed, heroes: [heroSpec(CAST[0]!, true)] })
 
 let root: Root, box: HTMLElement, state: rpg.RpgState, played: string[], done: rpg.BattleReport[]
 const draw = async (stage = arena()) => {
@@ -72,7 +72,7 @@ it('opens a fight you closed in the middle just as you left it', async () => {
 it('hands back its report when the fight is won', async () => {
   await draw()
   for (let i = 0; i < 20 && !$('.hw-card').length; i++) {
-    const now = state.fight!.now, up = now.foes.filter(one => one.health > 0), open = up.filter(one => rpg.wouldDazzle(now.heroes[0]!, one))
+    const now = state.fight!.now, up = now.foes.filter(one => one.health > 0), open = up.filter(one => rpg.wouldDazzle(now, now.heroes[0]!, one))
     await click(command(now.heroes[0]!.breath >= rpg.NUMBERS.colourCost ? 'colour' : 'strike'))
     if (up.length > 1) await click(foe((open.find(one => one.plan === 'swing') ?? open[0] ?? up[0]!).id))
   }
