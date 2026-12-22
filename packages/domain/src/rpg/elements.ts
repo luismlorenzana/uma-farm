@@ -5,3 +5,16 @@ export const OPPOSITE = {
 } as const
 export type Element = keyof typeof OPPOSITE
 export const ELEMENTS = Object.keys(OPPOSITE) as Element[]
+
+/** How she fights: one foe hard, one foe twice, or all of them softer. It's also which troubles she can open. */
+export type Style = 'blade' | 'shot' | 'spell'
+/** What she does for the others. */
+export type Part = 'star' | 'trickster' | 'shield' | 'healer' | 'muse'
+
+/** Each pair leaves one trouble on a foe, and one way of fighting opens it: a second way to knock her down (HR15). */
+export const TROUBLES = {
+  cracked: { from: ['flame', 'frost'], opens: 'blade' }, blinded: { from: ['radiance', 'shade'], opens: 'shot' }, drenched: { from: ['storm', 'tide'], opens: 'spell' },
+  snared: { from: ['gale', 'thorn'], opens: 'shot' }, dozing: { from: ['steel', 'dream'], opens: 'any' },
+} as const satisfies Record<string, { from: readonly Element[]; opens: Style | 'any' }>
+export type Trouble = keyof typeof TROUBLES
+export const troubleOf = (element: Element): Trouble => (Object.keys(TROUBLES) as Trouble[]).find(name => (TROUBLES[name].from as readonly Element[]).includes(element))!

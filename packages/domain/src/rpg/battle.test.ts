@@ -5,7 +5,7 @@ import { applyRpg, startRpg } from './module'
 import { NUMBERS } from './numbers'
 
 const order = (seed = 1, element: Element = 'gale', difficulty?: Order['difficulty']): Order => ({
-  party: ['reed'], bonds: [], encounter: 'first', seed, heroes: [{ id: 'reed', element, ...NUMBERS.hero }], ...(difficulty && { difficulty }),
+  party: ['reed'], bonds: [], encounter: 'first', seed, heroes: [{ id: 'reed', element, style: 'blade', part: 'star', ...NUMBERS.hero }], ...(difficulty && { difficulty }),
 })
 type Player = (fight: Fight, random: () => number) => Move
 const lcg = (seed: number) => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296 }
@@ -17,7 +17,7 @@ const PLAYERS = {
   taps: (fight, random) => random() < 0.5 ? colour(fight, any(up(fight), random).id) : { do: 'strike', at: any(up(fight), random).id },
   nearest: fight => colour(fight, up(fight)[0]!.id),
   spreads: fight => {
-    const open = up(fight).filter(foe => wouldDazzle(fight.heroes[0]!, foe))
+    const open = up(fight).filter(foe => wouldDazzle(fight, fight.heroes[0]!, foe))
     return colour(fight, (open.find(foe => foe.plan === 'swing') ?? open[0] ?? up(fight)[0]!).id)
   },
 } satisfies Record<string, Player>
