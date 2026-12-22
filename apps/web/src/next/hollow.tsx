@@ -21,7 +21,7 @@ export const hollowRules: Module<rpg.RpgState, rpg.RpgCommand> = {
 }
 
 function HollowHost({ children }: { children: ReactNode }) {
-  const { session, state, settings, set, send, hasSound } = useNext(), { turned } = useFrame()
+  const { session, state, settings, set, send, hasSound, person } = useNext(), { turned } = useFrame()
   const sound = useMemo(() => (hasSound ? createHollowSound() : SILENT), [hasSound])
   useEffect(() => () => sound.close(), [sound])
   useEffect(() => sound.mute(settings.muted), [sound, settings.muted])
@@ -29,12 +29,13 @@ function HollowHost({ children }: { children: ReactNode }) {
   const host = useMemo<Host>(() => ({
     state: mine ?? rpg.startRpg(), sound, hasSound, turned, muted: settings.muted, still: settings.still,
     mute: (muted) => set({ muted }),
+    name: (id) => { const her = person(id); return her && (her.short ?? her.name) },
     send(command) {
       const reply = send(command)
       // The state as it is now, not as it was when this screen was drawn.
       return reply.ok ? { ok: true, state: session.view().save!.state.rpg as rpg.RpgState } : { ok: false, why: reply.reason }
     },
-  }), [mine, sound, hasSound, turned, settings.muted, settings.still, set, send, session])
+  }), [mine, sound, hasSound, turned, settings.muted, settings.still, set, send, session, person])
   return <HostProvider value={host}>{children}</HostProvider>
 }
 
