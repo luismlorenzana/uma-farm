@@ -3,7 +3,8 @@ import { costOf, helpers, holder, missing, prepare, standing, step, whyNot, woul
 import { OPPOSITE, type Element, type Part, type Style } from './elements'
 import { NUMBERS as N } from './numbers'
 
-const hero = (id: string, element: Element, style: Style, part: Part): HeroSpec => ({ id, element, style, part, breath: N.hero.breath, ...N.parts[part] })
+const HABIT = { star: 'held', trickster: 'weak', muse: 'lift', shield: 'cover', healer: 'heal' } as const
+const hero = (id: string, element: Element, style: Style, part: Part): HeroSpec => ({ id, element, style, part, habit: HABIT[part], breath: N.hero.breath, ...N.parts[part] })
 const FIVE = [hero('gale', 'gale', 'blade', 'star'), hero('storm', 'storm', 'shot', 'trickster'), hero('flame', 'flame', 'spell', 'muse'), hero('sun', 'radiance', 'blade', 'shield'), hero('frost', 'frost', 'spell', 'healer')]
 const order = (seed = 1, more: Partial<Order> = {}): Order => ({ party: FIVE.map(one => one.id), bonds: [], encounter: 'five', seed, heroes: FIVE, panes: ['dream', 'tide', 'thorn'], ...more })
 /** A fight set up by hand: whoever's turn it is, with everything else as given. */
