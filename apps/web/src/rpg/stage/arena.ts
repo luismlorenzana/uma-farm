@@ -1,0 +1,516 @@
+// The Hollow on the stage: the street, whoever's in it, the lantern and the camera. The rules decide what happens; this
+// shows it. `play` takes one event from the rules and resolves when it has been seen.
+import { rpg } from '@farm/domain'
+import { LookStage, type LookAssets } from '@luismlorenzana/uma-stage/look'
+import {
+  AdditiveBlending, CanvasTexture, Color, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, NoToneMapping, Object3D, PlaneGeometry,
+  RingGeometry, Shape, ShapeGeometry, Vector3,
+} from 'three'
+import { drawHeroine, drawThing, POSES, THING_POSES, type Pose, type ThingPose } from '../art/paper'
+import { herald, type Fighter } from '../cast'
+import { AMBER, GLASS, HIT } from '../theme'
+import { Figure, type Moods } from './figure'
+import { buildStreet, glowTexture, inTheHollow, LIGHT, newReveal, OBSTACLES, streetScene, type Street } from './street'
+
+const NO_PACK: LookAssets = { index: async () => ({ version: 1, kit: { path: '', bytes: 0, sha256: '' }, cast: {} }), kit: async () => new ArrayBuffer(0), sprite: async () => null }
+type Ease = (t: number) => number
+const EASE = { out: t => 1 - (1 - t) ** 3, in: t => t ** 3, both: t => t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, back: t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2 } satisfies Record<string, Ease>
+interface Tween { t: number; ms: number; ease: Ease; step: (k: number) => void; done: () => void }
+/** Where the camera looks from. It glides to a new shot, quickly or slowly. */
+interface Shot { x: number; y: number; z: number; elevation: number; azimuth: number; distance: number; fov: number; roll: number }
+const SHOTS = {
+  /** Up at the real city, hanging the wrong way up, before the camera comes down to the street. */
+  sky: { x: -20.5, y: 9.6, z: 0, elevation: -4, azimuth: 4, distance: 17, fov: 44, roll: 0 },
+  choose: { x: 0.7, y: 1.75, z: 0, elevation: 9, azimuth: -13, distance: 13.4, fov: 31, roll: 0 },
+  wide: { x: 0.4, y: 2.2, z: 0, elevation: 13, azimuth: 0, distance: 15.5, fov: 33, roll: 0 },
+  won: { x: -1.3, y: 1.9, z: 0, elevation: 8, azimuth: 10, distance: 12.5, fov: 31, roll: 0 },
+  /** All five and all of them, kept clear of the commands on the right and the five along the bottom. */
+  team: { x: 0.95, y: 1.05, z: 0, elevation: 12, azimuth: -8, distance: 14.6, fov: 32, roll: 0 },
+  charge: { x: 0.6, y: 1.5, z: 0, elevation: 5, azimuth: 4, distance: 12, fov: 38, roll: -5 },
+  lost: { x: -1.1, y: 1.2, z: 0.6, elevation: 14, azimuth: -14, distance: 9, fov: 32, roll: -3 },
+} satisfies Record<string, Shot>
+
+/** Where everybody stands: a Heroine alone with two foes, or the five, by their part, with three. */
+const ALONE = { heroes: [[-3.1, 0.7]], foes: { small: [1.5, -1], big: [4.3, 0.4] }, lantern: [-4.7, 1.7] } as const
+const TOGETHER = { parts: { shield: [-1.75, 1], star: [-2.7, -0.9], trickster: [-3.75, 1.5], muse: [-4.6, -0.2], healer: [-5.6, -1.5] }, foes: { small: [0.1, -1.8], hunter: [1.85, 1], big: [3.95, -0.9], herald: [2.7, -0.3] }, lantern: [-6.3, 1.1] } as const
+type Spot = readonly [number, number]
+interface FoeOnStage { figure: Figure<ThingPose> | Figure<Pose>; spec: rpg.Foe; warm: number; home: Spot; paint: () => void }
+export interface OnScreen { x: number; y: number; top: number }
+
+export class Arena {
+  private readonly stage: LookStage
+  private readonly reveal = newReveal()
+  private readonly street: Street
+  private readonly soft = softShadow()
+  private readonly light = new Group()
+  private readonly halo: Mesh<PlaneGeometry, MeshBasicMaterial>
+  private readonly paper: MeshBasicMaterial
+  private readonly shards: InstancedMesh<ShapeGeometry, MeshBasicMaterial>
+  private readonly bits: { at: Vector3; go: Vector3; spin: number; life: number; size: number }[] = []
+  private readonly ring: Mesh<RingGeometry, MeshBasicMaterial>
+  private readonly slash: Mesh<PlaneGeometry, MeshBasicMaterial>
+  private readonly tweens = new Set<Tween>()
+  private readonly made: { dispose(): void }[] = []
+  private readonly foes = new Map<string, FoeOnStage>()
+  private readonly heroes = new Map<string, { figure: Figure<Pose>; who: Fighter; home: Spot; down: boolean }>()
+  private lamp: Spot = ALONE.lantern
+  /** Whose turn it is, for the ring at her feet. */
+  private turn: string | null = null
+  private readonly spot: Mesh<RingGeometry, MeshBasicMaterial>
+  private readonly spark: Mesh<PlaneGeometry, MeshBasicMaterial>
+  private readonly sky: Mesh<PlaneGeometry, MeshBasicMaterial>
+  private shot: Shot = { ...SHOTS.wide }
+  private aim: Shot = { ...SHOTS.wide }
+  private pace = 5
+  private frozen = 0
+  private shake = 0
+  private reach = 3
+  private clock = 0
+  /** Calmer: no shakes, no tilts. */
+  still = false
+  /** Twice as fast, while somebody's in a hurry. */
+  hurry = false
+  /** Every frame, once the camera has moved: the interface follows the figures with it. */
+  onFrame: (() => void) | null = null
+  /** The lantern's own place while you walk. */
+  readonly walker = new Vector3(-22, 0, 0.8)
+  walking = false
+
+  constructor(private readonly canvas: HTMLCanvasElement) {
+    this.stage = new LookStage({ canvas, assets: NO_PACK })
+    // Paper and glass keep the colours they're drawn in.
+    this.stage.renderer.toneMapping = NoToneMapping
+    this.street = buildStreet(this.reveal)
+    const root = new Group()
+    root.add(this.street.root)
+
+    const paper = lanternTexture(), glow = glowTexture()
+    this.made.push(paper, glow, this.soft)
+    this.paper = new MeshBasicMaterial({ map: paper, transparent: true, alphaTest: 0.05 })
+    const body = new Mesh(new PlaneGeometry(0.62, 0.8), this.paper)
+    this.halo = new Mesh(new PlaneGeometry(3.4, 3.4), new MeshBasicMaterial({ map: glow, transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0.8 }))
+    this.halo.position.z = -0.05
+    this.light.add(this.halo, body); root.add(this.light)
+
+    const shard = new Shape(); shard.moveTo(-0.13, -0.1); shard.lineTo(0.14, -0.05); shard.lineTo(0.02, 0.16); shard.closePath()
+    this.shards = new InstancedMesh(new ShapeGeometry(shard), new MeshBasicMaterial({ side: DoubleSide, transparent: true }), 72)
+    this.shards.frustumCulled = false
+    for (let i = 0; i < 72; i++) { this.bits.push({ at: new Vector3(), go: new Vector3(), spin: 0, life: 0, size: 1 }); this.shards.setMatrixAt(i, new Matrix4().makeScale(0, 0, 0)); this.shards.setColorAt(i, new Color('#fff')) }
+    this.ring = new Mesh(new RingGeometry(0.72, 1, 28), new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: DoubleSide }))
+    const arc = slashTexture()
+    this.slash = new Mesh(new PlaneGeometry(4.4, 2.6), new MeshBasicMaterial({ map: arc, transparent: true, opacity: 0, depthWrite: false, side: DoubleSide }))
+    this.made.push(arc)
+    this.spot = new Mesh(new RingGeometry(0.62, 0.74, 32), new MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: DoubleSide }))
+    this.spot.rotation.x = -Math.PI / 2
+    this.spark = new Mesh(new PlaneGeometry(1.5, 1.5), new MeshBasicMaterial({ map: glow, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending }))
+    const jag = boltTexture(); this.made.push(jag)
+    this.sky = new Mesh(new PlaneGeometry(1.9, 6.4), new MeshBasicMaterial({ map: jag, transparent: true, opacity: 0, depthWrite: false, side: DoubleSide }))
+    root.add(this.shards, this.ring, this.slash, this.spot, this.spark, this.sky)
+    for (const mesh of [this.sky, body, this.halo, this.shards, this.ring, this.slash, this.spot, this.spark]) this.made.push(mesh.geometry, mesh.material)
+
+    const scene = streetScene(root, (_t, dt) => this.frame(dt), () => undefined)
+    this.stage.mount(scene, { tier: 'medium', life: { sway: false, shadowMap: 1024 } })
+    this.stage.presetCamera = false
+    this.jump('sky')
+  }
+
+  /** Puts everybody where the fight has them. */
+  set(team: readonly { who: Fighter; hero?: rpg.Hero }[], foes: readonly rpg.Foe[], plain: boolean) {
+    this.clear()
+    const root = this.stage.current!.root, many = team.length > 1, places = many ? TOGETHER : ALONE
+    this.lamp = places.lantern
+    team.forEach(({ who, hero }, i) => {
+      const home: Spot = many ? TOGETHER.parts[who.part] : ALONE.heroes[0], down = hero?.health === 0
+      const figure = new Figure((g: CanvasRenderingContext2D, pose: Pose) => drawHeroine(g, who.look, pose, plain), plain ? STILL : READY, this.soft, 2.45)
+      figure.root.position.set(home[0], 0, home[1]); root.add(figure.root)
+      if (down || hero?.dazzled) figure.pose(down ? POSES.kneel : POSES.hurt, 1)
+      this.heroes.set(who.id, { figure, who, home, down }); if (!i) this.lead = who.id
+    })
+    for (const spec of foes) {
+      const big = spec.plan === 'swing', home: Spot = (places.foes as Record<string, Spot>)[spec.id] ?? ALONE.foes.small, entry = { spec: { ...spec }, warm: 0, home } as FoeOnStage
+      if (spec.thing === 'herald') {
+        const draw = (g: CanvasRenderingContext2D, pose: Pose) => drawHeroine(g, herald(entry.spec.element, entry.spec.mask), pose), figure = new Figure(draw, HERS, this.soft, 2.45, 1.32, HER_MOODS)
+        figure.card.scale.x = -1; entry.figure = figure; entry.paint = () => figure.redraw(draw)
+      } else {
+        const { thing } = spec, draw = (g: CanvasRenderingContext2D, pose: ThingPose) => drawThing(g, thing, GLASS[spec.element].hue, GLASS[spec.element].shape, pose, entry.warm)
+        const figure = new Figure(draw, REST, this.soft, 1.95, big ? many ? 1.5 : 1.62 : thing === 'clock' ? 1.12 : 0.92, THING_MOODS)
+        entry.figure = figure; entry.paint = () => figure.redraw(draw)
+      }
+      entry.figure.root.position.set(home[0], 0, home[1])
+      if (spec.health <= 0) entry.figure.root.visible = false
+      else if (spec.dazzled) entry.figure.mood('down', 1)
+      else if (spec.swinging) entry.figure.mood('wind', 1)
+      else if (spec.wary) entry.figure.relax(true, 1)
+      root.add(entry.figure.root); this.foes.set(spec.id, entry)
+    }
+  }
+  private lead = ''
+  /** Who's braced for a hit right now. */
+  private readonly guarding = new Set<string>()
+  get many() { return this.heroes.size > 1 }
+  private hero(id: string) { return this.heroes.get(id) ?? this.heroes.get(this.lead)! }
+  private clear() {
+    for (const { figure } of [...this.heroes.values(), ...this.foes.values()]) { figure.root.removeFromParent(); figure.dispose() }
+    this.heroes.clear(); this.foes.clear(); this.turn = null
+  }
+
+  // ── the clock ──
+  private frame(dt: number) {
+    let ms = dt * 1000 * (this.hurry ? 2.2 : 1)
+    if (this.frozen > 0) { this.frozen -= dt * 1000; ms = 0 }
+    this.clock += ms / 1000
+    for (const tween of [...this.tweens]) {
+      tween.t = Math.min(1, tween.t + ms / tween.ms)
+      tween.step(tween.ease(tween.t))
+      if (tween.t >= 1) { this.tweens.delete(tween); tween.done() }
+    }
+    const { shot, aim } = this, k = 1 - Math.exp(-this.pace * dt)
+    for (const key of Object.keys(shot) as (keyof Shot)[]) shot[key] += (aim[key] - shot[key]) * k
+    this.shake *= Math.exp(-9 * dt)
+    const face = shot.azimuth * Math.PI / 180, e = shot.elevation * Math.PI / 180, { camera } = this.stage
+    const jolt = this.still ? 0 : this.shake, drift = this.still ? 0 : 1
+    const x = shot.x + Math.sin(this.clock * 0.5) * 0.09 * drift + (Math.random() - 0.5) * jolt, y = shot.y + Math.sin(this.clock * 0.7) * 0.05 * drift + (Math.random() - 0.5) * jolt
+    camera.position.set(x + shot.distance * Math.cos(e) * Math.sin(face), y + shot.distance * Math.sin(e), shot.z + shot.distance * Math.cos(e) * Math.cos(face))
+    camera.lookAt(x, y, shot.z); if (!this.still) camera.rotateZ(shot.roll * Math.PI / 180)
+    if (Math.abs(camera.fov - shot.fov) > 0.01) { camera.fov = shot.fov; camera.updateProjectionMatrix() }
+    this.stage.post.focus(shot.distance)
+
+    this.street.animate(this.clock)
+    const bob = Math.sin(this.clock * 2) * 0.07
+    if (this.walking) this.light.position.set(this.walker.x, 1.35 + bob + (this.reach > 4 ? 0.75 : 0), this.walker.z)
+    this.light.position.y += this.walking ? 0 : (1.7 + bob - this.light.position.y) * k
+    this.light.rotation.y = face; this.light.rotation.z = Math.sin(this.clock * 1.6) * 0.06
+    this.reveal.at.value.set(this.light.position.x, 0.6, this.light.position.z)
+    this.reveal.radius.value += (this.reach - this.reveal.radius.value) * (1 - Math.exp(-7 * dt))
+    for (const { figure } of [...this.heroes.values(), ...this.foes.values()]) figure.update(ms, face)
+    this.ring.rotation.y = this.slash.rotation.y = this.spark.rotation.y = this.sky.rotation.y = face
+    const now = this.turn && this.many ? this.heroes.get(this.turn) : undefined
+    if (now) { this.spot.position.copy(now.figure.root.position).setY(0.04); this.spot.material.color.set(now.who.look.dress) }
+    this.spot.material.opacity = now ? 0.75 + Math.sin(this.clock * 5) * 0.2 : 0
+    this.bits.forEach((bit, i) => {
+      if (bit.life <= 0) return
+      bit.life -= ms / 1000; bit.go.y -= 9 * ms / 1000; bit.at.addScaledVector(bit.go, ms / 1000)
+      if (bit.at.y < 0.05) { bit.at.y = 0.05; bit.go.multiplyScalar(0.4); bit.go.y = Math.abs(bit.go.y) }
+      SPARE.position.copy(bit.at); SPARE.rotation.set(bit.spin * bit.life, face + bit.spin * bit.life * 2, bit.spin); SPARE.scale.setScalar(bit.life > 0 ? bit.size * Math.min(1, bit.life * 3) : 0)
+      SPARE.updateMatrix(); this.shards.setMatrixAt(i, SPARE.matrix)
+    })
+    this.shards.instanceMatrix.needsUpdate = true
+    this.onFrame?.()
+  }
+  start() { this.stage.resize(); this.stage.start() }
+  stop() { this.stage.stop() }
+  resize() { this.stage.resize() }
+  /** For slow phones: fewer effects, the same picture. */
+  lighter() { this.stage.useTier('saver'); this.stage.life.sway = false; this.stage.apply(); this.stage.presetCamera = false }
+  dispose() {
+    this.stage.stop(); this.onFrame = null
+    for (const tween of this.tweens) tween.done()
+    this.tweens.clear(); this.clear()
+    this.street.dispose(); for (const one of this.made) one.dispose(); this.shards.dispose()
+    this.stage.dispose()
+  }
+
+  private tween(ms: number, step: (k: number) => void, ease: Ease = EASE.out): Promise<void> {
+    return new Promise(done => { this.tweens.add({ t: 0, ms, ease, step, done }) })
+  }
+  wait(ms: number) { return this.tween(ms, () => undefined) }
+  private hold(kind: keyof typeof HIT) { this.frozen = HIT[kind].hold; this.shake = Math.max(this.shake, HIT[kind].shake * 0.03) }
+
+  // ── the camera and the lantern ──
+  camera(name: keyof typeof SHOTS, pace = 5) { this.aim = { ...SHOTS[name] }; this.pace = pace }
+  jump(name: keyof typeof SHOTS) { this.camera(name); this.shot = { ...this.aim } }
+  /** She leans in to make an offer, on the right, with room on the left for what she says. */
+  lean(id: string) { const foe = this.at(id); foe.mood('offer', 260); this.close(foe.root.position, { x: foe.root.position.x - 2.4, y: 2, distance: 8.5, azimuth: -10, roll: 0 }); this.pace = 4 }
+  private close(at: Vector3, more: Partial<Shot> = {}) { this.aim = { x: at.x - 0.9, y: 1.6, z: at.z, elevation: 6, azimuth: 8, distance: 8.6, fov: 32, roll: -3.5, ...more }; this.pace = 11 }
+  /** How far the lantern's colour reaches. */
+  shine(reach: number) { this.reach = reach }
+  /** The whole street gets its colour back, or loses it. */
+  flood(to: number, ms = 1400) {
+    const from = this.reveal.flood.value, { stage } = this
+    return this.tween(ms, k => {
+      const now = this.reveal.flood.value = from + (to - from) * k
+      stage.key.intensity = LIGHT.key.intensity + now * 1.15; stage.hemi.intensity = LIGHT.hemi.intensity + now * 0.7
+      SKY.lerpColors(GREY_SKY, DAY_SKY, now); (stage.scene.background as Color).copy(SKY); stage.scene.fog?.color.copy(SKY)
+    }, EASE.both)
+  }
+  /** The lantern hangs behind her for the fight. */
+  hang() { this.walking = false; this.glow(1); this.light.position.set(this.lamp[0], 1.7, this.lamp[1]) }
+  /** How brightly the lantern burns: 0 is out. */
+  private glow(much: number) { this.halo.material.opacity = 0.8 * much; this.paper.color.setScalar(0.28 + 0.72 * much) }
+  /** One step of the walk. The street's things push back, and there's no leaving it. */
+  walk(dx: number, dz: number) {
+    const at = this.walker
+    at.x = Math.max(-23, Math.min(-4.2, at.x + dx)); at.z = Math.max(-2.6, Math.min(3.6, at.z + dz))
+    for (const [ox, oz, wide] of OBSTACLES) {
+      const x = at.x - ox, z = at.z - oz, away = Math.hypot(x, z)
+      if (away < wide && away > 0) { at.x = ox + x / away * wide; at.z = oz + z / away * wide }
+    }
+    this.aim = { x: at.x + 1.9, y: 1.7, z: at.z * 0.5, elevation: 13, azimuth: 4, distance: 11.5, fov: 33, roll: 0 }; this.pace = 4
+  }
+
+  /** Petals of her colour along the way she ran. Grey, like everything, until the light is on them. */
+  trail(hue: string) {
+    const petals = new InstancedMesh(new PlaneGeometry(0.2, 0.13), inTheHollow(new MeshBasicMaterial({ color: hue, side: DoubleSide }), this.reveal), 90)
+    for (let i = 0; i < 90; i++) {
+      const k = i / 89, x = -21 + k * 17.4, z = 0.8 + Math.sin(k * 11) * 1.7
+      SPARE.position.set(x + Math.sin(i * 7.3) * 0.35, 0.03 + (i % 5) * 0.004, z + Math.cos(i * 4.1) * 0.35); SPARE.rotation.set(-Math.PI / 2, 0, i * 1.9); SPARE.scale.setScalar(0.8 + (i % 4) * 0.2); SPARE.updateMatrix(); petals.setMatrixAt(i, SPARE.matrix)
+    }
+    petals.frustumCulled = false; this.stage.current!.root.add(petals); this.made.push(petals, petals.geometry, petals.material)
+  }
+  /** The light finds her, and they turn round. */
+  corner() {
+    this.aim = { x: -0.8, y: 1.5, z: 0.2, elevation: 6, azimuth: -20, distance: 10.8, fov: 32, roll: 3 }; this.pace = 3; this.reach = 5.6
+    this.hero('').figure.pose(POSES.hurt, 200)
+    for (const { figure, spec } of this.foes.values()) { figure.mood('wind', 260); void this.hop(figure, ALONE.foes[spec.plan === 'swing' ? 'big' : 'small'][0] - 1.4, figure.root.position.z, 420, 0.8) }
+  }
+
+  // ── what the interface asks ──
+  /** Where somebody is on the screen, in CSS px: `lantern`, a Heroine or a foe, by id. */
+  where(id: string): OnScreen {
+    const { camera } = this.stage, w = this.canvas.clientWidth, h = this.canvas.clientHeight
+    const figure = this.heroes.get(id)?.figure ?? this.foes.get(id)?.figure, at = id === 'lantern' || !figure ? this.light.position : figure.root.position
+    const foot = PROBE.copy(at).setY(figure ? figure.card.position.y : at.y).project(camera), x = (foot.x + 1) / 2 * w, y = (1 - foot.y) / 2 * h
+    const head = PROBE.copy(at).setY(figure ? figure.height : at.y + 0.5).project(camera), top = (1 - head.y) / 2 * h
+    return { x, y, top }
+  }
+  private at(id: string) { return this.foes.get(id)!.figure }
+  private chest(figure: Figure<ThingPose> | Figure<Pose>) { return figure.root.position.clone().setY(figure.height * 0.5) }
+
+  private burst(at: Vector3, hue: string, count: number, force = 1) {
+    const colours = [hue, '#ffffff', hue, AMBER].map(one => new Color(one))
+    for (let n = 0; n < count; n++) {
+      const i = this.bits.reduce((best, bit, k) => (bit.life < this.bits[best]!.life ? k : best), 0), bit = this.bits[i]!, a = Math.random() * 7
+      bit.at.copy(at); bit.go.set(Math.cos(a) * (2 + Math.random() * 3.5) * force, 1.5 + Math.random() * 4.5 * force, Math.sin(a) * 2); bit.spin = Math.random() * 12 - 6; bit.life = 0.5 + Math.random() * 0.6; bit.size = 0.7 + Math.random() * 1.1
+      this.shards.setColorAt(i, colours[n % 4]!)
+    }
+    this.shards.instanceColor!.needsUpdate = true
+    const { ring } = this
+    ring.position.copy(at); ring.material.color.set(hue)
+    void this.tween(320, k => { ring.scale.setScalar(0.3 + k * 2.1 * force); ring.material.opacity = (1 - k) * 0.9 })
+  }
+  private async hop(figure: { root: Group; card: Object3D }, x: number, z: number, ms: number, high: number, ease: Ease = EASE.out) {
+    const from = figure.root.position.clone()
+    await this.tween(ms, k => { figure.root.position.set(from.x + (x - from.x) * k, 0, from.z + (z - from.z) * k); figure.card.position.y = Math.sin(k * Math.PI) * high }, ease)
+  }
+
+  /** Something bright, from one place to another. */
+  private async fly(from: Vector3, to: Vector3, hue: string, ms: number, high = 0.6, size = 1) {
+    const { spark } = this
+    spark.material.color.set(hue); spark.scale.setScalar(size)
+    await this.tween(ms, k => { spark.position.lerpVectors(from, to, k); spark.position.y += Math.sin(k * Math.PI) * high; spark.material.opacity = 1 }, EASE.both)
+    spark.material.opacity = 0
+  }
+  private rest(id: string) { const one = this.heroes.get(id); if (one && !one.down) one.figure.rest(READY) }
+  private choose(pace: number) {
+    if (!this.many) return this.camera('choose', pace)
+    this.camera('team', pace); const now = this.turn && this.heroes.get(this.turn)
+    if (now) this.aim.x += (now.home[0] + 3.6) * 0.1
+  }
+
+  /** Shows one thing the rules said. `land` fires at the moment of contact, for the number and the sound. */
+  async play(event: rpg.FightEvent, land: () => void): Promise<void> {
+    switch (event.is) {
+      case 'turn': this.guarding.delete(event.who); this.turn = event.who; this.choose(4); this.rest(event.who); land(); return this.wait(120)
+      case 'pass': {
+        const from = this.hero(event.by), to = this.hero(event.to)
+        void this.back(event.by); this.turn = event.to; this.choose(6); from.figure.pose(POSES.strike, 90)
+        await this.fly(this.chest(from.figure), this.chest(to.figure), AMBER, 260, 1.1, 1.3)
+        to.figure.pose(POSES.win, 90); land(); this.burst(this.chest(to.figure), to.who.look.dress, 12, 0.7); await this.wait(190); this.rest(event.to); this.rest(event.by)
+        return
+      }
+      case 'shine': {
+        const { figure } = this.hero(event.who), hue = GLASS[event.pane].hue
+        await this.fly(this.light.position.clone(), this.chest(figure), hue, 280, 0.9, 1.8); land(); this.burst(this.chest(figure), hue, 16, 0.8)
+        return this.wait(160)
+      }
+      case 'hit': return this.strike(event, land)
+      case 'dazzled': {
+        const foe = this.at(event.who)
+        this.close(foe.root.position, { distance: 7.6, roll: 5, azimuth: -6 })
+        foe.mood('down', 230); await this.wait(150)
+        land(); this.hold('dazzle'); this.burst(foe.root.position.clone().setY(0.5), AMBER, 14, 0.9)
+        return this.wait(this.many ? 230 : 330)
+      }
+      case 'again': this.choose(6); land(); await this.back(event.who, 0.7); return
+      case 'offer': this.camera('wide', 5); land(); return this.wait(260)
+      case 'bloom': {
+        // Everybody at once. The window of glass has just gone; this is what's behind it.
+        this.camera('charge', 9)
+        const up = [...this.heroes.values()].filter(one => !one.down), hit = [...this.foes.values()].filter(foe => foe.figure.root.visible)
+        up.forEach((one, i) => { one.figure.pose(POSES.run, 40); const foe = hit[i % hit.length]!; void this.hop(one.figure, foe.home[0] - 1.6 - (i % 3) * 0.25, foe.home[1] + 0.5 - (i % 2) * 0.9, 210, 0.6, EASE.in).then(() => one.figure.pose(POSES.strike, 40)) })
+        await this.wait(230); land(); this.hold('blow')
+        for (const { figure } of hit) { figure.mood('hurt', 40); for (const one of up) this.burst(this.chest(figure), one.who.look.dress, 5, 1.4) }
+        await this.wait(420)
+        await Promise.all(up.map(one => this.back(one.who.id))); this.camera('team', 5)
+        return
+      }
+      case 'guard': {
+        const one = this.hero(event.who), friend = event.guards.find(id => id !== event.who && this.heroes.has(id)), to = friend ? this.hero(friend).home : event.guards.includes('lantern') ? this.lamp : one.home
+        one.figure.pose(POSES.run, 60); this.choose(5)
+        await this.hop(one.figure, to[0] + (to === one.home ? 0 : 1), to[1] + (to === one.home ? 0 : 0.35), 240, 0.5)
+        one.figure.pose(POSES.guard, 90); this.guarding.add(event.who); land(); this.burst(this.chest(one.figure), one.who.look.dress, 6, 0.4)
+        return this.wait(170)
+      }
+      case 'heal': case 'bright': {
+        const by = this.hero(event.by), to = this.hero(event.at)
+        this.choose(5); by.figure.pose(POSES.wind, 110); await this.wait(110); by.figure.pose(POSES.strike, 80)
+        await this.fly(this.chest(by.figure), this.chest(to.figure), by.who.look.dress, 260, 0.9, 1.3); land()
+        this.burst(this.chest(to.figure), event.is === 'heal' ? '#d9ffe9' : AMBER, 14, 0.6); to.figure.pose(POSES.win, 110); await this.wait(260); this.rest(event.by); this.rest(event.at)
+        return
+      }
+      case 'rekindle': {
+        const one = this.hero(event.who); await this.fly(this.light.position.clone(), this.chest(one.figure), AMBER, 340, 1.2, 2.2)
+        one.down = false; land(); this.burst(this.chest(one.figure), one.who.look.dress, 24, 1); one.figure.pose(POSES.win, 160); await this.wait(300); this.rest(event.who)
+        return
+      }
+      case 'draw': this.reach = 1.7; land(); return this.wait(260)
+      case 'round': this.reach = 3.4; return land()
+      case 'opened': case 'trouble': case 'crack': case 'doze': { const foe = this.at(event.who); land(); this.burst(this.chest(foe), event.is === 'opened' ? AMBER : '#c9c7cc', 9, 0.5); return this.wait(event.is === 'opened' ? 60 : 200) }
+      case 'home': {
+        // It remembers what it was, gets its colours back, and goes.
+        const entry = this.foes.get(event.who)!, foe = entry.figure
+        this.choose(5); foe.mood('home', 240)
+        await this.tween(this.many ? 260 : 420, k => { if (entry.warm < k - 0.12 || k === 1) { entry.warm = k; entry.paint() } })
+        land(); this.burst(this.chest(foe), AMBER, 16, 0.8)
+        const size = foe.root.scale.x
+        await this.tween(this.many ? 420 : 620, k => { foe.card.position.y = k * 5; foe.root.scale.setScalar(size * (1 - k * 0.72)); foe.card.material.opacity = 1 - k * k }, EASE.in)
+        foe.root.visible = false
+        return
+      }
+      case 'rise': { const foe = this.at(event.who); land(); foe.relax(true, 260); return this.wait(this.many ? 180 : 260) }
+      case 'open': { const foe = this.at(event.who); land(); foe.relax(false, 160); return this.wait(140) }
+      case 'swing': {
+        const foe = this.at(event.by), at = foe.root.position
+        this.close(at, { azimuth: -24, distance: 10.5, roll: 2, y: 1.9 }); this.pace = 5
+        foe.mood('wind', 420); land()
+        const x = at.x
+        await this.tween(480, k => { at.x = x + k * 0.55 }, EASE.both)
+        this.choose(3)
+        return
+      }
+      case 'blow': case 'nip': {
+        const blow = event.is === 'blow', foe = this.at(event.by), entry = this.foes.get(event.by)!, on = this.heroes.get(event.on), guarded = event.is === 'blow' ? !!on : event.at !== event.on
+        const target = on ? on.figure.root.position : new Vector3(this.lamp[0], 0, this.lamp[1])
+        this.aim = { x: -1.6, y: 1.7, z: 0.4, elevation: 8, azimuth: 16, distance: blow ? 10.5 : this.many ? 12.5 : 11.5, fov: 32, roll: blow ? 4 : 0 }; this.pace = 8
+        foe.mood(blow ? 'wind' : 'home', 110); await this.wait(blow ? 160 : 90)
+        foe.mood('hit', 150)
+        await this.hop(foe, target.x + (blow ? 1.7 : 0.9), target.z + 0.1, blow ? 300 : 240, blow ? 2 : 1, EASE.in)
+        land(); this.hold(blow ? 'blow' : 'plain')
+        this.burst(on ? this.chest(on.figure) : this.light.position.clone(), on ? guarded ? on.who.look.dress : '#ffffff' : AMBER, blow ? 26 : 8, blow ? 1.3 : 0.6)
+        if (on && !guarded) on.figure.pose(POSES.hurt, 60)
+        else if (!on) { const { halo } = this; void this.tween(500, k => { halo.material.opacity = 0.8 * (blow ? 0.15 + k * 0.85 : 0.5 + k * 0.5); this.light.rotation.z = Math.sin(k * 20) * (1 - k) * (blow ? 0.9 : 0.35) }) }
+        await this.wait(blow ? 260 : 110)
+        await this.hop(foe, entry.home[0], entry.home[1], 260, 0.7)
+        foe.relax()
+        if (on && !guarded) this.rest(event.on)
+        this.choose(4)
+        return
+      }
+      case 'floored': { const { figure } = this.hero(event.who); figure.pose(POSES.kneel, 160); land(); this.shake = Math.max(this.shake, 0.12); return this.wait(300) }
+      case 'guttered': { const one = this.hero(event.who); one.down = true; one.figure.pose(POSES.kneel, 260); land(); return this.wait(420) }
+      case 'dark': this.reach = 1.2; land(); this.hold('blow'); await this.wait(420); this.reach = 3.4; return
+      case 'foe-again': land(); return this.wait(200)
+      case 'bolt': {
+        // Out of the grey, onto whoever last held the light.
+        const foe = this.at(event.by), { figure, who } = this.hero(event.on), at = figure.root.position, guarded = event.on !== event.at || this.guarding.has(event.on), { sky } = this
+        this.aim = { ...SHOTS.team, x: at.x + 1.6, distance: 12.5, elevation: 7, roll: 4 }; this.pace = 8
+        foe.mood('wind', 160); await this.wait(230); foe.mood('hit', 70)
+        sky.position.set(at.x, 3.1, at.z + 0.1); sky.scale.x = Math.random() < 0.5 ? 1 : -1
+        void this.tween(260, k => { sky.material.opacity = k < 0.25 || (k > 0.4 && k < 0.65) ? 1 : (1 - k) * 0.8 })
+        land(); this.hold('blow'); this.burst(this.chest(figure), guarded ? who.look.dress : GLASS.storm.hue, 24, 1.2)
+        if (!guarded) figure.pose(POSES.hurt, 50)
+        await this.wait(330); foe.relax(); if (!guarded) this.rest(event.on); this.choose(4)
+        return
+      }
+      case 'mask': {
+        const entry = this.foes.get(event.who)!, foe = entry.figure, up = [...this.heroes.values()].filter(one => !one.down)
+        this.camera('charge', 9); foe.mood('hurt', 60)
+        up.forEach((one, i) => { one.figure.pose(POSES.run, 40); void this.hop(one.figure, entry.home[0] - 1.9 - (i % 3) * 0.3, entry.home[1] + 0.9 - i * 0.45, 210, 0.6, EASE.in).then(() => one.figure.pose(POSES.strike, 40)) })
+        await this.wait(230); Object.assign(entry.spec, { mask: event.mask, element: event.element }); entry.paint(); land(); this.hold('blow')
+        for (const one of up) this.burst(this.chest(foe), one.who.look.dress, 6, 1.4)
+        await this.wait(420); await Promise.all(up.map(one => this.back(one.who.id))); foe.relax(true)
+        return
+      }
+      case 'offered': this.lean(event.who); land(); return this.wait(320)
+      case 'answered': {
+        const foe = [...this.foes.values()][0]!.figure
+        land()
+        if (event.how === 'know') { foe.mood('hurt', 90); this.shake = 0.2; this.burst(this.chest(foe), AMBER, 22, 1.2); await this.wait(1150) } else { foe.mood('home', 200); await this.wait(1000) }
+        this.choose(5); return
+      }
+      case 'full-colour': { const { figure, who } = this.hero(event.who); land(); this.burst(this.chest(figure), who.look.dress, 20, 0.9); return this.wait(200) }
+      case 'duo': { const { figure } = this.hero(event.who); await this.fly(this.light.position.clone(), this.chest(figure), AMBER, 220, 1, 2.6); land(); return }
+      case 'saved': { const by = this.hero(event.by), to = this.hero(event.who); by.figure.pose(POSES.run, 40); await this.hop(by.figure, to.home[0] + 0.8, to.home[1] + 0.3, 200, 0.7); by.figure.pose(POSES.guard, 60); land(); this.guarding.add(event.by); return this.wait(340) }
+      case 'won': case 'lost': return land()
+    }
+  }
+
+  /** Her hit: a sword goes to them, a bow or a staff strikes from where she stands. */
+  private async strike(event: Extract<rpg.FightEvent, { is: 'hit' }>, land: () => void) {
+    const { figure: hero, who, home } = this.hero(event.by), foe = this.at(event.at), target = foe.root.position, weak = event.weak, plain = event.how === 'strike' || event.how === 'answer' || event.how === 'follow', quick = event.how === 'answer' || event.how === 'follow', heavy = event.how === 'part' || event.how === 'duo', hue = event.element ? GLASS[event.element].hue : '#ffffff'
+    const near = who.style === 'blade' && !quick, { slash } = this
+    if (near) {
+      this.close(target, { azimuth: plain ? 6 : 14, ...(heavy && { distance: 7.6, roll: -6 }) })
+      if (Math.abs(hero.root.position.x - target.x) > 3.4 || Math.abs(hero.root.position.x - home[0]) < 0.1) {
+        hero.pose(POSES.wind, 90); await this.wait(heavy ? 170 : 70); hero.pose(POSES.run, 60)
+        await this.hop(hero, target.x - foe.height * 0.4 - 0.95, target.z + 0.55, 190, 0.45, EASE.in)
+      }
+      hero.pose(POSES.strike, 45)
+      slash.position.copy(this.chest(foe)).add(new Vector3(-0.35, 0.1, 0.3)); slash.material.color.set(hue)
+      const wide = event.how === 'duo' ? 2.4 : heavy ? 1.5 : plain ? 1 : 1.4
+      void this.tween(260, k => { slash.material.opacity = (1 - k) * 0.95; slash.scale.set(0.5 + k * (wide - 0.5), plain ? 0.6 : wide * 0.72, 1); slash.rotation.z = -0.5 + k * 0.5 })
+      await this.wait(45)
+    } else {
+      if (!quick) { this.aim = { ...SHOTS[this.many ? 'team' : 'choose'], x: target.x * 0.35, distance: 13 }; this.pace = 7; hero.pose(POSES.wind, 80); await this.wait(80); hero.pose(POSES.strike, 50) }
+      await this.fly(this.chest(hero), this.chest(foe), hue, quick ? 110 : 170, who.style === 'spell' ? 1.2 : 0.15, plain ? 0.9 : 1.5)
+    }
+    land()
+    this.burst(this.chest(foe), hue, event.how === 'duo' ? 40 : weak ? 22 : plain ? 7 : 12, event.how === 'duo' ? 1.8 : weak ? 1.15 : 0.7)
+    if (event.left > 0) foe.mood('hurt', 50)
+    this.hold(event.how === 'duo' ? 'blow' : weak ? 'weak' : 'plain')
+    const x = target.x
+    await this.tween(this.many ? 130 : 170, k => { foe.root.position.x = x + Math.sin(k * Math.PI) * (weak ? 0.55 : 0.28) })
+    foe.root.position.x = x
+  }
+
+  /** Back to her own place. */
+  private async back(id: string, high = 0.6) {
+    const one = this.heroes.get(id)
+    if (!one || one.down) return
+    const at = one.figure.root.position
+    if (Math.abs(at.x - one.home[0]) + Math.abs(at.z - one.home[1]) > 0.05) { one.figure.pose(POSES.run, 60); await this.hop(one.figure, one.home[0], one.home[1], 250, high) }
+    one.figure.rest(READY)
+  }
+  /** Everybody's back in their places, except whoever is standing in front of somebody. */
+  async settle(guarding: readonly string[] = []) {
+    this.turn = null; this.choose(5)
+    await Promise.all([...this.heroes.keys()].filter(id => !guarding.includes(id)).map(id => { this.guarding.delete(id); return this.back(id) }))
+  }
+  /** Which foes lie down and which stand, after a hit. */
+  pose(foes: readonly rpg.Foe[]) { for (const foe of foes) { const figure = this.foes.get(foe.id)?.figure; if (figure && foe.health > 0) { if (foe.dazzled) figure.mood('down', 120); else if (foe.swinging) figure.mood('wind', 160); else figure.relax(foe.wary) } } }
+  async won() { for (const { figure, down } of this.heroes.values()) if (!down) figure.pose(POSES.win, 240); this.camera('won', 2.2); if (this.many) Object.assign(this.aim, { x: 0.3, azimuth: -5, distance: 14.5 }); await this.flood(1) }
+  async lost() { this.camera('lost', 2); if (this.many) Object.assign(this.aim, { x: -2, distance: 12 }); this.reach = 0.3; void this.tween(700, k => this.glow(1 - k)); for (const { figure } of this.heroes.values()) figure.pose(POSES.kneel, 400); await this.wait(700) }
+}
+const SPARE = new Object3D(), PROBE = new Vector3(), SKY = new Color(), GREY_SKY = new Color('#85838a'), DAY_SKY = new Color('#a9d3e2')
+const STILL: readonly [Pose, Pose] = [POSES.stand, POSES.stand], READY: readonly [Pose, Pose] = [POSES.ready, POSES.breathe], REST: readonly [ThingPose, ThingPose] = [THING_POSES.ready, THING_POSES.breathe]
+const THING_MOODS: Moods<ThingPose> = { rest: REST, shut: [{ ...THING_POSES.ready, shut: 1, eye: 0.6 }, { ...THING_POSES.breathe, shut: 1, eye: 0.6 }], when: THING_POSES }
+// The Herald holds her staff out in front, clear of her mask.
+const HERS: readonly [Pose, Pose] = [{ ...POSES.ready, near: [[114, 138], [152, 150]], blade: -0.3 }, { ...POSES.breathe, near: [[113, 141], [152, 154]], blade: -0.3 }]
+const BRACED: Pose = { ...POSES.guard, near: [[142, 136], [160, 130]], blade: 0.4 }
+const HER_MOODS: Moods<Pose> = { rest: HERS, shut: [BRACED, BRACED], when: { wind: POSES.wind, hit: POSES.strike, hurt: POSES.hurt, down: POSES.kneel, home: { ...POSES.stand, near: [[101, 136], [94, 172]], blade: -0.95 }, offer: POSES.offer } }
+
+const drawn = (width: number, height: number, draw: (g: CanvasRenderingContext2D) => void) => {
+  const c = document.createElement('canvas'); c.width = width; c.height = height; draw(c.getContext('2d')!)
+  const texture = new CanvasTexture(c); texture.colorSpace = 'srgb'; return texture
+}
+const softShadow = () => drawn(128, 64, g => { g.scale(1, 0.5); const fade = g.createRadialGradient(64, 64, 4, 64, 64, 62); fade.addColorStop(0, 'rgba(255,255,255,1)'); fade.addColorStop(0.6, 'rgba(255,255,255,.6)'); fade.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = fade; g.fillRect(0, 0, 128, 128) })
+/** A paper lantern with lead lines, lit from inside. */
+const lanternTexture = () => drawn(124, 160, g => {
+  g.lineJoin = 'round'; g.fillStyle = '#17161a'; g.fillRect(40, 6, 44, 14); g.fillRect(44, 140, 36, 12)
+  const body = new Path2D('M36 18h52q26 26 26 61t-26 61H36q-26-26-26-61t26-61z')
+  const fade = g.createRadialGradient(62, 84, 6, 62, 80, 70); fade.addColorStop(0, '#fffbe9'); fade.addColorStop(0.5, '#ffdf9e'); fade.addColorStop(1, '#ffb352')
+  g.fillStyle = fade; g.fill(body); g.lineWidth = 6; g.strokeStyle = '#17161a'; g.stroke(body)
+  g.lineWidth = 4; g.beginPath(); for (const y of [54, 104]) { g.moveTo(14, y); g.lineTo(110, y) } for (const x of [40, 84]) { g.moveTo(x, 20); g.lineTo(x, 138) } g.stroke()
+})
+const slashTexture = () => drawn(256, 150, g => { g.fillStyle = '#fff'; g.beginPath(); g.moveTo(6, 130); g.quadraticCurveTo(110, -36, 252, 40); g.quadraticCurveTo(120, 14, 6, 130); g.fill(); g.globalAlpha = 0.6; g.beginPath(); g.moveTo(40, 142); g.quadraticCurveTo(140, 16, 244, 66); g.quadraticCurveTo(140, 44, 40, 142); g.fill() })
+const boltTexture = () => drawn(128, 432, g => { const path = new Path2D('M76 0L30 170L66 176L22 300L58 304L40 432L108 262L72 258L112 140L78 136L112 0z'); g.lineJoin = 'round'; g.lineWidth = 12; g.strokeStyle = '#17161a'; g.stroke(path); g.fillStyle = '#7ea2ff'; g.fill(path); g.fillStyle = '#fff'; g.fill(new Path2D('M82 10L50 160L82 166L44 288L74 292L56 372L96 270L62 266L100 148L68 144L98 10z')) })
