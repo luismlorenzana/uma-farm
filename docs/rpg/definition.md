@@ -1,8 +1,7 @@
 # The Hollow · Uma Farm's RPG
 
-> **Status: 21 December 2026. Three fights are built** and playable by themselves ([how to open them](#whats-built)): the
-> first one, the first with all five, and a boss with three masks, with your bonds in it. The rest is still a definition. It
-> says what the night half of the new Uma Farm is, for `/next/rpg`. The live game's Hollow stays as it is. Calls are numbered
+> **Status: 21 December 2026. A whole night out is built** and playable ([how to open it](#whats-built)): three streets and
+> a square, six fights and a boss, on one lantern, with your bonds in it. The rest is still a definition. It says what the night half of the new Uma Farm is, for `/next/rpg`. The live game's Hollow stays as it is. Calls are numbered
 > HR1–HR34 so you can answer by number. The built fights' numbers come from their real rules. The others are starting points,
 > checked with a small model (`node docs/rpg/model.mjs`), not with a player. **Sound is off for now,** as you asked.
 
@@ -703,18 +702,46 @@ built too: a ring round her picture that her own habit fills, and a full one mak
 **Every moment reads without sound.** The warnings are marks, a red edge when the lantern's low, words on the hit, and what
 she answers when you turn her down.
 
-**Not built yet:** exploring, asking, flourishes and petals.
+**A night out,** from the evening before to home. You walk three streets with all five behind you: the market row, the tram
+bend and the café mile. Each has two lost things out on their beats, something from tonight's list lying about, and a lamp at
+the end. The Herald waits in the square after them.
+
+- **The lantern, up or down.** Down, you see three steps and they notice you from two. Up, you see seven, and what's hidden:
+  the list's three things, and a pane of glass in a wall. They notice you from six.
+- **You can see what they see.** Each one's sight is a pale fan on the ground, and it grows when you raise the lantern. A red
+  one and a **!** mean it's seen you. It runs a little slower than you, and gives up.
+- **How a fight starts** (HR3). Get close to one that hasn't seen you and **Flash** it: your five go first, and any first hit
+  knocks each of them down. If it catches you running away, they go first and the lantern loses 10 Light.
+- **What carries over.** Light, everybody's health, Breath and Colour. A lamp gives some back, once. Two of them talk there,
+  and you carry on or go home.
+- **Where you win keeps its colour,** and so does a lamp you've lit.
+- **Beaten,** you try again, or wake at the last lamp with everything you've found.
+
+| On Normal, 150 nights each, by a simple player in code | Reach the square | Light on arrival | Beat the Herald, once there |
+|---|---|---|---|
+| **Only striking** | Never | | |
+| **Your five's own colours, no passing or glass** | 54% | 30 of 100 | Never |
+| **Caught from behind four times in ten**, playing carefully | 78% | 33 | 29% |
+| **Meeting them head on**, playing carefully | 99% | 58 | 50% |
+| **The same, after working late** | 99% | 58 | 66% |
+| **Flashing half of them**, playing carefully | Always | 84 | 79% |
+| **Meeting them head on, after supper for six** | Always | 84 | 99% |
+
+**Not built yet:** asking, flourishes and petals, keepsakes, suppers, side doors, a lamp you mend by day, and freeing the
+weakest ones with a flash. Going home and coming back starts a new night at the first street.
 
 **To play it,** start the preview's `farm-web` (or `pnpm web`) and open `http://localhost:5194/src/rpg/dev.html`. On a phone
 on the same Wi-Fi, use the Mac's address in place of `localhost`. It isn't in the built game: `/next/rpg` opens it once the
-engine's shell lands here. Pick a fight there; her
-opening brings the next of five invented Heroines each time you win it.
+engine's shell lands here. Pick **A night out**, or
+a fight by itself. Her opening brings the next of five invented Heroines each time you win it.
 
 | To change | Where |
 |---|---|
 | **How hard it is** | `packages/domain/src/rpg/numbers.ts`: every number, and what Stroll, Normal and Hard do. The tests say what has to stay true |
 | **The look** | `apps/web/src/rpg/theme.ts`: element colours and shapes, the interface's colours, how long a hit holds |
 | **The words** | `apps/web/src/rpg/words.ts` |
+| **The streets** | `packages/domain/src/rpg/streets.ts`: what stands where, and each beat. The tests check you can walk everywhere |
+| **A night's Light** | `NIGHT` and `STREET_FIGHTS` in `numbers.ts`, and how lost things notice you in `NUMBERS.streets` |
 | **The bonds** | `bonds` and `ring` in `numbers.ts`. Who has which light comes from Uma Life |
 | **The sound** | `SOUND` in `apps/web/src/rpg/sound.ts`, on or off |
 | **The glass** | `shine` in `packages/domain/src/rpg/battle.ts`, one rule. Give a fight no panes and it plays without |

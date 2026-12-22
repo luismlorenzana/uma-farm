@@ -40,7 +40,7 @@ const STREET: Record<string, readonly (readonly [Seat, 'umbrella' | 'suitcase' |
   /** Nobody has the suitcase's opposite. Your glass does. */
   glass: [['small', 'umbrella', 'thorn', 'nip'], ['hunter', 'clock', 'flame', 'nip'], ['big', 'suitcase', 'steel', 'swing']],
   /** Two that go for the lantern. */
-  hunt: [['hunter', 'suitcase', 'tide', 'swing'], ['big', 'suitcase', 'gale', 'swing']],
+  hunt: [['small', 'suitcase', 'tide', 'swing'], ['big', 'suitcase', 'gale', 'swing']],
 }
 /** An encounter by its id. `first` takes the opposite of whatever colour she has, so any Heroine can open the game. */
 export function encounter(id: string, lead: Element): Encounter {

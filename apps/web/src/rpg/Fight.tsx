@@ -15,7 +15,7 @@ const W = WORDS.fight
 const THEIRS = new Set<rpg.FightEvent['is']>(['round', 'turn', 'nip', 'swing', 'blow', 'bolt', 'rise', 'open', 'doze', 'crack'])
 type Kind = 'plain' | 'weak' | 'loss' | 'word' | 'good'
 interface Pop { id: number; at: string; text: string; kind: Kind }
-type Says = keyof typeof WORDS.says
+export type Says = keyof typeof WORDS.says
 
 /** What the screen should show once one event has landed. The rules are already ahead; the picture catches up. */
 function reflect(view: rpg.Fight, event: rpg.FightEvent, now: rpg.Fight): rpg.Fight {
@@ -56,12 +56,13 @@ function reflect(view: rpg.Fight, event: rpg.FightEvent, now: rpg.Fight): rpg.Fi
   }
 }
 
-export function Fight({ arena, onDone }: { arena: Arena; onDone: (report: rpg.BattleReport) => void }) {
+/** One fight on a stage that's already open. `known` is what's been said tonight, so nobody explains the same thing twice. */
+export function Fight({ arena, onDone, known }: { arena: Arena; onDone: (report: rpg.BattleReport) => void; known?: Set<Says> }) {
   const { state, send, sound } = useHost(), saved = state.fight!
   const [view, setView] = useState(saved.now), [busy, setBusy] = useState(true), [over, setOver] = useState<rpg.Fight['over']>(null)
   const [pick, setPick] = useState<Pick | null>(null), [open, setOpen] = useState(false), [pops, setPops] = useState<Pop[]>([]), [line, setLine] = useState<{ who: string; text: string } | null>(null), [about, setAbout] = useState<string | null>(null)
   const [focus, setFocus] = useState<string | null>(null), [cut, setCut] = useState<{ who: string; title: string; mask?: true } | null>(null)
-  const layer = useRef<HTMLDivElement>(null), said = useRef(new Set<Says>()), chain = useRef(0), count = useRef(0), stepped = useRef<string | null>(null), live = useRef(true)
+  const layer = useRef<HTMLDivElement>(null), said = useRef(known ?? new Set<Says>()), chain = useRef(0), count = useRef(0), stepped = useRef<string | null>(null), live = useRef(true)
   const many = view.heroes.length > 1, lead = view.heroes[0]!.id, hero = rpg.holder(view) ?? view.heroes.find(one => one.health > 0) ?? view.heroes[0]!, who = fighterOf(hero.id), standing = rpg.standing(view.foes)
 
   const pop = useCallback((at: string, text: string, kind: Kind) => setPops(list => [...list.slice(-9), { id: ++count.current, at, text, kind }]), [])
@@ -72,7 +73,7 @@ export function Fight({ arena, onDone }: { arena: Arena; onDone: (report: rpg.Ba
   const tell = useCallback((event: rpg.FightEvent, seen: rpg.Fight) => {
     const hear = (name: SoundName) => sound.play(name), many = seen.heroes.length > 1, holder = seen.turn ?? seen.heroes[0]!.id
     switch (event.is) {
-      case 'turn': chain.current = 0; sound.layers(2); hear('turn.hers'); if (seen.round === 1) say(seen.foes.some(foe => foe.masks) ? 'herald' : many ? 'five' : 'first', event.who); if (seen.light.now <= seen.light.most * 0.4) say('low', event.who); break
+      case 'turn': chain.current = 0; sound.layers(2); hear('turn.hers'); if (seen.round === 1) { const opening = ({ masks: 'herald', five: 'five', first: 'first' } as const)[seen.encounter]; if (opening) say(opening, event.who) }; if (seen.light.now <= seen.light.most * 0.4) say('low', event.who); break
       case 'hit':
         if (event.how === 'colour' || event.how === 'part') hear('cast')
         hear(event.weak ? 'hit.weak' : event.element ? 'hit.dull' : 'hit.blade'); pop(event.at, String(event.amount), event.weak ? 'weak' : 'plain')
@@ -153,8 +154,8 @@ export function Fight({ arena, onDone }: { arena: Arena; onDone: (report: rpg.Ba
     arena.hang(); arena.shine(3.4); void arena.flood(0, 1)
     const set = (from: rpg.Fight) => arena.set(from.heroes.map(one => ({ who: fighterOf(one.id), hero: one })), from.foes, false), shot = fight.heroes.length > 1 ? 'team' : 'choose'
     if (!fresh) { set(fight); setView(fight); arena.jump(shot); if (fight.deal !== null) arena.lean(fight.foes[0]!.id); setOver(fight.over); setBusy(false); sound.music(fight.over ? null : 'music.fight'); return }
-    const start = rpg.prepare(saved.order)
-    const before: rpg.Fight = { ...start, light: { ...start.light, now: start.light.most }, turn: null, heroes: start.heroes.map(one => ({ ...one, health: one.most.health, dazzled: false })), foes: start.foes.map(one => ({ ...one, swinging: false })) }
+    const start = rpg.prepare(saved.order), places = rpg.lineUp(saved.order)
+    const before: rpg.Fight = { ...start, light: places.light, turn: null, heroes: places.heroes, foes: start.foes.map(one => ({ ...one, swinging: false })) }
     set(before); setView(before); arena.jump('wide'); sound.music('music.fight'); sound.layers(1)
     void arena.wait(fight.heroes.length > 1 ? 900 : 420).then(() => show(start, before))
   }, [arena, saved.order, show, sound])
@@ -228,6 +229,6 @@ export function Fight({ arena, onDone }: { arena: Arena; onDone: (report: rpg.Ba
     {cut && <div className={'hw-cut' + (cut.mask ? ' hw-crack' : '')}>{cut.mask ? <Cracking from={GLASS[view.foes[0]!.element].hue} title={cut.title} /> : <Glass who={fighterOf(cut.who)} hues={cut.title === W.duo ? [GLASS[hero.element].hue, '#ffc870', '#f6f3ec'] : view.heroes.map(one => GLASS[one.element].hue)} title={cut.title} fast {...(cut.title === W.fullBloom && many && { team: view.heroes.filter(one => one.health > 0 && one.id !== cut.who).map(one => fighterOf(one.id)) })} />}</div>}
     {about && <p className="hw-about" role="status">{about}</p>}
     {over === 'won' && <Won view={view} onDone={leave} />}
-    {over === 'lost' && <Lost view={saved.now} onAgain={again} />}
+    {over === 'lost' && <Lost view={saved.now} onAgain={again} {...(state.night && { onLamp: leave })} />}
   </div>
 }
