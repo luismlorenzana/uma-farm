@@ -38,6 +38,8 @@
 .hw-tag .hw-half { position: absolute; left: 50%; top: 0; width: 44px; height: 44px; margin-left: -22px }
 .hw-tag meter { position: absolute; left: 22px; right: 22px; top: 43px; width: auto; height: 6px }
 .hw-tag { transition: opacity .15s }
+/* Nothing shows until its first frame has put it somewhere. */
+.hw-fight > [data-at]:not([style*=translate]) { visibility: hidden }
 .hw-tag[data-down] .hw-half { opacity: .35 }
 .hw-tag[data-aside], .hw-fight:has(.hw-card) .hw-tag { opacity: 0 }
 [data-pick=foe] .hw-tag button { pointer-events: auto }
@@ -116,6 +118,7 @@
 .hw-window canvas { position: absolute; left: 50%; top: 50%; height: 84%; translate: -50% -50%; animation: hw-rise .7s 1.5s cubic-bezier(.2, 1.2, .4, 1) both }
 .hw-window strong { position: absolute; left: 6%; bottom: 11%; font: italic 800 68px/1 var(--big); padding: 6px 44px 12px 30px; background: var(--ink); clip-path: polygon(20px 0, 100% 0, calc(100% - 20px) 100%, 0 100%); animation: hw-slide .3s 2.1s cubic-bezier(.2, 1.2, .4, 1) both }
 .hw-window-fast path { animation-duration: .16s } .hw-window-fast circle { animation: hw-pane .18s .16s both } .hw-window-fast canvas { animation: hw-rise .22s .22s cubic-bezier(.2, 1.2, .4, 1) both } .hw-window-fast strong { animation: hw-slide .18s .3s both }
+.hw-window-team .hw-band { stroke-width: 9; animation: hw-pane .18s .12s both } .hw-window-team canvas { inset: 0; width: 100%; height: 100%; translate: none; object-fit: cover; animation: hw-charge .26s .2s cubic-bezier(.2, 1.1, .4, 1) both } .hw-window-team strong { font-size: 58px; bottom: 5%; left: 4% }
 .hw-cut { background: var(--paper) !important; animation: hw-flash .12s both }
 
 /* The five. Tap one to pass her the light, or to help her. */
@@ -201,6 +204,7 @@ button.hw-lantern[data-hint] { animation: hw-nudge .8s ease-in-out infinite } .h
 @keyframes hw-march { to { stroke-dashoffset: -35 } }
 @keyframes hw-nudge { 50% { scale: 1.06 } }
 @keyframes hw-pane { from { opacity: 0; scale: .2 } }
+@keyframes hw-charge { from { opacity: 0; transform: translateX(-220px) } }
 @keyframes hw-rise { from { opacity: 0; transform: translateY(90px) scale(.8) } }
 @keyframes hw-slide { from { opacity: 0; transform: translateX(-160px) } }
 @keyframes hw-heart { 50% { opacity: .35 } }

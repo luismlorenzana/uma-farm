@@ -22,7 +22,7 @@ function Dev() {
     return { ok: true, state: now.current }
   }, [])
   const turned = size.h > size.w
-  const host: Host = { state, send, sound, muted, mute: on => { setMuted(on); sound.mute(on) }, still: matchMedia('(prefers-reduced-motion: reduce)').matches, turned }
+  const host: Host = { state, send, sound, hasSound: SOUND, muted, mute: on => { setMuted(on); sound.mute(on) }, still: matchMedia('(prefers-reduced-motion: reduce)').matches, turned }
   const frame: CSSProperties = { position: 'fixed', left: 0, top: 0, width: turned ? size.h : size.w, height: turned ? size.w : size.h, transformOrigin: '0 0', transform: turned ? `translate(${size.w}px, 0) rotate(90deg)` : undefined }
   return <HostProvider value={host}><div style={frame}><Suspense fallback={null}><Screen /></Suspense></div></HostProvider>
 }

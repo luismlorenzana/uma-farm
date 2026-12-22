@@ -9,6 +9,8 @@ export interface Host {
   state: rpg.RpgState
   send(command: rpg.RpgCommand): Reply
   sound: HollowSound
+  /** Whether anything can be heard at all. The mute button only shows when it can. */
+  hasSound?: boolean
   muted: boolean
   mute(on: boolean): void
   /** Less movement: no shakes, tilts or drift. */

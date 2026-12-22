@@ -7,6 +7,7 @@ import { Alone, Commands, Deal, FoeTag, LanternPanel, Lost, Offer, Party, TurnLi
 import type { SoundName } from './sound'
 import type { Arena } from './stage/arena'
 import { GLASS } from './theme'
+import { spread } from './spread'
 import { WORDS } from './words'
 
 const W = WORDS.fight
@@ -165,7 +166,10 @@ export function Fight({ arena, onDone }: { arena: Arena; onDone: (report: rpg.Ba
   // Tags, numbers and the arrow follow the figures, every frame, without asking React.
   useEffect(() => {
     arena.onFrame = () => {
-      for (const one of layer.current?.querySelectorAll<HTMLElement>('[data-at]') ?? []) { const at = arena.where(one.dataset['at']!); const wide = one.className === 'hw-say' ? (one.firstElementChild as HTMLElement).offsetWidth : 0, x = !wide ? at.x : one.dataset['foe'] ? at.x - wide - 34 : Math.max(12, Math.min(at.x - (arena.many ? 110 : 60), layer.current!.clientWidth - 12 - wide))
+      // Tags make room for each other; numbers and lines stay on whoever they belong to.
+      const placed = new Map(spread([...layer.current?.querySelectorAll<HTMLElement>('.hw-tag:not([data-aside])') ?? []].map(one => ({ id: one.dataset['at']!, ...arena.where(one.dataset['at']!) }))).map(one => [one.id, one.x]))
+      for (const one of layer.current?.querySelectorAll<HTMLElement>('[data-at]') ?? []) { const at = arena.where(one.dataset['at']!); if (one.classList.contains('hw-tag')) at.x = placed.get(one.dataset['at']!) ?? at.x
+        const wide = one.className === 'hw-say' ? (one.firstElementChild as HTMLElement).offsetWidth : 0, x = !wide ? at.x : one.dataset['foe'] ? at.x - wide - 34 : Math.max(12, Math.min(at.x - (arena.many ? 110 : 60), layer.current!.clientWidth - 12 - wide))
         one.style.translate = `${x.toFixed(1)}px ${(at.top + (one.dataset['foe'] ? 66 : 0)).toFixed(1)}px`; one.style.setProperty('--tall', `${(at.y - at.top).toFixed(0)}px`) }
       const arrow = layer.current?.querySelector<SVGPathElement>('[data-arrow]')
       if (arrow) { const a = arena.where(arrow.dataset['arrow']!), b = arena.where('lantern'); arrow.setAttribute('d', `M${a.x - 20} ${a.top + 10}Q${(a.x + b.x) / 2} ${Math.max(26, Math.min(a.top, b.top) - 78)} ${b.x + 12} ${b.top - 4}`) }
@@ -221,7 +225,7 @@ export function Fight({ arena, onDone }: { arena: Arena; onDone: (report: rpg.Ba
     {!over && <Commands view={view} hero={hero} who={who} pick={pick} busy={busy || view.offer || view.deal !== null} onPick={choose} />}
     {!busy && view.deal !== null && <Deal view={view} onMove={move => void act(move)} />}
     {!busy && view.offer && <Offer onMove={move => void act(move)} />}
-    {cut && <div className={'hw-cut' + (cut.mask ? ' hw-crack' : '')}>{cut.mask ? <Cracking from={GLASS[view.foes[0]!.element].hue} title={cut.title} /> : <Glass who={fighterOf(cut.who)} hues={cut.title === W.duo ? [GLASS[hero.element].hue, '#ffc870', '#f6f3ec'] : view.heroes.map(one => GLASS[one.element].hue)} title={cut.title} fast />}</div>}
+    {cut && <div className={'hw-cut' + (cut.mask ? ' hw-crack' : '')}>{cut.mask ? <Cracking from={GLASS[view.foes[0]!.element].hue} title={cut.title} /> : <Glass who={fighterOf(cut.who)} hues={cut.title === W.duo ? [GLASS[hero.element].hue, '#ffc870', '#f6f3ec'] : view.heroes.map(one => GLASS[one.element].hue)} title={cut.title} fast {...(cut.title === W.fullBloom && many && { team: view.heroes.filter(one => one.health > 0 && one.id !== cut.who).map(one => fighterOf(one.id)) })} />}</div>}
     {about && <p className="hw-about" role="status">{about}</p>}
     {over === 'won' && <Won view={view} onDone={leave} />}
     {over === 'lost' && <Lost view={saved.now} onAgain={again} />}

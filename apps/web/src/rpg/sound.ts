@@ -7,7 +7,8 @@ export type SoundName =
   | 'pass' | 'guard.up' | 'guard.hit' | 'heal' | 'lift' | 'trouble' | 'opening' | 'lantern.shine' | 'lantern.rekindle' | 'lantern.draw-in' | 'bloom.ready' | 'bloom.full'
 export type MusicName = 'music.street' | 'music.fight' | 'music.win' | 'music.bloom'
 
-/** The one switch. Off for now (the owner, 21 December 2026): every moment has to read without it. On brings the button back. */
+/** The one switch, on the dev page. Off for now (the owner, 21 December 2026): every moment has to read without it. The shell
+ * decides for itself, with `hasSound` on the host; the mute button only shows when that's true. */
 export const SOUND: boolean = false
 export interface HollowSound { play(name: SoundName): void; music(name: MusicName | null): void; layers(count: number): void; mute(on: boolean): void; close(): void }
 

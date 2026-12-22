@@ -546,7 +546,8 @@ motion on, holds stay and shakes and tilts go.
   comes back fast, with a voice.
 - **Each pass in a chain adds a layer** and lifts the chime one note, so a perfect chain sounds like a phrase finishing.
 - **Everything works with the sound off.** Plenty of phones are muted. It's how the game plays today: sound is parked until
-  you want it, behind one switch (`SOUND` in `apps/web/src/rpg/sound.ts`), and there's no mute button.
+  you want it, behind one switch (`SOUND` in `apps/web/src/rpg/sound.ts` on the dev page, the shell's `hasSound` in the
+  game), and there's no mute button until it's on.
 
 **HR34. These are the moments that need a sound.** The engine plays them and Stand-in Art makes them. "First" means the
 playable piece needs it. Every chime is a note of D minor pentatonic, and the fight music stays in D minor, so they always
@@ -696,6 +697,8 @@ is what you bring down with you:
 
 That's 250 tries each, by the same kind of player. Only striking never wins, whatever your evening was. Her **Colour** is
 built too: a ring round her picture that her own habit fills, and a full one makes her next move free and half as strong again.
+
+**A Full Bloom shows everybody who's striking,** with whoever finished the chain in front.
 
 **Every moment reads without sound.** The warnings are marks, a red edge when the lantern's low, words on the hit, and what
 she answers when you turn her down.

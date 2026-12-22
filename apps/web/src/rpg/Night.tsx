@@ -5,7 +5,6 @@ import { CAST, heroSpec, type Fighter } from './cast'
 import { Fight } from './Fight'
 import { useHost } from './host'
 import './rpg.css'
-import { SOUND } from './sound'
 import { VARIABLES } from './theme'
 import { Evening, type Tonight } from './Evening'
 import { useArena } from './useArena'
@@ -16,7 +15,7 @@ export type Which = 'first' | 'five' | 'masks'
 /** One fight, from the street to its end. Her opening has the walk, the corner and her first Bloom before it; with all five it
  * opens on the street and goes. */
 export default function Night({ which, who, seed, difficulty, onDone }: { which: Which; who: Fighter; seed: number; difficulty?: rpg.Difficulty; onDone: (report: rpg.BattleReport) => void }) {
-  const { state, send, sound, muted, mute } = useHost(), { canvas, arena, ready, failed } = useArena()
+  const { state, send, sound, hasSound, muted, mute } = useHost(), { canvas, arena, ready, failed } = useArena()
   // A fight you closed in the middle opens where it was.
   const [part, setPart] = useState<'evening' | 'walk' | 'cornered' | 'bloom' | 'fight'>(() => (state.fight ? 'fight' : which === 'masks' ? 'evening' : 'walk')), [tonight, setTonight] = useState<Tonight>({ bonds: [], noticed: false }), [walking, setWalking] = useState(false)
   const team = which === 'first' ? [who] : CAST
@@ -43,6 +42,6 @@ export default function Night({ which, who, seed, difficulty, onDone }: { which:
     {part === 'bloom' && <Bloom who={who} onDone={fight} />}
     {arena && ready && part === 'fight' && state.fight && <Fight arena={arena} onDone={onDone} />}
     <div className="hw-cover" />
-    {SOUND && <button type="button" className="hw-mute" aria-pressed={muted} aria-label={muted ? 'Sound on' : 'Sound off'} onClick={() => mute(!muted)}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9h4l6-5v16l-6-5H3z" />{muted ? <path d="M16 9l5 6m0-6l-5 6" stroke="currentColor" strokeWidth="2.2" /> : <path d="M16 8q3 4 0 8m3-11q5 7 0 14" stroke="currentColor" strokeWidth="2.2" fill="none" />}</svg></button>}
+    {hasSound && <button type="button" className="hw-mute" aria-pressed={muted} aria-label={muted ? 'Sound on' : 'Sound off'} onClick={() => mute(!muted)}><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 9h4l6-5v16l-6-5H3z" />{muted ? <path d="M16 9l5 6m0-6l-5 6" stroke="currentColor" strokeWidth="2.2" /> : <path d="M16 8q3 4 0 8m3-11q5 7 0 14" stroke="currentColor" strokeWidth="2.2" fill="none" />}</svg></button>}
   </div>
 }

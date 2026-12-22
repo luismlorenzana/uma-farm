@@ -32,7 +32,7 @@ const SHOTS = {
 
 /** Where everybody stands: a Heroine alone with two foes, or the five, by their part, with three. */
 const ALONE = { heroes: [[-3.1, 0.7]], foes: { small: [1.5, -1], big: [4.3, 0.4] }, lantern: [-4.7, 1.7] } as const
-const TOGETHER = { parts: { shield: [-1.75, 1], star: [-2.7, -0.9], trickster: [-3.75, 1.5], muse: [-4.6, -0.2], healer: [-5.6, -1.5] }, foes: { small: [0.35, -1.7], hunter: [1.75, 1], big: [3.95, -0.9], herald: [2.7, -0.3] }, lantern: [-6.3, 1.1] } as const
+const TOGETHER = { parts: { shield: [-1.75, 1], star: [-2.7, -0.9], trickster: [-3.75, 1.5], muse: [-4.6, -0.2], healer: [-5.6, -1.5] }, foes: { small: [0.1, -1.8], hunter: [1.85, 1], big: [3.95, -0.9], herald: [2.7, -0.3] }, lantern: [-6.3, 1.1] } as const
 type Spot = readonly [number, number]
 interface FoeOnStage { figure: Figure<ThingPose> | Figure<Pose>; spec: rpg.Foe; warm: number; home: Spot; paint: () => void }
 export interface OnScreen { x: number; y: number; top: number }
