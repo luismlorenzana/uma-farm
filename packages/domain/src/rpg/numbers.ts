@@ -38,6 +38,8 @@ export const NUMBERS = {
     shy: 3.4, coax: 2.2, bell: 16,
     rest: 1.4, alert: 0.55, lost: 1.6, giveUp: 8.5, pick: 1.1, lamp: 1.7, herald: 3.2,
   },
+  /** What a lost thing leaves you if you answer it well, and how many panes your lantern can hold. */
+  ask: { light: 10, panes: 6 },
   /** What a coven woman gives when you take her offer, and how far her mask cracks if you say what she lost. */
   offer: { light: 30, health: 0.6, breath: 6, known: 0.35 },
 } as const

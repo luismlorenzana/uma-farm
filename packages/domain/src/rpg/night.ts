@@ -79,7 +79,7 @@ export function backOut(night: Night, fight: Fight): Night {
     return { ...after, street: wake.street, at: wake.at, light: { ...night.light, now: Math.min(night.light.most, Math.max(wake.light, N.wake)) }, team }
   }
   const team = Object.fromEntries(fight.heroes.map(one => [one.id, { health: Math.max(one.health, Math.round(one.most.health * N.stands)), breath: one.breath, ring: one.ring }]))
-  return { ...after, light: { ...fight.light }, team, clear: [...night.clear, night.street + ':' + night.meeting!.foe], over: fight.foes.some(foe => foe.masks) ? 'freed' : null }
+  return { ...after, light: { ...fight.light }, team, ...(!fight.foes.some(foe => foe.masks) && { panes: fight.panes }), clear: [...night.clear, night.street + ':' + night.meeting!.foe], over: fight.foes.some(foe => foe.masks) ? 'freed' : null }
 }
 export function applyNight(night: Night, command: Exclude<NightCommand, { type: 'rpg/night' | 'rpg/meet' }>): Night {
   const plan = REGION[night.street]!, what = tonight(night.order.seed, night.street)

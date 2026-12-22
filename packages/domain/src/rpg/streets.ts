@@ -129,6 +129,8 @@ export function prowl(plan: StreetPlan, { from, to }: Beat, one: Prowler, you: W
   } else if (next.t > N.lost) { next.leg = 0; turn('stroll') }
   return next
 }
+/** Whether you've reached the lamp: beside it, or anywhere at its end of the street, so nobody walks past it. */
+export const atLamp = ({ lamp }: StreetPlan, x: number, z: number): boolean => !!lamp && (x >= lamp[0] - 0.3 || Math.hypot(lamp[0] - x, lamp[1] - z) < N.lamp)
 /** The street as it is now: once its bell's been rung, the tram has gone. */
 export const planNow = (plan: StreetPlan, done: readonly Stop[]): StreetPlan => (done.includes('tram') ? { ...plan, props: plan.props.filter(prop => prop.kind !== 'tram') } : plan)
 /** The shy one, from hiding at 0 to beside you at 1. It ducks from a raised lantern, and comes out if you put it down near by

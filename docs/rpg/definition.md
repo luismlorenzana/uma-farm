@@ -248,7 +248,7 @@ three answers, in the Mayor's warm, teasing way: a kind one, a cheeky one and a 
 
 | You answer | Then |
 |---|---|
-| **Well** | She goes home happy. You choose her glass, her thing, or 15 Light |
+| **Well** | She goes home happy. You choose her glass for the night, or 10 Light. The others get up, Wary |
 | **Badly** | She's startled, and all of them stand up and act |
 | **With a friend beside you** | If the Heroine who Dazzled her is a Friend or closer, she whispers which answer she'd try |
 
@@ -702,9 +702,22 @@ built too: a ring round her picture that her own habit fills, and a full one mak
 **Every moment reads without sound.** The warnings are marks, a red edge when the lantern's low, words on the hit, and what
 she answers when you turn her down.
 
+**Asking** (HR20). When they're all down, **Talk to one** sits beside Full Bloom, once a fight. It steps out in front, says one
+thing, and you have three answers: kind, cheeky or practical. What it says is the clue to its mood, and the mood's name is
+stamped on it afterwards, right or wrong. If whoever holds the light is your friend, she nods at the answer she'd try. There
+are twelve openings and twelve answers so far, all stand-ins.
+
+It's a real choice against a Full Bloom, on 150 nights each with no bonds:
+
+| When they're all down, playing carefully | Reach the square | Light on arrival | Beat the Herald, once there |
+|---|---|---|---|
+| **Always strike together** | 99% | 58 | 50% |
+| **Always talk, and guess** | 83% | 48 | 52% |
+| **Always talk, and read them right** | Always | 96 | 73% |
+
 **A night out,** from the evening before to home. You walk three streets with all five behind you: the market row, the tram
 bend and the café mile. Each has two lost things out on their beats, something from tonight's list lying about, and a lamp at
-the end. The Herald waits in the square after them.
+the end, which you can't walk past. The Herald waits in the square after them.
 
 - **The lantern, up or down.** Down, you see three steps and they notice you from two. Up, you see seven, and what's hidden:
   the list's three things, and a pane of glass in a wall. They notice you from six.
@@ -734,7 +747,7 @@ the end. The Herald waits in the square after them.
 | **Flashing half of them**, playing carefully | Always | 84 | 79% |
 | **Meeting them head on, after supper for six** | Always | 84 | 99% |
 
-**Not built yet:** asking, flourishes and petals, keepsakes, suppers, side doors, a lamp you mend by day, and freeing the
+**Not built yet:** flourishes and petals, keepsakes, suppers, side doors, a lamp you mend by day, and freeing the
 weakest ones with a flash. Going home and coming back starts a new night at the first street.
 
 **To play it,** start the preview's `farm-web` (or `pnpm web`) and open `http://localhost:5194/src/rpg/dev.html`. On a phone

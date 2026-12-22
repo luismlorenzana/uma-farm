@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { encounter } from './encounters'
 import { NUMBERS } from './numbers'
-import { canFlash, coax, hear, hidden, planNow, prowl, push, REGION, sees, startBeat, tonight, touched, type Beat, type Prowler, type Spot, type StreetPlan, type Walker } from './streets'
+import { atLamp, canFlash, coax, hear, hidden, planNow, prowl, push, REGION, sees, startBeat, tonight, touched, type Beat, type Prowler, type Spot, type StreetPlan, type Walker } from './streets'
 
 const N = NUMBERS.streets, OPEN: StreetPlan = { id: 'row', length: 60, props: [], beats: [], out: 0, fights: [], finds: [] }
 const you = (x: number, z: number, raised = false, dx = 0, dz = 0): Walker => ({ x, z, dx, dz, raised })
@@ -85,6 +85,14 @@ describe('being chased', () => {
     expect(canFlash(OPEN, thing(), you(25, 0))).toBe(false)
     expect(canFlash(OPEN, thing({ mood: 'chase' }), you(22.5, 0))).toBe(false)
   })
+})
+
+it('can\'t be walked past: the end of a street is its lamp', () => {
+  for (const plan of REGION.slice(0, 3)) {
+    for (let z = N.back; z <= N.front; z += 0.2) { const [x, at] = push(plan, plan.length, z); expect(atLamp(plan, x, at), `${plan.id} ${z}`).toBe(true) }
+    expect(atLamp(plan, plan.lamp![0] - 4, 0)).toBe(false)
+  }
+  expect(atLamp(REGION[3]!, 25, 0)).toBe(false)
 })
 
 describe('things that aren\'t fights', () => {
