@@ -3,7 +3,8 @@
 export type SoundName =
   | 'city.fades' | 'city.returns' | 'lantern.raise' | 'lantern.lower' | 'lantern.hit' | 'lantern.out' | 'map.step' | 'map.find' | 'map.noticed'
   | 'turn.hers' | 'turn.pick' | 'turn.confirm' | 'turn.no' | 'hit.blade' | 'hit.weak' | 'hit.dull' | 'cast' | 'kindle'
-  | 'dazzle.1' | 'dazzle.2' | 'dazzle.3' | 'dazzle.4' | 'dazzle.5' | 'foe.windup' | 'foe.blow' | 'foe.small' | 'foe.shut' | 'foe.home' | 'hurt' | 'guttered' | 'won' | 'lost' | 'again'
+  | 'dazzle.1' | 'dazzle.2' | 'dazzle.3' | 'dazzle.4' | 'dazzle.5' | 'foe.windup' | 'foe.blow' | 'foe.small' | 'foe.shut' | 'foe.home' | 'hurt' | 'hurt.dazzled' | 'guttered' | 'won' | 'lost' | 'again'
+  | 'pass' | 'guard.up' | 'guard.hit' | 'heal' | 'lift' | 'trouble' | 'opening' | 'lantern.shine' | 'lantern.rekindle' | 'lantern.draw-in' | 'bloom.ready' | 'bloom.full'
 export type MusicName = 'music.street' | 'music.fight' | 'music.win' | 'music.bloom'
 
 export interface HollowSound { play(name: SoundName): void; music(name: MusicName | null): void; layers(count: number): void; mute(on: boolean): void; close(): void }
@@ -86,6 +87,20 @@ export function createHollowSound(): HollowSound {
     'foe.home': () => { [587, 698, 880, 1175, 1397].forEach((hz, i) => glass(hz, 0.15, i * 0.075)) },
     hurt: () => { thud(230, 0.6, 0.2); tone({ hz: 660, to: 300, long: 0.18, loud: 0.12, shape: 'triangle' }) },
     guttered: () => { tone({ hz: 440, to: 110, long: 0.9, loud: 0.22, shape: 'triangle' }); rush({ from: 1000, to: 80, long: 0.8, loud: 0.2 }) },
+    'hurt.dazzled': () => { thud(180, 0.6, 0.3); tone({ hz: 520, to: 180, long: 0.4, loud: 0.16, shape: 'square' }) },
+    pass: () => { rush({ from: 900, to: 5200, long: 0.28, loud: 0.3, soft: 0.12 }); glass(698, 0.14, 0.16); glass(1047, 0.1, 0.2) },
+    'guard.up': () => { thud(120, 0.5, 0.16); tone({ hz: 294, long: 0.2, loud: 0.12, shape: 'triangle' }) },
+    'guard.hit': () => { thud(140, 0.7, 0.2); for (const hz of [900, 1360]) tone({ hz, to: hz * 0.9, long: 0.24, loud: 0.12, shape: 'triangle' }) },
+    heal: () => [587, 698, 880, 1175].forEach((hz, i) => tone({ hz, at: i * 0.06, long: 0.5, loud: 0.11, soft: 0.02 })),
+    lift: () => { tone({ hz: 440, to: 880, long: 0.3, loud: 0.13, shape: 'triangle' }); glass(1175, 0.12, 0.22) },
+    trouble: () => { tone({ hz: 330, to: 233, long: 0.32, loud: 0.17, shape: 'sawtooth' }); rush({ from: 1400, to: 400, long: 0.3, loud: 0.16, q: 4 }) },
+    opening: () => { rush({ from: 1500, to: 6000, long: 0.12, loud: 0.4 }); glass(880, 0.24) },
+    'lantern.shine': () => { tone({ hz: 1320, long: 0.04, loud: 0.2, shape: 'square' }); glass(784, 0.26, 0.05); glass(1175, 0.2, 0.12) },
+    'lantern.rekindle': () => { rush({ from: 300, to: 4200, long: 0.6, loud: 0.36, soft: 0.35 }); [294, 440, 587, 880].forEach((hz, i) => tone({ hz, at: 0.1 + i * 0.09, long: 0.6, loud: 0.12, shape: 'triangle' })) },
+    'lantern.draw-in': () => { rush({ from: 1800, to: 240, long: 0.3, loud: 0.26 }); tone({ hz: 330, to: 220, long: 0.35, loud: 0.12, soft: 0.03 }) },
+    // One held note, and nothing else, until you choose.
+    'bloom.ready': () => { for (const hz of [294, 440, 587, 880]) tone({ hz, long: 2.4, loud: 0.1, shape: 'triangle', soft: 0.25 }); glass(1175, 0.2) },
+    'bloom.full': () => { thud(70, 1, 0.7); rush({ from: 9000, to: 300, long: 0.9, loud: 0.65 }); CHIME.forEach((hz, i) => { glass(hz, 0.24, i * 0.035); glass(hz * 2, 0.12, 0.1 + i * 0.05) }) },
     won: () => { [[62, 0], [65, 0.13], [69, 0.26], [74, 0.39], [77, 0.39], [81, 0.39]].forEach(([n, at]) => { tone({ hz: note(n!), at, long: 1.6, loud: 0.13, shape: 'triangle', soft: 0.01 }); glass(note(n! + 12), 0.08, at) }) },
     lost: () => [69, 65, 62, 57].forEach((n, i) => tone({ hz: note(n), at: i * 0.2, long: 0.9, loud: 0.15, shape: 'triangle', soft: 0.02 })),
     again: () => { rush({ from: 300, to: 3000, long: 0.4, loud: 0.25, soft: 0.3 }); glass(587, 0.16, 0.3) },

@@ -40,8 +40,8 @@
 .hw-tag { transition: opacity .15s }
 .hw-tag[data-down] .hw-half { opacity: .35 }
 .hw-tag[data-aside], .hw-fight:has(.hw-card) .hw-tag { opacity: 0 }
-[data-pick] .hw-tag button { pointer-events: auto }
-[data-pick] .hw-tag button::after { content: ""; position: absolute; inset: 60px 4px -6px; border: 3px solid var(--paper); clip-path: polygon(0 0, 24px 0, 24px 3px, calc(100% - 24px) 3px, calc(100% - 24px) 0, 100% 0, 100% 24px, calc(100% - 3px) 24px, calc(100% - 3px) calc(100% - 24px), 100% calc(100% - 24px), 100% 100%, calc(100% - 24px) 100%, calc(100% - 24px) calc(100% - 3px), 24px calc(100% - 3px), 24px 100%, 0 100%, 0 calc(100% - 24px), 3px calc(100% - 24px), 3px 24px, 0 24px) }
+[data-pick=foe] .hw-tag button { pointer-events: auto }
+[data-pick=foe] .hw-tag button::after { content: ""; position: absolute; inset: 60px 4px -6px; border: 3px solid var(--paper); clip-path: polygon(0 0, 24px 0, 24px 3px, calc(100% - 24px) 3px, calc(100% - 24px) 0, 100% 0, 100% 24px, calc(100% - 3px) 24px, calc(100% - 3px) calc(100% - 24px), 100% calc(100% - 24px), 100% 100%, calc(100% - 24px) 100%, calc(100% - 24px) calc(100% - 3px), 24px calc(100% - 3px), 24px 100%, 0 100%, 0 calc(100% - 24px), 3px calc(100% - 24px), 3px 24px, 0 24px) }
 .hw meter { appearance: none; -webkit-appearance: none; display: block; border: 0; border-radius: 0; background: rgb(23 22 26 / .75); outline: 2px solid var(--ink) }
 .hw meter::-webkit-meter-inner-element { display: block; height: 100% }
 .hw meter::-webkit-meter-bar { background: none; border: 0; border-radius: 0; height: 100% }
@@ -72,12 +72,12 @@
 /* What just happened. */
 .hw-pop b { position: absolute; left: 0; top: calc(var(--tall, 60px) * .22); translate: -50% 0; white-space: nowrap; font: italic 800 30px/1 var(--big); color: var(--paper); -webkit-text-stroke: 6px var(--ink); paint-order: stroke fill; animation: hw-number .85s cubic-bezier(.2, 1.6, .4, 1) both }
 .hw-pop-weak b { font-size: 54px; color: var(--hers) }
+.hw-pop-good b { font-size: 34px; color: #b9f5d3 }
 .hw-pop-loss b { font-size: 34px; color: #ff9db6 }
 .hw-pop-word b { top: auto; bottom: 6px; font-size: 27px; text-transform: uppercase; color: var(--ink); -webkit-text-stroke: 0; background: var(--amber); padding: 5px 20px 6px; clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); animation-name: hw-stamp; animation-duration: 1.1s }
-.hw-pop[data-at=hero].hw-pop-word b { bottom: 62px }
 .hw-pop[data-at=lantern] b { top: -30px } .hw-pop[data-at=lantern].hw-pop-word b { top: auto }
 .hw-say { z-index: 3 }
-.hw-say span { position: absolute; left: -26px; bottom: 14px; width: max-content; max-width: 250px; padding: 9px 22px 10px 20px; background: var(--paper); color: var(--ink); font-size: 16px; clip-path: polygon(10px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); animation: hw-in .16s both }
+.hw-say span { position: absolute; left: 0; bottom: 14px; width: max-content; max-width: 250px; padding: 9px 22px 10px 20px; background: var(--paper); color: var(--ink); font-size: 16px; clip-path: polygon(10px 0, 100% 0, calc(100% - 12px) 100%, 0 100%); animation: hw-in .16s both }
 .hw-arrow { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible }
 .hw-arrow path[data-arrow] { fill: none; stroke: var(--danger); stroke-width: 11; stroke-dasharray: 26 9; animation: hw-march .5s linear infinite; opacity: .92 }
 .hw-warning { position: absolute; left: 50%; top: 12px; translate: -50% 0; padding: 7px 24px 8px !important; font: italic 800 21px/1 var(--big); background: var(--danger); clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%); animation: hw-in .16s both }
@@ -108,13 +108,64 @@
 .hw-cornered p { position: absolute; left: var(--left); bottom: var(--foot); width: min(400px, 52%); padding: 13px 24px 15px !important; background: var(--paper); color: var(--ink); font-size: 19px; line-height: 1.3; clip-path: polygon(14px 0, 100% 0, calc(100% - 14px) 100%, 0 100%); animation: hw-in .2s both }
 .hw-cornered p b { display: block; font: italic 800 23px/1.1 var(--big) }
 
-/* Her first Bloom. */
-.hw-bloom { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--ink) !important; overflow: hidden; z-index: 5 }
-.hw-bloom svg { position: absolute; inset: 0; width: 100%; height: 100% }
-.hw-bloom path { stroke: var(--ink); stroke-width: 7; animation: hw-pane .3s cubic-bezier(.2, 1.4, .4, 1) both }
-.hw-bloom circle { stroke: var(--ink); stroke-width: 9; animation: hw-pane .5s 1.25s cubic-bezier(.2, 1.4, .4, 1) both }
-.hw-bloom canvas { position: absolute; left: 50%; top: 50%; height: 84%; translate: -50% -50%; animation: hw-rise .7s 1.5s cubic-bezier(.2, 1.2, .4, 1) both }
-.hw-bloom strong { position: absolute; left: 6%; bottom: 11%; font: italic 800 68px/1 var(--big); padding: 6px 44px 12px 30px; background: var(--ink); clip-path: polygon(20px 0, 100% 0, calc(100% - 20px) 100%, 0 100%); animation: hw-slide .3s 2.1s cubic-bezier(.2, 1.2, .4, 1) both }
+/* Her first Bloom, and the window behind a Full Bloom. */
+.hw-bloom, .hw-cut { position: absolute; inset: 0; width: 100%; height: 100%; background: var(--ink) !important; overflow: hidden; z-index: 5 }
+.hw-window svg { position: absolute; inset: 0; width: 100%; height: 100% }
+.hw-window path { stroke: var(--ink); stroke-width: 7; animation: hw-pane .3s cubic-bezier(.2, 1.4, .4, 1) both }
+.hw-window circle { stroke: var(--ink); stroke-width: 9; animation: hw-pane .5s 1.25s cubic-bezier(.2, 1.4, .4, 1) both }
+.hw-window canvas { position: absolute; left: 50%; top: 50%; height: 84%; translate: -50% -50%; animation: hw-rise .7s 1.5s cubic-bezier(.2, 1.2, .4, 1) both }
+.hw-window strong { position: absolute; left: 6%; bottom: 11%; font: italic 800 68px/1 var(--big); padding: 6px 44px 12px 30px; background: var(--ink); clip-path: polygon(20px 0, 100% 0, calc(100% - 20px) 100%, 0 100%); animation: hw-slide .3s 2.1s cubic-bezier(.2, 1.2, .4, 1) both }
+.hw-window-fast path { animation-duration: .16s } .hw-window-fast circle { animation: hw-pane .18s .16s both } .hw-window-fast canvas { animation: hw-rise .22s .22s cubic-bezier(.2, 1.2, .4, 1) both } .hw-window-fast strong { animation: hw-slide .18s .3s both }
+.hw-cut { background: var(--paper) !important; animation: hw-flash .12s both }
+
+/* The five. Tap one to pass her the light, or to help her. */
+.hw-party { position: absolute; left: calc(var(--left) + 86px); bottom: var(--foot); right: calc(var(--right) + 240px); max-width: 480px; display: flex; gap: 2px }
+.hw-face { position: relative; flex: 1 1 0; min-width: 0; height: 66px; isolation: isolate; text-align: left; transition: translate .14s }
+.hw-face::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--pane); clip-path: polygon(10px 0, 100% 0, calc(100% - 10px) 100%, 0 100%) }
+.hw-face canvas { position: absolute; left: 9px; top: -22px; width: 54px; height: 54px; -webkit-mask: linear-gradient(#000 82%, #0000); mask: linear-gradient(#000 82%, #0000) }
+.hw-face b { position: absolute; left: 12px; bottom: 21px; font: italic 800 16px/1 var(--big) !important; text-shadow: 0 0 4px var(--ink), 0 0 2px var(--ink) }
+.hw-face meter { position: absolute; left: 11px; right: 15px; bottom: 12px; width: auto; height: 6px; --fill: var(--paper) } .hw-face .hw-breath { bottom: 5px; left: 9px; right: 21px; height: 3px; --fill: var(--amber) }
+.hw-face[data-turn] { translate: 0 -9px } .hw-face[data-turn]::before { background: var(--hue) } .hw-face[data-turn] b { color: var(--ink); text-shadow: none } .hw-face[data-turn] meter { --fill: var(--ink); background: rgb(255 255 255 / .55); outline-width: 1px }
+.hw-face[data-out] { opacity: .5; filter: grayscale(1) } .hw-face[data-floored]::before { background: var(--danger) }
+.hw-face[data-can]::before { background: color-mix(in srgb, var(--hue) 45%, var(--pane)) }
+.hw-face[data-helper] { animation: hw-hop .7s ease-in-out infinite }
+.hw-pass { position: absolute; right: 5px; top: -11px; padding: 3px 9px 4px; font: italic 800 14px/1 var(--big); background: var(--amber); color: var(--ink); clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%) }
+.hw-badge { position: absolute; right: 11px; top: 6px; width: 17px; height: 17px; color: var(--paper) } .hw-badge-bright { top: 24px; color: var(--amber) } .hw-badge svg { width: 100% }
+.hw-face[data-turn] .hw-badge { color: var(--ink) }
+
+[data-many] .hw-tag button { left: -47px; width: 94px } [data-many] .hw-tag .hw-half { width: 38px; height: 38px; margin-left: -19px; top: 6px } [data-many] .hw-tag meter { left: 14px; right: 14px }
+
+/* Who each foe is looking at, and what opens her. */
+.hw-eyes, .hw-trouble { position: absolute; top: 15px; width: 22px; height: 22px; padding: 4px; border-radius: 50%; background: var(--ink); color: var(--hue) } .hw-eyes { left: 4px } .hw-trouble { right: 4px; color: var(--ink); background: var(--amber); animation: hw-hop .8s infinite }
+.hw-eyes svg, .hw-trouble svg { display: block; width: 100%; height: 100% }
+
+/* The lantern's one act a round. */
+button.hw-lantern { transition: scale .12s } button.hw-lantern[data-usable] svg { filter: drop-shadow(0 0 16px rgb(255 200 112 / 1)) } button.hw-lantern:not([data-usable]) { opacity: .72 } button.hw-lantern[data-target] { opacity: 1; outline: 3px solid var(--paper); outline-offset: 3px }
+button.hw-lantern[data-hint] { animation: hw-nudge .8s ease-in-out infinite } .hw-lantern[data-drawn] svg { filter: brightness(.62) }
+.hw-acts { position: absolute; left: var(--left); bottom: calc(var(--foot) + 104px); display: grid; gap: 5px; justify-items: start; animation: hw-in .14s both; z-index: 3 }
+.hw-acts > div { display: flex }
+.hw-glass { position: relative; width: 84px; height: 62px; margin-right: -8px !important; display: grid !important; justify-items: center; align-content: center; gap: 3px; color: var(--ink) !important; isolation: isolate }
+.hw-glass::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--hue); box-shadow: inset 0 0 0 3px var(--ink); clip-path: polygon(13px 0, 100% 0, calc(100% - 13px) 100%, 0 100%) }
+.hw-glass svg { width: 24px; height: 24px } .hw-glass b { font: italic 800 16px/1 var(--big) } .hw-glass small { position: absolute; right: 16px; top: 6px; font: 800 13px/1 var(--big) }
+.hw-acts button:disabled { opacity: .45 } .hw-act { min-height: 44px; font-size: 19px !important }
+
+/* Four commands need less room each, and leave the five theirs. */
+[data-many] .hw-commands { width: 236px; min-width: 0 } [data-many] .hw-commands .hw-command { padding-right: 20px !important } [data-many] .hw-commands span { white-space: nowrap }
+[data-many] .hw-commands .hw-command { min-height: 45px; font-size: 21px !important } [data-many] .hw-commands .hw-colour { min-height: 54px; font-size: 20px !important; gap: 6px } [data-many] .hw-colour .hw-half { width: 42px; height: 42px }
+[data-many] .hw-warning { left: 63% } [data-many] .hw-say span { animation-delay: .5s } [data-many] .hw-commands .hw-command:nth-child(n + 2) { margin-left: 16px }
+.hw-commands i { font: 800 13px/1 var(--big); padding: 3px 6px; background: var(--ink); color: var(--hers) }
+[data-offer] .hw-commands { translate: 34px 0; opacity: 0; pointer-events: none }
+
+/* Everybody's down. */
+.hw-offer { position: absolute; inset: 0; display: grid; place-content: center; gap: 9px; background: rgb(23 22 26 / .5); padding-bottom: 60px; z-index: 4 }
+.hw-offer button { width: 430px; height: 92px; display: flex; align-items: center; justify-content: space-between; padding: 0 44px 0 34px !important; background: var(--paper) !important; color: var(--ink) !important; clip-path: polygon(20px 0, 100% 0, calc(100% - 20px) 100%, 0 100%); animation: hw-in .16s both }
+.hw-offer b { font: italic 800 48px/1 var(--big) } .hw-offer span { font-weight: 700 } .hw-offer button + button { height: 58px; margin-left: 34px; width: 330px; background: var(--dim) !important; animation-delay: .07s } .hw-offer button + button b { font-size: 27px }
+
+/* Which fight. */
+.hw-menu { background: var(--ink); display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 22px var(--right) 26px var(--left); grid-template-rows: auto 1fr }
+.hw-menu h1 { grid-column: 1 / -1; margin: 0; font: italic 800 46px/1 var(--big) }
+.hw-menu button { position: relative; overflow: hidden; background: var(--pane) !important; text-align: left; display: grid; align-content: end; gap: 4px; padding: 0 34px 22px 40px !important; clip-path: polygon(26px 0, 100% 0, calc(100% - 26px) 100%, 0 100%) }
+.hw-menu b { font: italic 800 37px/1 var(--big); position: relative } .hw-menu small { font-size: 15px; position: relative } .hw-stripes { position: absolute; inset: 0 0 42%; display: flex; gap: 5px } .hw-stripes i { flex: 1; transform: skewX(-8deg) scaleX(1.12) }
 
 @keyframes hw-in { from { opacity: 0; scale: .92 } }
 @keyframes hw-number { 0% { opacity: 0; scale: .3 } 18% { opacity: 1; scale: 1.15 } 30%, 70% { opacity: 1; scale: 1; transform: none } 100% { opacity: 0; transform: translateY(-34px) } }
@@ -124,8 +175,10 @@
 @keyframes hw-pane { from { opacity: 0; scale: .2 } }
 @keyframes hw-rise { from { opacity: 0; transform: translateY(90px) scale(.8) } }
 @keyframes hw-slide { from { opacity: 0; transform: translateX(-160px) } }
+@keyframes hw-hop { 50% { transform: translateY(-6px) } }
+@keyframes hw-flash { from { opacity: 0 } }
 @keyframes hw-pulse { 50% { filter: brightness(1.35) } }
 /* Hers and theirs pulse together: the two halves of one pane. */
 .hw-colour .hw-half, .hw-tag:not([data-shut]):not([data-down]) .hw-half { animation: hw-pulse 1.2s ease-in-out infinite }
-@container (max-width: 720px) { .hw-commands { min-width: 184px } .hw-command { font-size: 20px !important; padding-left: 18px !important } .hw-colour { font-size: 21px !important; padding-left: 10px !important } .hw-her { width: 128px } .hw-card h2 { font-size: 34px } .hw-warning { font-size: 18px; left: 56% } }
+@container (max-width: 720px) { .hw-commands { min-width: 184px } .hw-command { font-size: 20px !important; padding-left: 18px !important } .hw-colour { font-size: 21px !important; padding-left: 10px !important } .hw-her { width: 128px } .hw-card h2 { font-size: 34px } .hw-warning { font-size: 18px; left: 60% } [data-many] .hw-warning { left: 67% } [data-many] .hw-commands { width: 190px } [data-many] .hw-commands i { display: none } [data-many] .hw-colour .hw-half { width: 38px; height: 38px } .hw-party { right: calc(var(--right) + 192px); left: calc(var(--left) + 82px) } .hw-face b { font-size: 14px !important; left: 9px } .hw-face canvas { left: 0 } [data-many] .hw-commands .hw-command { font-size: 18px !important } [data-many] .hw-commands .hw-colour { font-size: 19px !important } .hw-line li { width: 36px } .hw-offer button { width: 390px } }
 @media (prefers-reduced-motion: reduce) { .hw *, .hw *::before { animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important } .hw-pop b { animation-duration: .9s !important } }
