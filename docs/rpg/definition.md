@@ -710,6 +710,13 @@ the end. The Herald waits in the square after them.
   the list's three things, and a pane of glass in a wall. They notice you from six.
 - **You can see what they see.** Each one's sight is a pale fan on the ground, and it grows when you raise the lantern. A red
   one and a **!** mean it's seen you. It runs a little slower than you, and gives up.
+- **Each street has something to do that isn't a fight.**
+  - **The market row** has a lost thing too shy to fight. It folds up in a bright light. Put the lantern down and stand still,
+    and it comes out by itself, and leaves you 8 Light.
+  - **The tram bend** has a tram across the road with nobody in it. Ring its bell and it rolls off. It uncovers what's behind
+    it, and every lost thing in earshot turns to look, which is a good moment to come up behind one.
+  - **The café mile** has a table somebody's laid for six, with its candles lit, the one spot in the grey with its colour. Sit
+    down with one of them for ten minutes. She gets up rested and in full colour, and Uma Life hears about it.
 - **How a fight starts** (HR3). Get close to one that hasn't seen you and **Flash** it: your five go first, and any first hit
   knocks each of them down. If it catches you running away, they go first and the lantern loses 10 Light.
 - **What carries over.** Light, everybody's health, Breath and Colour. A lamp gives some back, once. Two of them talk there,
@@ -746,8 +753,9 @@ a fight by itself. Her opening brings the next of five invented Heroines each ti
 | **The sound** | `SOUND` in `apps/web/src/rpg/sound.ts`, on or off |
 | **The glass** | `shine` in `packages/domain/src/rpg/battle.ts`, one rule. Give a fight no panes and it plays without |
 
-**Stand-ins to replace:** the figures are paper drawings made in code (`art/paper.ts`), and the evening's three answers
-(`Evening.tsx`), once Uma Life sends real bonds.
+**Stand-ins to replace:** the figures are paper drawings made in code (`art/paper.ts`); the lamps' and the table's lines
+(`words.ts`), once the stories have their own; and the evening's three answers (`Evening.tsx`), once Uma Life sends real
+bonds. A Heroine from the game's own content already keeps her own id and name (`name` on the host), in a stand-in's look.
 
 ## What needs your taste
 

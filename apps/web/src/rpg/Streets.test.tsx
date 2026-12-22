@@ -13,10 +13,11 @@ import { fakeArena } from './testing'
 let root: Root, box: HTMLElement, state: rpg.RpgState, events: RoamEvents, roam: ReturnType<typeof fakeRoam>, done: ReturnType<typeof vi.fn>
 const fakeRoam = (plan: rpg.StreetPlan, night: rpg.Night) => {
   const list = (now: rpg.Night) => rpg.tonight(now.order.seed, now.street).out.filter(one => !now.clear.includes(now.street + ':' + one.id)).map(one => ({ id: one.id, mood: 'stroll' }))
-  const made = { plan, walker: { x: 12, z: 0.5 }, input: { x: 0, y: 0, raised: false }, paused: true, flashable: null, ids: list(night), flash: vi.fn(), know: vi.fn(), resume: vi.fn((now: rpg.Night) => { made.ids = list(now) }) }
+  const made = { plan, walker: { x: 12, z: 0.5 }, input: { x: 0, y: 0, raised: false }, paused: true, flashable: null, ids: list(night), flash: vi.fn(), beckon: vi.fn(), know: vi.fn(), resume: vi.fn((now: rpg.Night) => { made.ids = list(now) }) }
   return made
 }
 const arena = Object.assign(fakeArena(), {
+  sendTram: vi.fn(),
   roam: null as unknown, resting: false, stand: vi.fn(), stroll: vi.fn(), keep: vi.fn(), lightLamp: vi.fn(), over: () => null,
   openStreet: vi.fn((plan: rpg.StreetPlan, _what: unknown, night: rpg.Night, _team: unknown, on: RoamEvents) => { events = on; arena.roam = roam = fakeRoam(plan, night) }),
 })
@@ -85,4 +86,27 @@ it('goes home from anywhere, with what you found', async () => {
   await click('Go home'); expect(state.night!.over).toBe('home')
   expect(box.querySelector('.hw-homeward')!.textContent).toContain('A house key')
   await click('Goodnight'); expect(done).toHaveBeenCalled()
+})
+
+/** Walks on to a street, as if the ones before it were done. */
+const onto = async (street: number) => { state = { ...state, night: { ...state.night!, street } }; await act(async () => root.unmount()); root = createRoot(box); await draw() }
+it('coaxes the shy one out, and says how', async () => {
+  state = { ...state, night: { ...state.night!, light: { now: 60, most: 100 } } }
+  await act(async () => { events.shy('bright') }); expect(box.querySelector('.hw-aside')!.textContent).toContain('blinding it')
+  await act(async () => { events.shy('out') })
+  expect(state.night!.light.now).toBe(60 + rpg.NIGHT.shy); expect(box.querySelector('.hw-found')!.textContent).toContain('+8 Light'); expect(box.querySelector('.hw-aside')).toBeNull()
+})
+it('rings the tram away, and keeps it gone', async () => {
+  await onto(1)
+  await act(async () => { events.stop('tram') }); await click('Ring the bell')
+  expect(arena.sendTram.mock.calls[0]![0].props.some((prop: rpg.Prop) => prop.kind === 'tram')).toBe(false)
+  expect([...box.querySelectorAll('button')].some(one => one.textContent === 'Ring the bell')).toBe(false)
+  await onto(1); expect(arena.openStreet.mock.lastCall![0].props.some(prop => prop.kind === 'tram')).toBe(false)
+})
+it('sits down with one of them, and gets up again', async () => {
+  await onto(2)
+  await act(async () => { events.stop('table') }); await click('Sit down'); expect(roam.paused).toBe(true)
+  await click('Marlow')
+  expect(box.textContent).toContain('Ten minutes with Marlow'); expect(roam.beckon).toHaveBeenCalledWith('stand-in-marlow'); expect(state.night!.team['stand-in-marlow']!.ring).toBe(100)
+  await click('Back to it'); expect(roam.paused).toBe(false)
 })

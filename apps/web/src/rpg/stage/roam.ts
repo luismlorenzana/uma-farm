@@ -8,6 +8,7 @@ import { AMBER, DANGER, GLASS, PAPER } from '../theme'
 import { Figure } from './figure'
 
 const N = rpg.NUMBERS.streets
+const SHY = { hid: { lean: 0.12, open: 0.02, squash: 0.14, eye: 0.15, shut: 1 }, peek: { lean: 0.05, open: 0.4, squash: 0.04, eye: 0.7, shut: 0 }, out: { lean: -0.05, open: 1, squash: -0.05, eye: 1.3, shut: 0 } } satisfies Record<string, ThingPose>
 /** What the street tells the screen. */
 export interface RoamEvents {
   /** You and a lost thing have run into each other. */
@@ -15,6 +16,10 @@ export interface RoamEvents {
   /** You're standing on something, or at the lamp. */
   found(what: 'lost' | 'glass'): void
   lamp(near: boolean): void
+  /** You're beside something you could stop for, or you've walked on. */
+  stop(near: rpg.Stop | null): void
+  /** The shy one: there's too much light on it, you won't keep still, or it's come out. */
+  shy(how: 'bright' | 'moving' | 'out'): void
   /** One of them has seen you, or lost you. */
   noticed(foe: string, mood: 'alert' | 'lost'): void
 }
@@ -38,8 +43,11 @@ export class Roam {
   private readonly dir = { x: 1, z: 0 }
   private readonly burst: Mesh<PlaneGeometry, MeshBasicMaterial>
   private readonly boss: Figure<Pose> | null
+  private shy: { figure: Figure<ThingPose>; ring: Mesh<CircleGeometry, MeshBasicMaterial>; out: number; look: 'hid' | 'peek' | 'out'; gone: number } | null = null
+  private beside: rpg.Stop | null = null
+  private hint: 'bright' | 'moving' | null = null
 
-  constructor(readonly plan: rpg.StreetPlan, private night: rpg.Night, team: readonly Fighter[], soft: Texture, glow: Texture, private readonly on: RoamEvents) {
+  constructor(public plan: rpg.StreetPlan, private night: rpg.Night, team: readonly Fighter[], soft: Texture, glow: Texture, private readonly on: RoamEvents) {
     const tonight = rpg.tonight(night.order.seed, night.street)
     this.walker.set(night.at[0], 0, night.at[1])
     for (const out of tonight.out) {
@@ -53,6 +61,12 @@ export class Roam {
     team.forEach(who => { const figure = new Figure((g: CanvasRenderingContext2D, pose: Pose) => drawHeroine(g, who.look, pose), [POSES.stand, POSES.stand], soft, 2.45, 0.86); this.root.add(figure.root); this.friends.push({ who, figure, stride: false }) })
     this.boss = night.street === rpg.REGION.length - 1 && !night.over ? new Figure((g: CanvasRenderingContext2D, pose: Pose) => drawHeroine(g, herald('storm', 0), pose), [POSES.stand, POSES.stand], soft, 2.45, 1.16) : null
     if (this.boss) { this.boss.card.scale.x = -1; this.boss.root.position.set(rpg.HERALD_AT[0], 0, rpg.HERALD_AT[1]); this.root.add(this.boss.root) }
+    if (plan.stop?.kind === 'shy' && !(night.stops ?? []).includes('shy')) {
+      const pane = GLASS.dream, figure = new Figure((g: CanvasRenderingContext2D, pose: ThingPose) => drawThing(g, 'umbrella', pane.hue, pane.shape, pose, 0.35), [SHY.hid, SHY.hid], soft, 1.95, 0.8)
+      const ring = new Mesh(new CircleGeometry(1, 28), new MeshBasicMaterial({ color: AMBER, transparent: true, opacity: 0, depthWrite: false }))
+      figure.root.position.set(plan.stop.at[0], 0, plan.stop.at[1]); ring.rotation.x = -Math.PI / 2; ring.position.set(plan.stop.at[0], 0.05, plan.stop.at[1])
+      this.root.add(figure.root, ring); this.shy = { figure, ring, out: 0, look: 'hid', gone: 0 }
+    }
     this.burst = new Mesh(new PlaneGeometry(1, 1), new MeshBasicMaterial({ map: glow, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending })); this.root.add(this.burst)
     this.resume(night)
   }
@@ -75,6 +89,10 @@ export class Roam {
   /** What you've picked up since. */
   know(night: rpg.Night) { this.night = night }
 
+  /** One of them comes up beside you. */
+  beckon(id: string) { this.friends.sort((a, b) => Number(b.who.id === id) - Number(a.who.id === id)) }
+  /** The bell: the tram's gone from the road, and they all look round. */
+  bell(plan: rpg.StreetPlan) { const from = this.plan.stop!.at; this.plan = plan; for (const one of this.outs) one.state = rpg.hear(one.state, from) }
   /** The lantern flares at one of them. */
   flash() { this.flashed = 1; this.burst.material.color.set(AMBER) }
   update(ms: number, face: number) {
@@ -84,6 +102,7 @@ export class Roam {
     this.place(dt)
     for (const { figure } of [...this.outs, ...this.friends]) figure.update(ms, face)
     this.boss?.update(ms, face)
+    if (this.shy) this.hide(this.shy, ms, face)
     this.flashed = Math.max(0, this.flashed - dt * 2.4)
     this.burst.material.opacity = this.flashed; this.burst.scale.setScalar(4 + (1 - this.flashed) * 9); this.burst.position.set(this.walker.x + 0.6, 1.6, this.walker.z + 0.2); this.burst.rotation.y = face
   }
@@ -101,6 +120,14 @@ export class Roam {
     if (this.input.raised && glass && !this.night.panes.includes(rpg.WALL_GLASS) && by(glass, N.pick + 0.3)) this.on.found('glass')
     const near = !!this.plan.lamp && by(this.plan.lamp, N.lamp)
     if (near !== this.near) { this.near = near; this.on.lamp(near) }
+    const { stop } = this.plan, done = !stop || (this.night.stops ?? []).includes(stop.kind), beside = !done && stop.kind !== 'shy' && by(stop.at, N.lamp) ? stop.kind : null
+    if (beside !== this.beside) { this.beside = beside; this.on.stop(beside) }
+    if (this.shy && !this.shy.gone && stop) {
+      const was = this.shy.out, away = Math.hypot(stop.at[0] - walker.x, stop.at[1] - walker.z), hint = away > (you.raised ? 5 : N.shy) ? null : you.raised ? 'bright' : size > 0.12 ? 'moving' : null
+      this.shy.out = rpg.coax(was, stop.at, you, dt)
+      if (hint && hint !== this.hint) { this.hint = hint; this.on.shy(hint) }
+      if (this.shy.out >= 1) { this.shy.gone = 0.001; this.on.shy('out') }
+    }
     if (this.boss && by(rpg.HERALD_AT, N.herald)) { this.on.met('herald', 'met'); return }
     for (const one of this.outs) {
       const was = one.state.mood
@@ -110,6 +137,19 @@ export class Roam {
       const how = this.calm > 0 ? null : rpg.touched(one.state, you)
       if (how) { this.on.met(one.out.id, how); return }
     }
+  }
+  /** The shy one: folded up tight, then an eye, then all of it. Then it goes home by itself. */
+  private hide(shy: NonNullable<Roam['shy']>, ms: number, face: number) {
+    const { figure, ring } = shy, look = shy.out < 0.15 ? 'hid' : shy.out < 0.85 ? 'peek' : 'out', at = this.plan.stop!.at
+    if (look !== shy.look) { shy.look = look; figure.pose(SHY[look], 180) }
+    if (shy.gone) shy.gone += ms / 1000
+    figure.root.position.y = Math.max(0, shy.gone - 0.5) ** 2 * 2.2; figure.card.material.opacity = Math.max(0, 1 - Math.max(0, shy.gone - 0.9) / 0.9)
+    figure.card.position.y = look === 'out' ? Math.abs(Math.sin(this.clock * 6)) * 0.18 : 0
+    // It shakes while there's a light on it.
+    figure.root.position.x = at[0] + (look === 'hid' && this.input.raised ? Math.sin(this.clock * 48) * 0.03 : 0); figure.card.scale.x = this.walker.x > at[0] ? -1 : 1
+    ring.scale.setScalar(0.35 + shy.out * 1.1); ring.material.opacity = shy.gone ? Math.max(0, 0.5 - shy.gone) : shy.out * 0.5
+    figure.update(ms, face)
+    if (shy.gone > 2) { figure.root.removeFromParent(); figure.dispose(); ring.removeFromParent(); ring.geometry.dispose(); ring.material.dispose(); this.shy = null }
   }
   /** Puts the paper where the rules say. Everybody hops along, a little out of step. */
   private place(dt: number) {
@@ -146,6 +186,6 @@ export class Roam {
   dispose() {
     for (const one of this.outs) this.drop(one)
     for (const { figure } of this.friends) figure.dispose()
-    this.boss?.dispose(); this.burst.geometry.dispose(); this.burst.material.dispose(); this.root.removeFromParent()
+    this.boss?.dispose(); this.shy?.figure.dispose(); this.shy?.ring.geometry.dispose(); this.shy?.ring.material.dispose(); this.burst.geometry.dispose(); this.burst.material.dispose(); this.root.removeFromParent()
   }
 }

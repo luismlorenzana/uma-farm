@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { encounter } from './encounters'
 import { NUMBERS } from './numbers'
-import { canFlash, hidden, prowl, push, REGION, sees, startBeat, tonight, touched, type Beat, type Prowler, type Spot, type StreetPlan, type Walker } from './streets'
+import { canFlash, coax, hear, hidden, planNow, prowl, push, REGION, sees, startBeat, tonight, touched, type Beat, type Prowler, type Spot, type StreetPlan, type Walker } from './streets'
 
 const N = NUMBERS.streets, OPEN: StreetPlan = { id: 'row', length: 60, props: [], beats: [], out: 0, fights: [], finds: [] }
 const you = (x: number, z: number, raised = false, dx = 0, dz = 0): Walker => ({ x, z, dx, dz, raised })
@@ -19,7 +19,7 @@ describe('the streets', () => {
         for (const [dx, dz] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]] as const) { const to = push(plan, x + dx, z + dz); if (Math.hypot(to[0] - x, to[1] - z) < 0.9 && !seen.has(key(to))) { seen.add(key(to)); queue.push(to) } }
       }
       const reach = ([x, z]: Spot) => [...seen].some(one => { const [a, b] = one.split(',').map(n => Number(n) / 2) as [number, number]; return Math.hypot(a - x, b - z) < N.pick * 0.8 })
-      for (const spot of [...plan.finds, ...(plan.glass ? [plan.glass] : []), ...(plan.lamp ? [plan.lamp] : []), ...plan.beats.flatMap(one => [one.from, one.to])]) expect(reach(spot), `${plan.id} ${spot}`).toBe(true)
+      for (const spot of [...plan.finds, ...(plan.glass ? [plan.glass] : []), ...(plan.lamp ? [plan.lamp] : []), ...(plan.stop ? [plan.stop.at] : []), ...plan.beats.flatMap(one => [one.from, one.to])]) expect(reach(spot), `${plan.id} ${spot}`).toBe(true)
     }
   })
   it('has lost things that walk their whole beat and never get stuck', () => {
@@ -84,5 +84,25 @@ describe('being chased', () => {
     expect(canFlash(OPEN, thing(), you(22.5, 0))).toBe(true)
     expect(canFlash(OPEN, thing(), you(25, 0))).toBe(false)
     expect(canFlash(OPEN, thing({ mood: 'chase' }), you(22.5, 0))).toBe(false)
+  })
+})
+
+describe('things that aren\'t fights', () => {
+  it('has one on every street', () => {
+    expect(REGION.slice(0, 3).map(plan => plan.stop?.kind)).toEqual(['shy', 'tram', 'table'])
+  })
+  it('coaxes the shy one out by putting the lantern down and standing still', () => {
+    const wait = (at: Walker, seconds: number, from = 0) => { for (let t = 0; t < seconds; t += 0.05) from = coax(from, [20, 0], at, 0.05); return from }
+    expect(wait(you(18, 0), N.coax + 0.1)).toBe(1)
+    expect(wait(you(18, 0, true), 5)).toBe(0); expect(wait(you(18, 0, false, 1, 0), 5)).toBe(0); expect(wait(you(12, 0), 5)).toBe(0)
+    // A light in its face, and it's gone again.
+    expect(wait(you(18, 0, true), 0.5, 0.9)).toBe(0)
+  })
+  it('moves the tram out of the way when its bell\'s rung, and turns every head', () => {
+    const bend = REGION[1]!, gone = planNow(bend, ['tram'])
+    expect(push(bend, 17, 0.4)).not.toEqual([17, 0.4]); expect(push(gone, 17, 0.4)).toEqual([17, 0.4]); expect(planNow(bend, ['shy'])).toBe(bend)
+    const heard = hear(thing(), [28, 0]); expect(heard).toMatchObject({ mood: 'look', dx: 1 })
+    expect(sees(OPEN, heard, you(17, 0, true))).toBe(false)
+    expect(hear(thing({ mood: 'chase' }), [28, 0]).mood).toBe('chase'); expect(hear(thing(), [60, 0]).dx).toBe(-1)
   })
 })

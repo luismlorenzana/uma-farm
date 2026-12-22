@@ -75,6 +75,15 @@ describe('a night out', () => {
     expect(heart.night!.street).toBe(3); expect(heart.night!.fights).toBe(6)
     expect(nightReport(freed.night!)).toMatchObject({ won: true, barSpent: { gale: 6 * N.spark.fight + N.spark.boss } })
   })
+  it('gives you something for stopping, once', () => {
+    const shy = go(end(meet(down()), 'won', now => { now.light.now = 60 }), { type: 'rpg/stop', at: [9, -2] })
+    expect(shy.night!.light.now).toBe(60 + NIGHT.shy); expect(() => go(shy, { type: 'rpg/stop', at: [9, -2] })).toThrow('nothing to stop for')
+    const tram = go(street(down()), { type: 'rpg/stop', at: [13, 2] }), mile = go(street(tram), { type: 'rpg/stop', at: [26, 3], with: 'frost' })
+    expect(mile.night!.stops).toEqual(['tram', 'table']); expect(mile.night!.team['frost']).toMatchObject({ ring: 100, breath: N.hero.breath })
+    expect(meet(mile).fight!.now.heroes.find(one => one.id === 'frost')!.ring).toBe(100)
+    expect(mile.night!.moments).toContainEqual({ kind: 'sat-with', by: 'frost' })
+    expect(() => go(street(tram), { type: 'rpg/stop', at: [26, 3] })).toThrow('one of them')
+  })
   it('refuses what you couldn\'t do', () => {
     expect(() => go(down(), { type: 'rpg/meet', foe: 'nobody', how: 'met', at: [0, 0] })).toThrow('nobody there')
     expect(() => go(meet(down()), { type: 'rpg/home' })).toThrow('not out')

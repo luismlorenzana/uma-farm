@@ -272,6 +272,8 @@ export class Arena {
     this.reveal.pools.value.forEach((pool, i) => { const one = pools[pools.length - 1 - i]; if (one) pool.set(one[0] - this.base, one[1], one[2], 0); else pool.set(0, 0, 0, 0) })
   }
   resting = false
+  /** Somebody's rung the tram's bell. It rolls off the way you came. */
+  sendTram(plan: rpg.StreetPlan) { this.roam?.bell(plan); this.shake = 0.12; void this.tween(2600, k => this.street.leave(k), t => t) }
   lightLamp(on: boolean) { this.street.light(on) }
   private key(x: number) { const { key } = this.stage, [fx, fy, fz] = LIGHT.key.from; key.position.set(fx + x, fy, fz); key.target.position.set(x, 0, 0) }
   /** The camera walks with you, and steps back when the lantern's up, because there's more to see. */
