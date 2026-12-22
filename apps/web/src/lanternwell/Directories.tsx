@@ -191,7 +191,7 @@ export function People({ catalog, index, selected }: BoardProps) {
   if (person && quarter) return <>
     <div className="lw-crumb">{at && venue ? <Link to={areaHref(venue, at.id)}>‹ {at.name}</Link> :
       <Link to={tabHref('people') + suffix}>‹ {title}</Link>}</div>
-    <header className="lw-title"><h1>{person.name}</h1><p>{quarter.name} · Team {person.team}</p></header>
+    <header className="lw-title"><h1 data-canon-id={person.canonId}>{person.name}</h1><p>{quarter.name} · Team {person.team}</p>{person.keywords && <p>{person.keywords.join(' · ')}</p>}</header>
     <HeroineStart actor={person.id} from={pathname + suffix} />
     {game && <ResidentVisit person={person} />}
     <StopList name="Person links" stops={[
