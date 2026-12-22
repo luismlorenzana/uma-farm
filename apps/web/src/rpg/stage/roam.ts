@@ -118,7 +118,7 @@ export class Roam {
     const { you } = this, { find, glass } = rpg.tonight(this.night.order.seed, this.night.street), by = (at: rpg.Spot, room: number) => Math.hypot(at[0] - walker.x, at[1] - walker.z) < room
     if (this.input.raised && find && !this.night.found.includes(find.id) && by(find.at, N.pick)) this.on.found('lost')
     if (this.input.raised && glass && !this.night.panes.includes(rpg.WALL_GLASS) && by(glass, N.pick + 0.3)) this.on.found('glass')
-    const near = !!this.plan.lamp && by(this.plan.lamp, N.lamp)
+    const near = rpg.atLamp(this.plan, walker.x, walker.z)
     if (near !== this.near) { this.near = near; this.on.lamp(near) }
     const { stop } = this.plan, done = !stop || (this.night.stops ?? []).includes(stop.kind), beside = !done && stop.kind !== 'shy' && by(stop.at, N.lamp) ? stop.kind : null
     if (beside !== this.beside) { this.beside = beside; this.on.stop(beside) }

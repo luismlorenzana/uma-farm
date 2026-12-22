@@ -14,6 +14,11 @@ export type Part = 'star' | 'trickster' | 'shield' | 'healer' | 'muse'
 /** What fills her Colour: what she's like, as a rule (HR23). */
 export type Habit = 'held' | 'weak' | 'lift' | 'cover' | 'heal'
 
+/** What a lost thing is like, once it's on the floor and you're talking to it, and the answer it likes (HR20). */
+export const MOODS = { proud: 'cheeky', shy: 'kind', cross: 'plain', wistful: 'kind' } as const
+export type Mood = keyof typeof MOODS
+export type Answer = 'kind' | 'cheeky' | 'plain'
+
 /** Each pair leaves one trouble on a foe, and one way of fighting opens it: a second way to knock her down (HR15). */
 export const TROUBLES = {
   cracked: { from: ['flame', 'frost'], opens: 'blade' }, blinded: { from: ['radiance', 'shade'], opens: 'shot' }, drenched: { from: ['storm', 'tide'], opens: 'spell' },

@@ -227,8 +227,14 @@ export class Arena {
   // ── the camera and the lantern ──
   camera(name: keyof typeof SHOTS, pace = 5) { this.aim = { ...SHOTS[name] }; this.pace = pace }
   jump(name: keyof typeof SHOTS) { this.camera(name); this.shot = { ...this.aim } }
-  /** She leans in to make an offer, on the right, with room on the left for what she says. */
-  lean(id: string) { const foe = this.at(id); foe.mood('offer', 260); this.close(foe.root.position, { x: foe.root.position.x - 2.4, y: 2, distance: 8.5, azimuth: -10, roll: 0 }); this.pace = 4 }
+  /** Somebody's talking to you, on the right, with room on the left for what's said. A coven woman leans in. A lost thing comes
+   * out in front of the others. */
+  lean(id: string) {
+    const { figure: foe, spec } = this.foes.get(id)!, at = foe.root.position
+    if (spec.masks) foe.mood('offer', 260)
+    else { foe.relax(false, 260); if (Math.hypot(at.x - TALK.x, at.z - TALK.z) > 0.1) void this.hop(foe, TALK.x, TALK.z, 260, 0.5) }
+    this.close(spec.masks ? at : TALK, { x: (spec.masks ? at.x : TALK.x) - 2.4, y: spec.masks ? 2 : 1.6, distance: 8.5, azimuth: -10, roll: 0 }); this.pace = 4
+  }
   private close(at: Vector3, more: Partial<Shot> = {}) { this.aim = { x: at.x - 0.9, y: 1.6, z: at.z, elevation: 6, azimuth: 8, distance: 8.6, fov: 32, roll: -3.5, ...more }; this.pace = 11 }
   /** How far the lantern's colour reaches. */
   shine(reach: number) { this.reach = reach }
@@ -436,7 +442,7 @@ export class Arena {
         foe.root.visible = false
         return
       }
-      case 'rise': { const foe = this.at(event.who); land(); foe.relax(true, 260); return this.wait(this.many ? 180 : 260) }
+      case 'rise': { const foe = this.at(event.who); land(); foe.relax(!event.bare, 260); return this.wait(this.many ? 180 : 260) }
       case 'open': { const foe = this.at(event.who); land(); foe.relax(false, 160); return this.wait(140) }
       case 'swing': {
         const foe = this.at(event.by), at = foe.root.position
@@ -490,6 +496,14 @@ export class Arena {
         await this.wait(420); await Promise.all(up.map(one => this.back(one.who.id))); foe.relax(true)
         return
       }
+      case 'asked': this.lean(event.who); this.pace = 6; land(); return this.wait(360)
+      case 'spoke': {
+        const foe = this.at(event.who)
+        foe.mood(event.well ? 'home' : 'wind', 160); land()
+        if (!event.well) { const [x, z] = this.foes.get(event.who)!.home; this.shake = 0.2; await this.wait(1000); this.choose(6); return this.hop(foe, x, z, 260, 0.6) }
+        this.burst(this.chest(foe), AMBER, 14, 0.7); return this.wait(260)
+      }
+      case 'thanks': { const foe = this.at(event.who); foe.mood('home', 160); await this.fly(this.chest(foe), this.light.position.clone(), event.pick === 'glass' ? GLASS[event.element].hue : AMBER, 420, 1.4, 2); land(); this.choose(5); return this.wait(160) }
       case 'offered': this.lean(event.who); land(); return this.wait(320)
       case 'answered': {
         const foe = [...this.foes.values()][0]!.figure
@@ -550,6 +564,8 @@ export class Arena {
   async won() { for (const { figure, down } of this.heroes.values()) if (!down) figure.pose(POSES.win, 240); this.camera('won', 2.2); if (this.many) Object.assign(this.aim, { x: 0.3, azimuth: -5, distance: 14.5 }); await this.flood(1) }
   async lost() { this.camera('lost', 2); if (this.many) Object.assign(this.aim, { x: -2, distance: 12 }); this.reach = 0.3; void this.tween(700, k => this.glow(1 - k)); for (const { figure } of this.heroes.values()) figure.pose(POSES.kneel, 400); await this.wait(700) }
 }
+/** Where a lost thing stands to talk to you: in front of everybody. */
+const TALK = new Vector3(2.5, 0, 2.4)
 const SPARE = new Object3D(), PROBE = new Vector3(), SKY = new Color(), GREY_SKY = new Color('#85838a'), DAY_SKY = new Color('#a9d3e2')
 const STILL: readonly [Pose, Pose] = [POSES.stand, POSES.stand], READY: readonly [Pose, Pose] = [POSES.ready, POSES.breathe], REST: readonly [ThingPose, ThingPose] = [THING_POSES.ready, THING_POSES.breathe]
 const THING_MOODS: Moods<ThingPose> = { rest: REST, shut: [{ ...THING_POSES.ready, shut: 1, eye: 0.6 }, { ...THING_POSES.breathe, shut: 1, eye: 0.6 }], when: THING_POSES }

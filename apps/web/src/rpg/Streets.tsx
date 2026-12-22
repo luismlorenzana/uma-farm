@@ -40,7 +40,7 @@ export default function Streets({ seed, difficulty, onDone }: { seed: number; di
 export function Out({ arena, night, onDone }: { arena: Arena; night: rpg.Night; onDone: () => void }) {
   const { state, send } = useHost(), fighterOf = useFighter()
   const [part, setPart] = useState<'walk' | 'cut' | 'fight' | 'back' | 'lamp' | 'table' | 'leaving'>(() => (state.fight ? 'fight' : 'walk')), [dark, setDark] = useState(true)
-  const [raised, setRaised] = useState(false), [flash, setFlash] = useState<string | null>(null), [cut, setCut] = useState<string | null>(null), [note, setNote] = useState<string | null>(null), [ids, setIds] = useState<string[]>([]), [lit, setLit] = useState(false), [stop, setStop] = useState<rpg.Stop | null>(null), [line, setLine] = useState<readonly [string, string] | null>(null)
+  const [raised, setRaised] = useState(false), [flash, setFlash] = useState<string | null>(null), [cut, setCut] = useState<string | null>(null), [note, setNote] = useState<string | null>(null), [ids, setIds] = useState<string[]>([]), [lit, setLit] = useState(false), [by, setBy] = useState(false), [stop, setStop] = useState<rpg.Stop | null>(null), [line, setLine] = useState<readonly [string, string] | null>(null)
   const push = useRef({ x: 0, y: 0 }), latest = useRef(night), here = useRef(part), layer = useRef<HTMLDivElement>(null), live = useRef(true), said = useRef(new Set<Says>())
   latest.current = night; here.current = part
   const plan = rpg.REGION[night.street]!, over = night.over !== null
@@ -69,14 +69,18 @@ export function Out({ arena, night, onDone }: { arena: Arena; night: rpg.Night; 
     void arena.wait(60).then(() => {
       if (!mine) return
       const now = latest.current, what = rpg.tonight(now.order.seed, now.street), lit = now.lamps.includes(now.street)
-      setStop(null); setLine(null)
+      setStop(null); setLine(null); setBy(false)
       arena.openStreet(rpg.planNow(rpg.REGION[now.street]!, now.stops ?? []), { find: what.find && !now.found.includes(what.find.id) ? what.find.at : null, lost: what.find?.id ?? null, glass: now.panes.includes(rpg.WALL_GLASS) ? null : what.glass, hue: GLASS[rpg.WALL_GLASS].hue, lit }, now, now.order.party.map(fighterOf), {
         met: (foe, how) => void meet(foe, how),
         found: what => {
           if (!send({ type: 'rpg/find', what, at: spot() }).ok) return
           setNote(what === 'glass' ? W.glass(GLASS[rpg.WALL_GLASS].name) : W.got[rpg.LOST[latest.current.street]!])
         },
-        lamp: near => { if (!near || here.current !== 'walk') return; const fresh = !latest.current.lamps.includes(latest.current.street); if (fresh) { send({ type: 'rpg/lamp', at: spot() }); arena.lightLamp(true) } setLit(fresh); setPart('lamp') },
+        lamp: near => {
+          setBy(near)
+          if (!near || here.current !== 'walk') return
+          const fresh = !latest.current.lamps.includes(latest.current.street); if (fresh) { send({ type: 'rpg/lamp', at: spot() }); arena.lightLamp(true) } setLit(fresh); setPart('lamp')
+        },
         noticed: () => undefined, stop: setStop,
         shy: how => {
           if (how !== 'out') { setLine(W.shy[how]); return }
@@ -121,7 +125,7 @@ export function Out({ arena, night, onDone }: { arena: Arena; night: rpg.Night; 
   }, [arena, part])
 
   const lift = (up: boolean) => { if (part !== 'walk' || !arena.roam) return; arena.roam.input.raised = up; setRaised(up) }
-  const key = (name: string) => { if (name === ' ') lift(!raised); if (name === 'f') { if (flash) void meet(flash, 'flash'); else if (stop) pause() } }
+  const key = (name: string) => { if (name === ' ') lift(!raised); if (name === 'f') { if (flash) void meet(flash, 'flash'); else if (stop) pause(); else if (by) { setLit(false); setPart('lamp') } } }
   /** The bell clears the road. The table's for sitting down at. */
   const pause = () => {
     if (stop === 'table') setPart('table')
@@ -152,6 +156,7 @@ export function Out({ arena, night, onDone }: { arena: Arena; night: rpg.Night; 
       {line && part === 'walk' && <p className="hw-talk hw-aside" role="status"><Face who={fighterOf('stand-in-' + line[0].toLowerCase())} /><span><b>{line[0]}</b>{line[1]}</span></p>}
       {part === 'walk' && !over && <>
         {stop && !flash && <button type="button" className="hw-command hw-flash hw-stop" {...thumb(pause)}>{stop === 'tram' ? W.ring : W.sit}</button>}
+        {by && !stop && !flash && <button type="button" className="hw-command hw-flash hw-stop" {...thumb(() => { setLit(false); setPart('lamp') })}>{W.atLamp}</button>}
         {flash && <button type="button" className="hw-command hw-flash hw-on" {...thumb(() => void meet(flash, 'flash'))}>{W.flash}<small>{rpg.NIGHT.flash}</small></button>}
         <button type="button" className={'hw-command hw-raise' + (raised ? ' hw-on' : '')} aria-pressed={raised} {...thumb(() => lift(!raised))}>{raised ? WORDS.walk.lower : WORDS.walk.raise}</button>
       </>}

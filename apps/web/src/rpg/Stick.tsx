@@ -2,10 +2,17 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useHost } from './host'
 import { WORDS } from './words'
 
+/** Eats the click that follows a touch we've already acted on. Otherwise it lands on whatever has just opened under the finger. */
+function swallow(pointer: number) {
+  const eat = (event: MouseEvent) => { if (event.detail) { event.stopPropagation(); event.preventDefault(); stop() } }
+  const up = (event: PointerEvent) => { if (event.pointerId === pointer) setTimeout(stop, 80) }
+  const stop = () => { window.removeEventListener('click', eat, true); window.removeEventListener('pointerup', up, true); window.removeEventListener('pointercancel', up, true) }
+  window.addEventListener('click', eat, true); window.addEventListener('pointerup', up, true); window.addEventListener('pointercancel', up, true)
+}
 /** A button for the right thumb while the left one's still pushing. A phone sends no click for a second finger, so it acts the
  * moment it's touched; a keyboard or a screen reader still clicks it. */
 export const thumb = (act: () => void) => ({
-  onPointerDown: (event: React.PointerEvent) => { if (event.button === 0) { event.stopPropagation(); act() } },
+  onPointerDown: (event: React.PointerEvent) => { if (event.button === 0) { event.stopPropagation(); swallow(event.pointerId); act() } },
   onClick: (event: React.MouseEvent) => { if (event.detail === 0) act() },
 })
 /** The left thumb: put it down anywhere on the left and push. Arrow keys and WASD do the same on a computer. Writes where

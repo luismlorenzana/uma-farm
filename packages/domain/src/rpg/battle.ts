@@ -1,7 +1,7 @@
 // The Hollow's battle (docs/rpg/definition.md): pure, seeded and replayable. A state and a move give the next state and the
 // events that led there, in order, which is all a screen needs to play it.
 import { refuse, type BattleOrder, type BattleReport, type Moment, type PerkName } from './contracts'
-import { OPPOSITE, TROUBLES, troubleOf, type Element, type Habit, type Part, type Style, type Trouble } from './elements'
+import { MOODS, OPPOSITE, TROUBLES, troubleOf, type Answer, type Element, type Habit, type Mood, type Part, type Style, type Trouble } from './elements'
 import { encounter, type FoeSpec } from './encounters'
 import { DIFFICULTY, NUMBERS as N, type Difficulty } from './numbers'
 
@@ -35,6 +35,8 @@ export interface Foe extends FoeSpec {
   swinging: boolean
   /** Who she's looking at: `lantern`, or a Heroine. */
   aim: string
+  /** What she's like to talk to. A coven woman does the asking herself. */
+  mood: Mood
   /** Which mask she's wearing. */
   mask: number
   /** Storm only: whether lightning is what comes next. */
@@ -48,6 +50,9 @@ export type Move =
   | { do: 'strike' | 'colour' | 'part' | 'duo' | 'guard' | 'pass' | 'rekindle'; at: string }
   | { do: 'shine'; pane: Element }
   | { do: 'draw' | 'bloom' | 'hold' | 'take' | 'refuse' | 'know' }
+  | { do: 'ask'; at: string }
+  | { do: 'answer'; how: Answer }
+  | { do: 'thanks'; pick: 'glass' | 'light' }
 type Blow = 'strike' | 'colour' | 'part' | 'answer' | 'follow' | 'duo'
 export type FightEvent =
   | { is: 'round'; n: number }
@@ -67,7 +72,8 @@ export type FightEvent =
   | { is: 'rekindle'; who: string; health: number; left: number }
   | { is: 'draw' }
   | { is: 'home'; who: string }
-  | { is: 'rise'; who: string }
+  /** Back up: braced, or `bare` when something startled her. */
+  | { is: 'rise'; who: string; bare?: true }
   | { is: 'open'; who: string }
   | { is: 'doze'; who: string }
   | { is: 'crack'; who: string; amount: number; left: number }
@@ -77,6 +83,9 @@ export type FightEvent =
   | { is: 'mask'; who: string; mask: number; element: Element; amount: number; left: number }
   | { is: 'offered'; who: string; mask: number }
   | { is: 'answered'; how: 'take' | 'refuse' | 'know'; mask: number }
+  | { is: 'asked'; who: string }
+  | { is: 'spoke'; who: string; how: Answer; well: boolean; mood: Mood }
+  | { is: 'thanks'; who: string; pick: 'glass' | 'light'; element: Element; left: number }
   | { is: 'full-colour'; who: string }
   | { is: 'duo'; who: string }
   | { is: 'saved'; who: string; by: string }
@@ -111,6 +120,9 @@ export interface Fight {
   again: boolean
   /** They're all down: strike together, or carry on. */
   offer: boolean
+  /** You're talking to one of them: what she'll do next is up to your answer, and then she wants to thank you. Once a fight. */
+  asking: { foe: string; step: 'talk' | 'thanks' } | null
+  asked: boolean
   /** She's waiting for an answer: which mask just cracked. */
   deal: number | null
   /** You noticed what she lost, by day. */
@@ -155,6 +167,8 @@ const isOpen = (foe: Foe) => !foe.dazzled && !foe.wary
 const drops = (element: Element, foe: Foe) => foe.startled || fits(element, foe)
 export const holder = (fight: Fight): Hero | undefined => fight.heroes.find(one => one.id === fight.turn)
 
+/** From the seed, and not from the fight's own dice, so what she's like never changes what happens. */
+const moodOf = (seed: number, seat: number): Mood => (Object.keys(MOODS) as Mood[])[Math.floor((Math.imul((seed ^ (seat * 0x5bd1e995)) >>> 0, 0x9e3779b1) >>> 0) / 4294967296 * 4)]!
 /** Everybody in their places, before anyone has moved. */
 export function lineUp(order: Order): Fight {
   const lead = order.heroes[0]
@@ -166,12 +180,12 @@ export function lineUp(order: Order): Fight {
       const perks = order.bonds.find(bond => bond.heroine === hero.id)?.perks ?? { friend: false, trusted: false, dating: false, trueLove: false }, more = perks.dating ? N.bonds.radiant : 1, health = Math.round(hero.health * more)
       return { ...hero, ...(gentle && { style: 'blade' as const }), health, power: hero.power * more, most: { health, breath: hero.breath }, dazzled: false, guards: [], answers: false, bright: 0, ring: 0, ...order.carried?.[hero.id], perks, did: { follow: false, save: false, duo: false } }
     }),
-    foes: foes.map(foe => {
+    foes: foes.map((foe, i) => {
       const strong = (power: number) => Math.round(power * scale.foePower), health = Math.round(foe.health * scale.foeHealth)
       const masks = foe.masks?.map(mask => ({ ...mask, health: Math.round(mask.health * scale.foeHealth), power: strong(mask.power), bolt: strong(mask.bolt) }))
-      return { ...foe, health, most: health, power: strong(foe.power), ...(masks && { masks }), dazzled: false, wary: false, startled: order.start === 'flash', swinging: false, aim: 'lantern', mask: 0, bolt: true, trouble: null, troubled: 0 }
+      return { ...foe, health, most: health, power: strong(foe.power), ...(masks && { masks }), dazzled: false, wary: false, startled: order.start === 'flash', swinging: false, aim: 'lantern', mood: moodOf(order.seed, i), mask: 0, bolt: true, trouble: null, troubled: 0 }
     }),
-    line: [], turn: null, again: false, offer: false, deal: null, noticed: order.noticed ?? false, marked: null, chain: { count: 0, held: [] }, over: null, tally: { colours: 0, blows: 0, wasted: 0, passes: 0, shines: 0, bolts: 0 }, moments: [], events: [],
+    line: [], turn: null, again: false, offer: false, asking: null, asked: false, deal: null, noticed: order.noticed ?? false, marked: null, chain: { count: 0, held: [] }, over: null, tally: { colours: 0, blows: 0, wasted: 0, passes: 0, shines: 0, bolts: 0 }, moments: [], events: [],
   }
   return fight
 }
@@ -202,6 +216,9 @@ export function whyNot(fight: Fight, move: Move): string | null {
   if (!hero) return 'It isn\'t her turn.'
   if (move.do === 'take' || move.do === 'refuse' || move.do === 'know') return fight.deal === null ? 'Nobody has offered you anything.' : move.do === 'know' && !fight.noticed ? 'You don\'t know what she lost.' : null
   if (fight.deal !== null) return 'She\'s waiting for an answer.'
+  if (move.do === 'answer') return fight.asking?.step === 'talk' ? null : 'Nobody has asked you anything.'
+  if (move.do === 'thanks') return fight.asking?.step !== 'thanks' ? 'Nobody\'s thanking you.' : move.pick === 'glass' && !hasGlass(fight) ? 'Your lantern has that one already.' : null
+  if (fight.asking) return 'She\'s waiting for an answer.'
   switch (move.do) {
     case 'strike': case 'colour': case 'part':
       if (move.do !== 'strike' && hero.breath < costOf(fight, move.do)) return 'She\'s out of Breath. A Strike gets some back.'
@@ -221,6 +238,7 @@ export function whyNot(fight: Fight, move: Move): string | null {
       if (move.do === 'rekindle' && (!friend || friend.health > 0)) return 'She\'s still standing.'
       return fight.light.now > cost ? null : 'There isn\'t enough Light left for that.'
     }
+    case 'ask': return !fight.offer ? 'They aren\'t all down.' : !canAsk(fight) ? 'You\'ve had your talk.' : standing(fight.foes).some(one => one.id === move.at) ? null : 'Pick somebody who\'s still here.'
     case 'bloom': case 'hold': return fight.offer ? null : 'They aren\'t all down.'
     default: return 'She doesn\'t know how to do that.'
   }
@@ -286,6 +304,8 @@ export function step(before: Fight, move: Move): Fight {
       fight.events.push({ is: 'rekindle', who: friend!.id, health: friend!.health, left: fight.light.now }); fight.moments.push({ kind: 'rekindled', by: hero.id, whom: friend!.id })
       return fight
     case 'hold': fight.offer = false; return fight
+    case 'ask': fight.offer = false; fight.asked = true; fight.asking = { foe: foe!.id, step: 'talk' }; fight.events.push({ is: 'asked', who: foe!.id }); return fight
+    case 'answer': case 'thanks': return talk(fight, hero, move)
     case 'bloom': {
       const amount = Math.round(standing(fight.heroes).reduce((sum, one) => sum + powerOf(one), 0))
       for (const one of standing(fight.foes)) { one.health = Math.max(0, one.health - amount); one.dazzled = one.swinging = false; one.trouble = null; one.wary = one.health > 0 }
@@ -334,6 +354,34 @@ function fell(fight: Fight, foe: Foe): void {
   Object.assign(foe, { mask: foe.mask + 1, element: next.element, most: next.health, health: next.health - amount, power: next.power, dazzled: false, wary: true, trouble: null, bolt: true })
   fight.events.push({ is: 'mask', who: foe.id, mask: foe.mask, element: foe.element, amount, left: foe.health })
   if (fight.turn) fight.deal = foe.mask
+}
+/** Whether there's anybody to talk to: not alone in her opening, not a coven woman, and once a fight. */
+export const canAsk = (fight: Fight): boolean => !fight.asked && !fight.gentle && fight.foes.every(foe => !foe.masks && foe.mood)
+/** Whether her pane would be a new one. */
+export const hasGlass = (fight: Fight): boolean => { const foe = fight.foes.find(one => one.id === fight.asking?.foe); return !!foe && fight.panes.length < N.ask.panes && !fight.panes.includes(foe.element) }
+/** The answer a friend would try, if the one who's holding the light is a friend. */
+export const whisper = (fight: Fight): Answer | null => { const hero = holder(fight), foe = fight.foes.find(one => one.id === fight.asking?.foe); return fight.asking?.step === 'talk' && hero?.perks.friend && foe ? MOODS[foe.mood] : null }
+/** Asking (HR20). Answer her well and she goes home and leaves you something, and the others get up. Badly, and she startles
+ * them all: they're up, and they all act at once. */
+function talk(fight: Fight, hero: Hero, move: { do: 'answer'; how: Answer } | { do: 'thanks'; pick: 'glass' | 'light' }): Fight {
+  const foe = fight.foes.find(one => one.id === fight.asking!.foe)!
+  const rise = (bare: boolean) => { for (const one of standing(fight.foes)) { one.dazzled = false; one.trouble = null; one.wary = !bare; fight.events.push({ is: 'rise', who: one.id, ...(bare && { bare: true as const }) }) } }
+  if (move.do === 'answer') {
+    const well = MOODS[foe.mood] === move.how
+    fight.events.push({ is: 'spoke', who: foe.id, how: move.how, well, mood: foe.mood })
+    if (well) { if (hero.perks.friend) fight.moments.push({ kind: 'talked-down', by: hero.id, foe: foe.thing }); fight.asking = { foe: foe.id, step: 'thanks' }; return fight }
+    fight.asking = null; rise(true)
+    let over = false
+    for (const one of standing(fight.foes)) if (!over) { act(fight, one); over = settle(fight) }
+    return over ? fight : end(fight, hero)
+  }
+  fight.asking = null
+  if (move.pick === 'glass') fight.panes = [...fight.panes, foe.element]
+  else fight.light.now = Math.min(fight.light.most, fight.light.now + N.ask.light)
+  fight.events.push({ is: 'thanks', who: foe.id, pick: move.pick, element: foe.element, left: fight.light.now })
+  foe.health = 0; foe.dazzled = false; fight.events.push({ is: 'home', who: foe.id })
+  rise(false)
+  return settle(fight) ? fight : end(fight, hero)
 }
 /** Her offer: your glass for Light, then their Breath for their health. Or you say what she lost, and it floors her. */
 function answer(fight: Fight, hero: Hero, how: 'take' | 'refuse' | 'know'): Fight {

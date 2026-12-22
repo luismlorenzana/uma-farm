@@ -71,6 +71,8 @@ it('lights the lamp once, and leads to the next street', async () => {
   await click('Look around'); expect(roam.paused).toBe(false)
   await act(async () => { events.lamp(true) })
   expect(box.textContent).toContain('Still lit'); expect(box.textContent).not.toContain('+12 Light')
+  // Standing by it, you can always ask for it again.
+  await click('Look around'); await click('The lamp'); expect(box.textContent).toContain('Still lit')
   await click('Carry on'); expect(state.night!.street).toBe(1); expect(box.querySelector('h1')!.textContent).toBe('The tram bend')
 })
 it('wakes you at the last lamp when you\'re beaten and don\'t want to try again', async () => {

@@ -112,10 +112,25 @@ export function Commands({ view, hero, who, pick, busy, onPick }: { view: rpg.Fi
   </div>
 }
 
-export const Offer = ({ onMove }: { onMove: (move: rpg.Move) => void }) => <section className="hw-offer">
+export const Offer = ({ view, onMove, onAsk }: { view: rpg.Fight; onMove: (move: rpg.Move) => void; onAsk: () => void }) => <section className="hw-offer">
   <button type="button" onClick={() => onMove({ do: 'bloom' })}><b>{W.fullBloom}</b><span>{W.fullBloomNote}</span></button>
+  {rpg.canAsk(view) && <button type="button" className="hw-askher" onClick={onAsk}><b>{W.ask}</b><span>{W.askNote}</span></button>}
   <button type="button" onClick={() => onMove({ do: 'hold' })}><b>{W.notYet}</b><span>{W.notYetNote}</span></button>
 </section>
+
+/** Talking to a lost thing that's on the floor: what it says, three ways to answer, and how it thanks you. If whoever's
+ * holding the light is your friend, she nods at the answer she'd try. */
+export function Asking({ view, onMove }: { view: rpg.Fight; onMove: (move: rpg.Move) => void }) {
+  const fighterOf = useFighter(), foe = view.foes.find(one => one.id === view.asking!.foe)!, talk = WORDS.ask[foe.mood], hint = rpg.whisper(view), her = hint && view.turn ? fighterOf(view.turn) : null
+  const thing = foe.thing as 'umbrella', glass = GLASS[foe.element]
+  if (view.asking!.step === 'thanks') return <section className="hw-deal hw-thanks"><p><b>{WORDS.thing[foe.thing]}</b>{talk.well}</p>
+    {rpg.hasGlass(view) && <button type="button" onClick={() => onMove({ do: 'thanks', pick: 'glass' })}><b>{W.herGlass(glass.name)}</b><i style={{ color: glass.hue }}><Mark element={foe.element} /></i></button>}
+    <button type="button" onClick={() => onMove({ do: 'thanks', pick: 'light' })}><b>{W.herLight}</b><span>+{rpg.NUMBERS.ask.light} {W.light}</span></button>
+  </section>
+  return <section className="hw-deal hw-asking"><p><b>{WORDS.thing[foe.thing]}</b>{talk[thing]}</p>
+    {(['kind', 'cheeky', 'plain'] as const).map(how => <button type="button" key={how} className={hint === how ? 'hw-know' : undefined} onClick={() => onMove({ do: 'answer', how })}><b>{talk[how]}</b>{hint === how && her && <span className="hw-nod"><Face who={her} />{W.nod(her.name)}</span>}</button>)}
+  </section>
+}
 
 /** She leans in and makes you an offer. */
 export function Deal({ view, onMove }: { view: rpg.Fight; onMove: (move: rpg.Move) => void }) {

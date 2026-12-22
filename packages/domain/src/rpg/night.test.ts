@@ -75,6 +75,10 @@ describe('a night out', () => {
     expect(heart.night!.street).toBe(3); expect(heart.night!.fights).toBe(6)
     expect(nightReport(freed.night!)).toMatchObject({ won: true, barSpent: { gale: 6 * N.spark.fight + N.spark.boss } })
   })
+  it('keeps glass you were thanked with for the rest of the night, and not one you traded away in the square', () => {
+    const more = end(meet(down()), 'won', now => { now.panes = [...now.panes, 'steel'] }); expect(meet(more).fight!.now.panes).toContain('steel')
+    expect(end(meet([0, 1, 2].reduce(street, down())), 'won', now => { now.panes = [] }).night!.panes).toHaveLength(3)
+  })
   it('gives you something for stopping, once', () => {
     const shy = go(end(meet(down()), 'won', now => { now.light.now = 60 }), { type: 'rpg/stop', at: [9, -2] })
     expect(shy.night!.light.now).toBe(60 + NIGHT.shy); expect(() => go(shy, { type: 'rpg/stop', at: [9, -2] })).toThrow('nothing to stop for')
