@@ -20,7 +20,16 @@ export const CAST: readonly Fighter[] = [
   fighter('Linnet', 'radiance', 'blade', 'shield', 'Noon', 'Behind me', { hair: '#a8752a', hairDark: '#76501a', eyes: '#b07a17', dressDark: '#d09a2c', trim: '#fff7dc', cut: 'high' }),
   fighter('Marlow', 'frost', 'spell', 'healer', 'Cold snap', 'Warm hands', { hair: '#567f97', hairDark: '#385a6e', eyes: '#2f7fa8', dressDark: '#6faccc', trim: '#ffffff', cut: 'wave' }),
 ]
-export const fighterOf = (id: string): Fighter => CAST.find(one => one.id === id) ?? CAST[0]!
+const strangers = new Map<string, Fighter>()
+/** Who an id is. The game's own Heroines aren't drawn yet, so one of them borrows a stand-in's look and colour, and keeps her
+ * own id and the name the game gives her. In a component, use `useFighter`, which asks the game. */
+export function fighterOf(id: string, name?: string): Fighter {
+  const known = CAST.find(one => one.id === id)
+  if (known && !name) return known
+  const key = id + '|' + (name ?? ''), had = strangers.get(key), made = had ?? { ...(known ?? CAST[0]!), id, name: name ?? 'Somebody' }
+  if (!had) strangers.set(key, made)
+  return made
+}
 /** One Heroine for a fight. Alone, in her opening, everyone starts the same. */
 export const heroSpec = (one: Fighter, alone = false): rpg.HeroSpec =>
   ({ id: one.id, element: one.element, style: one.style, part: one.part, habit: one.habit, breath: rpg.NUMBERS.hero.breath, ...(alone ? rpg.NUMBERS.hero : rpg.NUMBERS.parts[one.part]) })

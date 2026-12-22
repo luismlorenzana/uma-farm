@@ -10,7 +10,8 @@ import { drawHeroine, drawThing, POSES, THING_POSES, type Pose, type ThingPose }
 import { herald, type Fighter } from '../cast'
 import { AMBER, GLASS, HIT } from '../theme'
 import { Figure, type Moods } from './figure'
-import { buildStreet, glowTexture, inTheHollow, LIGHT, newReveal, OBSTACLES, streetScene, type Street } from './street'
+import { Roam, type RoamEvents } from './roam'
+import { buildStreet, glowTexture, inTheHollow, LIGHT, newReveal, OBSTACLES, streetScene, type Street, type Tonight } from './street'
 
 const NO_PACK: LookAssets = { index: async () => ({ version: 1, kit: { path: '', bytes: 0, sha256: '' }, cast: {} }), kit: async () => new ArrayBuffer(0), sprite: async () => null }
 type Ease = (t: number) => number
@@ -40,7 +41,13 @@ export interface OnScreen { x: number; y: number; top: number }
 export class Arena {
   private readonly stage: LookStage
   private readonly reveal = newReveal()
-  private readonly street: Street
+  private street: Street
+  /** Where on the street the fight's happening, so the picture can stay in the middle. */
+  private base = 0
+  private pools: readonly (readonly [number, number, number])[] = []
+  private readonly shineMap = glowTexture()
+  /** Walking a region's streets, when you are. */
+  roam: Roam | null = null
   private readonly soft = softShadow()
   private readonly light = new Group()
   private readonly halo: Mesh<PlaneGeometry, MeshBasicMaterial>
@@ -177,6 +184,7 @@ export class Arena {
 
     this.street.animate(this.clock)
     const bob = Math.sin(this.clock * 2) * 0.07
+    if (this.roam && this.walking) { this.roam.update(ms, face); this.follow() }
     if (this.walking) this.light.position.set(this.walker.x, 1.35 + bob + (this.reach > 4 ? 0.75 : 0), this.walker.z)
     this.light.position.y += this.walking ? 0 : (1.7 + bob - this.light.position.y) * k
     this.light.rotation.y = face; this.light.rotation.z = Math.sin(this.clock * 1.6) * 0.06
@@ -203,7 +211,7 @@ export class Arena {
   /** For slow phones: fewer effects, the same picture. */
   lighter() { this.stage.useTier('saver'); this.stage.life.sway = false; this.stage.apply(); this.stage.presetCamera = false }
   dispose() {
-    this.stage.stop(); this.onFrame = null
+    this.stage.stop(); this.onFrame = null; this.roam?.dispose(); this.roam = null; this.shineMap.dispose()
     for (const tween of this.tweens) tween.done()
     this.tweens.clear(); this.clear()
     this.street.dispose(); for (const one of this.made) one.dispose(); this.shards.dispose()
@@ -234,9 +242,60 @@ export class Arena {
     }, EASE.both)
   }
   /** The lantern hangs behind her for the fight. */
-  hang() { this.walking = false; this.glow(1); this.light.position.set(this.lamp[0], 1.7, this.lamp[1]) }
+  hang() { this.walking = false; this.key(0); this.glow(1); this.light.position.set(this.lamp[0], 1.7, this.lamp[1]) }
   /** How brightly the lantern burns: 0 is out. */
   private glow(much: number) { this.halo.material.opacity = 0.8 * much; this.paper.color.setScalar(0.28 + 0.72 * much) }
+  // ── a night out ──
+  /** Builds a street and puts you in it. */
+  openStreet(plan: rpg.StreetPlan, tonight: Tonight, night: rpg.Night, team: readonly Fighter[], on: RoamEvents) {
+    this.clear(); this.roam?.dispose(); this.street.root.removeFromParent(); this.street.dispose()
+    this.street = buildStreet(this.reveal, plan, tonight); this.roam = new Roam(plan, night, team, this.soft, this.shineMap, on)
+    const { root } = this.stage.current!
+    root.add(this.street.root, this.roam.root); this.stroll()
+  }
+  /** On foot, with the fight put away. */
+  stroll() {
+    this.clear(); this.shift(0); this.street.clear(null); this.walking = true; this.glow(1)
+    if (this.roam) { this.roam.root.visible = true; this.look(true) }
+  }
+  /** Clears a space for a fight where you met, with the lantern where it was. */
+  stand() {
+    const { roam } = this
+    if (!roam) return
+    this.walking = false; roam.paused = true; roam.root.visible = false
+    const base = roam.walker.x + 6.3; this.shift(base); this.street.clear(base); this.key(0)
+  }
+  private shift(base: number) { this.base = base; this.street.root.position.x = -base; this.keep(this.pools) }
+  /** The spots that keep their colour: lamps you've lit and places you've won. */
+  keep(pools: readonly (readonly [number, number, number])[]) {
+    this.pools = pools
+    this.reveal.pools.value.forEach((pool, i) => { const one = pools[pools.length - 1 - i]; if (one) pool.set(one[0] - this.base, one[1], one[2], 0); else pool.set(0, 0, 0, 0) })
+  }
+  resting = false
+  /** Somebody's rung the tram's bell. It rolls off the way you came. */
+  sendTram(plan: rpg.StreetPlan) { this.roam?.bell(plan); this.shake = 0.12; void this.tween(2600, k => this.street.leave(k), t => t) }
+  lightLamp(on: boolean) { this.street.light(on) }
+  private key(x: number) { const { key } = this.stage, [fx, fy, fz] = LIGHT.key.from; key.position.set(fx + x, fy, fz); key.target.position.set(x, 0, 0) }
+  /** The camera walks with you, and steps back when the lantern's up, because there's more to see. */
+  private look(now = false) {
+    const { walker, input } = this.roam!, up = input.raised
+    // Resting by a lamp: a little closer, with the lamp and the five on the left and room to talk on the right.
+    if (this.resting) { this.aim = { x: walker.x + (this.canvas.clientWidth < this.canvas.clientHeight * 1.95 ? 2.3 : 2.7), y: 2.1, z: walker.z * 0.4, elevation: 10, azimuth: -6, distance: 11.5, fov: 33, roll: 0 }; this.pace = 3; return }
+    this.aim = { x: walker.x + (up ? 2.6 : 1.9), y: 1.7, z: walker.z * 0.45, elevation: up ? 17 : 13, azimuth: 4, distance: up ? 15.4 : 12, fov: 33, roll: 0 }; this.pace = 3.6
+    if (now) this.shot = { ...this.aim }
+  }
+  private follow() {
+    const roam = this.roam!, { lost, glass } = roam.shown()
+    this.walker.copy(roam.walker); this.shine(roam.input.raised ? rpg.NUMBERS.streets.reach.raised : rpg.NUMBERS.streets.reach.lowered); this.look(); this.key(roam.walker.x); this.street.show(lost, glass)
+  }
+  /** Where a mark over somebody in the street goes on the screen, in CSS px. */
+  over(id: string): { x: number; y: number } | null {
+    const at = this.roam?.over(id)
+    if (!at) return null
+    at.project(this.stage.camera)
+    return { x: (at.x + 1) / 2 * this.canvas.clientWidth, y: (1 - at.y) / 2 * this.canvas.clientHeight }
+  }
+
   /** One step of the walk. The street's things push back, and there's no leaving it. */
   walk(dx: number, dz: number) {
     const at = this.walker
