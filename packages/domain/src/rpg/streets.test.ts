@@ -1,0 +1,88 @@
+import { describe, expect, it } from 'vitest'
+import { encounter } from './encounters'
+import { NUMBERS } from './numbers'
+import { canFlash, hidden, prowl, push, REGION, sees, startBeat, tonight, touched, type Beat, type Prowler, type Spot, type StreetPlan, type Walker } from './streets'
+
+const N = NUMBERS.streets, OPEN: StreetPlan = { id: 'row', length: 60, props: [], beats: [], out: 0, fights: [], finds: [] }
+const you = (x: number, z: number, raised = false, dx = 0, dz = 0): Walker => ({ x, z, dx, dz, raised })
+const thing = (change: Partial<Prowler> = {}): Prowler => ({ x: 20, z: 0, dx: -1, dz: 0, mood: 'stroll', t: 0, leg: 0, ...change })
+const BEAT: Beat = { id: 'a', from: [16, 0], to: [24, 0] }
+const run = (plan: StreetPlan, beat: Beat, one: Prowler, at: Walker, seconds: number) => { for (let t = 0; t < seconds; t += 0.05) one = prowl(plan, beat, one, at, 0.05); return one }
+
+describe('the streets', () => {
+  it('can all be walked, from the way in to the lamp and to everything in them', () => {
+    for (const plan of REGION) {
+      // Every half step you could take from the way in.
+      const seen = new Set<string>(), queue: Spot[] = [[1.4, 0.4]], key = ([x, z]: Spot) => Math.round(x * 2) + ',' + Math.round(z * 2)
+      while (queue.length) {
+        const [x, z] = queue.pop()!
+        for (const [dx, dz] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]] as const) { const to = push(plan, x + dx, z + dz); if (Math.hypot(to[0] - x, to[1] - z) < 0.9 && !seen.has(key(to))) { seen.add(key(to)); queue.push(to) } }
+      }
+      const reach = ([x, z]: Spot) => [...seen].some(one => { const [a, b] = one.split(',').map(n => Number(n) / 2) as [number, number]; return Math.hypot(a - x, b - z) < N.pick * 0.8 })
+      for (const spot of [...plan.finds, ...(plan.glass ? [plan.glass] : []), ...(plan.lamp ? [plan.lamp] : []), ...plan.beats.flatMap(one => [one.from, one.to])]) expect(reach(spot), `${plan.id} ${spot}`).toBe(true)
+    }
+  })
+  it('has lost things that walk their whole beat and never get stuck', () => {
+    for (const plan of REGION) for (const beat of plan.beats) {
+      let one = startBeat(beat), far = 0, near = 0
+      for (let t = 0; t < 90; t += 0.05) {
+        one = prowl(plan, beat, one, you(-50, 0), 0.05)
+        if (Math.hypot(one.x - beat.to[0], one.z - beat.to[1]) < 0.3) far++
+        if (far && Math.hypot(one.x - beat.from[0], one.z - beat.from[1]) < 0.3) near++
+      }
+      expect(far && near, `${plan.id} ${beat.id}`).toBeTruthy()
+    }
+  })
+  it('changes from night to night, and never within one', () => {
+    const nights = Array.from({ length: 40 }, (_, seed) => JSON.stringify([0, 1, 2].map(street => tonight(seed, street))))
+    expect(new Set(nights).size).toBeGreaterThan(30)
+    expect(JSON.stringify([0, 1, 2].map(street => tonight(7, street)))).toBe(nights[7])
+    for (let seed = 0; seed < 40; seed++) for (const street of [0, 1, 2]) {
+      const { out, find } = tonight(seed, street)
+      expect(out).toHaveLength(2); expect(out[0]!.fight).not.toBe(out[1]!.fight); expect(find).not.toBeNull()
+      // Nobody to go again on is no fight at all (HR33).
+      for (const one of out) expect(encounter(one.fight, 'gale').foes.length).toBeGreaterThan(1)
+    }
+  })
+})
+
+describe('the lantern, up or down', () => {
+  it('is seen from much further when it\'s raised', () => {
+    expect(sees(OPEN, thing(), you(15, 0, true))).toBe(true)
+    expect(sees(OPEN, thing(), you(15, 0))).toBe(false)
+    expect(sees(OPEN, thing(), you(18.2, 0))).toBe(true)
+  })
+  it('isn\'t seen from behind, or through a tram', () => {
+    expect(sees(OPEN, thing(), you(23, 0, true))).toBe(false)
+    const plan: StreetPlan = { ...OPEN, props: [{ kind: 'tram', at: [17, 0] }] }
+    expect(hidden(plan, [22, 0], [12, 0])).toBe(true)
+    expect(sees(plan, thing({ x: 21.5 }), you(16.8, 1.9, true))).toBe(false)
+  })
+})
+
+describe('being chased', () => {
+  it('gives you a moment, then runs, a little slower than you', () => {
+    const near = you(17, 0, true), alert = run(OPEN, BEAT, thing(), near, 0.1)
+    expect(alert.mood).toBe('alert')
+    const chasing = run(OPEN, BEAT, alert, near, N.alert + 0.2)
+    expect(chasing.mood).toBe('chase'); expect(chasing.x).toBeLessThan(20)
+    expect(N.chase).toBeLessThan(N.speed)
+  })
+  it('gives up when you\'re far off, and goes back to its beat', () => {
+    const lost = run(OPEN, BEAT, thing({ mood: 'chase' }), you(5, 0), 0.05)
+    expect(lost.mood).toBe('lost')
+    expect(run(OPEN, BEAT, lost, you(5, 0), 12).x).toBeGreaterThan(15)
+  })
+  it('catches you from behind if you\'re running from it, and meets you if you\'re not', () => {
+    const chasing = thing({ mood: 'chase' })
+    expect(touched(chasing, you(19.3, 0, false, -1, 0))).toBe('caught')
+    expect(touched(chasing, you(19.3, 0, false, 1, 0))).toBe('met')
+    expect(touched(thing(), you(20.5, 0, false, -1, 0))).toBe('met')
+    expect(touched(chasing, you(17, 0))).toBeNull()
+  })
+  it('can be startled only while it hasn\'t seen you, and only from close by', () => {
+    expect(canFlash(OPEN, thing(), you(22.5, 0))).toBe(true)
+    expect(canFlash(OPEN, thing(), you(25, 0))).toBe(false)
+    expect(canFlash(OPEN, thing({ mood: 'chase' }), you(22.5, 0))).toBe(false)
+  })
+})

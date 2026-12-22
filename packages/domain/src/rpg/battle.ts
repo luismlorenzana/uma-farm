@@ -29,6 +29,8 @@ export interface Foe extends FoeSpec {
   dazzled: boolean
   /** Just back up: until she has moved, nothing can knock her down. */
   wary: boolean
+  /** Caught in a flash of the lantern: the first hit counts as her weakness, whatever it is. */
+  startled: boolean
   /** Swung back at the lantern: the blow lands on her next move. */
   swinging: boolean
   /** Who she's looking at: `lantern`, or a Heroine. */
@@ -124,7 +126,16 @@ export interface Fight {
   /** What the last step did, in order. */
   events: FightEvent[]
 }
-export interface Order extends BattleOrder { heroes: HeroSpec[]; panes?: Element[]; noticed?: boolean; difficulty?: Difficulty }
+/** What she brings into a fight from the one before. */
+export interface Carried { health: number; breath: number; ring: number }
+export interface Order extends BattleOrder {
+  heroes: HeroSpec[]; panes?: Element[]; noticed?: boolean; difficulty?: Difficulty
+  /** How it started, out on the street: you startled them, or they caught you from behind (HR3). Otherwise pace decides. */
+  start?: 'flash' | 'caught'
+  /** The lantern's Light and everybody's health, when the night began before this fight. */
+  light?: { now: number; most: number }
+  carried?: Record<string, Carried>
+}
 
 /** mulberry32: the same seed and count give the same roll on every device. */
 function roll(fight: Fight): number {
@@ -140,26 +151,38 @@ const byPace = (fight: Fight) => [...standing<Hero | Foe>(fight.heroes), ...stan
   .flatMap(one => ('turns' in one && one.turns ? [{ id: one.id, pace: paceOf(one) }, { id: one.id, pace: paceOf(one) - 5 }] : [{ id: one.id, pace: paceOf(one) }])).sort((a, b) => b.pace - a.pace).map(one => one.id)
 const fits = (element: Element, foe: Pick<Foe, 'element'>) => OPPOSITE[foe.element] === element
 const isOpen = (foe: Foe) => !foe.dazzled && !foe.wary
+/** Whether this colour would knock her down: it's her opposite, or she's startled and anything would. */
+const drops = (element: Element, foe: Foe) => foe.startled || fits(element, foe)
 export const holder = (fight: Fight): Hero | undefined => fight.heroes.find(one => one.id === fight.turn)
 
-export function prepare(order: Order): Fight {
+/** Everybody in their places, before anyone has moved. */
+export function lineUp(order: Order): Fight {
   const lead = order.heroes[0]
   if (!lead || order.heroes.length > 5) return refuse('One to five Heroines go down together.')
   const { light, foes, id, gentle = false } = encounter(order.encounter, lead.element), scale = DIFFICULTY[order.difficulty ?? 'normal'], most = Math.round(light * scale.light)
   const fight: Fight = {
-    encounter: id, gentle, seed: order.seed, rolls: 0, round: 0, light: { now: most, most }, lantern: { used: false, drawn: false }, panes: order.panes ?? [], tint: null,
+    encounter: id, gentle, seed: order.seed, rolls: 0, round: 0, light: order.light ? { ...order.light } : { now: most, most }, lantern: { used: false, drawn: false }, panes: order.panes ?? [], tint: null,
     heroes: order.heroes.map(hero => {
       const perks = order.bonds.find(bond => bond.heroine === hero.id)?.perks ?? { friend: false, trusted: false, dating: false, trueLove: false }, more = perks.dating ? N.bonds.radiant : 1, health = Math.round(hero.health * more)
-      return { ...hero, ...(gentle && { style: 'blade' as const }), health, power: hero.power * more, most: { health, breath: hero.breath }, dazzled: false, guards: [], answers: false, bright: 0, ring: 0, perks, did: { follow: false, save: false, duo: false } }
+      return { ...hero, ...(gentle && { style: 'blade' as const }), health, power: hero.power * more, most: { health, breath: hero.breath }, dazzled: false, guards: [], answers: false, bright: 0, ring: 0, ...order.carried?.[hero.id], perks, did: { follow: false, save: false, duo: false } }
     }),
     foes: foes.map(foe => {
       const strong = (power: number) => Math.round(power * scale.foePower), health = Math.round(foe.health * scale.foeHealth)
       const masks = foe.masks?.map(mask => ({ ...mask, health: Math.round(mask.health * scale.foeHealth), power: strong(mask.power), bolt: strong(mask.bolt) }))
-      return { ...foe, health, most: health, power: strong(foe.power), ...(masks && { masks }), dazzled: false, wary: false, swinging: false, aim: 'lantern', mask: 0, bolt: true, trouble: null, troubled: 0 }
+      return { ...foe, health, most: health, power: strong(foe.power), ...(masks && { masks }), dazzled: false, wary: false, startled: order.start === 'flash', swinging: false, aim: 'lantern', mask: 0, bolt: true, trouble: null, troubled: 0 }
     }),
     line: [], turn: null, again: false, offer: false, deal: null, noticed: order.noticed ?? false, marked: null, chain: { count: 0, held: [] }, over: null, tally: { colours: 0, blows: 0, wasted: 0, passes: 0, shines: 0, bolts: 0 }, moments: [], events: [],
   }
+  return fight
+}
+export function prepare(order: Order): Fight {
+  const fight = lineUp(order)
   for (const foe of fight.foes) foe.aim = look(fight, foe)
+  if (order.start) {
+    // Whoever did the surprising goes first, for the first round.
+    const line = byPace(fight), ours = (id: string) => fight.heroes.some(one => one.id === id), first = line.filter(id => ours(id) === (order.start === 'flash'))
+    fight.line = [...first, ...line.filter(id => !first.includes(id))]; fight.events.push({ is: 'round', n: ++fight.round })
+  }
   runOn(fight)
   return fight
 }
@@ -278,12 +301,12 @@ export function step(before: Fight, move: Move): Fight {
 const powerOf = (hero: Hero) => hero.power * (hero.bright ? 1 + N.bright.more : 1)
 /** Lands one hit. True when it knocked her down, through her weakness or through a trouble this way of fighting opens. */
 function land(fight: Fight, hero: Hero, foe: Foe, times: number, how: Blow, element: Element | null): boolean {
-  const weak = element !== null && fits(element, foe), extra = how === 'answer' || how === 'follow', opens = foe.trouble && !extra ? TROUBLES[foe.trouble].opens : null
+  const weak = (element !== null && fits(element, foe)) || (foe.startled && isOpen(foe)), extra = how === 'answer' || how === 'follow', opens = foe.trouble && !extra ? TROUBLES[foe.trouble].opens : null
   const opened = opens !== null && (opens === 'any' || opens === hero.style) && isOpen(foe)
   const base = powerOf(hero) * times * (weak ? N.weakness : element === foe.element ? N.ownColour : 1) * (1 + N.pass.step * fight.chain.count)
   const amount = Math.round(base * (foe.dazzled ? N.dazzledTarget : 1) * (1 - N.spread + roll(fight) * N.spread * 2)), down = (weak || opened) && isOpen(foe)
   if (weak && !isOpen(foe)) fight.tally.wasted++
-  foe.health = Math.max(0, foe.health - amount)
+  foe.health = Math.max(0, foe.health - amount); foe.startled = false
   fight.events.push({ is: 'hit', by: hero.id, at: foe.id, how, element, amount, weak, left: foe.health })
   if (opened) { fight.events.push({ is: 'opened', who: foe.id, trouble: foe.trouble! }); foe.trouble = null }
   if (down && foe.health > 0) {
@@ -373,6 +396,7 @@ function look(fight: Fight, foe: Foe, not?: string): string {
   return prey && !fight.gentle && roll(fight) < 0.5 ? prey.id : up.length ? pick(fight, up).id : 'lantern'
 }
 function act(fight: Fight, foe: Foe): void {
+  foe.startled = false
   if (foe.dazzled) { foe.dazzled = false; foe.wary = true; fight.events.push({ is: 'rise', who: foe.id }); return }
   if (foe.wary) { foe.wary = false; fight.events.push({ is: 'open', who: foe.id }) }
   if (foe.trouble === 'dozing') { foe.trouble = null; fight.events.push({ is: 'doze', who: foe.id }); return }
@@ -432,13 +456,13 @@ export function nextUp(fight: Fight, count: number): string[] {
   return line.slice(0, count)
 }
 /** Whether her colour, or the glass on her, would knock this foe down right now. */
-export const wouldDazzle = (fight: Fight, hero: Hero, foe: Foe) => isOpen(foe) && fits((fight.turn === hero.id && fight.tint) || hero.element, foe)
+export const wouldDazzle = (fight: Fight, hero: Hero, foe: Foe) => isOpen(foe) && drops((fight.turn === hero.id && fight.tint) || hero.element, foe)
 /** Friends who could take the light now and knock somebody else down with it. */
-export const helpers = (fight: Fight): Hero[] => fight.heroes.filter(hero => whyNot(fight, { do: 'pass', at: hero.id }) === null && (hero.breath + N.pass.breath >= N.colourCost) && standing(fight.foes).some(foe => isOpen(foe) && fits(hero.element, foe)))
+export const helpers = (fight: Fight): Hero[] => fight.heroes.filter(hero => whyNot(fight, { do: 'pass', at: hero.id }) === null && (hero.breath + N.pass.breath >= N.colourCost) && standing(fight.foes).some(foe => isOpen(foe) && drops(hero.element, foe)))
 /** A pane that would knock somebody down when nobody's own colour can. */
 export const missing = (fight: Fight): Element | undefined => {
   const open = standing(fight.foes).filter(isOpen)
-  return open.length && !open.some(foe => standing(fight.heroes).some(hero => fits(hero.element, foe))) ? fight.panes.find(pane => open.some(foe => fits(pane, foe))) : undefined
+  return open.length && !open.some(foe => standing(fight.heroes).some(hero => drops(hero.element, foe))) ? fight.panes.find(pane => open.some(foe => fits(pane, foe))) : undefined
 }
 
 /** What went wrong, for a hint after a loss. */

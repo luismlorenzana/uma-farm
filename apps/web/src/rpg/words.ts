@@ -6,6 +6,24 @@ export const WORDS = {
     title: 'How was your evening?', work: 'You worked late', workNote: 'A reception at the assembly. One guest kept looking at her own bare hand.',
     supper: 'Supper for six', supperNote: 'All five of them, and far too much bread.', alone: 'An evening in', aloneNote: 'Just you and…', perks: { friend: 'Friend', trusted: 'Trusted', dating: 'Dating', trueLove: 'True Love' },
   },
+  /** A night out in the streets. The lamps' talk is a stand-in for the stories'. */
+  night: {
+    title: 'A night out', note: 'Three streets, five of them, and whoever\'s waiting at the end',
+    places: { row: 'The market row', bend: 'The tram bend', steps: 'The café mile', square: 'The square' },
+    list: 'Tonight\'s list', found: 'found', lost: { key: 'A house key', watch: 'A pocket watch', letter: 'A letter, never sent' },
+    got: { key: 'A house key. Somebody can go home.', watch: 'A pocket watch. Still ticking.', letter: 'A letter, never sent. No peeking.' },
+    glass: (name: string) => `A pane of ${name}. It was in the wall all along.`, pane: (name: string) => `A pane of ${name}`, hers: (name: string) => `Her pane of ${name}, with thanks`,
+    flash: 'Flash', gotThem: 'Got them!', gotYou: 'Behind you!', met: 'Here they come',
+    lamp: 'A lamp, lit', stillLit: 'Still lit', mended: 'and everybody gets her breath back', onward: 'Carry on', toHeart: 'To the square', look: 'Look around', home: 'Go home',
+    homeAsk: 'Call it a night?', homeNote: 'You keep everything you\'ve found.', stay: 'Not yet',
+    homeTitle: 'Home', freed: 'Colour, everywhere', nothing: 'Nothing but sore feet', done: 'Goodnight',
+    sum: (sent: number, blooms: number, saves: number) => [`${sent} ${sent === 1 ? 'fight' : 'fights'} won`, blooms && `${blooms} Full ${blooms === 1 ? 'Bloom' : 'Blooms'}`, saves && `${saves} ${saves === 1 ? 'rescue' : 'rescues'}`].filter(Boolean).join(', '),
+    talk: [
+      [['Bryony', 'That umbrella said sorry to me.'], ['Sorrel', 'It was flirting. You always miss it.']],
+      [['Marlow', 'Give me your hands, Mayor. They\'re freezing.'], ['Linnet', 'Mine are worse. Nobody\'s asked.']],
+      [['Tansy', 'If she offers you anything, say no.'], ['Linnet', 'If it\'s the dress, say yes. For me.']],
+    ] as [string, string][][],
+  },
   walk: { goal: 'Find her', move: 'Move', raise: 'Raise', lower: 'Lower', trail: 'Petals. She came this way.' },
   cornered: { line: 'Mayor! Whatever that lantern does, do more of it!', button: 'Raise the lantern' },
   bloom: { skip: 'Skip' },
@@ -48,7 +66,7 @@ export const WORDS = {
   answers: { take: 'A pleasure, Mayor.', refuse: 'They all say that, to begin with.', know: 'Who told you about that?' },
   dealKnow: 'You lost a glove', dealKnowNote: 'You went back for it twice',
   lost: {
-    button: 'Try again', start: 'Start over', fromMask: ['', 'From her second mask', 'From her last mask'], out: 'The lantern went out', guttered: 'All five are out',
+    button: 'Try again', start: 'Start over', lamp: 'Back to the lamp', fromMask: ['', 'From her second mask', 'From her last mask'], out: 'The lantern went out', guttered: 'All five are out',
     hint: {
       'no-colour': 'They don\'t mind being hit. They mind *our colours*.', 'let-it-swing': 'It winds up first. Get it *then*.',
       'hit-the-same-one': 'One\'s enough to knock it down. Then the other one!', nearly: 'So close. Same again, only better.',
