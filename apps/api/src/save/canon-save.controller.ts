@@ -3,7 +3,7 @@ import { parseCanonRevision, parseCanonSave } from '@farm/domain'
 import { CurrentUid } from '@luismlorenzana/uma-server/auth'
 import { CANON_SAVE_REPOSITORY, CanonCloudSizeError, CanonRevisionConflict, type CanonSaveRepository } from './canon-save.repository'
 
-@Controller('save/lanternwell')
+@Controller('save/lanternwell-souls')
 export class CanonSaveController {
   constructor(@Inject(CANON_SAVE_REPOSITORY) private readonly saves: CanonSaveRepository) {}
 
