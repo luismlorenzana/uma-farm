@@ -99,7 +99,7 @@ export function lanternwellSource(env: NodeJS.ProcessEnv = process.env, cwd = pr
   if (!env.STORY_BUCKET && env.NODE_ENV !== 'production' && env.AUTH_MODE === 'disabled') {
     const local = new DirectoryFileSource(resolve(cwd, '../../content/lanternwell'))
     const archive = resolve(cwd, env.UMA_PLATFORM_GAME_RELEASES ??
-      '../../../uma-platform/content/authoring/ranker/game-releases', 'uma-farm/lanternwell')
+      '../../../uma-platform/content/authoring/game-releases', 'uma-farm/lanternwell')
     if (!existsSync(resolve(archive, LANTERNWELL_RELEASE_FILE))) return lanternwellCatalogs(local, 'development')
     const mirror = new DirectoryFileSource(archive)
     return lanternwellCatalogs({ read: async path => (await mirror.read(path)) ?? local.read(path) }, 'development')
