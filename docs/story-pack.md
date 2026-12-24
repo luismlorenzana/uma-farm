@@ -195,7 +195,7 @@ the Cooking Contest's and the Harvest Cup's.
 | Variable | Default | What |
 |---|---|---|
 | `STORY_DIR` | `content/story` | The pack the scaffold writes and the status reads (`--from <dir>` too) |
-| `STORY_RANKER_PLAN` | `../uma-platform/content/authoring/ranker/plan.json` | The Ranker's plan: `--tier n` is its `umas` board's Tn row, in its order. Without it, name the Umas with `--ids` |
+| `STORY_RANKER_PLAN` | none | The private tier plan, if you have one: `--tier n` is its `umas` board's Tn row, in its order. Without it, name the Umas with `--ids` |
 | `STORY_MASTER_DIR` | `../uma-platform/content/release` | Master data's local release: her name and her outfit's stats |
 | `STORY_PLATFORM_DIR` | `../uma-platform` | The uma-platform checkout the two above default into |
 

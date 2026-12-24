@@ -17,7 +17,7 @@ async function bootstrap() {
   app.setGlobalPrefix('api')
   const port = Number(config.get('PORT') ?? 8080)
   const privateRelease = config.get('AUTH_MODE') === 'disabled' && existsSync(resolve(process.cwd(),
-    process.env.UMA_PLATFORM_GAME_RELEASES ?? '../../../uma-platform/content/authoring/ranker/game-releases', 'uma-farm/lanternwell/release.json'))
+    process.env.UMA_PLATFORM_GAME_RELEASES ?? '../../../uma-platform/content/authoring/game-releases', 'uma-farm/lanternwell/release.json'))
   await app.listen(port, privateRelease ? '127.0.0.1' : '0.0.0.0')
   // eslint-disable-next-line no-console
   console.log(`[api] :${port} auth=${config.get('AUTH_MODE') ?? 'on'}`)
