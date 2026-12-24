@@ -18,12 +18,6 @@
     "lanternwell:compile-checked": "node --no-warnings --experimental-strip-types --import ./scripts/story/register-resolver.mjs scripts/story/lanternwell-checked.mjs",
     "lanternwell:readback": "node --no-warnings --experimental-strip-types --import ./scripts/story/register-resolver.mjs scripts/story/lanternwell-readback.mjs",
     "lanternwell:publish": "node --no-warnings --experimental-strip-types --import ./scripts/story/register-resolver.mjs scripts/story/lanternwell-publish.mjs",
-    "story:release": "node --no-warnings scripts/story/release.mjs",
-    "story:publish": "bash scripts/story/publish.sh",
-    "story:duos": "node --no-warnings scripts/story/duos.mjs",
-    "story:ship": "node --no-warnings scripts/story/ship.mjs",
-    "story:scaffold": "node --no-warnings scripts/story/scaffold.mjs",
-    "story:status": "node --no-warnings scripts/story/status.mjs",
     "web": "pnpm --filter @farm/web dev",
     "api": "pnpm --filter @farm/api dev",
     "docs:update": "pnpm --filter @farm/domain run docs:update && node scripts/docs-pages.mjs"

@@ -29,7 +29,7 @@ const links = headings.filter(heading => heading.level === 2).map(heading => `<a
 writeFileSync(join(HERE, '../definition.html'), `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>The Hollow, defined</title>
-<meta name="claude:search" content="The design definition of the Hollow, the turn-based night half of a city game, in the style of Persona. Read how a night, a fight, a boss and a Heroine work, step through one round on a phone-sized battle screen, raise and lower the lantern on a grey street, and build a Heroine from five choices. Stained glass colours on fog grey. Also: game design document, RPG battle system.">
+<meta name="claude:search" content="The design definition of the Hollow, the turn-based night half of a city game. Read how a night, a fight, a boss and a Heroine work, step through one round on a phone-sized battle screen, raise and lower the lantern on a grey street, and build a Heroine from five choices. Stained glass colours on fog grey. Also: game design document, RPG battle system.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;1,800&family=Barlow:wght@400;600;700&display=swap">
 <style>
 ${read('page.css')}</style></head><body>

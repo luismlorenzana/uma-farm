@@ -328,7 +328,9 @@ export function parseArgs(argv) {
 }
 
 async function main() {
-  const result = await ship(parseArgs(process.argv.slice(2)))
+  const options = parseArgs(process.argv.slice(2))
+  if (!options.from || !options.out) throw new ShipRefused(['The legacy Farm release is retired. Compatibility checks require explicit --from and --out directories.'])
+  const result = await ship(options)
   if (result.backup === 'failed') process.exitCode = 1
 }
 

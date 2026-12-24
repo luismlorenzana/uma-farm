@@ -1,5 +1,7 @@
 # The story pack: a menu
 
+Farm now opens the accepted Lanternwell book. The legacy pack format and publication commands below are compatibility reference. See the [Lanternwell release contract](technical/lanternwell-release-contract.md) for current authoring and delivery.
+
 **For the story session.** This page is the story's standing guide: first how the story reaches the game, then
 everything the game can read from a story pack, what each part does in play, and what plays when it's missing. It's a
 menu, not a checklist:

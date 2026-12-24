@@ -203,7 +203,7 @@ export function ResidentVisit({ person }: { person: LanternwellPerson }) {
     }
   }
   return <section className="lw-game-card">
-    <strong>{person.romance ? 'Relationship' : 'Friendship route'}</strong>
+    <strong>Relationship</strong>
     {tier && <span aria-label="Relationship tier">{tier}</span>}
     {ending && ending !== 'Ready' && <span>{ending === 'Recorded' ? 'Personal ending in Journal' : ending}</span>}
     <span>Friendship {bond.trust}{bond.romance > 0 && ' · Romance ' + bond.romance}{bond.spouse > 0 && ' · Spouse ' + bond.spouse}</span>

@@ -8,6 +8,7 @@ export type Material = 'ore' | 'iron' | 'greens' | 'ration'
 export type HomeGrade = 1 | 2
 export type CrewJob = 'gather' | 'tend' | 'rest'
 export type FarmJob = 'gather' | 'plant' | 'tend' | 'harvest' | 'smelt' | 'cook'
+export const COURTSHIP_UNAVAILABLE = 'Courtship is unavailable for this resident.'
 export type HomeVisit = 'talk' | 'court' | 'date' | 'propose' | 'vows'
 export interface HomeLot {
   id: string
@@ -162,7 +163,7 @@ export function visitHome(catalog: LanternwellCatalog, home: LanternwellHome, ph
 export function homeVisitBond(person: LanternwellPerson, current: HomeBond, turn: RegionalTurn,
   phase: string, visit: HomeVisit): HomeBond {
   const night = turn.phase === 'night'
-  if (visit !== 'talk' && person.romance !== true) throw new Error('This resident has a friendship route.')
+  if (visit !== 'talk' && person.romance !== true) throw new Error(COURTSHIP_UNAVAILABLE)
   const bond = { ...current, visited: phase }
   switch (visit) {
     case 'talk':
