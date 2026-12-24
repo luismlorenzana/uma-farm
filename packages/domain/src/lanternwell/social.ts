@@ -2,7 +2,7 @@ import { regionalActionsLeft, regionalPhaseKey, spendRegionalActions } from '../
 import type { LanternwellEdition } from './campaign'
 import type { HomeDateStory } from './home-story'
 import { homeScheduledPlace } from './home-schedule'
-import { activeQuarter, bondBonus, EMPTY_BOND, takeHomeLot, visitHome, type HomeBond, type LanternwellHome } from './home'
+import { activeQuarter, bondBonus, COURTSHIP_UNAVAILABLE, EMPTY_BOND, takeHomeLot, visitHome, type HomeBond, type LanternwellHome } from './home'
 
 export const MAX_SPARK = 100
 export const FRONT_SPARK = 25
@@ -98,7 +98,7 @@ export function homeDateSlotConflict(home: LanternwellHome, actor: string, day: 
 export function dateBookingReason(edition: LanternwellEdition, home: LanternwellHome, actor: string, day: number,
   route?: string, canon = false, daily = false): string | undefined {
   const person = edition.people.find(row => row.id === actor)
-  if (person?.romance !== true) return 'This resident has a friendship route.'
+  if (person?.romance !== true) return COURTSHIP_UNAVAILABLE
   const script = homeDateScript(edition, actor, route)
   if (!script) return 'Her date night awaits a released script.'
   if ((home.bonds[actor]?.romance ?? 0) < script.minRomance) return 'Build the relationship before booking.'

@@ -13,7 +13,7 @@ A personal landscape farm-life game on the owner's iPhone. Work the farm, meet t
 | [docs/technical/architecture.md](docs/technical/architecture.md) | The app, the API, the save and its sync, builds, deploy, local setup ([page](docs/pages/architecture.html)) |
 | [docs/technical/infrastructure.md](docs/technical/infrastructure.md) | Every cloud value ([page](docs/pages/infrastructure.html)) |
 | [docs/design/her-look.md](docs/design/her-look.md) | Her outfits and the 22 expressions the busts show ([page](docs/pages/her-look.html)) |
-| [docs/story-pack.md](docs/story-pack.md) | The runtime story format and publishing guide. Private drafts live in the sibling Story authoring checkout. |
+| [Lanternwell release contract](docs/technical/lanternwell-release-contract.md) | The current Farm story format and delivery. Private drafts live in the sibling Story Authoring checkout. |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | How to work here |
 
 ## Layout

@@ -10,8 +10,7 @@
 - **By night you explore the city's grey mirror with five Heroines, and fight in turns.** Hit what hurts a foe and go
   again, pass that extra turn to a friend, dazzle them all and strike together.
 - **You're the wild card.** You never fight. You carry a lantern with coloured **glass** in it, and once a round you
-  shine a colour on a Heroine so she can hit any weakness. It's this game's answer to Persona's main character, who can
-  switch Personas.
+  shine a colour on a Heroine so she can hit a weakness outside her own element.
 - **One bar says when to go home: the lantern's Light.** Foes attack it, shining glass spends it, and lamps you mended by
   day restore it.
 - **The city and its mirror change each other.** What you mend by day stands by night. What you free by night comes back
@@ -42,17 +41,17 @@ the weakness once is the whole fight.
 random five can hit one given foe's weakness about half the time, and every foe in a group of three 13% of the time. In
 the live book, five of the first ten parties can't hit at least one of their own city's two covens. One can't hit either.
 
-## What makes Persona work
+## How the Hollow fight works
 
-| What it does | Why it feels good | What we take |
+| Combat rule | What it does for the fight | How the Hollow uses it |
 |---|---|---|
-| **One More.** Knock a foe down through her weakness and act again | A right answer pays at once, and pays in turns, which are worth more than damage | Dazzle and Kindle, for every foe you knock down |
-| **Baton Pass and Shift.** Hand the extra turn to a friend. In Persona 5 it makes her stronger, and in Royal the chain builds up | The team feels like a team, and order becomes the puzzle | Pass the light, to anyone standing, brighter each time |
-| **All-Out Attack.** Everyone down, everyone strikes | The fight ends on a picture, not on the last health bar | Full Bloom, free, whenever they're all Dazzled |
-| **The wild card.** The hero swaps Personas to cover every weakness | You always have an answer if you prepared | The lantern's glass |
-| **Hold Up.** Talk to a foe you've cornered: four tempers, and answers that suit each | A fight can end in a conversation, and it's funny | Asking |
+| **Earn another turn.** Dazzle a foe through her weakness | A right answer pays at once, and pays in turns, which are worth more than damage | Dazzle and Kindle, for every foe you knock down |
+| **Pass the light.** Hand the extra turn to a friend and increase the chain bonus | The team feels like a team, and order becomes the puzzle | Pass the light, to anyone standing, brighter each time |
+| **Full Bloom.** When every foe is Dazzled, the whole party strikes | The fight ends on a picture, not on the last health bar | Full Bloom, free, whenever they're all Dazzled |
+| **The lantern’s glass.** The Mayor lends a colour to cover a weakness | You always have an answer if you prepared | The lantern's glass |
+| **Asking.** Talk to a cornered foe and choose an answer suited to her temper | A fight can end in a conversation, and it's funny | Asking |
 | **Technical hits.** An ailment opens a foe to other attacks | A second way in, when you lack the element | Openings |
-| **Theurgy** (Persona 3 Reload). Each friend's big move charges by doing what she's like: healing, buffing, landing criticals | Character becomes a rule | Her Colour |
+| **Her Colour.** Her signature move charges through actions that suit her role, such as healing, strengthening allies, or landing critical hits | Character becomes a rule | Her Colour |
 | **Running low.** Skill points run out before the dungeon does | "One more room?" is a real question | The lantern's Light |
 | **Friends power it.** Bonds unlock battle moves | The day and the night are one game | Four perks, lit by Spark |
 | **The menus perform.** One strong colour, big shapes, no dead frames | You spend the game in menus, so they're part of the show | Stained glass |
@@ -60,13 +59,11 @@ the live book, five of the first ten parties can't hit at least one of their own
 **What we don't take:** the hero's death ending the run, foes that kill you before you act, misses that waste a good turn,
 long corridors, grinding, and a day spent on every dungeon trip.
 
-**From other games:**
+**Pacing and readability**
 
-| Game | What it teaches |
-|---|---|
-| **Metaphor: ReFantazio** | Foes far below you fall on the map, with no battle. Its makers nearly broke the turn-based game by letting players do too much of that, so ours pays little |
-| **Persona 5: The Phantom X** | A big cast works on a phone if each woman brings one rule of her own. An early preview complained about its many currencies, so the Hollow has none |
-| **Honkai: Star Rail** | Show who acts next, always. It makes a turn-based fight readable at a glance |
+- Let very weak encounters end on the map. Keep their rewards small so regular turn-based fights stay worthwhile.
+- Give each Heroine one distinct rule and keep the Hollow free of separate currencies.
+- Show who acts next so the player can read the battle at a glance.
 
 ## The night, as a loop
 
@@ -367,7 +364,7 @@ parties: five elements, at least four different parts, someone who protects and 
 
 **HR23. Her Colour fills when she's being herself.** Every Heroine has a ring around her picture. Her habit fills it:
 covering, healing, finishing foes, passing, being passed to, going last, being the only one standing. When it's full, her
-next skill comes out **in full colour**, stronger and different. It's Theurgy's idea, and it means you feel who she is
+next skill comes out **in full colour**, stronger and different. Her role determines how the move charges, so you feel who she is
 before you read a word about her.
 
 ### Growing
@@ -772,24 +769,13 @@ bonds. A Heroine from the game's own content already keeps her own id and name (
 
 ## What needs your taste
 
-1. **The glass (HR17, HR18).** You colour the fight without fighting. I'd build on it: it's what makes you the Persona hero
-   while keeping your promise that the Mayor never throws a punch. The other way is simpler: your five's own colours, and
+1. **The glass (HR17, HR18).** You colour the fight without fighting. It gives the Mayor a direct tactical choice while
+   keeping the promise that the Mayor never throws a punch. The other way is simpler: your five's own colours, and
    some fights you can't answer.
 2. **The look.** Stained glass on grey. Does the frame at the top feel like yours, or should it be louder?
 3. **How hard.** On Normal, I'd have a careful player beat a new boss about three times in four, with an instant retry. Tell
    me if you'd rather win nearly always.
 
-## Where this came from
+## Canon references
 
-Persona 3 to 5 from general knowledge, checked against what I could reach. The main series wiki refused my reads, so some
-details come from guides' summaries.
-
-- Passing turns and chains: [Shift in Persona 3 Reload](https://samurai-gamers.com/persona-3-reload/p3re-how-to-use-shift/), [Baton Pass in Persona 5](https://twinfinite.net/guides/persona-5-baton-pass-how-to/)
-- Moods and answers: [Persona 5 Royal's hold-up guide](https://www.rpgsite.net/feature/13327-persona-5-royal-demon-negotiation-answers-hold-up-guide)
-- Big moves charged by character: [Persona 3 Reload's Theurgy](https://www.rpgsite.net/guide/15334-persona-3-reload-theurgy-guide)
-- Dungeon length and running low: [a Persona 5 retrospective](https://prismatictyrant.substack.com/p/persona-5-retrospective-part-4)
-- Menus as part of the game, and making them readable: [an interview with Persona's director](https://www.gamesradar.com/games/jrpg/persona-director-and-jrpg-veteran-says-the-amazing-menus-in-metaphor-refantazio-were-really-annoying-to-make-just-as-persona-5s-were-impossible-to-read-at-first)
-- Clearing weak foes on the map: [Metaphor's battle planner](https://www.pcgamer.com/games/rpg/metaphor-refantazio-tried-to-make-you-love-turn-based-combat-again-but-it-almost-broke-the-game-during-development)
-- Persona on a phone: [a Phantom X preview](https://www.animenewsnetwork.com/feature/2025-05-29/persona-5-the-phantom-x-makes-smart-changes-to-the-traditional-persona-formula/.224773)
-- The canon, private: UC11, UC31 to UC34, and the combat, flavor, voice, duality, player, antagonists, peoples and homes
-  pages in uma-platform.
+The Hollow follows the shared combat, flavor, voice, duality, player, antagonists, peoples, and homes pages in Uma canon.

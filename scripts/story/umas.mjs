@@ -33,7 +33,11 @@ export const planPath = (env = process.env) => env.STORY_RANKER_PLAN ? resolve(e
 /** Master data's local release. */
 export const masterDir = (env = process.env) => (env.STORY_MASTER_DIR ? resolve(env.STORY_MASTER_DIR) : join(platformDir(env), 'content/release'))
 /** The pack: `--from`, else STORY_DIR, else STORY_FROM, else content/story. */
-export const packDir = (from, env = process.env) => (from ? resolve(from) : env.STORY_DIR ? resolve(env.STORY_DIR) : env.STORY_FROM ? resolve(env.STORY_FROM) : SOURCE)
+export const packDir = (from, env = process.env) => {
+  const dir = from || env.STORY_DIR || env.STORY_FROM || SOURCE
+  if (!dir) throw new Error('The legacy Farm pack is retired. An explicit source directory is required for compatibility checks.')
+  return resolve(dir)
+}
 
 /** `--ids 9000001,9000002`: the ids, each a character's or a sister's, once, in the order given. */
 export function parseIds(text) {

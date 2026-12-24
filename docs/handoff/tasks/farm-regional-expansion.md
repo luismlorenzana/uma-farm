@@ -36,4 +36,4 @@ The River Town browser playthrough learned Trout Grill from a discovery, used th
 2. Scope venues, jobs, art, story packs, and cast selection to stable Farm identities and region instances.
 3. Verify spouse rooms, one ten-action night, and historical five-action night replays.
 4. Exercise base-only art, exact art upgrades, and zero-action funded hearts through the normal game screens.
-5. Rehearse the one-time relationship reset on a disposable save and compare the Friendship-only and all-ordinary-point previews before touching production.
+5. Rehearse the one-time relationship reset on a disposable save and compare the trust-credit and all-ordinary-point refund previews before touching production.

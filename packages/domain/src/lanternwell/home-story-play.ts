@@ -2,7 +2,7 @@ import { DAYS_PER_YEAR } from '../farm/calendar'
 import { regionalActionsLeft, regionalPhaseKey } from '../region/turn'
 import type { LanternwellEdition } from './campaign'
 import { homeBirthday, homeScheduledPlace } from './home-schedule'
-import { activeQuarter, EMPTY_BOND, homeVisitBond, takeHomeLot, visitHome, type LanternwellHome } from './home'
+import { activeQuarter, COURTSHIP_UNAVAILABLE, EMPTY_BOND, homeVisitBond, takeHomeLot, visitHome, type LanternwellHome } from './home'
 import { homeDateScenes, homeHouseholdScenes, HOME_NIGHT_KINDS, homeSceneTree, homeStoryScenes, LANTERNWELL_OPENING_ACTOR, type HomeScene } from './home-story'
 import { completeHomeDate, dailyDateWindowReason, dateKey, homeDateScript, homeDateSlotConflict, selectedDateKey, settleHomeSocial, talkSpark, type DateBooking } from './social'
 
@@ -41,7 +41,7 @@ export function homeDateStoryFor(edition: LanternwellEdition, booking: DateBooki
 export function selectedHomeDateReason(edition: LanternwellEdition, home: LanternwellHome, actor: string, route?: string, canon = false, daily = false) {
   const person = edition.people.find(row => row.id === actor)
   const script = homeDateScript(edition, actor, route)
-  if (!person?.romance) return 'This resident has a friendship route.'
+  if (!person?.romance) return COURTSHIP_UNAVAILABLE
   if (!script || !homeDateStoryFor(edition, { actor, route, place: script.place, day: home.turn.day })) {
     return 'This date awaits an authored route.'
   }

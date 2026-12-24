@@ -2,7 +2,7 @@
 // uma-kit's content client reads private packs (as uma-rpg's and uma-quest's do), behind the owner guard on its own
 // controller. It serves an allowlist only: the index `story.json`, revalidated on every read, and the release's
 // hash-named files, cached for good. Production reads the private bucket `STORY_BUCKET`; locally `STORY_DIR`, the ignored
-// `content/story-release/` that `pnpm story:release` writes. With no bucket named and no folder there (production before
+// an explicitly selected pack in compatibility tests. With no bucket named and no folder there (production before
 // the bucket, every container), every path answers 404.
 import { resolve } from 'node:path'
 import { PrivatePackModule, type PackAllow } from '@luismlorenzana/uma-server/content'
@@ -20,8 +20,8 @@ export function storyPackModule(env: Record<string, string | undefined> = proces
   return PrivatePackModule.forRoot({
     route: 'content',
     bucket: env.STORY_BUCKET || undefined,
-    dir: resolve(cwd, env.STORY_DIR || '../../content/story-release'),
-    ...(REGIONAL_CONTENT.enabled ? { source: { read: async () => null } } : {}),
+    dir: env.STORY_DIR ? resolve(cwd, env.STORY_DIR) : undefined,
+    ...(REGIONAL_CONTENT.enabled || (!env.STORY_BUCKET && !env.STORY_DIR) ? { source: { read: async () => null } } : {}),
     allow: STORY_ALLOW,
   })
 }

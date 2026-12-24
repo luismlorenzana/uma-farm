@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 export CLOUDSDK_ACTIVE_CONFIG_NAME=default CLOUDSDK_CORE_PROJECT=uma-rpg
 BUCKET="${STORY_BUCKET:-uma-farm-content}"
-DIR="${STORY_OUT:-content/story-release}"
+DIR="${STORY_OUT:?The legacy Farm release is retired. Set an explicit STORY_OUT for compatibility checks.}"
 DRY_RUN=()
 [[ "${1:-}" == "--dry-run" ]] && DRY_RUN=(--dry-run)
 
