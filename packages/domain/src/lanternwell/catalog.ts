@@ -24,6 +24,8 @@ export interface LanternwellPlace {
 export interface LanternwellPerson {
   id: string
   name: string
+  canonId?: string
+  keywords?: readonly string[]
   quarter: string
   romance?: boolean
   team: number

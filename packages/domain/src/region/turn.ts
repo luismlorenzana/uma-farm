@@ -5,7 +5,7 @@ import { SaveRuleError } from '../save/rules'
 export const REGION_TOWNS = ['town-1', 'town-2', 'town-3', 'town-4', 'town-5'] as const
 export type RegionTown = typeof REGION_TOWNS[number]
 
-/** UMA, GEN, HSR, WUWA, ZZZ. Sector ids are independent of the itinerary. */
+/** Willowmere, Rookhaven, Heronsford, Emberwick, Larkcliff. Sector ids are independent of the itinerary. */
 export const REGION_TOWN_ORDER = ['town-1', 'town-2', 'town-5', 'town-4', 'town-3'] as const satisfies readonly RegionTown[]
 
 export type RegionalPhase = 'morning' | 'afternoon' | 'night'

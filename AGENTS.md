@@ -1,9 +1,6 @@
 # AGENTS.md — guide for AI coding agents
 
-uma-farm is a personal farm game inspired by *Umamusume: Pretty Derby*, played on the owner's iPhone as a Home Screen
-web app, played sideways. Days are turns of ten actions: you farm, go into town and court the Umas you choose, and
-the ones you invite to work take the farm over, from meeting her to married life. Read this
-before changing anything.
+uma-farm is a personal life sim and romance for the owner's iPhone, played as a landscape Home Screen app: the Lanternwell edition, where the player is the city's Mayor by day and goes down into the Hollow by night. Read this before changing anything.
 
 ## Read first
 
@@ -12,9 +9,9 @@ before changing anything.
 3. `docs/game-mechanics.md`: how the game works today. Look up any rule or screen there first. Its tables are generated
    from the code.
 4. `docs/technical/architecture.md` and `docs/technical/infrastructure.md`: how it's built and where it runs.
-5. `content/story-authoring/CANON.md` (local only): the shared story canon's calls this game's code carries. It's a
-   link to `../uma-story-authoring/content/farm/`, with a copy of the canon pages in `canon/` beside it (their
-   home is uma-platform's `docs/canon`). Never commit or copy from it. The map of the whole workspace is uma-platform's
+5. The creative canon (local only), in the private sibling workspace `../uma-canon`: the shared pages in `pages/` and
+   this game's own canon in `games/farm/`. `content/story-authoring/CANON.md` (a link into the Farm book) says how to
+   read it. Never commit or copy from either. The map of the whole workspace is uma-platform's
    `docs/ecosystem/README.md`.
 
 ## Hard rules
@@ -56,17 +53,10 @@ Node 22+ and pnpm 10. The `@luismlorenzana/*` packages come from GitHub Packages
 | `pnpm api` | The API on :8101, auth off (`AUTH_MODE=disabled`) |
 | `pnpm web` | The web app on :5194, `/api` proxied to :8101 |
 | `pnpm docs:update` | Regenerate the mechanics document's tables from the rules, then the HTML pages in `docs/pages/` |
-| `pnpm start` in `uma-story-authoring` | The [Farm book](http://127.0.0.1:4322/farm/) in the shared Story Sandbox. `pnpm stories:import-pack` imports Quest cast references. |
-| `pnpm story:release` | The story pack's release: reads the ignored `../uma-story-authoring/content/farm/story/` as the game does (any pack releases; it prints what it skipped and the notes) and writes `content/story-release/` (`--stand-in` releases the invented stand-in; `--number <n> [--note "…"]` numbers the local index, for the dev server's "New story arrived") |
-| `pnpm story:ship` | The story's routine, where it's written (macOS or Windows): check, release, publish (numbered one past the bucket's, dated, with `--note` or `ship.md`'s first line; files first, `story.json` last), then `story:push farm` in `../uma-platform` when it's there. `--dry-run` reads the bucket and uploads nothing; `--release <n>` rolls back. gcloud is scoped by `STORY_GCLOUD_CONFIG` (default `default`) and `STORY_GCLOUD_PROJECT` (`uma-rpg`); the bucket is `STORY_BUCKET` (`uma-farm-content`) |
-| `pnpm story:publish` | The publish step alone, unnumbered: the release, uploaded to the private `gs://uma-farm-content` with the scoped gcloud (`--dry-run` lists it) |
-| `pnpm story:scaffold` | A complete Uma ([the story pack](docs/story-pack.md#a-complete-uma)): writes every piece she's missing into `../uma-story-authoring/content/farm/story/` (or `STORY_DIR`), from the default story rendered for her and marked `"draft": "default"`, for `--tier <n>` (the Ranker's plan in `../uma-platform`) or `--ids <id,…>`; only what's missing, every changed file backed up first to `content/story-backups/`; `--dry-run` lists it |
-| `pnpm story:status` | Per Uma, her pieces hers, the default and missing, by part, and what's left (`--tier <n>`, `--ids`, `--all`; with none, every Uma with a route) |
+| `node tools/story-viewer/serve.mjs` in `uma-platform` | The [Farm book](http://127.0.0.1:4329/#/books/farm) in the story viewer, from the story home `../uma-story` (pull it first: `node tools/story-viewer/sync.mjs pull`). `pnpm stories:import-canon` installs the neutral Farm authoring handoff. |
 
 The preview pane starts both from `.claude/launch.json` (`farm-api`, `farm-web`). To try the guard locally, run the
-built API with `ALLOWED_EMAIL` set and no `AUTH_MODE`. farm-api serves the story pack's release from
-`content/story-release/` (`STORY_DIR`); with none there, the dev server plays no pack: master data's first five on
-the game's placeholders, as a fresh phone does.
+built API with `ALLOWED_EMAIL` set and no `AUTH_MODE`. farm-api reads the accepted Lanternwell book through `/api/lanternwell/`. See the [Lanternwell release contract](docs/technical/lanternwell-release-contract.md).
 
 ## Conventions
 

@@ -1,18 +1,20 @@
 # The Hollow · Uma Farm's RPG
 
-> **Status: 21 December 2026. Three fights are built** and playable by themselves ([how to open them](#whats-built)): the
-> first one, the first with all five, and a boss with three masks, with your bonds in it. The rest is still a definition. It
-> says what the night half of the new Uma Farm is, for `/next/rpg`. The live game's Hollow stays as it is. Calls are numbered
+> **Status: 21 December 2026. A whole night out is built** and playable ([how to open it](#whats-built)): three streets and
+> a square, six fights and a boss, on one lantern, with your bonds in it. The rest is still a definition. It says what the night half of the new Uma Farm is, for `/next/rpg`. The live game's Hollow stays as it is. Calls are numbered
 > HR1–HR34 so you can answer by number. The built fights' numbers come from their real rules. The others are starting points,
 > checked with a small model (`node docs/rpg/model.mjs`), not with a player. **Sound is off for now,** as you asked.
+
+> **This page is the fight's rules.** What the Hollow is, who the covens are and what they want, and the Bloom are the
+> Farm's own canon in the private uma-canon workspace: `games/farm/battle.md`, `games/farm/foes.md` and
+> `games/farm/power.md`. Where the two meet, the canon wins.
 
 ## The short answer
 
 - **By night you explore the city's grey mirror with five Heroines, and fight in turns.** Hit what hurts a foe and go
   again, pass that extra turn to a friend, dazzle them all and strike together.
 - **You're the wild card.** You never fight. You carry a lantern with coloured **glass** in it, and once a round you
-  shine a colour on a Heroine so she can hit any weakness. It's this game's answer to Persona's main character, who can
-  switch Personas.
+  shine a colour on a Heroine so she can hit a weakness outside her own element.
 - **One bar says when to go home: the lantern's Light.** Foes attack it, shining glass spends it, and lamps you mended by
   day restore it.
 - **The city and its mirror change each other.** What you mend by day stands by night. What you free by night comes back
@@ -43,17 +45,17 @@ the weakness once is the whole fight.
 random five can hit one given foe's weakness about half the time, and every foe in a group of three 13% of the time. In
 the live book, five of the first ten parties can't hit at least one of their own city's two covens. One can't hit either.
 
-## What makes Persona work
+## How the Hollow fight works
 
-| What it does | Why it feels good | What we take |
+| Combat rule | What it does for the fight | How the Hollow uses it |
 |---|---|---|
-| **One More.** Knock a foe down through her weakness and act again | A right answer pays at once, and pays in turns, which are worth more than damage | Dazzle and Kindle, for every foe you knock down |
-| **Baton Pass and Shift.** Hand the extra turn to a friend. In Persona 5 it makes her stronger, and in Royal the chain builds up | The team feels like a team, and order becomes the puzzle | Pass the light, to anyone standing, brighter each time |
-| **All-Out Attack.** Everyone down, everyone strikes | The fight ends on a picture, not on the last health bar | Full Bloom, free, whenever they're all Dazzled |
-| **The wild card.** The hero swaps Personas to cover every weakness | You always have an answer if you prepared | The lantern's glass |
-| **Hold Up.** Talk to a foe you've cornered: four tempers, and answers that suit each | A fight can end in a conversation, and it's funny | Asking |
+| **Earn another turn.** Dazzle a foe through her weakness | A right answer pays at once, and pays in turns, which are worth more than damage | Dazzle and Kindle, for every foe you knock down |
+| **Pass the light.** Hand the extra turn to a friend and increase the chain bonus | The team feels like a team, and order becomes the puzzle | Pass the light, to anyone standing, brighter each time |
+| **Full Bloom.** When every foe is Dazzled, the whole party strikes | The fight ends on a picture, not on the last health bar | Full Bloom, free, whenever they're all Dazzled |
+| **The lantern’s glass.** The Mayor lends a colour to cover a weakness | You always have an answer if you prepared | The lantern's glass |
+| **Asking.** Talk to a cornered foe and choose an answer suited to her temper | A fight can end in a conversation, and it's funny | Asking |
 | **Technical hits.** An ailment opens a foe to other attacks | A second way in, when you lack the element | Openings |
-| **Theurgy** (Persona 3 Reload). Each friend's big move charges by doing what she's like: healing, buffing, landing criticals | Character becomes a rule | Her Colour |
+| **Her Colour.** Her signature move charges through actions that suit her role, such as healing, strengthening allies, or landing critical hits | Character becomes a rule | Her Colour |
 | **Running low.** Skill points run out before the dungeon does | "One more room?" is a real question | The lantern's Light |
 | **Friends power it.** Bonds unlock battle moves | The day and the night are one game | Four perks, lit by Spark |
 | **The menus perform.** One strong colour, big shapes, no dead frames | You spend the game in menus, so they're part of the show | Stained glass |
@@ -61,13 +63,11 @@ the live book, five of the first ten parties can't hit at least one of their own
 **What we don't take:** the hero's death ending the run, foes that kill you before you act, misses that waste a good turn,
 long corridors, grinding, and a day spent on every dungeon trip.
 
-**From other games:**
+**Pacing and readability**
 
-| Game | What it teaches |
-|---|---|
-| **Metaphor: ReFantazio** | Foes far below you fall on the map, with no battle. Its makers nearly broke the turn-based game by letting players do too much of that, so ours pays little |
-| **Persona 5: The Phantom X** | A big cast works on a phone if each woman brings one rule of her own. An early preview complained about its many currencies, so the Hollow has none |
-| **Honkai: Star Rail** | Show who acts next, always. It makes a turn-based fight readable at a glance |
+- Let very weak encounters end on the map. Keep their rewards small so regular turn-based fights stay worthwhile.
+- Give each Heroine one distinct rule and keep the Hollow free of separate currencies.
+- Show who acts next so the player can read the battle at a glance.
 
 ## The night, as a loop
 
@@ -75,7 +75,7 @@ long corridors, grinding, and a day spent on every dungeon trip.
 
 A night down takes **10 to 15 minutes**, or about 20 with a boss: my estimate, until we can time one. You can put the
 phone away at any moment, even in the middle of a fight, and come back to the same spot. It never costs a day, and the
-Hollow has no clock (UC32).
+Hollow has no clock.
 
 ### Why go down
 
@@ -249,7 +249,7 @@ three answers, in the Mayor's warm, teasing way: a kind one, a cheeky one and a 
 
 | You answer | Then |
 |---|---|
-| **Well** | She goes home happy. You choose her glass, her thing, or 15 Light |
+| **Well** | She goes home happy. You choose her glass for the night, or 10 Light. The others get up, Wary |
 | **Badly** | She's startled, and all of them stand up and act |
 | **With a friend beside you** | If the Heroine who Dazzled her is a Friend or closer, she whispers which answer she'd try |
 
@@ -368,7 +368,7 @@ parties: five elements, at least four different parts, someone who protects and 
 
 **HR23. Her Colour fills when she's being herself.** Every Heroine has a ring around her picture. Her habit fills it:
 covering, healing, finishing foes, passing, being passed to, going last, being the only one standing. When it's full, her
-next skill comes out **in full colour**, stronger and different. It's Theurgy's idea, and it means you feel who she is
+next skill comes out **in full colour**, stronger and different. Her role determines how the move charges, so you feel who she is
 before you read a word about her.
 
 ### Growing
@@ -386,7 +386,7 @@ some come from her. They're shared, so a new Heroine is never undressed.
 
 ## Bonds in a fight
 
-The Life track owns what a bond is. This is what it does here (UC34). The four perks are hers for good once earned, and
+The Life track owns what a bond is. This is what it does here. The four perks are hers for good once earned, and
 her Spark lights them. An empty Spark leaves her at her base and never below it.
 
 | Tier | Its perk in the Hollow |
@@ -394,7 +394,7 @@ her Spark lights them. An empty Spark leaves her at her base and never below it.
 | **Friend** | **She's got you.** Once a round, a Star, Trickster or Spoiler adds a hit when a friend Dazzles someone. Once a fight, a Shield, Healer or Muse takes the blow for a friend about to gutter. She also whispers when you ask |
 | **Trusted** | **Two steps.** A pass to her or from her counts twice in the chain |
 | **Dating** | **Radiant.** She has 15% more health and hits 15% harder |
-| **True Love** | **Duo Bloom.** When her Colour is full, she can spend it with your lantern: one enormous strike, once a fight, in a picture of her lit by your lantern. You're never drawn (UC35) |
+| **True Love** | **Duo Bloom.** When her Colour is full, she can spend it with your lantern: one enormous strike, once a fight, in a picture of her lit by your lantern. You're never drawn |
 
 **HR27. Anyone can pass the light from the first night.** Today's code already allows it. Trusted makes it better instead
 of unlocking it, because the best part of the fight shouldn't wait for the middle of a romance.
@@ -432,6 +432,9 @@ preparation.
 
 ## The ten covens
 
+Who each coven is, its public face and what it wants are in the canon (`games/farm/foes.md`). Here are their rules in a
+fight.
+
 **HR30. A boss has masks, not a long health bar.** A Lieutenant wears two, a Herald three, a Queen four. Each mask is a
 phase with its own health, its own colour and its own mood.
 
@@ -463,7 +466,7 @@ more answer, and it takes the next mask down to a third. She acts twice a round,
 | **Thorn** | Roots grow and heal her | Weed them first. A Spell reaches them all |
 
 A coven woman is this rule, her rank's masks, one twist of her own and her offer. That's how 90 bosses stay fights and
-not a list. Beaten, she's freed, never killed (UC11), and gives you her glass.
+not a list. Beaten, she's freed, never killed, and gives you her glass.
 
 ## Difficulty, and losing
 
@@ -703,45 +706,84 @@ built too: a ring round her picture that her own habit fills, and a full one mak
 **Every moment reads without sound.** The warnings are marks, a red edge when the lantern's low, words on the hit, and what
 she answers when you turn her down.
 
-**Not built yet:** exploring, asking, flourishes and petals.
+**Asking** (HR20). When they're all down, **Talk to one** sits beside Full Bloom, once a fight. It steps out in front, says one
+thing, and you have three answers: kind, cheeky or practical. What it says is the clue to its mood, and the mood's name is
+stamped on it afterwards, right or wrong. If whoever holds the light is your friend, she nods at the answer she'd try. There
+are twelve openings and twelve answers so far, all stand-ins.
+
+It's a real choice against a Full Bloom, on 150 nights each with no bonds:
+
+| When they're all down, playing carefully | Reach the square | Light on arrival | Beat the Herald, once there |
+|---|---|---|---|
+| **Always strike together** | 99% | 58 | 50% |
+| **Always talk, and guess** | 83% | 48 | 52% |
+| **Always talk, and read them right** | Always | 96 | 73% |
+
+**A night out,** from the evening before to home. You walk three streets with all five behind you: the market row, the tram
+bend and the café mile. Each has two lost things out on their beats, something from tonight's list lying about, and a lamp at
+the end, which you can't walk past. The Herald waits in the square after them.
+
+- **The lantern, up or down.** Down, you see three steps and they notice you from two. Up, you see seven, and what's hidden:
+  the list's three things, and a pane of glass in a wall. They notice you from six.
+- **You can see what they see.** Each one's sight is a pale fan on the ground, and it grows when you raise the lantern. A red
+  one and a **!** mean it's seen you. It runs a little slower than you, and gives up.
+- **Each street has something to do that isn't a fight.**
+  - **The market row** has a lost thing too shy to fight. It folds up in a bright light. Put the lantern down and stand still,
+    and it comes out by itself, and leaves you 8 Light.
+  - **The tram bend** has a tram across the road with nobody in it. Ring its bell and it rolls off. It uncovers what's behind
+    it, and every lost thing in earshot turns to look, which is a good moment to come up behind one.
+  - **The café mile** has a table somebody's laid for six, with its candles lit, the one spot in the grey with its colour. Sit
+    down with one of them for ten minutes. She gets up rested and in full colour, and Uma Life hears about it.
+- **How a fight starts** (HR3). Get close to one that hasn't seen you and **Flash** it: your five go first, and any first hit
+  knocks each of them down. If it catches you running away, they go first and the lantern loses 10 Light.
+- **What carries over.** Light, everybody's health, Breath and Colour. A lamp gives some back, once. Two of them talk there,
+  and you carry on or go home.
+- **Where you win keeps its colour,** and so does a lamp you've lit.
+- **Beaten,** you try again, or wake at the last lamp with everything you've found.
+
+| On Normal, 150 nights each, by a simple player in code | Reach the square | Light on arrival | Beat the Herald, once there |
+|---|---|---|---|
+| **Only striking** | Never | | |
+| **Your five's own colours, no passing or glass** | 54% | 30 of 100 | Never |
+| **Caught from behind four times in ten**, playing carefully | 78% | 33 | 29% |
+| **Meeting them head on**, playing carefully | 99% | 58 | 50% |
+| **The same, after working late** | 99% | 58 | 66% |
+| **Flashing half of them**, playing carefully | Always | 84 | 79% |
+| **Meeting them head on, after supper for six** | Always | 84 | 99% |
+
+**Not built yet:** flourishes and petals, keepsakes, suppers, side doors, a lamp you mend by day, and freeing the
+weakest ones with a flash. Going home and coming back starts a new night at the first street.
 
 **To play it,** start the preview's `farm-web` (or `pnpm web`) and open `http://localhost:5194/src/rpg/dev.html`. On a phone
 on the same Wi-Fi, use the Mac's address in place of `localhost`. It isn't in the built game: `/next/rpg` opens it once the
-engine's shell lands here. Pick a fight there; her
-opening brings the next of five invented Heroines each time you win it.
+engine's shell lands here. Pick **A night out**, or
+a fight by itself. Her opening brings the next of five invented Heroines each time you win it.
 
 | To change | Where |
 |---|---|
 | **How hard it is** | `packages/domain/src/rpg/numbers.ts`: every number, and what Stroll, Normal and Hard do. The tests say what has to stay true |
 | **The look** | `apps/web/src/rpg/theme.ts`: element colours and shapes, the interface's colours, how long a hit holds |
 | **The words** | `apps/web/src/rpg/words.ts` |
+| **The streets** | `packages/domain/src/rpg/streets.ts`: what stands where, and each beat. The tests check you can walk everywhere |
+| **A night's Light** | `NIGHT` and `STREET_FIGHTS` in `numbers.ts`, and how lost things notice you in `NUMBERS.streets` |
 | **The bonds** | `bonds` and `ring` in `numbers.ts`. Who has which light comes from Uma Life |
 | **The sound** | `SOUND` in `apps/web/src/rpg/sound.ts`, on or off |
 | **The glass** | `shine` in `packages/domain/src/rpg/battle.ts`, one rule. Give a fight no panes and it plays without |
 
-**Stand-ins to replace:** the figures are paper drawings made in code (`art/paper.ts`), and the evening's three answers
-(`Evening.tsx`), once Uma Life sends real bonds.
+**Stand-ins to replace:** the figures are paper drawings made in code (`art/paper.ts`); the lamps' and the table's lines
+(`words.ts`), once the stories have their own; and the evening's three answers (`Evening.tsx`), once Uma Life sends real
+bonds. A Heroine from the game's own content already keeps her own id and name (`name` on the host), in a stand-in's look.
 
 ## What needs your taste
 
-1. **The glass (HR17, HR18).** You colour the fight without fighting. I'd build on it: it's what makes you the Persona hero
-   while keeping your promise that the Mayor never throws a punch. The other way is simpler: your five's own colours, and
+1. **The glass (HR17, HR18).** You colour the fight without fighting. It gives the Mayor a direct tactical choice while
+   keeping the promise that the Mayor never throws a punch. The other way is simpler: your five's own colours, and
    some fights you can't answer.
 2. **The look.** Stained glass on grey. Does the frame at the top feel like yours, or should it be louder?
 3. **How hard.** On Normal, I'd have a careful player beat a new boss about three times in four, with an instant retry. Tell
    me if you'd rather win nearly always.
 
-## Where this came from
+## Canon references
 
-Persona 3 to 5 from general knowledge, checked against what I could reach. The main series wiki refused my reads, so some
-details come from guides' summaries.
-
-- Passing turns and chains: [Shift in Persona 3 Reload](https://samurai-gamers.com/persona-3-reload/p3re-how-to-use-shift/), [Baton Pass in Persona 5](https://twinfinite.net/guides/persona-5-baton-pass-how-to/)
-- Moods and answers: [Persona 5 Royal's hold-up guide](https://www.rpgsite.net/feature/13327-persona-5-royal-demon-negotiation-answers-hold-up-guide)
-- Big moves charged by character: [Persona 3 Reload's Theurgy](https://www.rpgsite.net/guide/15334-persona-3-reload-theurgy-guide)
-- Dungeon length and running low: [a Persona 5 retrospective](https://prismatictyrant.substack.com/p/persona-5-retrospective-part-4)
-- Menus as part of the game, and making them readable: [an interview with Persona's director](https://www.gamesradar.com/games/jrpg/persona-director-and-jrpg-veteran-says-the-amazing-menus-in-metaphor-refantazio-were-really-annoying-to-make-just-as-persona-5s-were-impossible-to-read-at-first)
-- Clearing weak foes on the map: [Metaphor's battle planner](https://www.pcgamer.com/games/rpg/metaphor-refantazio-tried-to-make-you-love-turn-based-combat-again-but-it-almost-broke-the-game-during-development)
-- Persona on a phone: [a Phantom X preview](https://www.animenewsnetwork.com/feature/2025-05-29/persona-5-the-phantom-x-makes-smart-changes-to-the-traditional-persona-formula/.224773)
-- The canon, private: UC11, UC31 to UC34, and the combat, flavor, voice, duality, player, antagonists, peoples and homes
-  pages in uma-platform.
+The Hollow follows the Farm's own canon (`games/farm/battle.md`, `foes.md`, `power.md` and `hub.md`) and the shared
+combat, duality, voice, antagonists and world pages (`pages/combat.md` and the rest) in the private uma-canon workspace.

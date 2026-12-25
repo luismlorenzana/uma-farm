@@ -36,7 +36,7 @@ The Lantern House gives the player a daily home screen with café, courtyard, ho
 
 The base is a small shared home for its city’s teams. Its menu contains **Evenings**, **Rooms**, **Crew & business**, and **Supplies**. Open the base with the authored chapter receipt. A base scene appears with its named cast and prerequisite. Revealed or freed characters can become visible at the venue when their route makes them eligible. Home’s ordinary management can open an unlocked base’s ledger or appointments with the named city still visible.
 
-Use these initial rules in the systems build. One-time authored Road evenings are Adventure chapters. Repeatable social visits at a base book an eligible location through Home with the normal action or night cost, and reuse consent and friend-only rules. A repeatable base business posts an order, names its local crew and stock source, and settles at an explicit Home day boundary. A trip, a scene replay, or changing city views cannot generate another yield. Sample business orders, exact rates, and optional social depth are tuning work. They never gate a required Adventure chapter.
+Use these initial rules in the systems build. One-time authored Road evenings are Adventure chapters. Repeatable social visits at a base book an eligible location through Home with the normal action or night cost, and reuse consent and courtship eligibility rules. A repeatable base business posts an order, names its local crew and stock source, and settles at an explicit Home day boundary. A trip, a scene replay, or changing city views cannot generate another yield. Sample business orders, exact rates, and optional social depth are tuning work. They never gate a required Adventure chapter.
 
 ## Chapter navigation and campaign state
 

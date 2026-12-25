@@ -29,8 +29,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const DOMAIN = join(ROOT, 'packages/domain/src')
 /** The private pack, and where its release goes (both ignored by git). */
-export const SOURCE = resolve(process.env.UMA_FARM_CONTENT ?? join(ROOT, '../uma-story-authoring/content/farm/story'))
-export const OUT = join(ROOT, 'content/story-release')
+export const SOURCE = process.env.UMA_FARM_CONTENT ? resolve(process.env.UMA_FARM_CONTENT) : undefined
+export const OUT = process.env.STORY_OUT ? resolve(process.env.STORY_OUT) : undefined
 /** The invented stand-in in git (9000001–9000003), in the pack's layout. */
 export const STAND_IN = join(DOMAIN, 'story/stand-in')
 
@@ -76,6 +76,7 @@ async function folder(dir, errors, from) {
 
 /** The pack's files in `from`, as the reader takes them (`PackFiles`), and the files it couldn't read at all. */
 export async function readPack(from) {
+  if (!from) throw new ReleaseRefused(['The legacy Farm pack is retired. An explicit source directory is required for compatibility checks.'])
   if (!existsSync(from)) throw new ReleaseRefused([`No story pack in ${from}`])
   const errors = []
   const files = {
@@ -126,6 +127,7 @@ function releaseFiles(files) {
  * (`errors`) and the `notes`. Throws `ReleaseRefused` and writes nothing when there's no pack folder or no index to write.
  */
 export async function buildRelease({ from = SOURCE, out = OUT, builtAt = new Date().toISOString(), edition, validate } = {}) {
+  if (!out) throw new ReleaseRefused(['The legacy Farm release is retired. An explicit output directory is required for compatibility checks.'])
   const read = edition ? { files: edition, errors: [] } : await readPack(from)
   const { files, errors: skipped, notes } = releaseCheck(read.files)
   const errors = [...read.errors, ...skipped]

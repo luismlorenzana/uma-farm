@@ -30,8 +30,33 @@ export const NUMBERS = {
   bonds: { follow: 0.8, trusted: 2, radiant: 1.15, duo: 5 },
   /** Spark spent by everyone who fought, and by whoever struck with you. */
   spark: { fight: 2, boss: 10, duo: 20 },
+  /** Walking the streets, in steps of about a metre and seconds. A raised lantern shows more and is seen from further (HR2). */
+  streets: {
+    speed: 4.4, stroll: 1.2, chase: 3.8, body: 0.3, back: -3.2, front: 4,
+    notice: { lowered: 2.2, raised: 6 }, cone: 0.35, flash: 3.4, touch: 0.95, reach: { lowered: 3, raised: 6.8 },
+    /** How near the shy one lets you, how long it takes to come out, and how far a bell carries. */
+    shy: 3.4, coax: 2.2, bell: 16,
+    rest: 1.4, alert: 0.55, lost: 1.6, giveUp: 8.5, pick: 1.1, lamp: 1.7, herald: 3.2,
+  },
+  /** What a lost thing leaves you if you answer it well, and how many panes your lantern can hold. */
+  ask: { light: 10, panes: 6 },
   /** What a coven woman gives when you take her offer, and how far her mask cracks if you say what she lost. */
   offer: { light: 30, health: 0.6, breath: 6, known: 0.35 },
+} as const
+
+/** A night out (HR3, HR5, HR7): how much Light you carry, and what everything on the way costs or gives. */
+export const NIGHT = {
+  light: 100,
+  /** A flash that startles them, and being caught from behind. */
+  flash: 2, caught: 10,
+  /** What a lamp gives back, once a night each. */
+  lamp: { light: 12, health: 0.4, breath: 12 },
+  /** What the shy one leaves you. */
+  shy: 8,
+  /** Whoever was out stands up after the fight with this much of her health. */
+  stands: 0.25,
+  /** Beaten, you wake at the last lamp with at least this much Light. */
+  wake: 45,
 } as const
 
 /** What each setting does to the foes and to the lantern. */
@@ -55,6 +80,12 @@ export const FIVE_FIGHT = {
   small: { health: 110, power: 15, pace: 13, greed: 0.5 },
   big: { health: 190, power: 25, pace: 7, greed: 1 },
   hunter: { health: 120, power: 18, pace: 10, greed: 0.3 },
+} as const
+/** The streets' ordinary fights. Everything's lighter than the first fight with all five, because there are six in a night. */
+export const STREET_FIGHTS = {
+  small: { health: 74, power: 10, pace: 13, greed: 0.45 },
+  hunter: { health: 86, power: 12, pace: 10, greed: 0.35 },
+  big: { health: 125, power: 16, pace: 7, greed: 1 },
 } as const
 /** A Herald and her three masks. She moves twice a round: lightning for whoever last held the light, then a blow. */
 export const MASKS_FIGHT = {

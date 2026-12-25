@@ -52,3 +52,30 @@ it('hits everybody at once with a staff, without asking who', async () => {
   await at.click(at.named('Cold snap'))
   expect(at.now().foes.every((foe, i) => foe.health < before[i]!)).toBe(true)
 })
+
+/** They're all down, and Tansy's holding the light. */
+const cornered = async (mood: 'shy' | 'cross', friend = false) => {
+  if (friend) { await at.clear(); at = table('five', { bonds: [{ heroine: id('tansy'), tier: 'friend', bar: 10, perks: { friend: true, trusted: false, dating: false, trueLove: false } }] }) }
+  at.moment('tansy', fight => { Object.assign(fight, { offer: true, again: true, line: [id('bryony')] }); fight.light.now = 30; for (const foe of fight.foes) Object.assign(foe, { dazzled: true, mood }) })
+}
+it('talks one of them round, and takes its glass home', async () => {
+  await cornered('shy'); await at.draw()
+  await at.click(at.named('Talk to one')); expect(at.box.querySelector('[data-pick=foe]')).not.toBeNull()
+  await at.click(at.named('Never mind')); expect(at.named('Full Bloom')).toBeTruthy()
+  await at.click(at.named('Talk to one')); await at.click(at.named('Lost suitcase'))
+  expect(at.box.querySelector('.hw-deal')!.textContent).toContain('It\'s only socks'); expect(at.box.querySelector('.hw-nod')).toBeNull()
+  await at.click(at.named('Take your time')); expect(at.box.querySelector('.hw-thanks')!.textContent).toContain('All right, then')
+  await at.click(at.named('Its pane of Steel'))
+  expect(at.now().panes).toContain('steel'); expect(at.now().foes.find(foe => foe.id === 'big')!.health).toBe(0); expect(at.box.querySelector('.hw-deal')).toBeNull()
+})
+it('startles them if you say the wrong thing, and shows you what it was like', async () => {
+  await cornered('cross'); await at.draw()
+  await at.click(at.named('Talk to one')); await at.click(at.named('Lost umbrella')); await at.click(at.named('You poor thing'))
+  expect([...at.box.querySelectorAll('.hw-pop')].map(one => one.textContent)).toContain('Cross')
+  expect(at.now().foes.every(foe => foe.health > 0 && !foe.dazzled)).toBe(true)
+})
+it('has a friend nod at the answer she\'d try', async () => {
+  await cornered('cross', true); await at.draw()
+  await at.click(at.named('Talk to one')); await at.click(at.named('Lost clock'))
+  expect(at.box.querySelector('.hw-nod')!.textContent).toBe('Tansy nods'); expect(at.box.querySelector('.hw-know')!.textContent).toContain('I\'ll write it down')
+})

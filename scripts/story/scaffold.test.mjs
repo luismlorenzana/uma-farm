@@ -41,7 +41,7 @@ async function world(t, { plan = true, master = true } = {}) {
   const platform = join(root, 'uma-platform')
   if (plan) {
     await write(platform, {
-      'content/authoring/ranker/plan.json': {
+      'tier-plan.json': {
         boards: [
           { id: 'npcs', order: [{ tier: 'T1', characterId: 9_100_099 }] },
           { id: 'umas', order: [
@@ -68,12 +68,13 @@ async function world(t, { plan = true, master = true } = {}) {
       ] },
     })
   }
-  return { root, pack, platform, env: { STORY_DIR: pack, STORY_PLATFORM_DIR: platform } }
+  return { root, pack, platform, env: { STORY_DIR: pack, STORY_PLATFORM_DIR: platform,
+    ...(plan ? { STORY_RANKER_PLAN: join(platform, 'tier-plan.json') } : {}) } }
 }
 
 test('tier selection uses native Uma franchise slots and leaves an empty current tier empty', async (t) => {
   const { platform } = await world(t)
-  const path = join(platform, 'content/authoring/ranker/plan.json')
+  const path = join(platform, 'tier-plan.json')
   const plan = await readJson(path)
   plan.rankerCanon = { franchiseRankings: [{ id: 'uma', tiers: [{ tier: 'T1', slots: [
     { spot: 8, pick: { identity: 's900000102', outfitId: 900000102 } },
@@ -100,7 +101,7 @@ async function tree(dir) {
 
 test('Tier n is the Ranker’s umas board, in its order; a sister is s<outfitId>; no plan says to name the Umas', async (t) => {
   const { platform, env } = await world(t)
-  const plan = join(platform, 'content/authoring/ranker/plan.json')
+  const plan = join(platform, 'tier-plan.json')
   assert.deepEqual(await tierIds(1, plan), [id(2), id(1), id(3)])
   assert.deepEqual(await tierIds(2, plan), ['s900000102'])
   await assert.rejects(tierIds(3, plan), /Tier 3 is empty on the Ranker's umas board.*--ids/)
@@ -191,7 +192,7 @@ test('no master data: a dry run lists by id, a real run is refused before it wri
 
 test('no plan: --tier says to name the Umas; the command line names them one way', async (t) => {
   const { env } = await world(t, { plan: false })
-  await assert.rejects(scaffold({ tier: '1', env, log: quiet }), /No Ranker plan at .*--ids <id,…>/)
+  await assert.rejects(scaffold({ tier: '1', env, log: quiet }), /stories:import-canon.*--ids/)
   assert.deepEqual(parseArgs(['--tier', '1', '--dry-run']), { dryRun: true, tier: '1' })
   assert.deepEqual(parseArgs(['--', '--ids', `${id(1)},${id(2)}`, '--from', 'x']), { dryRun: false, ids: `${id(1)},${id(2)}`, from: 'x' })
   assert.throws(() => parseArgs(['--dry-run']), /Name the Umas: --tier <n> or --ids <id,…>/)

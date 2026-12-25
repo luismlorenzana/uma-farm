@@ -54,7 +54,7 @@ beforeAll(async () => {
   await writeFile(join(dir, 'content/story-release/story/notes.json'), '{}')
   await writeFile(join(dir, 'content/story-release/notes.txt'), 'not served')
   // As the dev server runs it: the folder from the API's working directory, an empty bucket variable naming none.
-  release = await serve(storyPackModule({ STORY_BUCKET: '' }, join(dir, 'apps/api')))
+  release = await serve(storyPackModule({ STORY_BUCKET: '', STORY_DIR: join(dir, 'content/story-release') }, join(dir, 'apps/api')))
   // As production runs before the bucket: no bucket named, and no folder in the container.
   empty = await serve(storyPackModule({}, join(dir, 'container/srv/app')))
 })

@@ -6,13 +6,13 @@ Newly compiled editions bind the packaged roster envelope to the story and stand
 with the same Ranker placement therefore gets a new edition ID and uses the normal verified morning cutover. Preserve
 published night variant IDs and contents for replay when preparing a new story pack.
 
-| Ranker group | Town and farm | Save sector |
-|---|---|---|
-| UMA | Willowmere and Summerfield | town-1 |
-| GEN | Rookhaven and Oakfield | town-2 |
-| HSR | Heronsford and Reedfield | town-5 |
-| WUWA | Emberwick and Amberfield | town-4 |
-| ZZZ | Larkcliff and Highfield | town-3 |
+| Town and farm | Save sector |
+|---|---|
+| Willowmere and Summerfield | town-1 |
+| Rookhaven and Oakfield | town-2 |
+| Heronsford and Reedfield | town-5 |
+| Emberwick and Amberfield | town-4 |
+| Larkcliff and Highfield | town-3 |
 
 Rows follow the daytime itinerary. Each town keeps its save sector and roster when the order changes.
 

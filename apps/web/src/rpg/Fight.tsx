@@ -1,9 +1,8 @@
 import { rpg } from '@farm/domain'
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
-import { fighterOf } from './cast'
 import { Cracking, Glass } from './Glass'
-import { useHost } from './host'
-import { Alone, Commands, Deal, FoeTag, LanternPanel, Lost, Offer, Party, TurnLine, Won, type Pick } from './Hud'
+import { useFighter, useHost } from './host'
+import { Alone, Commands, Asking, Deal, FoeTag, LanternPanel, Lost, Offer, Party, TurnLine, Won, type Pick } from './Hud'
 import type { SoundName } from './sound'
 import type { Arena } from './stage/arena'
 import { GLASS } from './theme'
@@ -15,7 +14,7 @@ const W = WORDS.fight
 const THEIRS = new Set<rpg.FightEvent['is']>(['round', 'turn', 'nip', 'swing', 'blow', 'bolt', 'rise', 'open', 'doze', 'crack'])
 type Kind = 'plain' | 'weak' | 'loss' | 'word' | 'good'
 interface Pop { id: number; at: string; text: string; kind: Kind }
-type Says = keyof typeof WORDS.says
+export type Says = keyof typeof WORDS.says
 
 /** What the screen should show once one event has landed. The rules are already ahead; the picture catches up. */
 function reflect(view: rpg.Fight, event: rpg.FightEvent, now: rpg.Fight): rpg.Fight {
@@ -40,7 +39,10 @@ function reflect(view: rpg.Fight, event: rpg.FightEvent, now: rpg.Fight): rpg.Fi
     case 'rekindle': return { ...hero(event.who, { health: event.health, dazzled: false }), light: { ...view.light, now: event.left }, lantern: { ...view.lantern, used: true } }
     case 'draw': return { ...view, lantern: { used: true, drawn: true } }
     case 'bloom': return { ...view, offer: false, foes: view.foes.map(one => ({ ...one, health: event.left[one.id] ?? one.health, dazzled: false, trouble: null })) }
-    case 'rise': return foe(event.who, { dazzled: false, wary: true })
+    case 'rise': return foe(event.who, { dazzled: false, trouble: null, wary: !event.bare })
+    case 'asked': return { ...view, offer: false }
+    case 'spoke': return { ...view, asking: null }
+    case 'thanks': return { ...view, asking: null, panes: now.panes, light: { ...view.light, now: event.left } }
     case 'open': return foe(event.who, { wary: false })
     case 'doze': return foe(event.who, { trouble: null })
     case 'crack': return foe(event.who, { health: event.left })
@@ -56,12 +58,13 @@ function reflect(view: rpg.Fight, event: rpg.FightEvent, now: rpg.Fight): rpg.Fi
   }
 }
 
-export function Fight({ arena, onDone }: { arena: Arena; onDone: (report: rpg.BattleReport) => void }) {
-  const { state, send, sound } = useHost(), saved = state.fight!
+/** One fight on a stage that's already open. `known` is what's been said tonight, so nobody explains the same thing twice. */
+export function Fight({ arena, onDone, known }: { arena: Arena; onDone: (report: rpg.BattleReport) => void; known?: Set<Says> }) {
+  const { state, send, sound } = useHost(), fighterOf = useFighter(), saved = state.fight!
   const [view, setView] = useState(saved.now), [busy, setBusy] = useState(true), [over, setOver] = useState<rpg.Fight['over']>(null)
-  const [pick, setPick] = useState<Pick | null>(null), [open, setOpen] = useState(false), [pops, setPops] = useState<Pop[]>([]), [line, setLine] = useState<{ who: string; text: string } | null>(null), [about, setAbout] = useState<string | null>(null)
+  const [pick, setPick] = useState<Pick | null>(null), [open, setOpen] = useState(false), [asking, setAsking] = useState(false), [pops, setPops] = useState<Pop[]>([]), [line, setLine] = useState<{ who: string; text: string } | null>(null), [about, setAbout] = useState<string | null>(null)
   const [focus, setFocus] = useState<string | null>(null), [cut, setCut] = useState<{ who: string; title: string; mask?: true } | null>(null)
-  const layer = useRef<HTMLDivElement>(null), said = useRef(new Set<Says>()), chain = useRef(0), count = useRef(0), stepped = useRef<string | null>(null), live = useRef(true)
+  const layer = useRef<HTMLDivElement>(null), said = useRef(known ?? new Set<Says>()), chain = useRef(0), count = useRef(0), stepped = useRef<string | null>(null), live = useRef(true)
   const many = view.heroes.length > 1, lead = view.heroes[0]!.id, hero = rpg.holder(view) ?? view.heroes.find(one => one.health > 0) ?? view.heroes[0]!, who = fighterOf(hero.id), standing = rpg.standing(view.foes)
 
   const pop = useCallback((at: string, text: string, kind: Kind) => setPops(list => [...list.slice(-9), { id: ++count.current, at, text, kind }]), [])
@@ -72,7 +75,7 @@ export function Fight({ arena, onDone }: { arena: Arena; onDone: (report: rpg.Ba
   const tell = useCallback((event: rpg.FightEvent, seen: rpg.Fight) => {
     const hear = (name: SoundName) => sound.play(name), many = seen.heroes.length > 1, holder = seen.turn ?? seen.heroes[0]!.id
     switch (event.is) {
-      case 'turn': chain.current = 0; sound.layers(2); hear('turn.hers'); if (seen.round === 1) say(seen.foes.some(foe => foe.masks) ? 'herald' : many ? 'five' : 'first', event.who); if (seen.light.now <= seen.light.most * 0.4) say('low', event.who); break
+      case 'turn': chain.current = 0; sound.layers(2); hear('turn.hers'); if (seen.round === 1) { const opening = ({ masks: 'herald', five: 'five', first: 'first' } as const)[seen.encounter]; if (opening) say(opening, event.who) }; if (seen.light.now <= seen.light.most * 0.4) say('low', event.who); break
       case 'hit':
         if (event.how === 'colour' || event.how === 'part') hear('cast')
         hear(event.weak ? 'hit.weak' : event.element ? 'hit.dull' : 'hit.blade'); pop(event.at, String(event.amount), event.weak ? 'weak' : 'plain')
@@ -89,6 +92,8 @@ export function Fight({ arena, onDone }: { arena: Arena; onDone: (report: rpg.Ba
         else if (event.how === 'take') for (const one of event.mask === 1 ? ['lantern'] : rpg.standing(seen.heroes).map(one => one.id)) pop(one, '+', 'good')
         break
       }
+      case 'spoke': pop(event.who, W.moods[event.mood], event.well ? 'word' : 'loss'); if (!event.well) setLine({ who: event.who, text: WORDS.ask[event.mood].badly }); break
+      case 'thanks': if (event.pick === 'light') pop('lantern', '+' + rpg.NUMBERS.ask.light, 'good'); break
       case 'mask': pop(event.who, String(event.amount), 'weak'); break
       case 'again': hear('kindle'); if (!many) { pop(event.who, W.again, 'word'); say('again', event.who) } break
       case 'pass': hear('pass'); sound.layers(Math.min(4, 2 + event.count)); pop(event.to, `${W.chain} +${Math.round(event.count * rpg.NUMBERS.pass.step * 100)}%`, 'word'); break
@@ -134,8 +139,9 @@ export function Fight({ arena, onDone }: { arena: Arena; onDone: (report: rpg.Ba
     }
     if (!live.current) return
     if (now.over) await arena.settle()
-    else if (now.deal === null) arena.pose(now.foes)
-    else arena.lean(now.foes[0]!.id)
+    else arena.pose(now.foes)
+    const talking = now.deal !== null ? now.foes[0]!.id : now.asking?.foe
+    if (talking && !now.over) arena.lean(talking)
     arena.hurry = false
     setView(now)
     if (now.over === 'won') { sound.music('music.win'); sound.layers(2); sound.play('won'); sound.play('city.returns'); await arena.won() }
@@ -143,8 +149,8 @@ export function Fight({ arena, onDone }: { arena: Arena; onDone: (report: rpg.Ba
     if (!live.current) return
     // The moment an idea is first useful, somebody says so.
     const friend = now.again && rpg.helpers(now)[0]
-    if (friend && !now.offer) say('pass', friend.id)
-    else if (now.turn && now.heroes.length > 1 && !now.offer && rpg.missing(now)) say('glass', now.turn)
+    if (friend && !now.offer && !now.asking) say('pass', friend.id)
+    else if (now.turn && now.heroes.length > 1 && !now.offer && !now.asking && rpg.missing(now)) say('glass', now.turn)
     setFocus(null); setOver(now.over); setBusy(false)
   }, [arena, say, sound, tell])
 
@@ -152,12 +158,12 @@ export function Fight({ arena, onDone }: { arena: Arena; onDone: (report: rpg.Ba
   const begin = useCallback((fight: rpg.Fight, fresh: boolean) => {
     arena.hang(); arena.shine(3.4); void arena.flood(0, 1)
     const set = (from: rpg.Fight) => arena.set(from.heroes.map(one => ({ who: fighterOf(one.id), hero: one })), from.foes, false), shot = fight.heroes.length > 1 ? 'team' : 'choose'
-    if (!fresh) { set(fight); setView(fight); arena.jump(shot); if (fight.deal !== null) arena.lean(fight.foes[0]!.id); setOver(fight.over); setBusy(false); sound.music(fight.over ? null : 'music.fight'); return }
-    const start = rpg.prepare(saved.order)
-    const before: rpg.Fight = { ...start, light: { ...start.light, now: start.light.most }, turn: null, heroes: start.heroes.map(one => ({ ...one, health: one.most.health, dazzled: false })), foes: start.foes.map(one => ({ ...one, swinging: false })) }
+    if (!fresh) { set(fight); setView(fight); arena.jump(shot); { const talking = fight.deal !== null ? fight.foes[0]!.id : fight.asking?.foe; if (talking) arena.lean(talking) } setOver(fight.over); setBusy(false); sound.music(fight.over ? null : 'music.fight'); return }
+    const start = rpg.prepare(saved.order), places = rpg.lineUp(saved.order)
+    const before: rpg.Fight = { ...start, light: places.light, turn: null, heroes: places.heroes, foes: start.foes.map(one => ({ ...one, swinging: false })) }
     set(before); setView(before); arena.jump('wide'); sound.music('music.fight'); sound.layers(1)
     void arena.wait(fight.heroes.length > 1 ? 900 : 420).then(() => show(start, before))
-  }, [arena, saved.order, show, sound])
+  }, [arena, fighterOf, saved.order, show, sound])
   useEffect(() => { live.current = true; begin(saved.now, saved.moves.length === 0); return () => { live.current = false } },
     // Only when it opens: after that, moves drive it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -181,7 +187,7 @@ export function Fight({ arena, onDone }: { arena: Arena; onDone: (report: rpg.Ba
     if (busy) return
     const before = view, reply = send({ type: 'rpg/move', move })
     if (!reply.ok) { sound.play('turn.no'); setLine({ who: hero.id, text: reply.why }); return }
-    setPick(null); setOpen(false); setLine(null); sound.play('turn.confirm')
+    setPick(null); setAsking(false); setOpen(false); setLine(null); sound.play('turn.confirm')
     return show(reply.state.fight!.now, before)
   }
   /** Who a command can go to. One answer needs no question. */
@@ -207,27 +213,31 @@ export function Fight({ arena, onDone }: { arena: Arena; onDone: (report: rpg.Ba
     if (text) press.current.timer = window.setTimeout(() => { press.current.shown = true; setAbout(text) }, 420)
   }
   const letGo = () => { clearTimeout(press.current.timer); setAbout(null) }
-  const swinging = standing.find(foe => foe.swinging), helpers = view.again ? rpg.helpers(view).map(one => one.id) : [], choosing = !busy && !over && !view.offer && view.deal === null
-  const toFoe = choosing && pick !== null && !forFriend(pick), toFriend = choosing && pick !== null && forFriend(pick)
+  const swinging = standing.find(foe => foe.swinging), helpers = view.again ? rpg.helpers(view).map(one => one.id) : [], talk = !busy && !over && (view.deal !== null || view.asking !== null), choosing = !busy && !over && !view.offer && !talk
+  // Whom to talk to: one of them, unless there's only one.
+  const ask = () => { if (standing.length === 1) void act({ do: 'ask', at: standing[0]!.id }); else setAsking(true) }
+  const toFoe = (choosing && pick !== null && !forFriend(pick)) || (asking && !busy && view.offer), toFriend = choosing && pick !== null && forFriend(pick)
 
-  return <div ref={layer} className="hw-layer hw-fight" style={{ '--hers': GLASS[hero.element].hue } as CSSProperties} data-busy={busy || undefined} data-many={many || undefined} data-pick={toFoe ? 'foe' : toFriend ? 'friend' : undefined} data-offer={(!busy && (view.offer || view.deal !== null)) || undefined} data-low={(!over && view.light.now <= view.light.most * 0.3) || undefined}
+  return <div ref={layer} className="hw-layer hw-fight" style={{ '--hers': GLASS[hero.element].hue } as CSSProperties} data-busy={busy || undefined} data-many={many || undefined} data-pick={toFoe ? 'foe' : toFriend ? 'friend' : undefined} data-offer={(!busy && ((view.offer && !asking) || talk)) || undefined} data-low={(!over && view.light.now <= view.light.most * 0.3) || undefined}
     onPointerDown={event => { hold(event); if (busy && !over) arena.hurry = true }} onPointerUp={letGo} onPointerCancel={letGo} onPointerLeave={letGo}
     onClickCapture={event => { if (press.current.shown) { event.stopPropagation(); press.current.shown = false } }}>
     {swinging && !over && <svg className="hw-arrow" aria-hidden="true"><defs><marker id="hw-tip" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#c2255a" /></marker></defs><path data-arrow={swinging.id} markerEnd="url(#hw-tip)" /></svg>}
     {!over && <TurnLine view={view} />}
-    {standing.map(foe => <FoeTag key={foe.id} foe={foe} view={view} aside={focus !== null && focus !== foe.id} target={toFoe} onTap={() => void act({ do: pick!, at: foe.id })} />)}
+    {standing.map(foe => <FoeTag key={foe.id} foe={foe} view={view} aside={(focus !== null && focus !== foe.id) || (talk && view.asking !== null && view.asking.foe !== foe.id)} target={toFoe} onTap={() => void act({ do: asking ? 'ask' : pick!, at: foe.id })} />)}
     {swinging && !over && <p className="hw-warning">{W.goingFor}</p>}
     {pops.map(one => <span key={one.id} data-at={one.at} className={'hw-pop hw-pop-' + one.kind} onAnimationEnd={() => setPops(list => list.filter(other => other.id !== one.id))}><b>{one.text}</b></span>)}
     {line && !over && <p data-at={line.who} data-foe={view.foes.some(foe => foe.id === line.who) || undefined} className="hw-say" key={line.text}><span>{line.text}</span></p>}
 
     {!over && <LanternPanel view={view} open={open && choosing} usable={choosing && !view.lantern.used} hint={choosing && !view.lantern.used && many && rpg.missing(view) !== undefined && view.tint === null} target={toFriend && (pick === 'guard' || hero.part === 'shield')} onToggle={lantern} onMove={move => void act(move)} />}
     {!over && (many ? <Party view={view} busy={busy} helpers={helpers} pick={toFriend ? 'friend' : choosing && view.again ? 'pass' : null} onTap={friend} /> : <Alone hero={view.heroes.find(one => one.id === lead)!} who={who} />)}
-    {!over && <Commands view={view} hero={hero} who={who} pick={pick} busy={busy || view.offer || view.deal !== null} onPick={choose} />}
+    {!over && !asking && <Commands view={view} hero={hero} who={who} pick={pick} busy={busy || view.offer || talk} onPick={choose} />}
     {!busy && view.deal !== null && <Deal view={view} onMove={move => void act(move)} />}
-    {!busy && view.offer && <Offer onMove={move => void act(move)} />}
+    {!busy && view.asking && <Asking view={view} onMove={move => void act(move)} />}
+    {!busy && view.offer && !asking && <Offer view={view} onMove={move => void act(move)} onAsk={ask} />}
+    {!busy && view.offer && asking && <div className="hw-whom"><b>{W.whom}</b><button type="button" className="hw-command" onClick={() => setAsking(false)}>{W.nevermind}</button></div>}
     {cut && <div className={'hw-cut' + (cut.mask ? ' hw-crack' : '')}>{cut.mask ? <Cracking from={GLASS[view.foes[0]!.element].hue} title={cut.title} /> : <Glass who={fighterOf(cut.who)} hues={cut.title === W.duo ? [GLASS[hero.element].hue, '#ffc870', '#f6f3ec'] : view.heroes.map(one => GLASS[one.element].hue)} title={cut.title} fast {...(cut.title === W.fullBloom && many && { team: view.heroes.filter(one => one.health > 0 && one.id !== cut.who).map(one => fighterOf(one.id)) })} />}</div>}
     {about && <p className="hw-about" role="status">{about}</p>}
     {over === 'won' && <Won view={view} onDone={leave} />}
-    {over === 'lost' && <Lost view={saved.now} onAgain={again} />}
+    {over === 'lost' && <Lost view={saved.now} onAgain={again} {...(state.night && { onLamp: leave })} />}
   </div>
 }

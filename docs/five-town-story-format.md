@@ -1,5 +1,10 @@
 # Five-town story format for FX5
 
+> **The retired Valley edition's story format.** It builds on that edition's cast of fifty, its five towns and its save
+> sectors, and is kept for the code that still reads it. The installed game is the Lanternwell edition: its story comes
+> from the Lanternwell book through the compiler ([build plan](design/lanternwell-build.md)), and its story canon is the
+> Farm's own canon in the private uma-canon workspace.
+
 For release membership, follow [Farm tier releases](tier-releases.md). The format below applies to the full FX5 authoring candidate. Tier 1 uses the ten current Tier 1 actors in each town, with scoped release data and sparse office staffing.
 
 FX5 can author against this contract. It extends the current Farm story files and keeps the existing fifty's cast entries, dialogue, routes, jobs, notes, and opening in their current form. Examples use invented actors, houses, and lines.

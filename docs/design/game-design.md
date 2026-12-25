@@ -1,5 +1,10 @@
 # The game's design
 
+> **The retired Valley edition.** This is the design of the farm game the installed title replaced, kept for its
+> farm-scale studies. The installed game is the Lanternwell edition: [game systems](lanternwell-systems.md),
+> [build plan](lanternwell-build.md) and [the five cities](lanternwell-road-cities.md). Its story canon is the Farm's own
+> canon in the private uma-canon workspace.
+
 Uma Farm is a private landscape farm-life game. You reclaim a farm, meet the retired racers who live in town, and invite them to help. As they build up their skills and take over routine jobs, the farmer can spend more of the day with them. [Game mechanics](../game-mechanics.md) sets out the current rules, costs and unlocks. [Page view](../pages/game-design.html).
 
 ## The game in one line

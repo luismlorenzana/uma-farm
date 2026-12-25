@@ -2,7 +2,8 @@
 import { rpg } from '@farm/domain'
 import { useEffect, useRef, type CSSProperties } from 'react'
 import { drawHeroine, POSES } from './art/paper'
-import { fighterOf, type Fighter } from './cast'
+import type { Fighter } from './cast'
+import { useFighter } from './host'
 import { Half, Mark, Said } from './parts'
 import { GLASS } from './theme'
 import { WORDS } from './words'
@@ -23,6 +24,7 @@ const STYLE = { blade: 'M3 21l4-4L19 3l2 0 0 2L8 18l-3 4zM4 14l6 6', shot: 'M5 3
 const StyleMark = ({ style }: { style: rpg.Style }) => <svg viewBox="0 0 24 24" aria-hidden="true"><path d={STYLE[style]} fill={style === 'spell' ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2.6" strokeLinejoin="round" /></svg>
 
 export function TurnLine({ view }: { view: rpg.Fight }) {
+  const fighterOf = useFighter()
   return <ol className="hw-line" data-about={WORDS.about.line} aria-label={W.next}>{rpg.nextUp(view, view.heroes.length > 1 ? 8 : 6).map((id, i) => {
     const foe = view.foes.find(one => one.id === id), hero = view.heroes.find(one => one.id === id), element = (foe ?? hero)!.element
     return <li key={i} data-foe={foe ? '' : undefined} data-down={foe?.dazzled || undefined} style={{ '--hue': GLASS[element].hue } as CSSProperties}>{foe ? <Thing thing={foe.thing} /> : <Mark element={element} />}<span className="hw-sr">{foe ? WORDS.thing[foe.thing] : fighterOf(id).name}</span></li>
@@ -55,7 +57,7 @@ export function Face({ who, down = false }: { who: Fighter; down?: boolean }) {
 }
 /** The five along the bottom. When she can go again, tapping a friend passes her the light. */
 export function Party({ view, pick, busy, helpers, onTap }: { view: rpg.Fight; pick: 'friend' | 'pass' | null; busy: boolean; helpers: readonly string[]; onTap: (id: string) => void }) {
-  const storm = rpg.standing(view.foes).some(foe => foe.plan === 'storm' && foe.bolt && !foe.dazzled)
+  const fighterOf = useFighter(), storm = rpg.standing(view.foes).some(foe => foe.plan === 'storm' && foe.bolt && !foe.dazzled)
   return <div className="hw-party">{view.heroes.map(hero => {
     const who = fighterOf(hero.id), out = hero.health <= 0, can = !busy && (pick === 'friend' ? !out : pick === 'pass' ? rpg.whyNot(view, { do: 'pass', at: hero.id }) === null : false)
     return <button type="button" key={hero.id} className="hw-face" style={{ '--hue': GLASS[hero.element].hue } as CSSProperties} disabled={busy || !pick || out} data-turn={view.turn === hero.id || undefined} data-out={out || undefined} data-floored={hero.dazzled || undefined}
@@ -73,10 +75,10 @@ export function Party({ view, pick, busy, helpers, onTap }: { view: rpg.Fight; p
 /** A Heroine alone: just her bars. */
 export const Alone = ({ hero, who }: { hero: rpg.Hero; who: Fighter }) => <div className="hw-her" data-about={WORDS.about.her}><Mark element={hero.element} /><b>{who.name}</b><meter aria-label="Health" value={hero.health} max={hero.most.health} /><meter className="hw-breath" aria-label={W.breath} value={hero.breath} max={hero.most.breath} /></div>
 
-const Lantern = () => <svg viewBox="0 0 80 96" aria-hidden="true"><path d="M28 3h24v9H28zM31 85h18v8H31z" fill="#17161a" /><path d="M24 11h32q16 15 16 37T56 86H24Q8 70 8 48t16-37z" fill="#ffd98f" stroke="#17161a" strokeWidth="4" /><path d="M10 33h60M10 64h60M26 12v74M54 12v74" stroke="#17161a" strokeWidth="3" /></svg>
+export const Lantern = () => <svg viewBox="0 0 80 96" aria-hidden="true"><path d="M28 3h24v9H28zM31 85h18v8H31z" fill="#17161a" /><path d="M24 11h32q16 15 16 37T56 86H24Q8 70 8 48t16-37z" fill="#ffd98f" stroke="#17161a" strokeWidth="4" /><path d="M10 33h60M10 64h60M26 12v74M54 12v74" stroke="#17161a" strokeWidth="3" /></svg>
 /** The lantern. In a team fight it's yours to use once a round: a pane, a rescue, or drawn in. */
 export function LanternPanel({ view, open, usable, hint, target, onToggle, onMove }: { view: rpg.Fight; open: boolean; usable: boolean; hint: boolean; target: boolean; onToggle: () => void; onMove: (move: rpg.Move) => void }) {
-  const low = view.light.now <= view.light.most * 0.4, out = view.heroes.filter(hero => hero.health <= 0)
+  const fighterOf = useFighter(), low = view.light.now <= view.light.most * 0.4, out = view.heroes.filter(hero => hero.health <= 0)
   const inner = <><Lantern /><b>{view.light.now}</b><meter aria-label={W.light} value={view.light.now} max={view.light.most} /></>
   if (view.heroes.length === 1) return <div className="hw-lantern" data-low={low || undefined} data-about={WORDS.about.light}>{inner}</div>
   const act = (move: rpg.Move, key: string, about: string, label: string, children: React.ReactNode, hue?: string) => {
@@ -110,10 +112,25 @@ export function Commands({ view, hero, who, pick, busy, onPick }: { view: rpg.Fi
   </div>
 }
 
-export const Offer = ({ onMove }: { onMove: (move: rpg.Move) => void }) => <section className="hw-offer">
+export const Offer = ({ view, onMove, onAsk }: { view: rpg.Fight; onMove: (move: rpg.Move) => void; onAsk: () => void }) => <section className="hw-offer">
   <button type="button" onClick={() => onMove({ do: 'bloom' })}><b>{W.fullBloom}</b><span>{W.fullBloomNote}</span></button>
+  {rpg.canAsk(view) && <button type="button" className="hw-askher" onClick={onAsk}><b>{W.ask}</b><span>{W.askNote}</span></button>}
   <button type="button" onClick={() => onMove({ do: 'hold' })}><b>{W.notYet}</b><span>{W.notYetNote}</span></button>
 </section>
+
+/** Talking to a lost thing that's on the floor: what it says, three ways to answer, and how it thanks you. If whoever's
+ * holding the light is your friend, she nods at the answer she'd try. */
+export function Asking({ view, onMove }: { view: rpg.Fight; onMove: (move: rpg.Move) => void }) {
+  const fighterOf = useFighter(), foe = view.foes.find(one => one.id === view.asking!.foe)!, talk = WORDS.ask[foe.mood], hint = rpg.whisper(view), her = hint && view.turn ? fighterOf(view.turn) : null
+  const thing = foe.thing as 'umbrella', glass = GLASS[foe.element]
+  if (view.asking!.step === 'thanks') return <section className="hw-deal hw-thanks"><p><b>{WORDS.thing[foe.thing]}</b>{talk.well}</p>
+    {rpg.hasGlass(view) && <button type="button" onClick={() => onMove({ do: 'thanks', pick: 'glass' })}><b>{W.herGlass(glass.name)}</b><i style={{ color: glass.hue }}><Mark element={foe.element} /></i></button>}
+    <button type="button" onClick={() => onMove({ do: 'thanks', pick: 'light' })}><b>{W.herLight}</b><span>+{rpg.NUMBERS.ask.light} {W.light}</span></button>
+  </section>
+  return <section className="hw-deal hw-asking"><p><b>{WORDS.thing[foe.thing]}</b>{talk[thing]}</p>
+    {(['kind', 'cheeky', 'plain'] as const).map(how => <button type="button" key={how} className={hint === how ? 'hw-know' : undefined} onClick={() => onMove({ do: 'answer', how })}><b>{talk[how]}</b>{hint === how && her && <span className="hw-nod"><Face who={her} />{W.nod(her.name)}</span>}</button>)}
+  </section>
+}
 
 /** She leans in and makes you an offer. */
 export function Deal({ view, onMove }: { view: rpg.Fight; onMove: (move: rpg.Move) => void }) {
@@ -130,4 +147,4 @@ export function Won({ view, onDone }: { view: rpg.Fight; onDone: () => void }) {
   return <section className="hw-card hw-card-won"><h2>{boss ? WORDS.won.herald : WORDS.won.title}</h2><p>{alone && <Mark element={pane} />} {alone ? WORDS.won.first(GLASS[pane].name) : boss ? WORDS.won.freed : view.heroes.every(hero => hero.health > 0) ? WORDS.won.five : WORDS.won.some}</p><button type="button" className="hw-command hw-on" onClick={onDone}>{WORDS.won.button}</button></section>
 }
 /** The end, and straight back in: from the mask you'd reached, or from the start. */
-export const Lost = ({ view, onAgain }: { view: rpg.Fight; onAgain: (from: 'start' | 'mask') => void }) => <section className="hw-card hw-card-lost"><h2>{view.light.now > 0 ? WORDS.lost.guttered : WORDS.lost.out}</h2><p>“<Said text={WORDS.lost.hint[rpg.whatHappened(view)].replace('our colours', view.heroes.length > 1 ? 'our colours' : 'my colour')} />”</p>{view.foes[0]!.mask > 0 ? <div><button type="button" className="hw-command hw-on" onClick={() => onAgain('mask')}>{WORDS.lost.fromMask[view.foes[0]!.mask]}</button><button type="button" className="hw-command" onClick={() => onAgain('start')}>{WORDS.lost.start}</button></div> : <button type="button" className="hw-command hw-on" onClick={() => onAgain('start')}>{WORDS.lost.button}</button>}</section>
+export const Lost = ({ view, onAgain, onLamp }: { view: rpg.Fight; onAgain: (from: 'start' | 'mask') => void; onLamp?: () => void }) => <section className="hw-card hw-card-lost"><h2>{view.light.now > 0 ? WORDS.lost.guttered : WORDS.lost.out}</h2><p>“<Said text={WORDS.lost.hint[rpg.whatHappened(view)].replace('our colours', view.heroes.length > 1 ? 'our colours' : 'my colour')} />”</p><div>{view.foes[0]!.mask > 0 ? <><button type="button" className="hw-command hw-on" onClick={() => onAgain('mask')}>{WORDS.lost.fromMask[view.foes[0]!.mask]}</button><button type="button" className="hw-command" onClick={() => onAgain('start')}>{WORDS.lost.start}</button></> : <button type="button" className="hw-command hw-on" onClick={() => onAgain('start')}>{WORDS.lost.button}</button>}{onLamp && <button type="button" className="hw-command" onClick={onLamp}>{WORDS.lost.lamp}</button>}</div></section>

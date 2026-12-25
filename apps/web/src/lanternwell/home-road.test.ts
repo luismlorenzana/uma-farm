@@ -56,7 +56,7 @@ it('settles Home dates once and freezes the selected party, Spark, fitting and r
   await work('cook', lotId(farm, 'greens', 1))
   const ration = lotId(farm, 'ration', 1)
   const iron = lotId(farm, 'iron', 1)
-  await expect(book('fern', 2)).rejects.toThrow('friendship route')
+  await expect(book('fern', 2)).rejects.toThrow('Courtship is unavailable for this resident.')
   await expect(book('ivy', 2)).rejects.toThrow('Build the relationship')
   await expect(book('reed', 9)).rejects.toThrow('next seven nights')
   await book('reed', 2)

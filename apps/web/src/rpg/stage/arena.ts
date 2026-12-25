@@ -10,7 +10,8 @@ import { drawHeroine, drawThing, POSES, THING_POSES, type Pose, type ThingPose }
 import { herald, type Fighter } from '../cast'
 import { AMBER, GLASS, HIT } from '../theme'
 import { Figure, type Moods } from './figure'
-import { buildStreet, glowTexture, inTheHollow, LIGHT, newReveal, OBSTACLES, streetScene, type Street } from './street'
+import { Roam, type RoamEvents } from './roam'
+import { buildStreet, glowTexture, inTheHollow, LIGHT, newReveal, OBSTACLES, streetScene, type Street, type Tonight } from './street'
 
 const NO_PACK: LookAssets = { index: async () => ({ version: 1, kit: { path: '', bytes: 0, sha256: '' }, cast: {} }), kit: async () => new ArrayBuffer(0), sprite: async () => null }
 type Ease = (t: number) => number
@@ -40,7 +41,13 @@ export interface OnScreen { x: number; y: number; top: number }
 export class Arena {
   private readonly stage: LookStage
   private readonly reveal = newReveal()
-  private readonly street: Street
+  private street: Street
+  /** Where on the street the fight's happening, so the picture can stay in the middle. */
+  private base = 0
+  private pools: readonly (readonly [number, number, number])[] = []
+  private readonly shineMap = glowTexture()
+  /** Walking a region's streets, when you are. */
+  roam: Roam | null = null
   private readonly soft = softShadow()
   private readonly light = new Group()
   private readonly halo: Mesh<PlaneGeometry, MeshBasicMaterial>
@@ -177,6 +184,7 @@ export class Arena {
 
     this.street.animate(this.clock)
     const bob = Math.sin(this.clock * 2) * 0.07
+    if (this.roam && this.walking) { this.roam.update(ms, face); this.follow() }
     if (this.walking) this.light.position.set(this.walker.x, 1.35 + bob + (this.reach > 4 ? 0.75 : 0), this.walker.z)
     this.light.position.y += this.walking ? 0 : (1.7 + bob - this.light.position.y) * k
     this.light.rotation.y = face; this.light.rotation.z = Math.sin(this.clock * 1.6) * 0.06
@@ -203,7 +211,7 @@ export class Arena {
   /** For slow phones: fewer effects, the same picture. */
   lighter() { this.stage.useTier('saver'); this.stage.life.sway = false; this.stage.apply(); this.stage.presetCamera = false }
   dispose() {
-    this.stage.stop(); this.onFrame = null
+    this.stage.stop(); this.onFrame = null; this.roam?.dispose(); this.roam = null; this.shineMap.dispose()
     for (const tween of this.tweens) tween.done()
     this.tweens.clear(); this.clear()
     this.street.dispose(); for (const one of this.made) one.dispose(); this.shards.dispose()
@@ -219,8 +227,14 @@ export class Arena {
   // ── the camera and the lantern ──
   camera(name: keyof typeof SHOTS, pace = 5) { this.aim = { ...SHOTS[name] }; this.pace = pace }
   jump(name: keyof typeof SHOTS) { this.camera(name); this.shot = { ...this.aim } }
-  /** She leans in to make an offer, on the right, with room on the left for what she says. */
-  lean(id: string) { const foe = this.at(id); foe.mood('offer', 260); this.close(foe.root.position, { x: foe.root.position.x - 2.4, y: 2, distance: 8.5, azimuth: -10, roll: 0 }); this.pace = 4 }
+  /** Somebody's talking to you, on the right, with room on the left for what's said. A coven woman leans in. A lost thing comes
+   * out in front of the others. */
+  lean(id: string) {
+    const { figure: foe, spec } = this.foes.get(id)!, at = foe.root.position
+    if (spec.masks) foe.mood('offer', 260)
+    else { foe.relax(false, 260); if (Math.hypot(at.x - TALK.x, at.z - TALK.z) > 0.1) void this.hop(foe, TALK.x, TALK.z, 260, 0.5) }
+    this.close(spec.masks ? at : TALK, { x: (spec.masks ? at.x : TALK.x) - 2.4, y: spec.masks ? 2 : 1.6, distance: 8.5, azimuth: -10, roll: 0 }); this.pace = 4
+  }
   private close(at: Vector3, more: Partial<Shot> = {}) { this.aim = { x: at.x - 0.9, y: 1.6, z: at.z, elevation: 6, azimuth: 8, distance: 8.6, fov: 32, roll: -3.5, ...more }; this.pace = 11 }
   /** How far the lantern's colour reaches. */
   shine(reach: number) { this.reach = reach }
@@ -234,9 +248,60 @@ export class Arena {
     }, EASE.both)
   }
   /** The lantern hangs behind her for the fight. */
-  hang() { this.walking = false; this.glow(1); this.light.position.set(this.lamp[0], 1.7, this.lamp[1]) }
+  hang() { this.walking = false; this.key(0); this.glow(1); this.light.position.set(this.lamp[0], 1.7, this.lamp[1]) }
   /** How brightly the lantern burns: 0 is out. */
   private glow(much: number) { this.halo.material.opacity = 0.8 * much; this.paper.color.setScalar(0.28 + 0.72 * much) }
+  // ── a night out ──
+  /** Builds a street and puts you in it. */
+  openStreet(plan: rpg.StreetPlan, tonight: Tonight, night: rpg.Night, team: readonly Fighter[], on: RoamEvents) {
+    this.clear(); this.roam?.dispose(); this.street.root.removeFromParent(); this.street.dispose()
+    this.street = buildStreet(this.reveal, plan, tonight); this.roam = new Roam(plan, night, team, this.soft, this.shineMap, on)
+    const { root } = this.stage.current!
+    root.add(this.street.root, this.roam.root); this.stroll()
+  }
+  /** On foot, with the fight put away. */
+  stroll() {
+    this.clear(); this.shift(0); this.street.clear(null); this.walking = true; this.glow(1)
+    if (this.roam) { this.roam.root.visible = true; this.look(true) }
+  }
+  /** Clears a space for a fight where you met, with the lantern where it was. */
+  stand() {
+    const { roam } = this
+    if (!roam) return
+    this.walking = false; roam.paused = true; roam.root.visible = false
+    const base = roam.walker.x + 6.3; this.shift(base); this.street.clear(base); this.key(0)
+  }
+  private shift(base: number) { this.base = base; this.street.root.position.x = -base; this.keep(this.pools) }
+  /** The spots that keep their colour: lamps you've lit and places you've won. */
+  keep(pools: readonly (readonly [number, number, number])[]) {
+    this.pools = pools
+    this.reveal.pools.value.forEach((pool, i) => { const one = pools[pools.length - 1 - i]; if (one) pool.set(one[0] - this.base, one[1], one[2], 0); else pool.set(0, 0, 0, 0) })
+  }
+  resting = false
+  /** Somebody's rung the tram's bell. It rolls off the way you came. */
+  sendTram(plan: rpg.StreetPlan) { this.roam?.bell(plan); this.shake = 0.12; void this.tween(2600, k => this.street.leave(k), t => t) }
+  lightLamp(on: boolean) { this.street.light(on) }
+  private key(x: number) { const { key } = this.stage, [fx, fy, fz] = LIGHT.key.from; key.position.set(fx + x, fy, fz); key.target.position.set(x, 0, 0) }
+  /** The camera walks with you, and steps back when the lantern's up, because there's more to see. */
+  private look(now = false) {
+    const { walker, input } = this.roam!, up = input.raised
+    // Resting by a lamp: a little closer, with the lamp and the five on the left and room to talk on the right.
+    if (this.resting) { this.aim = { x: walker.x + (this.canvas.clientWidth < this.canvas.clientHeight * 1.95 ? 2.3 : 2.7), y: 2.1, z: walker.z * 0.4, elevation: 10, azimuth: -6, distance: 11.5, fov: 33, roll: 0 }; this.pace = 3; return }
+    this.aim = { x: walker.x + (up ? 2.6 : 1.9), y: 1.7, z: walker.z * 0.45, elevation: up ? 17 : 13, azimuth: 4, distance: up ? 15.4 : 12, fov: 33, roll: 0 }; this.pace = 3.6
+    if (now) this.shot = { ...this.aim }
+  }
+  private follow() {
+    const roam = this.roam!, { lost, glass } = roam.shown()
+    this.walker.copy(roam.walker); this.shine(roam.input.raised ? rpg.NUMBERS.streets.reach.raised : rpg.NUMBERS.streets.reach.lowered); this.look(); this.key(roam.walker.x); this.street.show(lost, glass)
+  }
+  /** Where a mark over somebody in the street goes on the screen, in CSS px. */
+  over(id: string): { x: number; y: number } | null {
+    const at = this.roam?.over(id)
+    if (!at) return null
+    at.project(this.stage.camera)
+    return { x: (at.x + 1) / 2 * this.canvas.clientWidth, y: (1 - at.y) / 2 * this.canvas.clientHeight }
+  }
+
   /** One step of the walk. The street's things push back, and there's no leaving it. */
   walk(dx: number, dz: number) {
     const at = this.walker
@@ -377,7 +442,7 @@ export class Arena {
         foe.root.visible = false
         return
       }
-      case 'rise': { const foe = this.at(event.who); land(); foe.relax(true, 260); return this.wait(this.many ? 180 : 260) }
+      case 'rise': { const foe = this.at(event.who); land(); foe.relax(!event.bare, 260); return this.wait(this.many ? 180 : 260) }
       case 'open': { const foe = this.at(event.who); land(); foe.relax(false, 160); return this.wait(140) }
       case 'swing': {
         const foe = this.at(event.by), at = foe.root.position
@@ -431,6 +496,14 @@ export class Arena {
         await this.wait(420); await Promise.all(up.map(one => this.back(one.who.id))); foe.relax(true)
         return
       }
+      case 'asked': this.lean(event.who); this.pace = 6; land(); return this.wait(360)
+      case 'spoke': {
+        const foe = this.at(event.who)
+        foe.mood(event.well ? 'home' : 'wind', 160); land()
+        if (!event.well) { const [x, z] = this.foes.get(event.who)!.home; this.shake = 0.2; await this.wait(1000); this.choose(6); return this.hop(foe, x, z, 260, 0.6) }
+        this.burst(this.chest(foe), AMBER, 14, 0.7); return this.wait(260)
+      }
+      case 'thanks': { const foe = this.at(event.who); foe.mood('home', 160); await this.fly(this.chest(foe), this.light.position.clone(), event.pick === 'glass' ? GLASS[event.element].hue : AMBER, 420, 1.4, 2); land(); this.choose(5); return this.wait(160) }
       case 'offered': this.lean(event.who); land(); return this.wait(320)
       case 'answered': {
         const foe = [...this.foes.values()][0]!.figure
@@ -491,6 +564,8 @@ export class Arena {
   async won() { for (const { figure, down } of this.heroes.values()) if (!down) figure.pose(POSES.win, 240); this.camera('won', 2.2); if (this.many) Object.assign(this.aim, { x: 0.3, azimuth: -5, distance: 14.5 }); await this.flood(1) }
   async lost() { this.camera('lost', 2); if (this.many) Object.assign(this.aim, { x: -2, distance: 12 }); this.reach = 0.3; void this.tween(700, k => this.glow(1 - k)); for (const { figure } of this.heroes.values()) figure.pose(POSES.kneel, 400); await this.wait(700) }
 }
+/** Where a lost thing stands to talk to you: in front of everybody. */
+const TALK = new Vector3(2.5, 0, 2.4)
 const SPARE = new Object3D(), PROBE = new Vector3(), SKY = new Color(), GREY_SKY = new Color('#85838a'), DAY_SKY = new Color('#a9d3e2')
 const STILL: readonly [Pose, Pose] = [POSES.stand, POSES.stand], READY: readonly [Pose, Pose] = [POSES.ready, POSES.breathe], REST: readonly [ThingPose, ThingPose] = [THING_POSES.ready, THING_POSES.breathe]
 const THING_MOODS: Moods<ThingPose> = { rest: REST, shut: [{ ...THING_POSES.ready, shut: 1, eye: 0.6 }, { ...THING_POSES.breathe, shut: 1, eye: 0.6 }], when: THING_POSES }

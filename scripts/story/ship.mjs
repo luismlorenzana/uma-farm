@@ -7,8 +7,8 @@
 //   3. publish: numbers the index (one more than the bucket's `story.json`, or 1), dates it and gives it its note, then
 //      uploads the hash-named files first and `story.json` last (`story:publish`'s rule), so a phone never reads an index
 //      naming a file that isn't there. A pack the bucket already plays is not published again;
-//   4. back up: `pnpm run publish farm` in the sibling ../uma-story-authoring checkout when it's there, skipped with a note when
-//      it isn't;
+//   4. back up: pushes the story home (`node tools/story-viewer/sync.mjs push` in the sibling ../uma-platform checkout)
+//      when it's there, skipped with a note when it isn't;
 //   5. says the release's number and what's new.
 //
 //   pnpm story:ship [--note "…"] [--dry-run]    the note, else the pack's ship.md's first line, else none
@@ -35,8 +35,10 @@ import { statusLines, withRoute } from './status.mjs'
 import { herName, masterDir, readMaster } from './umas.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
-/** The Story authoring checkout, where `pnpm run publish farm` backs the drafts up. */
-export const PLATFORM = resolve(process.env.UMA_STORY_AUTHORING_ROOT ?? resolve(ROOT, '..', 'uma-story-authoring'))
+/** The uma-platform checkout: its master data, and the story sync that backs the story home up. */
+export const PLATFORM = resolve(ROOT, '..', 'uma-platform')
+/** The story sync, run in uma-platform. */
+export const STORY_PUSH = ['exec', 'node', 'tools/story-viewer/sync.mjs', 'push']
 /** The pack's file whose first line is the ship's note when `--note` gives none. */
 export const NOTE_FILE = 'ship.md'
 /** `story:publish`'s headers: the hash-named files cached for good, the index revalidated on every read. */
@@ -171,20 +173,20 @@ function nextNumber(store, current) {
   return highest + 1
 }
 
-/** Step 4: the drafts backed up to uma-platform (`publish farm`), when its checkout is here. */
-function backUp({ from, platform, dryRun, pnpm, log }) {
-  if (!existsSync(join(platform, 'package.json'))) {
-    log(`  Skipped: no uma-story-authoring checkout at ${platform}. Back the drafts up where there is one: pnpm run publish farm`)
+/** Step 4: the story home pushed to its bucket by uma-platform's story sync, when that checkout is here. */
+function backUp({ platform, dryRun, pnpm, log }) {
+  if (!existsSync(join(platform, 'tools/story-viewer/sync.mjs'))) {
+    log(`  Skipped: no uma-platform checkout at ${platform}. Back the story home up where there is one: node tools/story-viewer/sync.mjs push`)
     return 'skipped'
   }
   if (dryRun) {
-    log(`  Would run pnpm run publish farm in ${platform}, for the drafts in ${shown(from)}`)
+    log(`  Would run node tools/story-viewer/sync.mjs push in ${platform}`)
     return 'dry-run'
   }
-  log(`  pnpm run publish farm in ${platform}`)
-  const r = pnpm(['run', 'publish', 'farm'], { cwd: platform, env: { ...gcloudEnv(), STORY_FARM_DIR: from } })
+  log(`  node tools/story-viewer/sync.mjs push in ${platform}`)
+  const r = pnpm(STORY_PUSH, { cwd: platform, env: gcloudEnv() })
   if (r.ok) return 'done'
-  log(`  The backup didn't finish${r.stderr ? ` (${firstLine(r.stderr)})` : ''}. The release is published; ship again (nothing new is published twice) or run pnpm run publish farm in ${platform}.`)
+  log(`  The backup didn't finish${r.stderr ? ` (${firstLine(r.stderr)})` : ''}. The release is published; ship again (nothing new is published twice) or run node tools/story-viewer/sync.mjs push in ${platform}.`)
   return 'failed'
 }
 
@@ -249,7 +251,7 @@ async function shipPack({ from, out, given, dryRun, launchDuos, castRefresh, sto
   }
 
   log('\n4. Back up')
-  const backup = castRefresh ? 'separate candidate' : backUp({ from, platform, dryRun, pnpm, log })
+  const backup = castRefresh ? 'separate candidate' : backUp({ platform, dryRun, pnpm, log })
 
   const date = (shippedAt ?? now().toISOString()).slice(0, 10)
   log(same
@@ -328,7 +330,9 @@ export function parseArgs(argv) {
 }
 
 async function main() {
-  const result = await ship(parseArgs(process.argv.slice(2)))
+  const options = parseArgs(process.argv.slice(2))
+  if (!options.from || !options.out) throw new ShipRefused(['The legacy Farm release is retired. Compatibility checks require explicit --from and --out directories.'])
+  const result = await ship(options)
   if (result.backup === 'failed') process.exitCode = 1
 }
 

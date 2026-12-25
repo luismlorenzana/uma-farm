@@ -147,11 +147,11 @@ describe('Lanternwell integrated play', () => {
     expect(game.play.fittings).toBe(0)
   })
 
-  it('runs one crew shift per quarter, rolls over the shared night, and enforces friendship-only routes', () => {
+  it('runs one crew shift per quarter, rolls over the shared night, and enforces courtship eligibility', () => {
     const game = setup()
     game.send({ kind: 'work', phase: game.phase(), farm: 'quarter-0', job: 'plant' })
     game.send({ kind: 'crew', farm: 'quarter-0', job: 'tend' })
-    expect(() => game.send({ kind: 'visit', phase: game.phase(), actor: 'actor-1', visit: 'court' })).toThrow('friendship route')
+    expect(() => game.send({ kind: 'visit', phase: game.phase(), actor: 'actor-1', visit: 'court' })).toThrow('Courtship is unavailable for this resident.')
     const morning = game.phase()
     game.send({ kind: 'home-advance', phase: morning })
     expect(() => game.send({ kind: 'home-advance', phase: morning })).toThrow()

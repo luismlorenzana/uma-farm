@@ -16,7 +16,7 @@ import { OFFICIAL_VALLEY_SAVE_REPOSITORY, SAVE_REPOSITORY, VALLEY_SAVE_ACCESS, t
       inject: [ConfigService],
       useFactory: (config: ConfigService) => (config.get<string>('PERSISTENCE') ?? 'local') === 'firestore'
         ? new FirestoreCanonSaves(config.get<string>('FIRESTORE_DATABASE') ?? 'farm')
-        : new LocalCanonSaves(resolve(process.cwd(), (config.get<string>('LOCAL_SAVE_FILE') ?? '.data/save.json') + '.lanternwell-canon')),
+        : new LocalCanonSaves(resolve(process.cwd(), (config.get<string>('LOCAL_SAVE_FILE') ?? '.data/save.json') + '.lanternwell-canon-souls')),
     },
     { provide: VALLEY_SAVE_ACCESS, useValue: false },
     {

@@ -1,6 +1,5 @@
 // Which Umas the story tools work on, and what master data says of each: shared by `story:scaffold` and `story:status`.
-// - **Tier n** uses the UMA franchise board in the sibling platform's private Ranker plan, in slot order.
-//   Older plans use the Playable Umas board. No names or IDs are stored in git.
+// - Use stories:import-canon for official groups. An explicit private compatibility plan can still repair a Valley pack.
 // - **Her name and temperament** come from master data at run time: the local release the API reads
 //   (`../uma-platform/content/release`), its characters' names and her outfit's stats (`farm/talents.ts`' rule).
 //
@@ -29,12 +28,16 @@ export class StoryToolRefused extends Error {
 
 /** The sibling uma-platform checkout. */
 export const platformDir = (env = process.env) => (env.STORY_PLATFORM_DIR ? resolve(env.STORY_PLATFORM_DIR) : resolve(ROOT, '..', 'uma-platform'))
-/** The Ranker's private plan. */
-export const planPath = (env = process.env) => (env.STORY_RANKER_PLAN ? resolve(env.STORY_RANKER_PLAN) : join(platformDir(env), 'content/authoring/ranker/plan.json'))
+/** Explicit compatibility input for an existing Valley story maintenance task. */
+export const planPath = (env = process.env) => env.STORY_RANKER_PLAN ? resolve(env.STORY_RANKER_PLAN) : null
 /** Master data's local release. */
 export const masterDir = (env = process.env) => (env.STORY_MASTER_DIR ? resolve(env.STORY_MASTER_DIR) : join(platformDir(env), 'content/release'))
 /** The pack: `--from`, else STORY_DIR, else STORY_FROM, else content/story. */
-export const packDir = (from, env = process.env) => (from ? resolve(from) : env.STORY_DIR ? resolve(env.STORY_DIR) : env.STORY_FROM ? resolve(env.STORY_FROM) : SOURCE)
+export const packDir = (from, env = process.env) => {
+  const dir = from || env.STORY_DIR || env.STORY_FROM || SOURCE
+  if (!dir) throw new Error('The legacy Farm pack is retired. An explicit source directory is required for compatibility checks.')
+  return resolve(dir)
+}
 
 /** `--ids 9000001,9000002`: the ids, each a character's or a sister's, once, in the order given. */
 export function parseIds(text) {
@@ -47,6 +50,7 @@ export function parseIds(text) {
 /** The playable Umas of Tier n, in Ranker slot order: a character's id or a sister's `s<outfitId>`. */
 export async function tierIds(n, path = planPath()) {
   if (!/^[1-9]\d*$/.test(String(n))) throw new StoryToolRefused(`--tier is a tier's number (1 for T1), not "${n}"`)
+  if (!path) throw new StoryToolRefused('Use pnpm stories:import-canon for official groups. For an existing Valley story, use --ids.')
   if (!existsSync(path)) {
     throw new StoryToolRefused(`No Ranker plan at ${path}, so Tier ${n} can't be read. Set STORY_RANKER_PLAN (or STORY_PLATFORM_DIR), or name the Umas: --ids <id,…>`)
   }

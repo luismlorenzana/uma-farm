@@ -6,6 +6,29 @@ export const WORDS = {
     title: 'How was your evening?', work: 'You worked late', workNote: 'A reception at the assembly. One guest kept looking at her own bare hand.',
     supper: 'Supper for six', supperNote: 'All five of them, and far too much bread.', alone: 'An evening in', aloneNote: 'Just you and…', perks: { friend: 'Friend', trusted: 'Trusted', dating: 'Dating', trueLove: 'True Love' },
   },
+  /** A night out in the streets. The lamps' talk is a stand-in for the stories'. */
+  night: {
+    title: 'A night out', note: 'Three streets, five of them, and whoever\'s waiting at the end',
+    places: { row: 'The market row', bend: 'The tram bend', steps: 'The café mile', square: 'The square' },
+    list: 'Tonight\'s list', found: 'found', lost: { key: 'A house key', watch: 'A pocket watch', letter: 'A letter, never sent' },
+    got: { key: 'A house key. Somebody can go home.', watch: 'A pocket watch. Still ticking.', letter: 'A letter, never sent. No peeking.' },
+    glass: (name: string) => `A pane of ${name}. It was in the wall all along.`, pane: (name: string) => `A pane of ${name}`, hers: (name: string) => `Her pane of ${name}, with thanks`,
+    shy: { bright: ['Marlow', 'Put it down, Mayor. You\'re blinding it.'], moving: ['Marlow', 'Shh. Stand still a minute.'] },
+    shyOut: (light: number) => `It only wanted somebody to wait. +${light} Light`,
+    ring: 'Ring the bell', bell: 'Ding ding. Everybody looks round.',
+    sit: 'Sit down', table: 'Somebody\'s laid it for six', notNow: 'Not now', up: 'Back to it', full: 'Rested, and in full colour', sat: (name: string) => `Ten minutes with ${name}`,
+    sitting: ['Ten minutes. If anybody asks, we were scouting.', 'Nobody\'s looking. I said nobody\'s looking, Mayor.', 'Candles, down here? Somebody\'s got nerve. I like somebody.', 'Sit. You\'ve been on your feet as long as we have.', 'Your hand\'s warm. No, leave it there.'],
+    flash: 'Flash', gotThem: 'Got them!', gotYou: 'Behind you!', met: 'Here they come',
+    lamp: 'A lamp, lit', stillLit: 'Still lit', atLamp: 'The lamp', mended: 'and everybody gets her breath back', onward: 'Carry on', toHeart: 'To the square', look: 'Look around', home: 'Go home',
+    homeAsk: 'Call it a night?', homeNote: 'You keep everything you\'ve found.', stay: 'Not yet',
+    homeTitle: 'Home', freed: 'Colour, everywhere', nothing: 'Nothing but sore feet', done: 'Goodnight',
+    sum: (sent: number, blooms: number, saves: number) => [`${sent} ${sent === 1 ? 'fight' : 'fights'} won`, blooms && `${blooms} Full ${blooms === 1 ? 'Bloom' : 'Blooms'}`, saves && `${saves} ${saves === 1 ? 'rescue' : 'rescues'}`].filter(Boolean).join(', '),
+    talk: [
+      [['Bryony', 'That umbrella said sorry to me.'], ['Sorrel', 'It was flirting. You always miss it.']],
+      [['Marlow', 'Give me your hands, Mayor. They\'re freezing.'], ['Linnet', 'Mine are worse. Nobody\'s asked.']],
+      [['Tansy', 'If she offers you anything, say no.'], ['Linnet', 'If it\'s the dress, say yes. For me.']],
+    ] as [string, string][][],
+  },
   walk: { goal: 'Find her', move: 'Move', raise: 'Raise', lower: 'Lower', trail: 'Petals. She came this way.' },
   cornered: { line: 'Mayor! Whatever that lantern does, do more of it!', button: 'Raise the lantern' },
   bloom: { skip: 'Skip' },
@@ -13,7 +36,8 @@ export const WORDS = {
   fight: {
     strike: 'Strike', guard: 'Guard', next: 'Next', chooseFoe: 'Who?', dazzled: 'Dazzled', again: 'Go again', goingFor: 'Going for your lantern', stopped: 'Stopped it', covered: 'Got it', caught: 'Caught out',
     light: 'Light', breath: 'Breath', pass: 'Pass', chain: 'Chain', opened: 'Opened', floored: 'Knocked down', lantern: 'Your lantern', draw: 'Draw it in', back: (name: string) => `Bring ${name} back`, free: 'Free',
-    all: 'All', twice: '×2', fullBloom: 'Full Bloom', fullBloomNote: 'Everyone strikes', notYet: 'Not yet', notYetNote: 'Carry on', dark: 'The dark closes in', duo: 'Duo Bloom', inColour: 'In full colour', saved: 'I\'ve got you', bolt: 'Lightning next', mask: 'Her mask cracks',
+    all: 'All', twice: '×2', fullBloom: 'Full Bloom', fullBloomNote: 'Everyone strikes', ask: 'Talk to one', askNote: 'It might go home', whom: 'Which one?', nevermind: 'Never mind',
+    moods: { proud: 'Proud', shy: 'Shy', cross: 'Cross', wistful: 'Wistful' }, herGlass: (name: string) => `Its pane of ${name}`, herLight: 'What it was glowing with', nod: (name: string) => `${name} nods`, notYet: 'Not yet', notYetNote: 'Carry on', dark: 'The dark closes in', duo: 'Duo Bloom', inColour: 'In full colour', saved: 'I\'ve got you', bolt: 'Lightning next', mask: 'Her mask cracks',
   },
   /** One line each, the first time it happens. */
   says: {
@@ -40,6 +64,25 @@ export const WORDS = {
     first: (name: string) => `Your first pane of glass: ${name}`, five: 'And all five of you are still standing', some: 'Somebody owes the lantern a thank you',
     herald: 'She\'s going home', freed: 'Her pact is broken, and she\'s laughing',
   },
+  /** What a lost thing says once it's on the floor, by what it's like; three ways to answer; and how it takes it. */
+  ask: {
+    proud: {
+      umbrella: 'I\'ve been to the opera, you know. Twice.', suitcase: 'Eleven cities. How many have you seen?', clock: 'Nine hundred trains have left on my word.',
+      kind: 'It must have been lovely.', cheeky: 'And you waited till now to mention it?', plain: 'Where shall we take you?', well: 'Ha! Nobody\'s teased me in years.', badly: 'Don\'t you humour me!',
+    },
+    shy: {
+      umbrella: 'Please don\'t open me in front of everybody.', suitcase: 'It\'s only socks. Don\'t look.', clock: 'Am I late? I\'m always late. Sorry.',
+      kind: 'Take your time. Nobody\'s in a hurry.', cheeky: 'You\'re very pretty when you fold.', plain: 'I just need you to move over.', well: 'Oh. Well. All right, then.', badly: 'Everybody\'s looking at me!',
+    },
+    cross: {
+      umbrella: 'Left on a bench. In the rain. Me!', suitcase: 'Do you know what they do to bags? Do you?', clock: 'Somebody stopped me at ten past two and walked off.',
+      kind: 'You poor thing.', cheeky: 'You\'re gorgeous when you\'re angry.', plain: 'Right. Who was it? I\'ll write it down.', well: 'Finally! Somebody with a pen.', badly: 'Don\'t you pat me!',
+    },
+    wistful: {
+      umbrella: 'She used to spin me when the rain stopped.', suitcase: 'I still smell of the seaside. Go on, smell.', clock: 'They used to meet under me. Every Friday.',
+      kind: 'I think she\'d want you home.', cheeky: 'I\'d meet somebody under you.', plain: 'Which street was it?', well: 'Do you think so? Really?', badly: 'You weren\'t even listening.',
+    },
+  },
   /** Her offers, when a mask cracks: what she says, and what you can say back. */
   deal: [
     { says: 'You\'re very good at this, Mayor. Let me rest that lantern for you. I\'d only want the glass.', take: 'Rest it', takeNote: '30 Light, and your glass is gone', refuse: 'It isn\'t for sale' },
@@ -48,7 +91,7 @@ export const WORDS = {
   answers: { take: 'A pleasure, Mayor.', refuse: 'They all say that, to begin with.', know: 'Who told you about that?' },
   dealKnow: 'You lost a glove', dealKnowNote: 'You went back for it twice',
   lost: {
-    button: 'Try again', start: 'Start over', fromMask: ['', 'From her second mask', 'From her last mask'], out: 'The lantern went out', guttered: 'All five are out',
+    button: 'Try again', start: 'Start over', lamp: 'Back to the lamp', fromMask: ['', 'From her second mask', 'From her last mask'], out: 'The lantern went out', guttered: 'All five are out',
     hint: {
       'no-colour': 'They don\'t mind being hit. They mind *our colours*.', 'let-it-swing': 'It winds up first. Get it *then*.',
       'hit-the-same-one': 'One\'s enough to knock it down. Then the other one!', nearly: 'So close. Same again, only better.',

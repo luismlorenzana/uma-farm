@@ -1,5 +1,7 @@
 # The story pack: a menu
 
+Farm now opens the accepted Lanternwell book. The legacy pack format and publication commands below are compatibility reference. See the [Lanternwell release contract](technical/lanternwell-release-contract.md) for current authoring and delivery.
+
 **For the story session.** This page is the story's standing guide: first how the story reaches the game, then
 everything the game can read from a story pack, what each part does in play, and what plays when it's missing. It's a
 menu, not a checklist:
@@ -17,7 +19,7 @@ good and her line's work filled in. It plays whole and pays as written ones do, 
 full list is in [what plays without the story](game-mechanics.md#what-plays-without-the-story)). **Your writing replaces
 it piece by piece:** her chat set for a stage replaces the default talks for it, an event of an id replaces that
 event, her gifts replace her default tastes, and anything you haven't written stays the default, so ship whatever's
-written. The Farm Story Sandbox marks, for each character, what's written and what's still the default. How your work
+written. `pnpm story:status` marks, for each character, what's written and what's still the default. How your work
 reaches the game is the first part, [below](#how-the-story-reaches-the-game); how the game plays is in
 [the game mechanics](game-mechanics.md#the-cast-and-the-story-pack). The page view is
 [story-pack.html](pages/story-pack.html).
@@ -43,16 +45,14 @@ part says how the story's work reaches the game. Live play uses the 250 active i
 `content/story/`, on the machine where the story is written, which git ignores. Organise it as you like: the game reads
 only the pack's files ([the files](#the-files)), and anything else there is yours.
 
-### Reading it: the Farm Story Sandbox
+### Reading it: the story viewer
 
-Run `pnpm start` in the sibling `uma-story-authoring` checkout and open the Farm Story Sandbox at http://127.0.0.1:4322/farm/. It uses the game's pack reader:
-
-- **each character:** her story piece by piece, hers, the default and missing, as `pnpm story:status` shows it
-  ([a complete Uma](#a-complete-uma)); what's written and what still plays the default story, her chapters, her route
-  and her bible;
-- **the World page:** what the game will use of `world.json`, beside the world bible;
-- **the pack's errors and notes** ([errors and notes](#errors-and-notes));
-- **Review panels:** the owner reads there, and each panel writes the owner's verdict to `content/story/reviews.json`.
+The book lives in the story home (`../uma-story/books/farm/`). Read it in the story viewer: `node tools/story-viewer/serve.mjs`
+in the sibling uma-platform checkout, then http://127.0.0.1:4329/#/books/farm, or signed in at
+https://uma-platform.web.app/story. It shows each Heroine's page and every file that names her, every chapter as a
+script, and a verdict bar on every file; verdicts go to the home's `reviews.json`. Each character's story piece by
+piece, hers, the default and missing, is `pnpm story:status` ([a complete Uma](#a-complete-uma)); the pack's errors and
+notes are the check's ([errors and notes](#errors-and-notes)).
 
 ### Shipping it
 
@@ -195,7 +195,7 @@ the Cooking Contest's and the Harvest Cup's.
 | Variable | Default | What |
 |---|---|---|
 | `STORY_DIR` | `content/story` | The pack the scaffold writes and the status reads (`--from <dir>` too) |
-| `STORY_RANKER_PLAN` | `../uma-platform/content/authoring/ranker/plan.json` | The Ranker's plan: `--tier n` is its `umas` board's Tn row, in its order. Without it, name the Umas with `--ids` |
+| `STORY_RANKER_PLAN` | none | The private tier plan, if you have one: `--tier n` is its `umas` board's Tn row, in its order. Without it, name the Umas with `--ids` |
 | `STORY_MASTER_DIR` | `../uma-platform/content/release` | Master data's local release: her name and her outfit's stats |
 | `STORY_PLATFORM_DIR` | `../uma-platform` | The uma-platform checkout the two above default into |
 
@@ -269,7 +269,7 @@ them; the game never reads them, and a release never includes them.
 
 ### Errors and notes
 
-The game's reader, shared by the game, the release and the Farm Story Sandbox, finds two kinds of things.
+The game's reader, shared by the game and the release, finds two kinds of things.
 
 | | What it is | What happens |
 |---|---|---|
@@ -962,7 +962,7 @@ block nothing. Any other field is kept for the story.
 Each festival is `{ "id", "name", "season", "day", "happens" }`, its day a season and a day of it, 1–30.
 Use `"calendarDays": 30` in `world.json` for newly authored calendars. An older pack’s original contest dates follow
 the expanded defaults and keep their names and descriptions. Authored moves to other dates keep those dates.
-The Story Sandbox and game use the same reader. The game also extends the legacy every-third-day town routines
+The game and the release use the same reader. The game also extends the legacy every-third-day town routines
 through day 30.
 
 - **One of the game's five, by its id** (`flower-show`, `fishing-derby`, `cooking-contest`, `animal-show`,

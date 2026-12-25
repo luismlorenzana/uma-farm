@@ -50,8 +50,8 @@ prose here; change a table by changing the rule.
 
 The Valley completes Morning and Afternoon in one town before moving to the next town's Morning. Each pass has
 two Morning actions and three Afternoon actions. After all five towns, the shared estate night offers ten visits.
-The town itinerary and lists go through Willowmere (UMA), Rookhaven (GEN), Heronsford (HSR),
-Emberwick (WUWA), and Larkcliff (ZZZ). A saved day keeps its itinerary through shared night and uses the new
+The town itinerary and lists go through Willowmere, Rookhaven, Heronsford,
+Emberwick and Larkcliff. A saved day keeps its itinerary through shared night and uses the new
 order the following morning.
 A verified release selects the active residents. The current edition has 50 per town.
 An office can have vacant shifts while its counter accepts service actions. Existing farm and actor receipts persist
@@ -5583,7 +5583,7 @@ game reads, what it does in play, and what plays when it's missing.
 | The town | The town's people (each an Uma of master data's in a role), its six spots (name, line, keeper), and the homes, workplaces and spots it adds to the map | Master data fills the roles; the game's own six spots and four shops and offices |
 | The world | The town's, the farm's and the region's names, the farm's history, the festivals, each place's name and line, a line for each season, and Town notes ([below](#the-world-in-the-pack)) | The game's own words: its five festivals, its places' names and lines, and no Town notes |
 
-**One reader, two kinds of findings.** The game, the release and the Farm Story Sandbox read a pack with one reader
+**One reader, two kinds of findings.** The game and the release read a pack with one reader
 (`readStoryPack`):
 
 | | What | What happens |
@@ -5800,8 +5800,8 @@ The game plays whole with no story at all. Wherever it would read the pack, it p
 once for the game, warm and short, adults only, tender and never explicit, with her name, her favourite good and her
 line's work filled in at run time and nobody named. The protagonist is a man: it may say he, her husband, the groom.
 So every Uma plays her whole story from day one, from meeting her to married life, and nothing is blank. It reads as
-the game's own voice, with no "placeholder" label in play; the Farm Story Sandbox marks, for each character, what's
-written and what's the default ("In the game" on her page). Her own story replaces it **piece by piece**: her bible's
+the game's own voice, with no "placeholder" label in play; `pnpm story:status` marks, for each character, what's
+written and what's the default. Her own story replaces it **piece by piece**: her bible's
 chat set replaces the talks for its stage, her route's event of an id replaces that event (a rung, the wedding night,
 an occasion, an evening's scene), her bible's gifts replace her tastes; anything her pack leaves out stays default.
 Every ladder, event, perk, evening, proposal, wedding and household runs end to end without one.
