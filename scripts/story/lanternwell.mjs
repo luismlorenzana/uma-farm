@@ -61,7 +61,7 @@ async function prepare() {
     registers: { type: 'string' }, scripts: { type: 'string' }, profile: { type: 'string' }, out: { type: 'string' },
     'standard-assets': { type: 'string' },
   } })
-  const book = resolve(values.source ?? resolve(repo, '../uma-story-authoring/content/farm/newworld'))
+  const book = resolve(values.source ?? resolve(repo, '../uma-story/books/farm/book'))
   if (values.rehearsal && (values.draft || values.scripts)) {
     throw new Error('The owner rehearsal uses the foundation projection and generated mechanics scenes.')
   }

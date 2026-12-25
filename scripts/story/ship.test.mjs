@@ -78,6 +78,12 @@ function fakeBucket({ indexes = [], files = [] } = {}) {
   return { state, gcloud, current: () => (state.versions.length ? JSON.parse(state.versions.at(-1).text) : null) }
 }
 
+/** A stand-in uma-platform checkout: just the story sync's file, which the backup looks for. */
+async function sync(platform) {
+  await mkdir(join(platform, 'tools/story-viewer'), { recursive: true })
+  await writeFile(join(platform, 'tools/story-viewer/sync.mjs'), '')
+}
+
 /** A run of the ship with the fakes: what it said, what it called, what it returned. */
 async function shipWith(t, bucket, options = {}) {
   const lines = []
@@ -95,7 +101,7 @@ test('ships in order: check, release, publish (the files, then story.json), back
   const bucket = fakeBucket()
   const platform = join(await temp(t), 'uma-platform')
   await mkdir(platform)
-  await writeFile(join(platform, 'package.json'), '{}')
+  await sync(platform)
   const from = await pack(t)
   const out = join(await temp(t), 'release')
   const { result, said, pushes } = await shipWith(t, bucket, { from, out, platform, note: 'An invented chapter.' })
@@ -110,7 +116,7 @@ test('ships in order: check, release, publish (the files, then story.json), back
   assert.deepEqual(bucket.state.calls.map((c) => c.split(' ').slice(0, 2).join(' ')), ['storage cat', 'storage ls', 'storage rsync', 'storage cp'])
   assert.equal(bucket.state.calls[2], `storage rsync ${join(out, 'story')} gs://${BUCKET}/story --checksums-only --cache-control=private, max-age=31536000, immutable --content-type=application/json`)
   assert.equal(bucket.state.calls[3], `storage cp ${join(out, 'story.json')} gs://${BUCKET}/story.json --cache-control=private, no-cache --content-type=application/json`)
-  assert.deepEqual(pushes.map((p) => ({ args: p.args, cwd: p.cwd, from: p.env.STORY_FARM_DIR })), [{ args: ['run', 'publish', 'farm'], cwd: platform, from }])
+  assert.deepEqual(pushes.map((p) => ({ args: p.args, cwd: p.cwd })), [{ args: ['exec', 'node', 'tools/story-viewer/sync.mjs', 'push'], cwd: platform }])
 
   const published = bucket.current()
   assert.deepEqual(published, await readJson(join(out, 'story.json')), 'the local index is the one published')
@@ -165,7 +171,7 @@ test('a dry run reads the bucket and uploads nothing, listing what it would', as
   const bucket = fakeBucket()
   const platform = join(await temp(t), 'uma-platform')
   await mkdir(platform)
-  await writeFile(join(platform, 'package.json'), '{}')
+  await sync(platform)
   const out = join(await temp(t), 'release')
   const { result, said, pushes } = await shipWith(t, bucket, { out, platform, dryRun: true, note: 'An invented chapter.' })
   assert.deepEqual(bucket.state.calls, [`storage cat gs://${BUCKET}/story.json`, `storage ls gs://${BUCKET}/story/`])
@@ -173,7 +179,7 @@ test('a dry run reads the bucket and uploads nothing, listing what it would', as
   assert.equal(bucket.current(), null)
   assert.match(said, /Would upload story\/cast\.[a-f0-9]{8}\.json \(\d+\.\d KB\)/)
   assert.match(said, /Would upload story\.json \(release 1\) to gs:\/\/uma-farm-content\/story\.json/)
-  assert.match(said, /Would run pnpm run publish farm in /)
+  assert.match(said, /Would run node tools\/story-viewer\/sync\.mjs push in /)
   assert.match(said, /Release 1 would ship, 2026-11-14: An invented chapter\./)
   assert.equal((await readJson(join(out, 'story.json'))).number, undefined, 'the local index stays unnumbered')
   assert.deepEqual({ number: result.number, published: result.published, uploaded: result.uploaded.length }, { number: 1, published: false, uploaded: 9 })
@@ -185,7 +191,7 @@ test('a pack the bucket already plays is not published again; the drafts are sti
   await shipWith(t, bucket, { from, note: 'First.' })
   const platform = join(await temp(t), 'uma-platform')
   await mkdir(platform)
-  await writeFile(join(platform, 'package.json'), '{}')
+  await sync(platform)
   bucket.state.calls.length = 0
   const { result, said, pushes } = await shipWith(t, bucket, { from, platform, note: 'Again.' })
   assert.deepEqual(bucket.state.calls, [`storage cat gs://${BUCKET}/story.json`])
@@ -200,10 +206,10 @@ test('no uma-platform checkout: the backup is skipped with a note; a failed one 
   const { result, said, pushes } = await shipWith(t, fakeBucket())
   assert.equal(result.backup, 'skipped')
   assert.equal(pushes.length, 0)
-  assert.match(said, /Skipped: no uma-story-authoring checkout at .*pnpm run publish farm/)
+  assert.match(said, /Skipped: no uma-platform checkout at .*node tools\/story-viewer\/sync\.mjs push/)
   const platform = join(await temp(t), 'uma-platform')
   await mkdir(platform)
-  await writeFile(join(platform, 'package.json'), '{}')
+  await sync(platform)
   const failed = await shipWith(t, fakeBucket(), { platform, pushFails: true })
   assert.equal(failed.result.backup, 'failed')
   assert.equal(failed.result.published, true)

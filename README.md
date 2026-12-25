@@ -35,10 +35,11 @@ A personal landscape life sim and romance on the owner's iPhone, with a magical-
 - **uma-rpg:** the party RPG, frozen. Its GCP project hosts the farm's cloud.
 - **uma-racer:** the racing game.
 
-## Local Story Sandbox
+## Reading the story
 
-Run `pnpm start` in the sibling [uma-story-authoring](https://github.com/luismlorenzana/uma-story-authoring) repo.
-Choose this game in the Story Sandbox at http://127.0.0.1:4322. Private drafts and verdicts live with the Story authoring checkout.
+The book lives in the story home, the private sibling folder `uma-story`. In the sibling uma-platform checkout,
+`node tools/story-viewer/sync.mjs pull` brings it and `node tools/story-viewer/serve.mjs` opens the story viewer at
+http://127.0.0.1:4329. Signed in, the same viewer is at https://uma-platform.web.app/story. Verdicts live in the home.
 
 ## Lanternwell release art
 

@@ -53,7 +53,7 @@ Node 22+ and pnpm 10. The `@luismlorenzana/*` packages come from GitHub Packages
 | `pnpm api` | The API on :8101, auth off (`AUTH_MODE=disabled`) |
 | `pnpm web` | The web app on :5194, `/api` proxied to :8101 |
 | `pnpm docs:update` | Regenerate the mechanics document's tables from the rules, then the HTML pages in `docs/pages/` |
-| `pnpm start` in `uma-story-authoring` | The [Farm book](http://127.0.0.1:4322/farm/) in the shared Story Sandbox. `pnpm stories:import-canon` installs the neutral Farm authoring handoff. |
+| `node tools/story-viewer/serve.mjs` in `uma-platform` | The [Farm book](http://127.0.0.1:4329/#/books/farm) in the story viewer, from the story home `../uma-story` (pull it first: `node tools/story-viewer/sync.mjs pull`). `pnpm stories:import-canon` installs the neutral Farm authoring handoff. |
 
 The preview pane starts both from `.claude/launch.json` (`farm-api`, `farm-web`). To try the guard locally, run the
 built API with `ALLOWED_EMAIL` set and no `AUTH_MODE`. farm-api reads the accepted Lanternwell book through `/api/lanternwell/`. See the [Lanternwell release contract](docs/technical/lanternwell-release-contract.md).

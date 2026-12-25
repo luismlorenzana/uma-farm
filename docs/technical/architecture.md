@@ -209,7 +209,7 @@ farm links still only use the latter: selecting a town for browsing does not swi
 - **The placeholders** (`packages/domain/src/story/placeholders.ts`): every read of the pack goes through one lookup,
   the pack's or the placeholder (her outfit, line, tastes, birthday, chats, events, meeting scene, chapters, keepsake, pet
   name, ring's words, wedding places, ties and pairs, household, a play's prompt). `writtenOf` says, for each character,
-  what's written and what's a placeholder: the Story Sandbox's marks.
+  what's written and what's a placeholder, as `pnpm story:status` shows it.
 - **Device preferences** go through uma-kit's prefs under the `farm.` prefix (the appearance). The story's
   last good index is `farm.story-index` in `localStorage`.
 
@@ -517,7 +517,7 @@ pnpm lint && pnpm test && pnpm build
   browser's `uma-farm` database.
 - **Local data:** Set `MASTER_DIR` to override Platform master data. Lanternwell reads the Platform release mirror and the optional `content/lanternwell/` directory.
 - **The owner guard locally:** run the built API with `ALLOWED_EMAIL` set and no `AUTH_MODE`.
-- **Farm canon notes** are available through the sibling Story Sandbox at [Farm story notes](http://127.0.0.1:4322/farm/story-notes). `pnpm stories:import-canon` installs the neutral Farm roster and story handoff.
+- **Farm canon notes** are the book's `canon/story-notes.json`, read in the story viewer at [the Farm book](http://127.0.0.1:4329/#/books/farm). `pnpm stories:import-canon` installs the neutral Farm roster and story handoff.
 
 ## The live docs
 
