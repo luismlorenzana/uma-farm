@@ -1,6 +1,6 @@
 // Her picture: the small square face an avatar shows (`Avatar.tsx`), from her own portraits in today's season's outfit
 // (spring, summer, autumn, winter; spring when that one isn't drawn), her calm face: the base's own, no face laid over
-// it. Her season's profile picture (uma-platform's 192 px crop of the base, P180) when the release has it; else, for a
+// it. Her season's profile picture (uma-platform's 192 px crop of the base) when the release has it; else, for a
 // release made before them, a square cut in place from her season's base. Pure: which picture she shows, and where the
 // square sits on a base. Her portraits are master data's `dialogue-portraits` family, read at runtime; no art, name or
 // path of hers is in git.
@@ -38,7 +38,7 @@ export type PictureSource =
 
 /** **The crop's seam:** the one place her picture's source is chosen. Her season's profile picture, else her first in
  * Farm Life's order that has one (`dialogueProfileFor`: spring first), shown whole; with none (a release made before
- * profiles, uma-data 1.9.0's P180), her season's base, cut in place from where its face sits. */
+ * profiles, uma-data 1.9.0's), her season's base, cut in place from where its face sits. */
 export function pictureSource(p: DialoguePortraits, season: Season, allowed = (_path: string) => true): PictureSource | null {
   const wanted = ART_NAMES[season]
   const canRead = (key: string) => {

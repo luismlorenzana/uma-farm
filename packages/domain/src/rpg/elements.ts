@@ -1,4 +1,4 @@
-/** Five opposed pairs. Each element is the weakness of its opposite (UC31). */
+/** Five opposed pairs. Each element is the weakness of its opposite. */
 export const OPPOSITE = {
   flame: 'frost', frost: 'flame', radiance: 'shade', shade: 'radiance', storm: 'tide', tide: 'storm',
   gale: 'thorn', thorn: 'gale', steel: 'dream', dream: 'steel',
