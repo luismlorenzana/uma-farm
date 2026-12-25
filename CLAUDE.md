@@ -3,8 +3,8 @@
 Follow the owner-private splash restrictions in `AGENTS.md` in every session. Keep Private mode off during agent work.
 Verify with synthetic fixtures and count-only publication receipts.
 
-- Before working here, read the cross-game plan in the sibling repo: `../uma-platform/docs/architecture.md`,
-  `docs/ecosystem/roadmap.md` and `docs/decisions.md` (also on GitHub at `luismlorenzana/uma-platform`).
+- Before working here, read the cross-game plan in the sibling repo: `../uma-platform/docs/architecture.md` and
+  `docs/ecosystem/roadmap.md` (also on GitHub at `luismlorenzana/uma-platform`).
 - **What's being built now: [this repo's issues](https://github.com/luismlorenzana/uma-farm/issues),** in the order [uma-platform's roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md) gives. **How
   it works today: [the game mechanics](docs/game-mechanics.md),** with its tables generated from the code.
 - **Start with your issue.** A packet still being worked is quoted inside its issue. New work is a new issue here, with a

@@ -264,7 +264,7 @@ eight-round limit goes.
 
 ## The first fight
 
-Every new game is held to [its first ten minutes](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/program.md#the-first-ten-minutes):
+Every new game is held to [its first ten minutes](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md#the-first-ten-minutes):
 by minute five you've won a fight you could have lost, against a foe you can see, using the game's own trick. Today no
 foe is drawn, the first fights win themselves, and nothing explains a word.
 

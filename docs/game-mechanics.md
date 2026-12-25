@@ -5436,7 +5436,7 @@ first she has of:
   best talent, her level, a ♥ or a ✓) keep their corners, 4 pt in, over the picture's edge and never clipped by it.
 - **Her profile picture:** her head and shoulders in her portrait's outfit for **today's season** (spring, summer,
   autumn's `fall` or winter), her calm face, the base's own. Master data's `dialogue-portraits` carries one per base
-  (uma-data 1.9.0, uma-platform's P180): a 192 × 192 WebP of about 10 KB, cut from a square about 1.5 faces wide (331
+  (uma-data 1.9.0): a 192 × 192 WebP of about 10 KB, cut from a square about 1.5 faces wide (331
   to 336 px of a 525 × 700 base), her face centred and kept out of the corners at 28% of the side. An outfit without
   one shows her first in Farm Life's order that has one, spring first. On the next season's first morning every
   picture changes outfit.
