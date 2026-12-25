@@ -18,7 +18,7 @@ const activePath = 'regional/active.json'
 const sourceIndex = 'art/universes/farm-life/index.json'
 const layoutIndex = 'character-art/uma-farm/source-layout.json'
 // Published art is filed by the five groups; the four older folder names stay readable until those copies are cleared.
-const canonical = /^character-art\/uma-farm\/(?:uma|gen|hsr|wuwa|zzz|human|elf|devil|angel)\/base-art\/images\/[a-z0-9-]+\.[a-f0-9]{16}\.png$/
+const canonical = /^character-art\/uma-farm\/(?:uma|gen|group-[1-5]|human|elf|devil|angel)\/base-art\/images\/[a-z0-9-]+\.[a-f0-9]{16}\.png$/
 const fields = 'generation,size,md5Hash'
 
 function artifact(stem, value) {

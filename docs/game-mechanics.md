@@ -50,8 +50,8 @@ prose here; change a table by changing the rule.
 
 The Valley completes Morning and Afternoon in one town before moving to the next town's Morning. Each pass has
 two Morning actions and three Afternoon actions. After all five towns, the shared estate night offers ten visits.
-The town itinerary and lists go through Willowmere (UMA), Rookhaven (GEN), Heronsford (HSR),
-Emberwick (WUWA), and Larkcliff (ZZZ). A saved day keeps its itinerary through shared night and uses the new
+The town itinerary and lists go through Willowmere, Rookhaven, Heronsford,
+Emberwick and Larkcliff. A saved day keeps its itinerary through shared night and uses the new
 order the following morning.
 A verified release selects the active residents. The current edition has 50 per town.
 An office can have vacant shifts while its counter accepts service actions. Existing farm and actor receipts persist
