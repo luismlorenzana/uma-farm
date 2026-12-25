@@ -216,8 +216,8 @@ The world building reaches the game in two ways:
   apart as "What the story asks of the game". `story:push farm` reads the drafts from `../uma-farm/content/story`, or
   from `STORY_FARM_DIR`; `story:ship` sets it for you.
 - **"For the game" is where the story asks.** The game's side picks each item up into the roadmap or a packet, and once
-  it's built, this menu says how to write for it. Group scenes, for the families and crews, are on the roadmap's long
-  game ([Phase 2](roadmap.md#phase-2-the-whole-farm)).
+  it's built, this menu says how to write for it. Group scenes, for the families and crews, are for the long
+  game, later.
 
 ### What the game assumes
 
@@ -731,8 +731,8 @@ Named by the two ids in numeric order, `<a>-<b>`: the game finds it by that name
 Any levels, in any order. A level not written plays the game's two short lines. A pair the ties don't hold never plays (a
 note).
 
-Scenes with three or more (a family's, a crew's reunion) aren't read yet: they're on the roadmap's long game
-([Phase 2](roadmap.md#phase-2-the-whole-farm)).
+Scenes with three or more (a family's, a crew's reunion) aren't read yet: they're for the long game,
+later.
 
 ## The household: `household.json`
 
@@ -758,7 +758,7 @@ dialogue for the shared formal look. Each slot takes up to 160 characters per be
 
 The Valley now also reads `umas/<id>.json.nightVisits` version 1. Each variant has a stable ID, four ordered beats and
 optional eligibility. A released variant can retire from rotation and remain available for Library replay. The
-[night story handoff](handoff/farm-night-story-brief.md) covers authoring, examples and `pnpm story:status --night-visits`.
+night story brief (`books/farm/briefs/married-life-visits.md` in the story home) covers authoring, examples and `pnpm story:status --night-visits`.
 The December 9 published snapshot predates the night writing and has zero solo visit scripts. A complete route is a
 separate coverage check.
 

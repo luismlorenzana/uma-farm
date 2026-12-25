@@ -2,7 +2,7 @@
 
 How uma-farm works today, as the code runs it. This is the one description of the game: every rule change updates it in
 the same commit, and where it and the code ever differ, the code wins and this document is fixed. The page view is
-[game-mechanics.html](pages/game-mechanics.html); where the game is going is in [the roadmap](roadmap.md).
+[game-mechanics.html](pages/game-mechanics.html); what's being built is in [the issues](https://github.com/luismlorenzana/uma-farm/issues).
 
 ## Lanternwell
 
@@ -5555,7 +5555,7 @@ A shared splash requires matching art in both galleries. A missing or unreadable
 extra visit or unlocking the missing illustration. Both spouses keep their night memory.
 
 The **250 Umas in Tiers 1–5** populate town, People, birthdays, occasions and romance routes. The Library has a
-collection for each town. Future editions can include additional approved actors. [Tier editions](roadmap.md#tier-editions)
+collection for each town. Future editions can include additional approved actors. [Tier editions](tier-releases.md)
 
 | | The rule |
 |---|---|

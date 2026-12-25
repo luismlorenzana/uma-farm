@@ -17,7 +17,7 @@ below. The page view is [her-look.html](../pages/her-look.html).
 | The Ranker's 24 sisters (an outfit presented as her own character, id `s<outfitId>`) in the town, the cast and the ties | The menu's [sisters](../story-pack.md#sisters): her name in her cast entry, her art her outfit's | Shipped (F66) |
 | Ties may name one of the town's people (no bond, a line on both profiles) | The menu's [ties](../story-pack.md#the-ties-tiesjson) | Shipped (F66) |
 | Chapters gated on builds (the Mine, the Quarry, the Cutter, the Kitchen, the Restaurant, the Forge), and ids for the dock and the boat | [Building](../game-mechanics.md#building): `dock` and `boat` are place ids a `built` gate can name | Shipped (F64) |
-| Group scenes for 10 families and 17 crews | [The roadmap's long game](../roadmap.md#phase-2-the-whole-farm) | Later, with Phase 2's long game |
+| Group scenes for 10 families and 17 crews | The long game | Later, with Phase 2's long game |
 
 The original story requests above record the first games and packs. The 250 residents share 25 profession definitions, with schedules assigned by town. [Current town schedule](../game-mechanics.md#town-professions-and-the-week)
 

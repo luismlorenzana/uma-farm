@@ -4,7 +4,7 @@ LW1 owns the versioned compiler, the authenticated reader and the device journal
 
 ## Canon entry
 
-The installed title reads the owner-guarded accepted manifest at `release.json` for a fresh game. The opening must be present in the verified immutable book. A returning device opens its recorded book and command version before checking for any newer selection. The canon identity and opening command begin together under `[owner, "lanternwell-canon-souls"]`. Completed commands and compatible updates use the existing journal revision and archive guards. The release picker and historical keys stay outside the canon entry. Production readiness verifies the accepted Lanternwell selector and immutable book with the same opening and schedule rules as the browser. Archived Valley operator checks use the separate Valley readiness route. [First session and cutover](../handoff/tasks/farm-canon-entry.md)
+The installed title reads the owner-guarded accepted manifest at `release.json` for a fresh game. The opening must be present in the verified immutable book. A returning device opens its recorded book and command version before checking for any newer selection. The canon identity and opening command begin together under `[owner, "lanternwell-canon-souls"]`. Completed commands and compatible updates use the existing journal revision and archive guards. The release picker and historical keys stay outside the canon entry. Production readiness verifies the accepted Lanternwell selector and immutable book with the same opening and schedule rules as the browser. Archived Valley operator checks use the separate Valley readiness route. [First session and cutover](https://github.com/luismlorenzana/uma-farm/issues/260)
 
 The canon game stores its journal envelope at the authenticated `/api/save/lanternwell-souls` route in `lanternwellSoulSaves/{owner}`. A write carries the last read cloud revision and appends to the known journal. Repeating an identical upload can recover a committed response. A diverging revision keeps the device copy available. Restore verifies the account, family, pinned book and command replay before replacing the local envelope. The retired Valley endpoints return 410 to an authenticated old client before any record read, upload or rescue. Canon saves and historical book archives have their own readers.
 
@@ -94,13 +94,13 @@ Publish an accepted candidate from the W131 foundation and an accepted NB2 Part 
 
 Bind her first Bloom or the selected Adventure chapter with its full prerequisite closure. Include the venue, opening, choices, battle definitions and outcome, and confirm the frozen encounter carries an eligible party and W131 elements. An encounter may declare `seats` within its rated fighter list and an exact `rationGrade`. Fighters and foes may carry the W131 `element`. Style fields support rehearsal and retained fronts. An accepted scenario needs the Part S enemy and outcome bindings for each front it admits.
 
-The standard Art receipt needs the heroine's regular base and expressions for the date invitation and its outcomes, the approved date scene and venue plate where required, the public entrance and Hollow arena with their anchors, the heroine Bloom figure or portrait, and the encounter's approved foes, pact forms and effects. Each entry records the exact hash, the consumer, and the available approved fallback. Keep the previous book and the rehearsal available through readback. [LW3 acceptance and rollout](../handoff/tasks/lanternwell-authored-cutover.md)
+The standard Art receipt needs the heroine's regular base and expressions for the date invitation and its outcomes, the approved date scene and venue plate where required, the public entrance and Hollow arena with their anchors, the heroine Bloom figure or portrait, and the encounter's approved foes, pact forms and effects. Each entry records the exact hash, the consumer, and the available approved fallback. Keep the previous book and the rehearsal available through readback. [LW3 acceptance and rollout](https://github.com/luismlorenzana/uma-farm/issues/261)
 
 ## Review readback
 
 Run `pnpm lanternwell:readback --candidate <private-candidate-dir> --served <private-release-snapshot> --expected-previous <absent|sha256>` against the staged candidate and a private snapshot of the currently served objects. Supply the SHA-256 of the exact selected pointer bytes from that snapshot. Use `absent` only when both accepted pointer paths are absent. The check reads the candidate by its immutable address, verifies the previous selected payload and rehearsal, and reads the selected pointer again to catch a change during readback. A deployed rehearsal projection is normalized to the same pinned book the game can reopen. A versioned rehearsal is verified from its archive.
 
-The local receipt lists pins, playable chapter and date counts, verified standard asset counts, and the compatibility verdict. The API fixture runs the same readback against the owner-guarded endpoints, including a wrong prior pointer, a missing prior archive, a changed pointer and a rejected token. Run review readback before requesting publication. [Authored cutover gates](../handoff/tasks/lanternwell-authored-cutover.md)
+The local receipt lists pins, playable chapter and date counts, verified standard asset counts, and the compatibility verdict. The API fixture runs the same readback against the owner-guarded endpoints, including a wrong prior pointer, a missing prior archive, a changed pointer and a rejected token. Run review readback before requesting publication. [Authored cutover gates](https://github.com/luismlorenzana/uma-farm/issues/261)
 
 ## Guarded publishing
 
@@ -182,7 +182,7 @@ The UI and reducer inspect the same Home slot. `book-date` and `choose-home-date
 
 A later Silverbank chapter can stay listed in the directory until its own Story and standard Art scope is approved.
 
-[Architecture](architecture.md#lanternwell) · [LW3](../handoff/tasks/lanternwell-authored-cutover.md)
+[Architecture](architecture.md#lanternwell) · [LW3](https://github.com/luismlorenzana/uma-farm/issues/261)
 
 
 ## Authored opening and choices

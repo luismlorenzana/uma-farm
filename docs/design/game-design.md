@@ -52,7 +52,7 @@ The full-screen dialogue engine takes over from maps and rooms. It uses the loca
 
 ## Historical studies
 
-The dated reports below record the rules and test results at the time. For current schedules, costs, and views use [Game mechanics](../game-mechanics.md) and the [roadmap](../roadmap.md#where-we-are).
+The dated reports below record the rules and test results at the time. For current schedules, costs, and views use [Game mechanics](../game-mechanics.md) and the [issues](https://github.com/luismlorenzana/uma-farm/issues).
 
 ## The farm at scale (2026-11-15)
 
@@ -126,7 +126,7 @@ In year 4:
 
 ## The maps (2026-11-15)
 
-The current navigation design is in [F115](../handoff/tasks/F115-hd2d-map-navigation.md). Phase 3.7 uses painted
+The current navigation design is F115, quoted in [its issue](https://github.com/luismlorenzana/uma-farm/issues/263). Phase 3.7 uses painted
 landscape overviews for both sides of the road, then lets the player enter the relevant place.
 
 - **Farm** opens to a painted overview with six regions. A region opens a local HD-2D exterior with live farm state.

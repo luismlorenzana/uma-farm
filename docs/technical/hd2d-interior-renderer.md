@@ -13,10 +13,10 @@ Acquire describes fixed travel framing, predominantly 3D surroundings, revised s
 
 ### Read first
 
-- [F115 · HD-2D map navigation](F115-hd2d-map-navigation.md) for doors, daytime presence, the action panels, and return from dialogue.
-- [F103 · Field and Pond](F103-hd2d-farm.md) for the phone measurement procedure and the relationship between screen controls and the scene.
-- [F114 · HD-2D actors](F114-hd2d-actors.md) for the three sprite outfits and the private asset release path.
-- [Game mechanics](../../game-mechanics.md#the-farm) and [Farm architecture](../../technical/architecture.md) for the shipped game. Read Platform's `docs/look/bible.md` and UA15 walking sprite packet alongside the shared Stage source.
+- [F115 · HD-2D map navigation](https://github.com/luismlorenzana/uma-farm/issues/263) for doors, daytime presence, the action panels, and return from dialogue.
+- [F103 · Field and Pond](https://github.com/luismlorenzana/uma-farm/issues/263) for the phone measurement procedure and the relationship between screen controls and the scene.
+- [F114 · HD-2D actors](https://github.com/luismlorenzana/uma-farm/issues/263) for the three sprite outfits and the private asset release path.
+- [Game mechanics](../game-mechanics.md#the-farm) and [Farm architecture](architecture.md) for the shipped game. Read Platform's `docs/look/bible.md` and UA15 walking sprite packet alongside the shared Stage source.
 
 ## Decisions and expected player experience
 

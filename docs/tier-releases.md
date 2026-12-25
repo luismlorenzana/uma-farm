@@ -18,7 +18,7 @@ Rows follow the daytime itinerary. Each town keeps its save sector and roster wh
 
 ## Roster and story
 
-Pin the Ranker annex by revision and the reviewed story IDs by actor. Towns and farms use the [five-town story format](five-town-story-format.md). The [story handoff](handoff/farm-tier-story-brief.md) defines the package an author delivers.
+Pin the Ranker annex by revision and the reviewed story IDs by actor. Towns and farms use the [five-town story format](five-town-story-format.md). The story brief (`books/farm/briefs/tier-1-story.md` in the story home) defines the package an author delivers.
 
 Select the released tiers explicitly. The release contains their cast, authored routes and shared scenes, plus the common town shell. For inactive tiers, ship only the mapping of stable IDs, tier, lane, slot and town. Prose, birthdays, schedules, scene keys and art for those actors stay in the authoring workspace. A new bridge becomes playable when every participant is active and the approved edition includes the scene. An office can have zero, one or two assigned workers. The counter stays available with neutral service text when the worker is absent.
 
@@ -45,7 +45,7 @@ For a first rollout, deploy the compatible baseline with `REGIONAL_RELEASE_ENABL
 
 For every edition, test fresh and migrated saves, independent farms and the shared night, refusal for unreleased story and art, and compatible update and rollback. Test reopening a mid-day save after promotion, reading its previous art, completing the day and reopening the next morning. Play both landscape sizes and check the installed iPhone in Balanced and Saver, online and warm offline. Use a disposable save for recovery and crossover tests. After a revision 2 promotion, production rollback uses a web/API pair that understands retained editions and keeps the current pointer and saves.
 
-The full edition has 250 authored routes and 602 shared conversations. All 75 current duo pairings have authored dialogue. Shared illustrations are available for 58 pairings, and the other pairings use the standard portrait fallback. Fresh farms open on Spring 1 of Year 1. The installed-iPhone review remains in the [active queue](handoff/README.md#open-packets).
+The full edition has 250 authored routes and 602 shared conversations. All 75 current duo pairings have authored dialogue. Shared illustrations are available for 58 pairings, and the other pairings use the standard portrait fallback. Fresh farms open on Spring 1 of Year 1. The installed-iPhone review remains in the [active queue](https://github.com/luismlorenzana/uma-farm/issues).
 
 ## Standard wardrobe cutover
 
@@ -55,7 +55,7 @@ master data. Add `wardrobeSourceSha256` to the approved master receipt entries u
 dialogue crop and the exact approved painting for its two sizes. Only include values supported by the authoring
 or packing receipts.
 
-Use the existing morning cutover and retained editions for deployed saves. The compiler projects seasonal profile crops, removes retired numbered night wardrobes and superseded bases and splashes from the new index, and keeps every object referenced by surviving metadata. Verify coverage and the active and retained references through the [retirement packet](handoff/tasks/farm-base-art-runtime-retirement.md).
+Use the existing morning cutover and retained editions for deployed saves. The compiler projects seasonal profile crops, removes retired numbered night wardrobes and superseded bases and splashes from the new index, and keeps every object referenced by surviving metadata. Verify coverage and the active and retained references through the [retirement packet](https://github.com/luismlorenzana/uma-farm/issues/262).
 
 The Valley renderer opens the save's original edition, then resolves historical Kimono and Dinner outfits to Garden Party. A retained resident can use the active Garden Party plate when her saved Story ID and Ranker ID match the active selection. Her seasonal portrait or silhouette remains available if the optional plate is missing. Date, replay and gallery receipts keep their original IDs. A compatible artwork resolver can show the resident's Garden Party painting, her regular fallback or the scene without a painting.
 

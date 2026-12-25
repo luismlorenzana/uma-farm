@@ -60,7 +60,7 @@ A disposable Spring 1 morning with one eligible auto-worker, one overgrown field
 
 A device playthrough still needs to check route continuity, whether the progress labels make sense during a complete day, private mode after a real restart, and performance in the installed Home Screen app. Review local and shared wallet and stock mutations with disposable saves, including contest rewards and expedition returns, before proposing wider changes to the economy. Keep the production save and the released art indexes outside this implementation’s write scope.
 
-The [implementation packet](../handoff/tasks/valley-playability-and-night-life.md) includes the fixtures, ownership decisions, story handoff and release checks.
+Its implementation packet was retired with the Valley edition ([#266](https://github.com/luismlorenzana/uma-farm/issues/266)).
 
 ## December 10 follow-up
 
