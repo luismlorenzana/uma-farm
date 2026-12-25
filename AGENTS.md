@@ -1,6 +1,6 @@
 # AGENTS.md — guide for AI coding agents
 
-uma-farm is a personal farming game for the owner's iPhone, played as a landscape Home Screen app. Days are turns of ten actions. You farm, visit town, and build relationships with the Heroines. Read this before changing anything.
+uma-farm is a personal life sim and romance for the owner's iPhone, played as a landscape Home Screen app: the Lanternwell edition, where the player is the city's Mayor by day and goes down into the Hollow by night. Read this before changing anything.
 
 ## Read first
 
@@ -9,9 +9,9 @@ uma-farm is a personal farming game for the owner's iPhone, played as a landscap
 3. `docs/game-mechanics.md`: how the game works today. Look up any rule or screen there first. Its tables are generated
    from the code.
 4. `docs/technical/architecture.md` and `docs/technical/infrastructure.md`: how it's built and where it runs.
-5. `content/story-authoring/CANON.md` (local only): the shared story canon's calls this game's code carries. It's a
-   link to `../uma-story-authoring/content/farm/`, with a copy of the canon pages in `canon/` beside it (their
-   home is uma-platform's `docs/canon`). Never commit or copy from it. The map of the whole workspace is uma-platform's
+5. The creative canon (local only), in the private sibling workspace `../uma-canon`: the shared pages in `pages/` and
+   this game's own canon in `games/farm/`. `content/story-authoring/CANON.md` (a link into the Farm book) says how to
+   read it. Never commit or copy from either. The map of the whole workspace is uma-platform's
    `docs/ecosystem/README.md`.
 
 ## Hard rules
