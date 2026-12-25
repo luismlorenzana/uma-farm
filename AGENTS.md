@@ -4,8 +4,9 @@ uma-farm is a personal life sim and romance for the owner's iPhone, played as a 
 
 ## Read first
 
-1. `docs/handoff/README.md`: what's being built now. Your task is a packet in `docs/handoff/tasks/`.
-2. `docs/roadmap.md`: where the game is going, phase by phase.
+1. Your GitHub issue, and uma-platform's roadmap (`../uma-platform/docs/ecosystem/roadmap.md`): what's being built now,
+   and in what order. Every task is an issue in this repo.
+2. `docs/design/lanternwell-systems.md`: the Lanternwell edition, where the game is going.
 3. `docs/game-mechanics.md`: how the game works today. Look up any rule or screen there first. Its tables are generated
    from the code.
 4. `docs/technical/architecture.md` and `docs/technical/infrastructure.md`: how it's built and where it runs.

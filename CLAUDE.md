@@ -4,12 +4,12 @@ Follow the owner-private splash restrictions in `AGENTS.md` in every session. Ke
 Verify with synthetic fixtures and count-only publication receipts.
 
 - Before working here, read the cross-game plan in the sibling repo: `../uma-platform/docs/architecture.md`,
-  `roadmap.md` and `decisions.md` (also on GitHub at `luismlorenzana/uma-platform`).
-- **Where the game is going: [the roadmap](docs/roadmap.md),** from today's game to the full game in Phases 0–4. **How
+  `docs/ecosystem/roadmap.md` and `docs/decisions.md` (also on GitHub at `luismlorenzana/uma-platform`).
+- **What's being built now: [this repo's issues](https://github.com/luismlorenzana/uma-farm/issues),** in the order [uma-platform's roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md) gives. **How
   it works today: [the game mechanics](docs/game-mechanics.md),** with its tables generated from the code.
-- **Start with [docs/handoff/README.md](docs/handoff/README.md):** what's being built now, the open packets and the
-  owner's steps. Packets are written from the roadmap, one per piece, as each starts; new ones are numbered from F61.
-- **There's no decision log.** A call the owner makes goes into the roadmap or the mechanics document it changes, and
+- **Start with your issue.** A packet still being worked is quoted inside its issue. New work is a new issue here, with a
+  track, a game and a size label.
+- **There's no decision log.** A call the owner makes goes into its issue and the mechanics or design document it changes, and
   the commit says what changed and why. Git keeps the history; old docs are never restored into the tree.
 - **`docs/game-mechanics.md` is the game as built.** Every rule change updates it in the same commit, and
   `pnpm docs:update` regenerates its tables and every HTML page in `docs/pages/`.
