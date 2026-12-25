@@ -2,7 +2,7 @@
 
 This is the design brief for the five complete Road city packages. Each package gives the player a destination to enter, orient in, explore, complete a local arc in, and return to after its base opens. Build the city shell, its routes, its Hollow mirror and its base together. Narrative authors select the exact scenes, places, public identities and outcomes from the accepted book. The venue and encounter ideas below are implementation briefs for those bindings. [Game systems and navigation](lanternwell-systems.md) · [Edition build plan](lanternwell-build.md)
 
-The five cities carry the names in the book since its 18 December re-pin (UC38, W131). Bind to the place IDs in the accepted book, never to a name.
+The five cities carry the names in the book since its 18 December re-pin. Bind to the place IDs in the accepted book, never to a name.
 
 ## The shared city structure
 

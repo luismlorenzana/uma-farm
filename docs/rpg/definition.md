@@ -5,6 +5,10 @@
 > HR1–HR34 so you can answer by number. The built fights' numbers come from their real rules. The others are starting points,
 > checked with a small model (`node docs/rpg/model.mjs`), not with a player. **Sound is off for now,** as you asked.
 
+> **This page is the fight's rules.** What the Hollow is, who the covens are and what they want, and the Bloom are the
+> Farm's own canon in the private uma-canon workspace: `games/farm/battle.md`, `games/farm/foes.md` and
+> `games/farm/power.md`. Where the two meet, the canon wins.
+
 ## The short answer
 
 - **By night you explore the city's grey mirror with five Heroines, and fight in turns.** Hit what hurts a foe and go
@@ -71,7 +75,7 @@ long corridors, grinding, and a day spent on every dungeon trip.
 
 A night down takes **10 to 15 minutes**, or about 20 with a boss: my estimate, until we can time one. You can put the
 phone away at any moment, even in the middle of a fight, and come back to the same spot. It never costs a day, and the
-Hollow has no clock (UC32).
+Hollow has no clock.
 
 ### Why go down
 
@@ -382,7 +386,7 @@ some come from her. They're shared, so a new Heroine is never undressed.
 
 ## Bonds in a fight
 
-The Life track owns what a bond is. This is what it does here (UC34). The four perks are hers for good once earned, and
+The Life track owns what a bond is. This is what it does here. The four perks are hers for good once earned, and
 her Spark lights them. An empty Spark leaves her at her base and never below it.
 
 | Tier | Its perk in the Hollow |
@@ -390,7 +394,7 @@ her Spark lights them. An empty Spark leaves her at her base and never below it.
 | **Friend** | **She's got you.** Once a round, a Star, Trickster or Spoiler adds a hit when a friend Dazzles someone. Once a fight, a Shield, Healer or Muse takes the blow for a friend about to gutter. She also whispers when you ask |
 | **Trusted** | **Two steps.** A pass to her or from her counts twice in the chain |
 | **Dating** | **Radiant.** She has 15% more health and hits 15% harder |
-| **True Love** | **Duo Bloom.** When her Colour is full, she can spend it with your lantern: one enormous strike, once a fight, in a picture of her lit by your lantern. You're never drawn (UC35) |
+| **True Love** | **Duo Bloom.** When her Colour is full, she can spend it with your lantern: one enormous strike, once a fight, in a picture of her lit by your lantern. You're never drawn |
 
 **HR27. Anyone can pass the light from the first night.** Today's code already allows it. Trusted makes it better instead
 of unlocking it, because the best part of the fight shouldn't wait for the middle of a romance.
@@ -428,6 +432,9 @@ preparation.
 
 ## The ten covens
 
+Who each coven is, its public face and what it wants are in the canon (`games/farm/foes.md`). Here are their rules in a
+fight.
+
 **HR30. A boss has masks, not a long health bar.** A Lieutenant wears two, a Herald three, a Queen four. Each mask is a
 phase with its own health, its own colour and its own mood.
 
@@ -459,7 +466,7 @@ more answer, and it takes the next mask down to a third. She acts twice a round,
 | **Thorn** | Roots grow and heal her | Weed them first. A Spell reaches them all |
 
 A coven woman is this rule, her rank's masks, one twist of her own and her offer. That's how 90 bosses stay fights and
-not a list. Beaten, she's freed, never killed (UC11), and gives you her glass.
+not a list. Beaten, she's freed, never killed, and gives you her glass.
 
 ## Difficulty, and losing
 
@@ -778,4 +785,5 @@ bonds. A Heroine from the game's own content already keeps her own id and name (
 
 ## Canon references
 
-The Hollow follows the shared combat, flavor, voice, duality, player, antagonists, peoples, and homes pages in Uma canon.
+The Hollow follows the Farm's own canon (`games/farm/battle.md`, `foes.md`, `power.md` and `hub.md`) and the shared
+combat, duality, voice, antagonists and world pages (`pages/combat.md` and the rest) in the private uma-canon workspace.
