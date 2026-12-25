@@ -35,6 +35,23 @@ Verify with synthetic fixtures and count-only publication receipts.
   **and the art tools,** and versions and publishes those uma-art releases in a uma-platform session. A packet with both splits into parts, one per worker. The uma-farm packet that first uses the art pins it. If
   a ChatGPT code packet blocks a release, Claude takes it.
 
+## Where a session may read
+
+- **Read only the eight Uma folders,** side by side in the workspace: uma-farm, uma-quest, uma-cyberpunk,
+  uma-platform, uma-canon, uma-story, uma-art-authoring and uma-story-authoring. Nothing else in the workspace (the
+  dormant uma-rpg, uma-racer and uma-puzzle included) and nothing else on the computer: not the home folder, Desktop,
+  Documents, Downloads or another drive. Claude Code's own session files (scratchpad, plans, this project's tool
+  results) stay open, and a git worktree of one of the eight counts as that folder.
+- **Never read commit history,** in any repo: no `git log`, `git show`, `git blame`, `git reflog`, `git rev-list` or
+  `git cat-file`, no old file versions (`git show <rev>:<path>`, `git diff HEAD~3`, `git checkout <ref> -- <path>`),
+  nothing under `.git/`, and no GitHub commit lists, on the web or through `gh api`. See current work with
+  `git status`, `git diff` and branch names, and a pull request's change with `gh pr diff`.
+- **Both are enforced.** `.claude/hooks/guard.mjs` runs before every file, shell and web tool. It refuses a path
+  outside the eight folders, a history command, a Ranker folder and an owner-private folder, and `.claude/settings.json`
+  denies the history commands as well. A refusal is final: don't reach the same thing another way. If a task truly
+  needs something outside, tell the owner. The guard's source and tests are uma-platform's `tools/claude-guard/`, and
+  `node tools/claude-guard/install.mjs` there copies it into all eight folders.
+
 ## Story canon
 
 - The three Uma games share one creative canon, in the private sibling workspace `../uma-canon` (not a git repo), kept
@@ -66,8 +83,8 @@ The owner gave every session full autonomy to commit, publish and deploy (2026-1
 - **Merge your own pull requests,** and review ChatGPT's with must-fixes only. Take a ChatGPT code packet that blocks you.
 - **Read the cloud freely** with the scoped gcloud (logs, describes, the troubleshooter), and re-run `infra/bootstrap.sh`,
   which changes nothing once in place.
-- **Sibling repos** sit beside this one in `~/workspace/` (uma-platform, uma-rpg, uma-quest). Read them freely. Change one
-  only for a step a packet names (for example uma-rpg's freeze notes, or a "Both apps" request to uma-platform),
+- **Sibling repos** sit beside this one in the workspace: the other seven Uma folders (see Where a session may read).
+  Read them freely. Change one only for a step a packet names (for example a "Both apps" request to uma-platform),
   following that repo's CLAUDE.md. If this session can't reach it, say in one line which session should take it.
 
 **Ask in one line, then do it yourself:**
@@ -95,7 +112,7 @@ The owner gave every session full autonomy to commit, publish and deploy (2026-1
   - list every HTML page and doc as a clickable link;
   - present every call (its id and one line), not highlights.
 - **Docs:** clear, visual, full depth, each with a desktop HTML page (generated in `docs/pages/` by
-  `scripts/docs-pages.mjs`). uma-rpg's `docs/design/tier-rework/class-progression.md` is the bar.
+  `scripts/docs-pages.mjs`).
 - **Lean assets:** features first, and the cheapest art that looks fine; no heavy pipelines.
 - **Cloud cost up front:** a free-tier cost table whenever a cloud resource is added.
 - **Production saves:**
