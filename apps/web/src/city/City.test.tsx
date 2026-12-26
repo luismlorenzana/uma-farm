@@ -13,6 +13,9 @@ import Game from '../Game'
 import { cityKit } from './kit'
 import { WORDS } from './words'
 
+/** The shared invented scene, which has no fight in it: `playOpening` only knows how to read. The playthrough plays the real one. */
+vi.mock('../opening', async () => { const { samplePack } = await import('@luismlorenzana/uma-engine/sample'); return { openingPack: () => samplePack('farm') } })
+
 let root: Root | undefined, path = ''
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)

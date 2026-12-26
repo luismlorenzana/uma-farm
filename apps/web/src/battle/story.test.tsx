@@ -10,7 +10,7 @@ import * as players from '../../../../packages/rules/sim/players'
 import { playFight, readFight } from '../../scripts/fight'
 import Game from '../Game'
 
-vi.mock('@luismlorenzana/uma-engine/sample', async (original) => ({ ...await original<object>(), samplePack: (await import('../../scripts/fight-story')).samplePack }))
+vi.mock('../opening', async () => ({ openingPack: (await import('../../scripts/fight-story')).samplePack }))
 
 let root: Root | undefined
 beforeEach(() => {
