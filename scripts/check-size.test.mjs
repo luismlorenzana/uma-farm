@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import test from 'node:test'
-import { checkSize, chunkModules, devOnlyInBuild, entrySrc, LAZY_MODULES, lazyInInitial, MAIN_JS_BUDGET } from './check-size.mjs'
+import { checkSize, devOnlyInBuild, entrySrc, LAZY_MODULES, lazyInInitial, MAIN_JS_BUDGET } from './check-size.mjs'
+import { chunkModules } from './chunk-modules.mjs'
 
 async function fixture(fn, { mainBytes = 1_000, chunks = { 'assets/main.js': ['src/main.tsx'] }, lazyFile = false } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'size-test-'))

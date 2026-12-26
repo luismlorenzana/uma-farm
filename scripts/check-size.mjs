@@ -1,9 +1,8 @@
 // The initial JS budget (the platform's 180 KB rule). It measures the HTML entry and
 // its static imports, not the largest asset: scenes and big libraries load on demand and are listed in LAZY_MODULES once
 // they exist, so they can never render in the initial JS.
-import { mkdirSync, writeFileSync } from 'node:fs'
 import { readFile } from 'node:fs/promises'
-import { join, relative, resolve, sep } from 'node:path'
+import { resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
@@ -21,28 +20,6 @@ export function devOnlyInBuild(chunks, devOnly = DEV_ONLY_MODULES) {
   return Object.entries(chunks).flatMap(([file, modules]) => modules
     .filter((id) => devOnly.some((path) => (path.endsWith('/') ? id.includes(`/${path}`) || id.startsWith(path) : id === path || id.endsWith(`/${path}`))))
     .map((id) => `${id} (${file})`))
-}
-
-/** A Vite plugin the app's build needs, with `build.manifest` on: it writes which source modules each chunk renders to
- * `.vite/chunks.json` (never deployed), which is how this check sees a lazy module in the initial JS. */
-export function chunkModules() {
-  let root = ''
-  return {
-    name: 'chunk-modules',
-    apply: 'build',
-    configResolved(config) { root = config.root },
-    writeBundle(options, bundle) {
-      const chunks = {}
-      for (const output of Object.values(bundle)) {
-        if (output.type !== 'chunk') continue
-        chunks[output.fileName] = Object.entries(output.modules).filter(([id, m]) => m.renderedLength > 0 && !id.startsWith('\0'))
-          .map(([id]) => relative(root, id.split('?')[0]).split(sep).join('/'))
-      }
-      const dir = join(options.dir ?? join(root, 'dist'), '.vite')
-      mkdirSync(dir, { recursive: true })
-      writeFileSync(join(dir, 'chunks.json'), `${JSON.stringify(chunks, null, 1)}\n`)
-    },
-  }
 }
 
 export function entrySrc(html) {
@@ -95,7 +72,7 @@ export async function checkSize(distDir, budget = MAIN_JS_BUDGET, lazy = LAZY_MO
   try {
     chunks = JSON.parse(await readFile(resolve(distDir, '.vite/chunks.json'), 'utf8'))
   } catch {
-    throw new Error('Missing .vite/chunks.json (add the chunkModules plugin from scripts/check-size.mjs to the Vite config)')
+    throw new Error('Missing .vite/chunks.json (add the plugin in scripts/chunk-modules.mjs to the Vite config)')
   }
   const leaked = lazyInInitial(chunks, files, lazy)
   if (leaked.length > 0) throw new Error(`Initial JS renders modules that load on demand: ${leaked.join(', ')}`)
