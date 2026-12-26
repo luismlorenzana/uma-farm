@@ -2,9 +2,9 @@
 // walking itself is in streets.ts. Only what happened is kept, never every step, so closing the game puts you back where
 // you last did something.
 import { lineUp, result, type Carried, type Fight, type Order } from './battle'
+import type { Pane } from './glass'
 import { refuse, type Moment } from './contracts'
-import type { Element } from './elements'
-import { DIFFICULTY, NIGHT as N } from './numbers'
+import { DIFFICULTY, NIGHT as N, NUMBERS } from './numbers'
 import { REGION, tonight, WALL_GLASS, type Lost, type Spot, type Stop } from './streets'
 
 /** Everything about a night that doesn't change once you're down there. */
@@ -13,7 +13,7 @@ export interface Night {
   order: NightOrder
   light: { now: number; most: number }
   team: Record<string, Carried>
-  panes: Element[]
+  panes: Pane[]
   /** Which street, and where in it. 3 is the heart. */
   street: number
   at: Spot
@@ -58,10 +58,14 @@ export function beginNight(order: NightOrder): Night {
   const light = Math.round(N.light * DIFFICULTY[order.difficulty ?? 'normal'].light), team = rested(order)
   return { order, light: { now: light, most: light }, team, panes: order.panes ?? [], street: 0, at: START, clear: [], found: [], stops: [], lamps: [], meeting: null, wake: { street: 0, at: START, light, team }, over: null, spent: {}, moments: [], fights: 0 }
 }
-/** The fight you've just run into, with everything you brought. */
-export function meet(night: Night, foe: string, how: Meeting, at: Spot): { night: Night; order: Order } {
+/** Whether the place is so far below your lantern that a flash is all it takes (HR3). */
+export const farBelow = ({ order }: Pick<Night, 'order'>): boolean => order.depth !== undefined && (order.rank ?? 1) - order.depth >= NUMBERS.rank.far
+/** The fight you've just run into, with everything you brought. Or none: a lost thing far below your lantern goes home the
+ * moment it's caught in a flash. */
+export function meet(night: Night, foe: string, how: Meeting, at: Spot): { night: Night; order: Order | null } {
   const heart = night.street === REGION.length - 1, one = tonight(night.order.seed, night.street).out.find(out => out.id === foe)
   if (heart ? foe !== 'herald' : !one || night.clear.includes(night.street + ':' + foe)) return refuse('There\'s nobody there.')
+  if (how === 'flash' && !heart && farBelow(night)) return { night: { ...night, at, light: { ...night.light, now: Math.min(night.light.most, night.light.now - N.flash + N.freed) }, clear: [...night.clear, night.street + ':' + foe] }, order: null }
   const now = night.light.now - (how === 'flash' ? N.flash : how === 'caught' ? N.caught : 0), light = { ...night.light, now: Math.max(1, now) }
   return {
     night: { ...night, at, light, meeting: { foe, how } },

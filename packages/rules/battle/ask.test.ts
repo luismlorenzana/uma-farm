@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { canAsk, hasGlass, prepare, standing, step, whisper, whyNot, type Fight, type HeroSpec, type Order } from './battle'
-import { MOODS, type Answer, type Element, type Habit, type Mood, type Part, type Style } from './elements'
+import { bond, FIVE, order as orderOf } from '../sim/five'
+import { canAsk, hasGlass, prepare, standing, step, whisper, whyNot, type Fight, type Order } from './battle'
+import { MOODS, type Answer, type Mood } from './elements'
+import type { Pane } from './glass'
 import { NUMBERS as N } from './numbers'
 
-const hero = (id: string, element: Element, style: Style, part: Part, habit: Habit): HeroSpec => ({ id, element, style, part, habit, breath: N.hero.breath, ...N.parts[part] })
-const FIVE = [hero('gale', 'gale', 'blade', 'star', 'held'), hero('storm', 'storm', 'shot', 'trickster', 'weak'), hero('flame', 'flame', 'spell', 'muse', 'lift'), hero('sun', 'radiance', 'blade', 'shield', 'cover'), hero('frost', 'frost', 'spell', 'healer', 'heal')]
-const order = (more: Partial<Order> = {}): Order => ({ party: FIVE.map(one => one.id), bonds: [], encounter: 'five', seed: 1, heroes: FIVE, panes: ['dream', 'tide', 'thorn'], ...more })
+const order = (more: Partial<Order> = {}): Order => orderOf('five', more)
 /** Everybody's down, and Gale is holding the light. */
 const cornered = (more: Partial<Order> = {}, mood: Mood = 'shy'): Fight => {
   const fight = structuredClone(prepare(order(more))) as Fight
@@ -36,7 +36,7 @@ describe('asking', () => {
     }
   })
   it('leaves you her glass if you\'d rather, unless you have it', () => {
-    const talk = (id: string, panes: Element[] = ['dream', 'tide', 'thorn']) => { const fight = cornered({ panes }); return step(step(fight, { do: 'ask', at: id }), { do: 'answer', how: MOODS.shy }) }
+    const talk = (id: string, panes: Pane[] = ['dream', 'tide', 'thorn']) => { const fight = cornered({ panes }); return step(step(fight, { do: 'ask', at: id }), { do: 'answer', how: MOODS.shy }) }
     expect(step(talk('big'), { do: 'thanks', pick: 'glass' }).panes).toEqual(['dream', 'tide', 'thorn', 'steel'])
     expect(hasGlass(talk('small'))).toBe(false); expect(whyNot(talk('small'), { do: 'thanks', pick: 'glass' })).toContain('already')
     expect(hasGlass(talk('big', ['dream', 'tide', 'thorn', 'flame', 'frost', 'gale']))).toBe(false)
@@ -57,7 +57,7 @@ describe('asking', () => {
     expect(step(step(step(last, { do: 'ask', at: 'big' }), { do: 'answer', how: 'kind' }), { do: 'thanks', pick: 'light' }).over).toBe('won')
   })
   it('gets a whisper from a friend, and Life hears she was right', () => {
-    const friend = { bonds: [{ heroine: 'gale', tier: 'friend' as const, bar: 10, perks: { friend: true, trusted: false, dating: false, trueLove: false } }] }
+    const friend = { bonds: [bond('gale', 1)] }
     const asked = step(cornered(friend, 'proud'), { do: 'ask', at: 'big' })
     expect(whisper(asked)).toBe('cheeky'); expect(whisper(step(cornered({}, 'proud'), { do: 'ask', at: 'big' }))).toBeNull()
     expect(step(asked, { do: 'answer', how: 'cheeky' }).moments).toContainEqual({ kind: 'talked-down', by: 'gale', foe: 'suitcase' })

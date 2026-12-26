@@ -1,13 +1,103 @@
-import { createRules, Refusal, story } from '@luismlorenzana/uma-engine'
-import { expect, it } from 'vitest'
-import { rpg } from './module'
+// The Hollow in the save: what Life hears, what the lantern and each of them keep, and what can only be done at home.
+import { createRules, Refusal, story, type GameEvent, type Module } from '@luismlorenzana/uma-engine'
+import { describe, expect, it } from 'vitest'
+import { bond, FIVE, order } from '../sim/five'
+import { careful } from '../sim/players'
+import type { HeroSpec } from './battle'
+import { applyRpg, charmHolds, lanternPanes, petalsOpen, petalsUp, rankOf, readyFor, rpg, startRpg, toNext, type RpgCommand, type RpgState } from './module'
+import { NUMBERS as N } from './numbers'
 
-const save = createRules('farm', [story, rpg])
+/** Life, as far as this needs it: everybody trusts you, and it writes down what it hears. */
+const heard: GameEvent[] = []
+const life: Module<null, { type: 'life/none' }> = { id: 'life', version: 1, start: () => null, apply: state => ({ state }), hear: (state, event) => { heard.push(event); return state }, bond: (_, her) => bond(her, 2) }
+const save = createRules('farm', [story, life, rpg])
 const begin = () => save.begin({ owner: 'me', player: { name: 'Rook', pronouns: 'they' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0001', seed: 1, at: 0 })
+type Save = ReturnType<typeof begin>
+const send = (now: Save, ...commands: RpgCommand[]) => commands.reduce((before, command) => save.send(before, command as never, 1), now)
+const mine = (now: Save) => now.state.rpg as RpgState
+const heroes: HeroSpec[] = [...FIVE], night: RpgCommand = { type: 'rpg/night', order: { party: heroes.map(one => one.id), bonds: [], seed: 1, heroes } }
+/** Plays the fight that's on to its end, and puts it away. */
+const finish = (now: Save): Save => { let next = now; while (!mine(next).fight!.now.over) next = send(next, { type: 'rpg/move', move: careful()(mine(next).fight!.now) }); return next }
 
-it('keeps the Hollow in the save, and refuses what its rules refuse, in their own words', () => {
-  const fresh = begin()
-  expect(fresh.state.rpg).toEqual({ won: {}, glass: [] })
-  expect(() => save.send(fresh, { type: 'rpg/again' }, 1)).toThrow(Refusal)
-  expect(save.replay(fresh)).toEqual(fresh.state)
+describe('the save', () => {
+  it('keeps the Hollow, refuses what its rules refuse in their own words, and replays', () => {
+    const fresh = begin()
+    expect(fresh.state.rpg).toEqual({ won: {}, glass: [] }); expect(() => send(fresh, { type: 'rpg/again' })).toThrow(Refusal)
+    const played = send(finish(send(fresh, { type: 'rpg/begin', order: order('five') })), { type: 'rpg/leave' })
+    expect(save.replay(played)).toEqual(played.state)
+  })
+  it('takes her bond from Life, whatever the command says', () => {
+    const now = send(begin(), { type: 'rpg/begin', order: order('five', { bonds: [bond('gale', 4)] }) }), gale = mine(now).fight!.now.heroes[0]!
+    expect(gale.perks).toEqual({ friend: true, trusted: true, dating: false, trueLove: false })
+    expect(mine(send(begin(), night)).night!.order.bonds.map(one => one.tier)).toEqual(Array(5).fill('trusted'))
+  })
+  it('tells Life once, when a fight is put away, what each of them spent', () => {
+    heard.length = 0
+    const over = finish(send(begin(), { type: 'rpg/begin', order: order('five') })); expect(heard).toEqual([])
+    send(over, { type: 'rpg/leave' }); expect(heard).toHaveLength(1)
+    expect(heard[0]).toMatchObject({ type: 'battle/done', report: { won: true, encounter: 'five', barSpent: { gale: N.spark.fight } } })
+  })
+  it('tells Life about a whole night at once, when you\'re home', () => {
+    let now = send(begin(), night); heard.length = 0
+    now = finish(meetFirst(now))
+    now = send(now, { type: 'rpg/leave' }); expect(heard).toEqual([])
+    now = send(now, { type: 'rpg/home' }, { type: 'rpg/leave' })
+    expect(heard).toHaveLength(1); expect(heard[0]).toMatchObject({ report: { encounter: 'night', barSpent: { sun: N.spark.fight } } }); expect(mine(now).downs).toEqual(Object.fromEntries(heroes.map(one => [one.id, 1])))
+  })
+})
+/** Whoever's out on the first street tonight. */
+function meetFirst(now: Save): Save {
+  for (const foe of ['a', 'b', 'c']) try { return send(now, { type: 'rpg/meet', foe, how: 'met', at: [15, 0] }) } catch { /* not out tonight */ }
+  throw new Error('nobody is out')
+}
+
+describe('the lantern\'s rank', () => {
+  const won = (state: RpgState, encounter: 'five' | 'masks') => applyRpg({ ...state, fight: { order: order(encounter), now: { ...applyRpg(startRpg(), { type: 'rpg/begin', order: order(encounter) }).fight!.now, over: 'won' }, moves: [], tries: 1 } }, { type: 'rpg/leave' })
+  it('goes up by what you do down there, and stops at fifty', () => {
+    expect(rankOf(startRpg())).toBe(1); expect(won(startRpg(), 'five').rank).toEqual({ now: 1, glow: N.rank.gives.fight })
+    expect(won(startRpg(), 'masks').rank).toEqual({ now: 3, glow: N.rank.gives.boss - toNext(1) - toNext(2) })
+    expect(won({ ...startRpg(), rank: { now: 49, glow: toNext(49) - 1 } }, 'masks').rank).toEqual({ now: 50, glow: 0 })
+  })
+  it('gives nothing for a loss, and goes down with you', () => {
+    const lost = applyRpg({ ...startRpg(), rank: { now: 7, glow: 3 }, fight: { order: order('five'), now: { ...applyRpg(startRpg(), { type: 'rpg/begin', order: order('five') }).fight!.now, over: 'lost' }, moves: [], tries: 1 } }, { type: 'rpg/leave' })
+    expect(lost.rank).toEqual({ now: 7, glow: 3 }); expect(applyRpg(lost, night).night!.order.rank).toBe(7)
+  })
+  it('lets a flash free what\'s far below it, on the spot', () => {
+    const down = (depth: number) => applyRpg({ ...startRpg(), rank: { now: 20, glow: 0 } }, { ...night, order: { ...night.order, depth } } as RpgCommand)
+    const flash = (state: RpgState) => { for (const foe of ['a', 'b', 'c']) try { return applyRpg(state, { type: 'rpg/meet', foe, how: 'flash', at: [15, 0] }) } catch { /* not out tonight */ } throw new Error('nobody') }
+    const easy = flash(down(20 - N.rank.far)), even = flash(down(19)); expect(easy.fight).toBeUndefined(); expect(easy.night!.clear).toHaveLength(1); expect(even.fight).toBeDefined()
+  })
+})
+
+describe('glass, at home', () => {
+  const have: RpgState = { ...startRpg(), glass: ['flame', 'tide', 'dream', 'gale'] }
+  it('is chosen before you go down, as much as the lantern holds', () => {
+    expect(lanternPanes(have)).toEqual(['flame', 'tide', 'dream'])
+    const chosen = applyRpg(have, { type: 'rpg/hold', panes: ['gale', 'dream'] }); expect(applyRpg(chosen, night).night!.panes).toEqual(['gale', 'dream'])
+    expect(() => applyRpg(have, { type: 'rpg/hold', panes: ['flame', 'tide', 'dream', 'gale'] })).toThrow('hold that many'); expect(() => applyRpg(have, { type: 'rpg/hold', panes: ['steel'] })).toThrow('haven\'t got')
+  })
+  it('is melted there, and nowhere else', () => {
+    const melted = applyRpg({ ...have, held: ['flame', 'gale'] }, { type: 'rpg/melt', of: ['flame', 'tide'], cut: 'ward' }); expect(melted).toMatchObject({ glass: ['dream', 'gale', 'flame-ward'], held: ['gale'] })
+    expect(() => applyRpg(applyRpg(have, night), { type: 'rpg/melt', of: ['flame', 'tide'], cut: 'ward' })).toThrow('at home')
+  })
+})
+
+describe('what each of them keeps', () => {
+  it('opens three petals by going down with you, and two in her own story', () => {
+    const after = (downs: number, tiers = 0) => petalsOpen({ ...startRpg(), downs: { gale: downs }, tiers: { gale: tiers } }, 'gale')
+    expect([0, 1, 4, 9, 40].map(downs => after(downs))).toEqual([0, 1, 2, 3, 3]); expect(after(9, 2)).toBe(5)
+    const done = (earned: string[], again = false) => rpg.hear!(startRpg(), { type: 'story/done', scene: 'heroine/gale/friend-1', heroine: 'gale', source: 'stand-in', earned, again } as GameEvent, undefined as never).tiers
+    expect(done(['tier/friend'])).toEqual({ gale: 1 }); expect(done(['tier/met'])).toBeUndefined(); expect(done(['tier/friend'], true)).toBeUndefined()
+  })
+  it('turns one over at home, only once it\'s open', () => {
+    const state: RpgState = { ...startRpg(), downs: { gale: 4 } }
+    const turned = applyRpg(state, { type: 'rpg/petal', who: 'gale', petals: [1, 0] }); expect(petalsUp(turned, 'gale')).toEqual([1, 0]); expect(petalsUp({ ...turned, downs: { gale: 9 } }, 'gale')).toEqual([1, 0, 0])
+    expect(() => applyRpg(state, { type: 'rpg/petal', who: 'gale', petals: [1, 0, 1] })).toThrow('hasn\'t opened'); expect(() => applyRpg(applyRpg(state, night), { type: 'rpg/petal', who: 'gale', petals: [1] })).toThrow('at home')
+  })
+  it('shares keepsakes: two in a charm at first, three later, and never in two charms', () => {
+    let state = (['quick', 'clings', 'borrow'] as const).reduce((now, id) => applyRpg(now, { type: 'rpg/keepsake', id }), startRpg()); expect(() => applyRpg(state, { type: 'rpg/keepsake', id: 'quick' })).toThrow('already')
+    state = applyRpg(state, { type: 'rpg/charm', who: 'gale', keepsakes: ['quick', 'clings'] }); state = applyRpg(state, { type: 'rpg/charm', who: 'sun', keepsakes: ['quick'] }); expect(state.charms).toEqual({ gale: ['clings'], sun: ['quick'] })
+    expect(() => applyRpg(state, { type: 'rpg/charm', who: 'sun', keepsakes: ['quick', 'clings', 'borrow'] })).toThrow('hold that many'); expect(charmHolds({ ...state, rank: { now: N.rank.charm, glow: 0 } })).toBe(3); expect(() => applyRpg(state, { type: 'rpg/charm', who: 'sun', keepsakes: ['gift'] })).toThrow('haven\'t got')
+    expect(readyFor(state, 'sun', { element: 'radiance', style: 'blade', part: 'guard', habit: 'cover', flourish: 'feeds' })).toMatchObject({ keepsakes: ['quick'], flourish: 'feeds', health: N.parts.guard.health })
+  })
 })

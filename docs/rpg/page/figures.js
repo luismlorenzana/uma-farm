@@ -20,9 +20,9 @@
   const pane = (x, y, w, h, fill, more = '') => `<path d="M${x + 8} ${y}H${x + w}L${x + w - 8} ${y + h}H${x}z" fill="${fill}" ${more}/>`
 
   const TEAM = [
-    { name: 'Tansy', element: 'gale', part: 'Star', hair: '#3d6b58' }, { name: 'Bryony', element: 'storm', part: 'Trickster', hair: '#2f3d73' },
-    { name: 'Sorrel', element: 'flame', part: 'Muse', hair: '#7c2f22' }, { name: 'Linnet', element: 'radiance', part: 'Shield', hair: '#8a6420' },
-    { name: 'Marlow', element: 'frost', part: 'Healer', hair: '#4b6d80' },
+    { name: 'Tansy', element: 'gale', part: 'Striker', hair: '#3d6b58' }, { name: 'Bryony', element: 'storm', part: 'Trickster', hair: '#2f3d73' },
+    { name: 'Sorrel', element: 'flame', part: 'Blaster', hair: '#7c2f22' }, { name: 'Linnet', element: 'radiance', part: 'Guard', hair: '#8a6420' },
+    { name: 'Marlow', element: 'frost', part: 'Support', hair: '#4b6d80' },
   ]
   const FOES = [{ thing: 'umbrella', element: 'tide' }, { thing: 'suitcase', element: 'steel' }, { thing: 'clock', element: 'thorn' }]
   const FIRST_FOES = [{ thing: 'umbrella', element: 'thorn' }, { thing: 'suitcase', element: 'thorn' }]
@@ -175,14 +175,13 @@
       const FIGHTS = { Blade: ['One foe, hard', 'Cracked'], Shot: ['Any foe, twice', 'Blinded and Snared'], Spell: ['Every foe, softer', 'Drenched'] }
       const TROUBLE = { flame: 'Cracked', frost: 'Cracked', radiance: 'Blinded', shade: 'Blinded', storm: 'Drenched', tide: 'Drenched', gale: 'Snared', thorn: 'Snared', steel: 'Dozing', dream: 'Dozing' }
       const PARTS = {
-        Star: ['A heavy hit, stronger the longer the chain.', ['Her last hit in a chain hits twice', 'She hits harder for each friend who\'s guttered', 'Finishing a foe gives her a Kindle'], 'follows up'],
-        Trickster: ['Leaves her trouble on a foe.', ['Her trouble jumps when its foe falls', 'She uses an opening without spending it', 'Dozing foes she hits stay asleep'], 'follows up'],
-        Shield: ['Covers a friend or the lantern, and answers the hit.', ['A hit she covers fills her friend\'s Breath', 'She can\'t gutter while the lantern is above half', 'Covering the lantern lights a free pane'], 'covers'],
-        Healer: ['Heals one Heroine, or all of them a little.', ['Heals more, the lower the lantern', 'Healing a full Heroine becomes a small shield', 'Once a fight, her heal brings someone back'], 'covers'],
-        Muse: ['Gives a lift: Bright, Veiled or Swift.', ['Her lift goes to whoever she passes to', 'Her Swift moves two friends', 'Her lifts last until the chain ends'], 'covers'],
-        Spoiler: ['Gives a drop: Dim, Bare or Slow.', ['Her drops stay when a mask cracks', 'Bare foes lose their own-colour resistance', 'She steals a foe\'s lift'], 'follows up'],
+        Striker: ['A heavy hit, stronger the longer the chain. Then a plain one that finds whoever\'s down.', ['Sending a foe home gives her a Kindle', 'Late in a chain, her hit lands twice', 'She hits harder for each friend who\'s guttered', 'Hitting a Dazzled foe gives back Breath'], 'follows up'],
+        Guard: ['Covers a friend or the lantern, and answers the hit. Or covers everybody.', ['A hit she covers fills her friend\'s Breath', 'She can\'t gutter while the lantern is bright', 'Covering the lantern makes the next pane free', 'The first foe she answers is Bare'], 'covers'],
+        Blaster: ['A hit that leaves her drop on a foe: Bare, Slow or Dim. Or a volley that leaves it on all of them.', ['Her drops stay when a mask cracks', 'Bare foes lose their own-colour resistance', 'She takes a foe\'s lift for herself', 'A foe with her drop loses health each move'], 'follows up'],
+        Support: ['Heals one Heroine and gets her on her feet. Or lifts a friend: Bright, Swift or Veiled.', ['Heals more, the lower the lantern', 'What\'s over when she heals becomes a small shield', 'Once a fight, her heal brings someone back', 'Whoever she passes to is Bright'], 'covers'],
+        Trickster: ['Leaves her trouble on a foe. Or makes every foe look at her.', ['Her trouble jumps when its foe falls', 'She uses an opening without spending it', 'Dozing foes she hits stay asleep', 'Foes don\'t look at her while a friend stands'], 'follows up'],
       }
-      const HABITS = ['Passing the light', 'Being passed to', 'Covering someone', 'Finishing foes', 'Healing', 'Acting last', 'Hitting a weakness', 'Using an opening']
+      const HABITS = ['Passing the light', 'Being passed to', 'Covering someone', 'Sending foes home', 'Healing', 'Acting last', 'Hitting a weakness', 'Using an opening', 'Leaving a trouble or a drop', 'Giving a lift', 'Being hurt', 'Being the only one standing']
       const options = list => list.map(one => `<option>${one}</option>`).join('')
       figure.innerHTML = `<div class="kit"><div><label>Element<select id="element">${Object.entries(ELEMENTS).map(([id, [name]]) => `<option value="${id}">${name}</option>`).join('')}</select></label><label>How she fights<select id="fights">${options(Object.keys(FIGHTS))}</select></label><label>Her part<select id="part">${options(Object.keys(PARTS))}</select></label><label>Her habit<select id="habit">${options(HABITS)}</select></label><label>Her flourish<select id="flourish"></select></label><button id="another">Another Heroine</button></div><div class="card" aria-live="polite"></div></div>`
       const field = id => figure.querySelector('#' + id)
@@ -194,7 +193,7 @@
       }
       for (const id of ['element', 'fights', 'habit', 'flourish']) field(id).onchange = show
       field('part').onchange = () => { flourishes(); show() }
-      const PRESETS = [[6, 0, 0, 0, 0], [4, 1, 1, 7, 1], [0, 2, 4, 1, 0], [2, 0, 2, 2, 2], [1, 2, 3, 4, 0], [3, 1, 5, 6, 0]]
+      const PRESETS = [[6, 0, 0, 0, 0], [4, 1, 4, 7, 1], [0, 2, 2, 8, 0], [2, 0, 1, 2, 2], [1, 2, 3, 4, 0], [3, 1, 2, 6, 3]]
       let next = 0
       const load = () => { const [a, b, c, d, e] = PRESETS[next++ % PRESETS.length]; field('element').selectedIndex = a; field('fights').selectedIndex = b; field('part').selectedIndex = c; flourishes(); field('habit').selectedIndex = d; field('flourish').selectedIndex = e; show() }
       field('another').onclick = load; load()

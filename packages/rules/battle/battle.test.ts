@@ -5,13 +5,13 @@ import { applyRpg, startRpg } from './module'
 import { NUMBERS } from './numbers'
 
 const order = (seed = 1, element: Element = 'gale', difficulty?: Order['difficulty']): Order => ({
-  party: ['reed'], bonds: [], encounter: 'first', seed, heroes: [{ id: 'reed', element, style: 'blade', part: 'star', habit: 'held', ...NUMBERS.hero }], ...(difficulty && { difficulty }),
+  party: ['reed'], bonds: [], encounter: 'first', seed, heroes: [{ id: 'reed', element, style: 'blade', part: 'striker', habit: 'held', ...NUMBERS.hero }], ...(difficulty && { difficulty }),
 })
 type Player = (fight: Fight, random: () => number) => Move
 const lcg = (seed: number) => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296 }
 const up = (fight: Fight) => fight.foes.filter(foe => foe.health > 0)
 const any = <T,>(list: T[], random: () => number) => list[Math.floor(random() * list.length)]!
-const colour = (fight: Fight, at: string): Move => ({ do: fight.heroes[0]!.breath >= NUMBERS.colourCost ? 'colour' : 'strike', at })
+const colour = (fight: Fight, at: string): Move => ({ do: fight.heroes[0]!.breath >= NUMBERS.cost.colour ? 'colour' : 'strike', at })
 const PLAYERS = {
   strikes: fight => ({ do: 'strike', at: up(fight)[0]!.id }),
   taps: (fight, random) => random() < 0.5 ? colour(fight, any(up(fight), random).id) : { do: 'strike', at: any(up(fight), random).id },
