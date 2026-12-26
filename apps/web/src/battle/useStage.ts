@@ -1,15 +1,10 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
+import { canDraw3D } from '../look/draws'
 import { useTable } from './host'
 import { Arena } from './stage/arena'
 import { Flat } from './stage/flat'
 import type { FightStage } from './stage/stage'
 
-/** Asked of a canvas of its own, so the real one is still free to be paper. */
-function canDraw3D(): boolean {
-  const probe = document.createElement('canvas').getContext('webgl2')
-  probe?.getExtension('WEBGL_lose_context')?.loseContext()
-  return !!probe
-}
 /** The stage on its canvas, for as long as the screen's open. It sleeps while the game is hidden. A phone that can't open the
  * street in 3D gets the fight on paper, so a story never stops at one. */
 export function useStage(): { canvas: RefObject<HTMLCanvasElement | null>; stage: FightStage | null; ready: boolean; paper: boolean } {

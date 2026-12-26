@@ -17,7 +17,7 @@ const ALLOW = [
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..'), cache = resolve(web, 'node_modules/.cache')
 
 /** The way everybody starts. A first story's scene has no fight in it yet, so those have a walk of their own. */
-const days = async (page) => { await opening(page); await city(page) }
+export const days = async (page) => { await opening(page); await city(page) }
 /** Out into the city: through a door on foot, across it by the map, every kind of page a door opens, and up to somebody. */
 export const city = async (page) => {
   /** There, with the light up: nothing can be tapped while one place turns into another. */

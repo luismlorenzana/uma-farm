@@ -44,6 +44,7 @@ should work.
 |---|---|
 | `extension.ts` | How the shell finds it: a screen at `city/<place>`, and a line in the menu |
 | `City.tsx` | The place you're in, its doors, who's in it, and the names over the fronts |
+| `OnPaper.tsx` | The same place on a phone that can't draw in 3D |
 | `Map.tsx`, `Pages.tsx` | The map, and what a door opens when it isn't another place |
 | `who.ts` | Who's about, whether you can stop for her, and which of the pack's names belongs to what |
 | `kit.ts` | The Farm's own things and paint over uma-stage's drawn city, and your lantern |

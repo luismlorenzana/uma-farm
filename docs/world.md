@@ -86,7 +86,8 @@ Measured on a computer, on the middle setting, against uma-stage's budget for a 
 | Triangles | 35,000 | 180,000 |
 | Memory for pictures | 25 MB | 140 MB |
 
-A real phone's frame rate hasn't been measured. A phone that can't draw in 3D gets the same people and doors as a list of buttons.
+A real phone's frame rate hasn't been measured. A phone that can't draw in 3D gets the same people
+and doors as buttons on paper, and CI's Chrome is one of those.
 
 ## Names
 

@@ -6,9 +6,11 @@ import { useGame, type RunningGame } from '@luismlorenzana/uma-engine/react'
 import type { PlaceDesign, PlaceDoor } from '@luismlorenzana/uma-stage/formats'
 import { cardFigure, PLACE_LIGHTS, PlaceView, sheetFigure, type PlaceFigure, type PlaceLight, type PlaceStage, type PlaceViewPerson } from '@luismlorenzana/uma-stage/place'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { canDraw3D } from '../look/draws'
 import './city.css'
 import { cityKit, yourLantern } from './kit'
 import { CityMap } from './Map'
+import { OnPaper } from './OnPaper'
 import { PageSheet } from './Pages'
 import { about, farmId, packId } from './who'
 import { WORDS } from './words'
@@ -77,11 +79,11 @@ function Walking({ it }: { it: InTheCity }) {
     const page = pageOf(door)
     return !page ? name(door.to.place) : page === 'trains' ? line(door.id) : page === 'farm' ? farm(quarterOf(at)) : WORDS.doors[page]
   }
-  const back = () => setOpen(undefined)
+  const back = () => setOpen(undefined), talk = (id: string) => go(`life/visit/${id}`)
   return (
     <section className="cy" data-at={at}>
-      <PlaceView place={design} title={name(at)} part={life.part} walker={YOU} people={crowd} kits={cityKit} figures={figures} lights={LIGHTS} doorName={doorName} {...(by.current && { through: by.current })} still={settings.still} busy={!!open} stage={setStage}
-        onTalk={(id) => go(`life/visit/${id}`)} onDoor={onDoor} />
+      {!canDraw3D() ? <OnPaper design={design} title={name(at)} people={crowd} doorName={doorName} busy={!!open} onTalk={talk} onDoor={onDoor} /> : <PlaceView place={design} title={name(at)} part={life.part} walker={YOU} people={crowd} kits={cityKit} figures={figures} lights={LIGHTS} doorName={doorName} {...(by.current && { through: by.current })} still={settings.still} busy={!!open} stage={setStage}
+        onTalk={talk} onDoor={onDoor} />}
       <Signs stage={stage} design={design} name={name} hidden={!!open} />
       <header className="cy-where"><b>{name(at)}</b><span>{WORDS.parts[life.part]}, {WORDS.sky[weather]}</span></header>
       <nav className="cy-tools"><button type="button" onClick={() => setOpen({ page: 'map', door: 'map' })}>{WORDS.map}</button><button type="button" onClick={() => go('home')}>{WORDS.day}</button></nav>
