@@ -1,0 +1,24 @@
+// The city's words. Names are the pack's: `places` is only what somewhere is, for when a pack hasn't named it.
+export const WORDS = {
+  you: 'You', new: 'Somebody new', day: 'Today', map: 'Map', close: 'Close',
+  parts: { first: 'Morning', second: 'Afternoon', evening: 'Evening' },
+  sky: { fair: 'fair', rain: 'rain', wind: 'windy', heat: 'hot', snow: 'snow' },
+  places: { house: 'Home', cafe: 'The café', upstairs: 'Upstairs', yard: 'The yard', station: 'The station', radio: 'The radio' } as Readonly<Record<string, string>>,
+  line: (n: number) => `Platform ${n}`,
+  /** What a door that opens a page says. */
+  doors: { map: 'The tram', radio: 'The radio', desk: 'Your desk', pantry: 'The pantry' },
+  whole: 'The whole city', later: 'Another time of day', nobody: 'Nobody you know, just now', more: (n: number) => `and ${n} more`,
+  brings: (good: string, farm: string) => `${good}, from ${farm}`,
+  here: (names: readonly string[]) => `${names.join(', ')} ${names.length === 1 ? 'is' : 'are'} here`,
+  radio: {
+    forecast: { fair: 'Fair all day. Hang your washing out, everybody, and somebody else’s if they’re slow.', rain: 'Rain by the hour. Every café is full, and no, that isn’t your umbrella.', wind: 'Wind off the water. Hold on to your hat, and anybody else’s that comes past.', heat: 'Hot again. Ices are sold out by noon, and nobody is fooling anybody after three.', snow: 'Snow, and more to come. If you’ve been waiting for a reason to stay in, this is it.' },
+    quiet: 'And that’s the news, because nobody’s done anything yet.', off: 'Back to the music',
+  },
+  pantry: { title: 'In this morning', note: 'Somebody else grew it and somebody else drove it here. You have the shelf.' },
+  farm: { came: 'On the cart today', sends: 'It also sends', note: 'Some of it’s for the cafés, and some of it’s for your own pantry.' },
+  trains: { title: (city: string) => `The line to ${city}`, not: 'The board says not yet, and so does your diary. When there’s a reason to go, there’ll be a train.', done: 'Back to the hall' },
+  desk: { title: 'Your desk', clear: 'Nothing on it. Enjoy it, Mayor. It won’t last.' },
+  goods: {
+    fruit: 'Orchard fruit', herbs: 'Herbs', beans: 'Beans', greens: 'Glasshouse greens', tea: 'Tea', dye: 'Flower dye', milk: 'Milk', cheese: 'Soft cheese', cress: 'Watercress', flax: 'Flax', oil: 'Lamp oil', thread: 'Good thread', honey: 'Honey', wool: 'Washed wool', asters: 'Sea asters',
+  },
+} as const

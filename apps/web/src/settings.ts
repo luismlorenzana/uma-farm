@@ -1,6 +1,7 @@
 // This game's own words, and the parts it's made of.
 import type { Extension, GameWords } from '@luismlorenzana/uma-engine/react'
 import { lifeExtension } from '@luismlorenzana/uma-life/react'
+import city from './city/extension'
 
 export const GAME = 'farm'
 
@@ -33,4 +34,4 @@ const standIns: Extension = {
 }
 
 /** In order: the first that has a picture or a screen gives it. */
-export const EXTENSIONS: readonly Extension[] = [lifeExtension, ...Object.values(battle).map((file) => file.default), look, standIns]
+export const EXTENSIONS: readonly Extension[] = [lifeExtension, city, ...Object.values(battle).map((file) => file.default), look, standIns]

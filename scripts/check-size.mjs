@@ -18,6 +18,9 @@ export const LAZY_MODULES = [
   'packages/rules/battle/battle.ts',
   'apps/web/src/battle/Fight.tsx',
   'apps/web/src/battle/stage/arena.ts',
+  // The city, which is 3D too.
+  'packages/rules/world/quarters.ts',
+  'apps/web/src/city/City.tsx',
 ]
 
 export function entrySrc(html) {
