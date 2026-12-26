@@ -268,7 +268,7 @@ three answers, in the Mayor's warm, teasing way: a kind one, a cheeky one and a 
 
 | You answer | Then |
 |---|---|
-| **Well** | She goes home happy. You choose her glass for the night, or 10 Light. The others get up, Wary |
+| **Well** | She goes home happy. You choose her glass for the night, or 10 Light, and she leaves [one more thing by her mood](../foes.md#what-asking-gets-you). The others get up, Wary |
 | **Badly** | She's startled, and all of them stand up and act |
 | **With a friend beside you** | If the Heroine who Dazzled her is a Friend or closer, she whispers which answer she'd try |
 
@@ -514,7 +514,8 @@ A Lieutenant has the first and the last. A Queen wears a second pact mask, with 
 lantern, for the glass in it; save one Heroine, for another. If you met her by day and noticed what she lost, there's one
 more answer, and it takes the next mask down to a third. She acts twice a round, and Wary applies to her too.
 
-**Each coven has one rule, and all nine of its women use it.** Learn it on a Lieutenant, face it whole on the Queen.
+**Each coven has one rule, and all nine of its women use it.** Learn it on a Lieutenant, face it whole on the Queen. How each
+rule grows with her masks, her twist, and the odds against every one of them are on [the foes' page](../foes.md).
 
 | Coven | Its rule | How you beat it |
 |---|---|---|
@@ -832,7 +833,7 @@ a foe going home, a crowd, a jumping trouble. The second sides ask for more thou
 
 | What | Packet |
 |---|---|
-| The other nine covens' rules, and each coven woman's own pane | [#279](https://github.com/luismlorenzana/uma-farm/issues/279) |
+| A freed coven woman's own pane | [#295](https://github.com/luismlorenzana/uma-farm/issues/295) |
 | The screens, on the shared shell | [#278](https://github.com/luismlorenzana/uma-farm/issues/278) |
 | Suppers, side doors, a lamp you mend by day, changing your five at a lamp, where keepsakes are found, camp and the farm goods, and coming back to the street you left | [#280](https://github.com/luismlorenzana/uma-farm/issues/280) |
 | Her opening as the game's first ten minutes | [#284](https://github.com/luismlorenzana/uma-farm/issues/284) |

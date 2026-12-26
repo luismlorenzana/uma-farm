@@ -81,7 +81,7 @@ export function applyRpg(state: RpgState, command: RpgCommand): RpgState {
       const now = step(fight.now, command.move), next = { ...state, fight: { ...fight, now, moves: [...fight.moves, command.move] } }
       // Out on the streets, glass is something you find.
       if (now.over !== 'won' || (night && now.encounter !== 'masks')) return next
-      const pane = now.foes[0]!.element
+      const lead = now.foes.find(foe => foe.masks), pane = lead?.masks![0]!.element ?? now.foes[0]!.element
       return { ...next, won: { ...state.won, [now.encounter]: (state.won[now.encounter] ?? 0) + 1 }, glass: state.glass.includes(pane) ? state.glass : [...state.glass, pane] }
     }
     case 'rpg/again':

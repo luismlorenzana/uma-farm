@@ -13,7 +13,9 @@ const figure = name => `<figure data-figure="${name}"></figure>`
 export function build() {
   const markdown = read('../definition.md').replace(/^# .*\n/, '').replace(/<!-- figure: (\w+) -->/g, 'FIGURE$1')
   const { html, headings } = render(markdown, 'rpg/definition.md')
+  // The other specs' pages are in docs/pages.
   const body = html
+    .replace(/href="([\w-]+\.html(?:#[\w-]+)?)"/g, 'href="../pages/$1"')
     .replace('<p>FIGUREbattle</p>', '')
     .replace(/<p>FIGURE(\w+)<\/p>/g, (_, name) => figure(name))
     // On a phone each table row stacks, with its column's name beside each cell.

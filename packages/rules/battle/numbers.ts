@@ -1,4 +1,5 @@
 // Every number that decides how hard the Hollow is. Change it here and nowhere else; the tests say what must stay true.
+import type { Element } from './elements'
 
 export const NUMBERS = {
   /** What a Heroine alone starts with, in her opening. */
@@ -49,7 +50,7 @@ export const NUMBERS = {
     rest: 1.4, alert: 0.55, lost: 1.6, giveUp: 8.5, pick: 1.1, lamp: 1.7, herald: 3.2,
   },
   /** What a lost thing leaves you if you answer it well. */
-  ask: { light: 10 },
+  ask: { light: 10, /** And what it leaves besides, by its mood. */ proud: 2, shy: 3, cross: 2, wistful: 5 },
   /** The lantern's rank (HR24): from 1 to 50, by what you've done down there. The gap between it and where you are is all that
    * changes a fight, so numbers on the screen never grow. */
   rank: {
@@ -136,9 +137,32 @@ export const STREET_FIGHTS = {
   hunter: { health: 86, power: 12, pace: 10, greed: 0.35 },
   big: { health: 125, power: 16, pace: 7, greed: 1 },
 } as const
-/** A Herald and her three masks. She moves twice a round: lightning for whoever last held the light, then a blow. */
-export const MASKS_FIGHT = {
+/** The coven women (docs/foes.md). A mask is her rank's health and power, times the mask's, times her coven's. */
+export const LEADS = {
   light: 80,
-  herald: { pace: 13, greed: 0.4 },
-  masks: [{ health: 160, power: 20, bolt: 24 }, { health: 175, power: 27, bolt: 42 }, { health: 165, power: 33, bolt: 36 }],
-} as const
+  she: { health: 165, power: 24, pace: 13, greed: 0.4 },
+  /** What each mask is worth, and Storm's lightning against her own blow. */
+  masks: { gentle: { health: 0.97, power: 0.833, bolt: 1.2 }, full: { health: 1.06, power: 1.125, bolt: 1.556 }, wild: { health: 1, power: 1.375, bolt: 1.09 } },
+  /** How strong each of them is, on her health and her blows: a Lieutenant, a Herald, a Queen. Fitted so a team that plays well
+   * beats each about three times in four. */
+  covens: {
+    storm: [1.3, 1, 0.87], steel: [1.2, 0.91, 0.81], tide: [1.27, 0.94, 0.86], dream: [1.4, 1.1, 0.92], flame: [1.4, 1.02, 0.91],
+    radiance: [1.85, 1.28, 1.05], shade: [1.35, 0.99, 0.83], frost: [1.07, 0.8, 0.74], gale: [1.38, 1.01, 0.84], thorn: [1.17, 0.89, 0.81],
+  } as Record<Element, readonly [number, number, number]>,
+  /** A Lieutenant who's back beside her Herald, with one face left. And the Herald, who isn't alone. */
+  back: { health: 0.3, power: 0.35, beside: 0.9 },
+  /** Light to buy back what Steel has bought. */
+  steel: { price: 6 },
+  /** Each step of heat: how much harder she hits, how much more she takes, where she burns out, and where she starts behind her
+   * own face. */
+  flame: { hit: 0.1, take: 0.14, most: 4, hot: 2 },
+  /** In the spotlight: her blows on whoever's in it, and the hits of whoever's in it. */
+  radiance: { foe: 1.5, hers: 2 },
+  /** A root's health, what each heals her by as she moves, and how many there can be. */
+  thorn: { root: 16, heals: 6, most: 3 },
+  /** Twists with a number: how much oftener she goes for the lantern, how long she's Veiled, every which move is a heavy one and
+   * how hard, how long whoever cracks her mask is Dim, and who comes with her. */
+  twists: { hungry: 0.25, veiled: 1, heavy: { every: 3, hit: 1.4 }, spite: 2, company: { health: 45, power: 7, pace: 11, greed: 0.4 } },
+} satisfies Record<string, unknown>
+/** What a lost thing does besides hitting: Breath a sapper takes and how softly it hits, and what a mender gives. */
+export const PLANS = { sap: { breath: 5, hit: 0.6 }, mend: 16, shelter: 0.5 } as const

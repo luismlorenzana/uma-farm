@@ -1,8 +1,9 @@
 // What a Heroine does to a foe, and everything that follows from it: her weakness, an opening, a friend joining in, a mask
 // cracking, somebody going home.
 import { DROP_OF, TROUBLES, troubleOf, type Element, type Flourish, type Habit } from './elements'
+import { counted, inLight, openness, putOn, unlock } from './covens'
 import { fits, flair, has, isOpen, keeps, liftsOf, powerOf, put, roll, spend, standing, taking, together, type Blow, type Fight, type Foe, type Hero } from './fight'
-import { NUMBERS as N } from './numbers'
+import { LEADS, NUMBERS as N, PLANS } from './numbers'
 
 const F = N.flourish
 
@@ -16,7 +17,7 @@ export function fill(fight: Fight, hero: Hero, habit: Habit): void {
 function more(fight: Fight, hero: Hero, foe: Foe, how: Blow, reach: number): number {
   let by = how === 'part' && hero.part === 'striker' && fight.chain.count > 0 ? N.striker.passed : 1
   const own = (which: Flourish, when: boolean, times: number) => { if (when && flair(fight, hero, which)) by *= times }
-  const out = fight.heroes.length - standing(fight.heroes).length, up = standing(fight.foes).length
+  const out = fight.heroes.length - standing(fight.heroes).length, up = counted(fight).length
   own('avenger', out > 0, 1 + F.avenger * out)
   if (hero.flourish === 'opener' && !hero.once.includes('opener')) { hero.once.push('opener'); own('opener', true, F.opener) }
   own('duel', up === 1 && !fight.gentle, F.duel)
@@ -34,23 +35,29 @@ function more(fight: Fight, hero: Hero, foe: Foe, how: Blow, reach: number): num
  * is how many foes this blow lands on. */
 export function land(fight: Fight, hero: Hero, foe: Foe, times: number, how: Blow, element: Element | null, reach = 1): boolean {
   const extra = how === 'answer' || how === 'follow' || how === 'through' || how === 'encore'
+  // One of her that isn't her: it's gone, and so is the hit.
+  if (foe.plan === 'double') { if (foe.health > 0) { foe.health = 0; fight.events.push({ is: 'popped', who: foe.id }) } return false }
   const weak = (element !== null && fits(element, foe)) || (foe.startled && isOpen(foe))
   const opens = foe.trouble && !extra ? TROUBLES[foe.trouble].opens : null, pried = how === 'strike' && has(hero, 'pry')
   const opened = opens !== null && (opens === 'any' || opens === hero.style || pried) && isOpen(foe)
   const own = element === foe.element && !(foe.states.bare && standing(fight.heroes).some(one => one.flourish === 'strips')) ? N.ownColour : 1
-  const base = powerOf(hero) * times * (weak ? N.weakness : own) * (1 + N.pass.step * fight.chain.count) * (extra ? 1 : more(fight, hero, foe, how, reach))
-  const amount = Math.round(base * (foe.dazzled ? N.dazzledTarget : 1) * taking(foe) * (1 - N.spread + roll(fight) * N.spread * 2)), down = (weak || opened) && isOpen(foe)
+  const wall = standing(fight.foes).find(one => one.covers === foe.id && one !== foe && !one.dazzled)
+  const base = powerOf(hero) * inLight(fight, hero) * times * (weak ? N.weakness : own) * (1 + N.pass.step * fight.chain.count) * (extra ? 1 : more(fight, hero, foe, how, reach))
+  const amount = Math.round(base * (foe.dazzled ? N.dazzledTarget : 1) * taking(foe) * openness(foe) * (wall ? PLANS.shelter : 1) * (1 - N.spread + roll(fight) * N.spread * 2)), firm = (weak || opened) && isOpen(foe) && foe.footing, down = (weak || opened) && isOpen(foe) && !firm
   if (weak && !isOpen(foe)) fight.tally.wasted++
   foe.health = Math.max(0, foe.health - amount); foe.startled = false
   fight.events.push({ is: 'hit', by: hero.id, at: foe.id, how, element, amount, weak, left: foe.health })
   if (foe.dazzled && !extra && flair(fight, hero, 'breathes')) hero.breath = Math.min(hero.most.breath, hero.breath + F.breathes)
   if (!extra && hero.flourish === 'spots') foe.spotted = hero.id
+  if (wall) { wall.health = Math.max(0, wall.health - amount); fight.events.push({ is: 'hit', by: hero.id, at: wall.id, how, element, amount, weak: false, left: wall.health }); if (!wall.health) fell(fight, wall) }
+  if (firm) { foe.footing = false; fight.events.push({ is: 'footing', who: foe.id }) }
   if (opened) open(fight, hero, foe)
   if (down && foe.health > 0) {
     foe.dazzled = true
     fight.events.push({ is: 'dazzled', who: foe.id, stopped: foe.swinging })
     if (foe.swinging) fight.moments.push({ kind: 'saved-lantern', by: hero.id, foe: foe.thing })
-    foe.swinging = false
+    foe.swinging = false; foe.covers = null
+    if (foe.masks?.[foe.mask]?.rule === 'steel') unlock(fight)
   }
   if (down && !extra) {
     fill(fight, hero, 'weak')
@@ -62,7 +69,7 @@ export function land(fight: Fight, hero: Hero, foe: Foe, times: number, how: Blo
   if (!extra && foe.health > 0 && fight.chain.count >= F.encore.from && flair(fight, hero, 'encore')) land(fight, hero, foe, F.encore.hit, 'encore', null)
   if (foe.health === 0 && !fight.events.some(event => event.is === 'home' && event.who === foe.id)) { if (!extra) fill(fight, hero, 'finish'); fell(fight, foe) }
   // Sending one home is as good as knocking one down, for her.
-  return down || (!extra && foe.health === 0 && !foe.masks && standing(fight.foes).length > 0 && flair(fight, hero, 'finisher'))
+  return down || (!extra && foe.health === 0 && !foe.masks && counted(fight).length > 0 && flair(fight, hero, 'finisher'))
 }
 /** Her way of fighting finds what was stuck to the foe. It's used up, unless one of them knows how to keep it. */
 function open(fight: Fight, hero: Hero, foe: Foe): void {
@@ -98,12 +105,15 @@ export function fell(fight: Fight, foe: Foe): void {
     const heir = standing(fight.foes).find(one => !one.trouble), hers = standing(fight.heroes).find(one => one.id === foe.by)
     if (heir && hers && flair(fight, hers, 'jumps', heir)) { heir.trouble = foe.trouble; heir.by = hers.id; heir.troubled = 2; fight.events.push({ is: 'trouble', who: heir.id, trouble: foe.trouble }) }
   }
-  if (!next) { fight.events.push({ is: 'home', who: foe.id }); if (foe.masks) fight.moments.push({ kind: 'freed', by: fight.turn ?? fight.heroes[0]!.id, foe: foe.thing }); return }
+  if (!next && foe.masks) { fight.foes = fight.foes.filter(one => !one.id.startsWith(`${foe.id}~`)); fight.locked = []; fight.spot = null; for (const hero of fight.heroes) hero.frozen = false }
+  if (!next) { fight.events.push({ is: 'home', who: foe.id }); foe.covers = null; if (foe.masks) fight.moments.push({ kind: 'freed', by: fight.turn ?? fight.heroes[0]!.id, foe: foe.thing }); return }
   const amount = together(fight), stays = standing(fight.heroes).find(one => one.flourish === 'sticks' && Object.keys(foe.states).length)
   if (stays) flair(fight, stays, 'sticks', foe); else foe.states = {}
   Object.assign(foe, { mask: foe.mask + 1, element: next.element, most: next.health, health: next.health - amount, power: next.power, dazzled: false, wary: true, trouble: null, by: null, bolt: true })
   fight.events.push({ is: 'mask', who: foe.id, mask: foe.mask, element: foe.element, amount, left: foe.health })
-  if (fight.turn) fight.deal = foe.mask
+  if (foe.twist === 'spite') { const who = standing(fight.heroes).find(hero => hero.id === fight.turn); fight.events.push({ is: 'spite', who: foe.id }); if (who) put(fight, foe.id, who, 'dim', LEADS.twists.spite) }
+  putOn(fight, foe)
+  if (fight.turn) { fight.deal = foe.mask; fight.dealer = foe.id }
 }
 
 /** Gives somebody health back. What's over can become a little on top, and whoever's down gets up. */

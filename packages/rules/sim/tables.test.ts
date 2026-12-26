@@ -1,10 +1,10 @@
-// Holds docs/rpg/definition.md to the rules: every table of odds marked `<!-- sim: name -->` is played again and compared, cell
+// Holds docs/rpg/definition.md and docs/foes.md to the rules: every table of odds marked `<!-- sim: name -->` is played again and compared, cell
 // by cell. `pnpm --filter @farm/rules simulate` prints what the rules say today.
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { flourishes, RUNS, TABLES } from './tables'
 
-const names = Object.keys(TABLES) as (keyof typeof TABLES)[], page = readFileSync(new URL('../../../docs/rpg/definition.md', import.meta.url), 'utf8')
+const names = Object.keys(TABLES) as (keyof typeof TABLES)[], page = ['rpg/definition.md', 'foes.md'].map(name => readFileSync(new URL(`../../../docs/${name}`, import.meta.url), 'utf8')).join('\n\n')
 /** The rows of the table after a mark, by the bold words that open each. */
 function written(name: string): Map<string, string[]> {
   const from = page.indexOf(`<!-- sim: ${name} -->`)
@@ -32,6 +32,7 @@ describe('the odds on the spec page', () => {
     expect(TABLES.five(100)['Only Strike']![0]).toBe(0); expect(TABLES.night(20)['Only striking']![0]).toBe(0)
     expect(TABLES.teams(10)['All five against three']).toEqual([100, 100, 100])
   }, 60_000)
+  it('makes every coven woman a real fight, and none a wall', () => { for (const [coven, odds] of Object.entries(TABLES.covens(6))) for (const won of odds) { expect(won, coven).toBeGreaterThan(60); expect(won, coven).toBeLessThan(92) } }, 60_000)
   it('keeps every flourish small', () => { for (const [flourish, points] of Object.entries(flourishes(6))) expect(Math.abs(points), flourish).toBeLessThan(15) }, 60_000)
 })
 

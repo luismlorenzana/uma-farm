@@ -1,7 +1,7 @@
 // Five invented Heroines for the tests and the simulations, one for each part, and a way to set a fight up by hand.
 import { lineUp, prepare, type Fight, type Foe, type Hero, type HeroSpec, type Order } from '../battle/battle'
 import type { BondView } from '../battle/contracts'
-import { ELEMENTS, FLOURISHES, HABITS, PARTS, STYLES, type Element, type Habit, type Part, type Style } from '../battle/elements'
+import { ELEMENTS, FLOURISHES, OPPOSITE, HABITS, PARTS, STYLES, type Element, type Habit, type Part, type Style } from '../battle/elements'
 import { castProblems, fighterOf, type HeroineSheet } from '../battle/sheets'
 
 const sheet = (element: Element, style: Style, part: Part, habit: Habit): HeroineSheet => ({ element, style, part, habit, flourish: FLOURISHES[part][0] })
@@ -47,8 +47,11 @@ export function seeded(seed: number): () => number {
 }
 export const shuffled = <T,>(random: () => number, list: readonly T[]): T[] => list.map(one => [random(), one] as const).sort((a, b) => a[0] - b[0]).map(([, one]) => one)
 
-/** Three panes nobody in these five covers, Tide first if they lack it, since the Herald is Storm. */
-export const panesFor = (heroes: readonly HeroSpec[]): Element[] => ELEMENTS.filter(element => !heroes.some(one => one.element === element)).sort((a, b) => Number(b === 'tide') - Number(a === 'tide')).slice(0, 3)
+/** Three panes nobody in these five covers, with what these foes are weak to first. The Herald on the streets is Storm. */
+export const panesFor = (heroes: readonly HeroSpec[], against: readonly Element[] = ['storm']): Element[] => {
+  const wanted = against.map(element => OPPOSITE[element])
+  return ELEMENTS.filter(element => !heroes.some(one => one.element === element)).sort((a, b) => Number(wanted.includes(b)) - Number(wanted.includes(a))).slice(0, 3)
+}
 /** A made-up cast of 200 in forty teams, shaped like the real one: five elements and all five parts in each team. */
 export function cast(seed = 1): { sheets: Record<string, HeroineSheet>; teams: string[][] } {
   const random = seeded(seed), sheets: Record<string, HeroineSheet> = {}, teams: string[][] = [], taken = new Set<string>()

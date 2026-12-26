@@ -12,6 +12,7 @@ const OUT = join(DOCS, 'pages')
 
 /** Each doc with a page here: its path under docs/, the page's name, and its title in the bar. A new spec page adds its row. */
 export const PAGES = [
+  { doc: 'foes.md', page: 'foes.html', title: 'The foes' },
   { doc: 'look.md', page: 'look.html', title: 'The look and the words' },
 ]
 
