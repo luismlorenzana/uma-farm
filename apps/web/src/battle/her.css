@@ -8,5 +8,3 @@
 .hb-petals { display: grid; gap: .45em; } .hb-petals li { display: grid; gap: .2em; } .hb-petals li > span { font-size: .88em; font-weight: 700; } .hb-petals em { font-style: normal; font-size: .92em; font-weight: 500; } .hb-petals li:has(em) { display: flex; justify-content: space-between; gap: 1em; }
 .hb-petals div { display: grid; grid-template-columns: 1fr 1fr; gap: .4em; }
 .hb-petals button { display: grid; gap: .1em; align-content: center; min-height: max(44px, 2.8em); padding: .35em .7em !important; text-align: left; } .hb-petals button small { color: inherit !important; font-weight: 500; }
-/* With a tab more in the row, the short ones would be too narrow for a thumb. Life's own fix is uma-platform #329, and then this goes. */
-.ue-root .ul-tabs button { min-width: 44px; }

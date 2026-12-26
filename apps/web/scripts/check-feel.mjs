@@ -37,8 +37,11 @@ export const city = async (page) => {
   // Whoever's about today: the map has her face, and she's standing where it says.
   await page.press('.cy-tools button'); await page.until('.cy-map')
   const quarter = await page.eval(`document.querySelector('.cy-quarter:has(.cy-faces i)').dataset.of`); await page.press(`[data-of='${quarter}']`); await there(quarter)
-  if (!await page.has('[aria-label^="Talk to"]')) { const inside = quarter === 'market' ? 'cafe' : 'station'; await page.go(`/city/${inside}`); await there(inside) }
-  await page.press('[aria-label^="Talk to"]'); await page.until('.ul-day, .ul-visit')
+  let place = quarter
+  if (!await page.has('[aria-label^="Talk to"]')) { place = quarter === 'market' ? 'cafe' : 'station'; await page.go(`/city/${place}`); await there(place) }
+  await page.press('[aria-label^="Talk to"]'); await page.until('.ul-visit'); await page.look('a visit in the city')
+  // And back out to where you were.
+  await page.press('.ul-back'); await there(place)
 }
 
 /** Builds the game with an invented story that has every kind of fight, in place of the one it plays with no story at all. */

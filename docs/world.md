@@ -52,9 +52,8 @@
 
 - **No mark, no visit.** She has none when you've seen her today, when there's no time left, in the evening, or when this part of the day
   already belongs to another quarter. The map fades her there and says it's for another time of day. You can still walk anywhere.
-- **The visit itself waits for Life.** Walking up to her goes to `life/visit/<her>`, which Life answers to once
-  [uma-platform #331](https://github.com/luismlorenzana/uma-platform/issues/331) ships. Until then it opens the day's page. The same change
-  makes this city the day itself, in [#276](https://github.com/luismlorenzana/uma-farm/issues/276).
+- **Her visit opens over the city,** at `life/visit/<her>`, and going back brings you to the place you were in. The city isn't the day
+  itself yet: you reach it from the menu until [#276](https://github.com/luismlorenzana/uma-farm/issues/276).
 
 ## The farms' carts
 
