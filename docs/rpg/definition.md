@@ -836,7 +836,7 @@ a foe going home, a crowd, a jumping trouble. The second sides ask for more thou
 | The screens, on the shared shell | [#278](https://github.com/luismlorenzana/uma-farm/issues/278) |
 | Suppers, side doors, a lamp you mend by day, changing your five at a lamp, where keepsakes are found, camp and the farm goods, and coming back to the street you left | [#280](https://github.com/luismlorenzana/uma-farm/issues/280) |
 | Her opening as the game's first ten minutes | [#284](https://github.com/luismlorenzana/uma-farm/issues/284) |
-| The 200 sheets | The story lane, for the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) |
+| The 200 sheets | The story lane, [#293](https://github.com/luismlorenzana/uma-farm/issues/293), for the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) |
 
 | To change | Where |
 |---|---|
