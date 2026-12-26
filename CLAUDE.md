@@ -3,7 +3,7 @@
 Follow the owner-private splash restrictions in `AGENTS.md` in every session. Keep Private mode off during agent work.
 Verify with synthetic fixtures and count-only publication receipts.
 
-## Where the game stands (25 December 2026)
+## Where the game stands (26 December 2026)
 
 - **Offline, and restarting.** https://uma-farm.web.app serves `apps/placeholder/`, which clears any old copy from a
   device. The old game's API, save database and push job are deleted, and so are its saves. Nothing old is supported.
@@ -14,9 +14,11 @@ Verify with synthetic fixtures and count-only publication receipts.
   game and a size label.
 - **The spec is the canon and `docs/rpg/definition.md`** (the battle spec). Each packet names the canon pages it builds
   from and the spec page it writes. Where they differ, the canon wins, and the owner decides what the canon says.
-- **The old code is prior art, not the spec.** `apps/web`, `apps/api`, `packages/domain` and every doc outside
-  `docs/rpg/` stay only until the harvest ([#273](https://github.com/luismlorenzana/uma-farm/issues/273)) keeps what
-  passes its test and deletes the rest. The draft pull request #241 is a harvest source: never merge it.
+- **What's here:** the placeholder (`apps/placeholder/`), the battle spec (`docs/rpg/`), the new game's rules
+  (`packages/rules/`), and the harvest (`harvest/`). The old editions are gone.
+- **`harvest/` is what the old repo left for the new game** and can't run by itself yet. It isn't built or checked. Each
+  folder's README names the packet that takes it, and that packet moves the piece and deletes the folder. It's empty by
+  launch ([#286](https://github.com/luismlorenzana/uma-farm/issues/286)).
 
 ## Rules
 
@@ -133,16 +135,16 @@ touch the dormant uma-rpg, uma-racer and uma-puzzle.
 ## Building and running
 
 `AGENTS.md` has the commands (`NODE_AUTH_TOKEN=$(gh auth token) pnpm install`, then `pnpm lint`, `pnpm test`,
-`pnpm build`). Until the harvest, `.claude/launch.json` starts the old game's `farm-api` (:8101, auth off) and
-`farm-web` (:5194, `/api` proxied), only to try a piece before keeping it. The new game's run setup comes with its
-scaffold ([#274](https://github.com/luismlorenzana/uma-farm/issues/274)).
+`pnpm build`). There's no app to run yet: the new game's comes with its scaffold ([#274](https://github.com/luismlorenzana/uma-farm/issues/274)). `.claude/launch.json`
+has one server, `spec-page` (:5199), which shows the battle spec's page.
 
 ## The cloud
 
-The old game's setup is described in [docs/technical/infrastructure.md](docs/technical/infrastructure.md), kept until
-the harvest. What's left in GCP project `uma-rpg`: the Firebase Hosting site `uma-farm`, serving the placeholder; the
-empty image repository `farm`; and the bucket `uma-farm-content`. Cloud Run `farm-api`, the Firestore database `farm`,
-the push job and its key were deleted on 25 December. The deploy workflow deploys only the placeholder.
+What's left in GCP project `uma-rpg`: the Firebase Hosting site `uma-farm`, serving the placeholder; the empty image
+repository `farm`; and the bucket `uma-farm-content`. Cloud Run `farm-api`, the Firestore database `farm`, the push job and
+its key were deleted on 25 December. The deploy workflow deploys only the placeholder. `infra/bootstrap.sh` still sets up
+the old API, and stays only until the skeleton replaces it
+([uma-platform #273](https://github.com/luismlorenzana/uma-platform/issues/273)).
 
 **Never change the active gcloud account.** Scope commands with
 `CLOUDSDK_ACTIVE_CONFIG_NAME=default CLOUDSDK_CORE_PROJECT=uma-rpg`, and never run `gcloud config set`. Never touch

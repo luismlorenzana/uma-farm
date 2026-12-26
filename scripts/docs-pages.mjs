@@ -1,6 +1,7 @@
-// Renders the kept docs to desktop HTML pages in docs/pages/: each page is its Markdown with a contents column, so a page
-// never drifts from its doc. `pnpm docs:update` runs it after the live blocks; `node scripts/docs-pages.mjs` runs it alone.
-// No dependencies: it reads the Markdown the docs use (headings, paragraphs, lists, tables, code, quotes, links).
+// Renders docs to desktop HTML pages in docs/pages/: each page is its Markdown with a contents column, so a page never
+// drifts from its doc. `pnpm docs:update` runs it, and then the battle spec's own page (docs/rpg/page/build.mjs), which uses
+// `render` from here. No dependencies: it reads the Markdown the docs use (headings, paragraphs, lists, tables, code, quotes,
+// links).
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, posix, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -9,15 +10,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const DOCS = join(ROOT, 'docs')
 const OUT = join(DOCS, 'pages')
 
-/** Each doc with a page: its path under docs/, the page's name, and its title in the bar. */
-export const PAGES = [
-  { doc: 'design/game-design.md', page: 'game-design.html', title: 'Game design' },
-  { doc: 'game-mechanics.md', page: 'game-mechanics.html', title: 'Game mechanics' },
-  { doc: 'technical/architecture.md', page: 'architecture.html', title: 'Architecture' },
-  { doc: 'technical/infrastructure.md', page: 'infrastructure.html', title: 'Infrastructure' },
-  { doc: 'design/her-look.md', page: 'her-look.html', title: 'Her look' },
-  { doc: 'story-pack.md', page: 'story-pack.html', title: 'Story pack' },
-]
+/** Each doc with a page here: its path under docs/, the page's name, and its title in the bar. A new spec page adds its row. */
+export const PAGES = []
 
 const REPO = 'https://github.com/luismlorenzana/uma-farm/blob/main/'
 

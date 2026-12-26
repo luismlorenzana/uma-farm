@@ -2,37 +2,24 @@
   "name": "uma-farm",
   "private": true,
   "version": "0.1.0",
-  "description": "A personal farm game: monorepo (web + api + domain).",
+  "description": "Uma Farm, restarting: the placeholder, the new game's rules and the harvest.",
   "packageManager": "pnpm@10.33.0",
   "engines": {
     "node": ">=22"
   },
   "scripts": {
-    "dev": "turbo run dev",
     "build": "turbo run build",
     "lint": "turbo run lint",
-    "test": "node --test scripts/check-size.test.mjs scripts/check-private-content.test.mjs scripts/check-hosting-site.test.mjs scripts/docs-pages.test.mjs scripts/roster/impact.test.mjs scripts/story/cast-pack.test.mjs scripts/story/tier-wardrobe.test.mjs scripts/story/release.test.mjs scripts/story/ship.test.mjs scripts/story/scaffold.test.mjs scripts/story/status.test.mjs scripts/story/lanternwell.test.mjs && node --no-warnings --experimental-strip-types --test scripts/story/official-valley-dates.test.mjs && turbo run test",
-    "test:ci": "node --test scripts/check-size.test.mjs scripts/check-private-content.test.mjs scripts/check-hosting-site.test.mjs scripts/docs-pages.test.mjs scripts/roster/impact.test.mjs scripts/story/cast-pack.test.mjs scripts/story/tier-wardrobe.test.mjs scripts/story/release.test.mjs scripts/story/ship.test.mjs scripts/story/scaffold.test.mjs scripts/story/status.test.mjs scripts/story/lanternwell.test.mjs && node --no-warnings --experimental-strip-types --test scripts/story/official-valley-dates.test.mjs && turbo run test --concurrency=1",
-    "stories:import-canon": "node scripts/story/import-canon.mjs",
-    "lanternwell:prepare": "node --disable-warning=ExperimentalWarning --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --experimental-strip-types --import ./scripts/story/register-resolver.mjs scripts/story/lanternwell.mjs",
-    "lanternwell:compile-checked": "node --no-warnings --experimental-strip-types --import ./scripts/story/register-resolver.mjs scripts/story/lanternwell-checked.mjs",
-    "lanternwell:readback": "node --no-warnings --experimental-strip-types --import ./scripts/story/register-resolver.mjs scripts/story/lanternwell-readback.mjs",
-    "lanternwell:publish": "node --no-warnings --experimental-strip-types --import ./scripts/story/register-resolver.mjs scripts/story/lanternwell-publish.mjs",
-    "web": "pnpm --filter @farm/web dev",
-    "api": "pnpm --filter @farm/api dev",
-    "docs:update": "pnpm --filter @farm/domain run docs:update && node scripts/docs-pages.mjs"
+    "test": "node --test scripts/*.test.mjs && turbo run test",
+    "test:ci": "node --test scripts/*.test.mjs && turbo run test --concurrency=1",
+    "docs:update": "node scripts/docs-pages.mjs && node docs/rpg/page/build.mjs"
   },
   "devDependencies": {
-    "sharp": "0.34.5",
     "turbo": "^2.10.13"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
-      "esbuild",
-      "@nestjs/core",
-      "protobufjs",
-      "@firebase/util",
-      "@tailwindcss/oxide"
+      "esbuild"
     ]
   }
 }

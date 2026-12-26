@@ -13,9 +13,8 @@ placeholder, and the new game is built from the packets. Read this before changi
    this game's own canon in `games/farm/`. `content/story-authoring/CANON.md` (a link into the Farm book) says how to
    read it. Never commit or copy from either. Where a packet and the canon differ, the canon wins.
 3. `docs/rpg/definition.md`: the battle spec.
-4. The old game's code and docs (`docs/game-mechanics.md`, `docs/design/`, `docs/technical/`), as prior art only, until
-   the harvest ([#273](https://github.com/luismlorenzana/uma-farm/issues/273)) sorts them. The map of the whole
-   workspace is uma-platform's `docs/ecosystem/README.md`.
+4. `packages/rules/README.md` and `harvest/README.md`: the rules that already run, and the pieces waiting for their
+   packets. The map of the whole workspace is uma-platform's `docs/ecosystem/README.md`.
 
 ## Hard rules
 
@@ -33,7 +32,7 @@ placeholder, and the new game is built from the packets. Read this before changi
   needed uma-art release; no further owner approval is needed. Never bypass repository protection. Use worktrees outside
   `~/workspace`, and remove them after merging, preserving unfinished work.
 - **Don't touch production infrastructure** unless your task says so: `.github/workflows/`, `infra/`, `firebase.json`,
-  `.env.production` and `apps/api/Dockerfile`. Never run `infra/bootstrap.sh`: it sets up the old API, which was taken
+  and `harvest/next/env.production`. Never run `infra/bootstrap.sh`: it sets up the old API, which was taken
   down. GCP project `uma-rpg` also runs other apps: never touch their pieces.
 - **Never import from uma-rpg, uma-racer or uma-quest.**
 - **No server ever writes into a save.**
@@ -49,9 +48,10 @@ Node 22.18 or newer and pnpm 10. The `@luismlorenzana/*` packages come from GitH
 |---|---|
 | `pnpm install` | Install the workspace |
 | `pnpm lint` | Type-check every package |
-| `pnpm test` | The script checks (size, private content, hosting site, the docs' pages, the story tools), then every package's Vitest |
-| `pnpm build` | Build everything; the web build ends with the 180 KB size check |
-| `pnpm api`, `pnpm web` | The old game's API (:8101, auth off) and web app (:5194), to try a piece before the harvest keeps it |
+| `pnpm test` | The script checks (size, private content, hosting site, the docs' pages), then every package's Vitest |
+| `pnpm build` | Build everything. Nothing here builds until the scaffold brings the app |
+| `pnpm docs:update` | Make the docs' pages again, the battle spec's among them |
+| `node docs/rpg/model.mjs` | The battle spec's small model |
 | `node tools/story-viewer/serve.mjs` in `uma-platform` | The [Farm book](http://127.0.0.1:4329/#/books/farm) in the story viewer, from the story home `../uma-story` (pull it first: `node tools/story-viewer/sync.mjs pull`) |
 
 The new game's commands come with its scaffold ([#274](https://github.com/luismlorenzana/uma-farm/issues/274)).
@@ -59,6 +59,7 @@ The new game's commands come with its scaffold ([#274](https://github.com/luisml
 ## Conventions
 
 - TypeScript strict with `noUncheckedIndexedAccess`; Vitest next to the code; no network in tests.
+- **`harvest/` isn't built, checked or shipped.** Move a piece out of it with its packet, and never import from it.
 - **Landscape first at 844×390** (check 667×375): the phone held sideways, 44 pt targets, safe areas on every side.
   Sheets are side panels from the right, lists go two columns where they fit, and held upright the app shows the
   "Turn your phone sideways" card.

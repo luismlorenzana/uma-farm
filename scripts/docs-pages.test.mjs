@@ -4,6 +4,7 @@ import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { inline, page, PAGES, render, slug } from './docs-pages.mjs'
+import { build } from '../docs/rpg/page/build.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 
@@ -12,11 +13,10 @@ test('anchors follow GitHub: lower case, punctuation dropped, spaces to hyphens'
   assert.equal(slug('The `night`, step 8'), 'the-night-step-8')
 })
 
-test('inline Markdown: code is kept whole, links to docs with a page go to the page', () => {
+test('inline Markdown: code is kept whole, links to another doc go to the repo', () => {
   assert.equal(inline('`a **b**` and **c**'), '<code>a **b**</code> and <strong>c</strong>')
   assert.equal(inline('**The *n*-th wedding**'), '<strong>The <em>n</em>-th wedding</strong>')
-  assert.equal(inline('[mech](game-mechanics.md#the-fields)', 'roadmap.md'), '<a href="game-mechanics.html#the-fields">mech</a>')
-  assert.equal(inline('[pkt](handoff/tasks/F9-kit-farm.md)', 'roadmap.md'), '<a href="https://github.com/luismlorenzana/uma-farm/blob/main/docs/handoff/tasks/F9-kit-farm.md">pkt</a>')
+  assert.equal(inline('[spec](rpg/definition.md#the-lantern)', 'world.md'), '<a href="https://github.com/luismlorenzana/uma-farm/blob/main/docs/rpg/definition.md#the-lantern">spec</a>')
   assert.equal(inline('[site](https://uma-farm.web.app)'), '<a href="https://uma-farm.web.app">site</a>')
 })
 
@@ -43,4 +43,8 @@ test('every page has its doc, and each page is current', () => {
     assert.ok(existsSync(built), `docs/pages/${entry.page} exists`)
     assert.equal(readFileSync(built, 'utf8').replace(/\r\n/g, '\n'), page(entry, readFileSync(doc, 'utf8')), `docs/pages/${entry.page} is stale: run \`pnpm docs:update\``)
   }
+})
+
+test("the battle spec's page is current", () => {
+  assert.equal(readFileSync(join(ROOT, 'docs/rpg/definition.html'), 'utf8').replace(/\r\n/g, '\n'), build(), 'docs/rpg/definition.html is stale: run `pnpm docs:update`')
 })
