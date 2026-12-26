@@ -14,6 +14,7 @@ const OUT = join(DOCS, 'pages')
 export const PAGES = [
   { doc: 'foes.md', page: 'foes.html', title: 'The foes' },
   { doc: 'look.md', page: 'look.html', title: 'The look and the words' },
+  { doc: 'world.md', page: 'world.html', title: 'The city' },
 ]
 
 const REPO = 'https://github.com/luismlorenzana/uma-farm/blob/main/'

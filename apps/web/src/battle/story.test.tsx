@@ -20,8 +20,11 @@ beforeEach(() => {
   vi.stubGlobal('fetch', async () => { throw new TypeError('offline') })
   Object.defineProperty(HTMLImageElement.prototype, 'decode', { value: async () => {}, configurable: true })
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
+  // The same luck every time: a fight takes its seed from here, and one in six never gives anybody the chance to pass the light.
+  let luck = 7
+  vi.spyOn(Math, 'random').mockImplementation(() => { luck = (luck * 48271) % 2147483647; return luck / 2147483647 })
 })
-afterEach(async () => { await act(async () => root?.unmount()); vi.unstubAllGlobals() })
+afterEach(async () => { await act(async () => root?.unmount()); vi.unstubAllGlobals(); vi.restoreAllMocks() })
 
 const settle = async (ms = 0) => { for (let i = 0; i < 3; i++) await act(async () => { await new Promise((r) => setTimeout(r, i ? 0 : ms)) }) }
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)

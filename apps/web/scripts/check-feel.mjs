@@ -1,19 +1,45 @@
-// Plays the game in a real Chrome from its title to the day and every page in its menu, and then one of every kind of fight, at both
-// phone sizes, with the smallest and the largest text. Each screen is held to uma-platform's docs/ux.md: thumbs, covered and cut-off
-// words, contrast, names to read aloud, and stillness for whoever asked for it. It runs with `build`, on builds of its own with nobody
-// signed in.
+// Plays the game in a real Chrome from its title to the day and every page in its menu, out into the city and round it, and then one of
+// every kind of fight, at both phone sizes, with the smallest and the largest text. Each screen is held to uma-platform's docs/ux.md:
+// thumbs, covered and cut-off words, contrast, names to read aloud, and stillness for whoever asked for it. It runs with `build`, on
+// builds of its own with nobody signed in.
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkFeel, findChrome, opening, sayFault } from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
+import { MAPS, plainName } from '@luismlorenzana/uma-life'
+import { WORDS as CITY } from '../src/city/words.ts'
 import { loadPlayers, playFight } from './fight.ts'
 
 /** What's right in this game after all: `{ fault: /…/, screen: /…/, why: '…' }`. */
-const ALLOW = []
+const ALLOW = [
+  { fault: /^past the edge: (?:Go|Talk) to |^cut off: “[▲▼◀▶]”$/, why: 'A street is wider than the screen, so a door you haven’t come to yet can be half past its edge. The stage will hold them at it (luismlorenzana/uma-platform#335)' },
+]
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..'), cache = resolve(web, 'node_modules/.cache')
 
 /** The way everybody starts. A first story's scene has no fight in it yet, so those have a walk of their own. */
-const days = async (page) => { await opening(page) }
+export const days = async (page) => { await opening(page); await city(page) }
+/** Out into the city: through a door on foot, across it by the map, every kind of page a door opens, and up to somebody. */
+export const city = async (page) => {
+  /** There, with the light up: nothing can be tapped while one place turns into another. */
+  const there = async (place) => { await page.until(`[data-at='${place}']`); await new Promise((done) => { setTimeout(done, 250) }); await page.until(`[data-at='${place}'] [data-ready]`) }
+  /** What each door says, when nobody has named the city. */
+  const first = MAPS.farm.areas[0].id, SAYS = { street: plainName(first), cart: plainName(`${first}-farm`), radio: CITY.doors.radio, pantry: CITY.doors.pantry, train: CITY.line(4), yard: CITY.places.yard }
+  const walk = async (door) => { if (!await page.press(`[aria-label="Go to ${SAYS[door]}"]`)) throw new Error(`There’s no way to ${SAYS[door]}`) }, sheet = async (name, what) => { await walk(name); await page.until('.ue-sheet'); await page.look(what); await page.press('.ue-close') }
+  await page.go('/city/cafe'); await there('cafe'); await page.look('the café')
+  await walk('street'); await there('market'); await page.look('the market quarter'); await sheet('cart', 'a farm’s cart'); await sheet('radio', 'the radio')
+  for (const quarter of ['hill', 'works', 'river', 'shore']) {
+    await page.press('.cy-tools button'); await page.until('.cy-map'); if (quarter === 'hill') await page.look('the map')
+    await page.press(`[data-of='${quarter}']`); await there(quarter); await page.look(quarter)
+  }
+  await page.go('/city/station'); await there('station'); await page.look('the station'); await sheet('train', 'a train that isn’t running')
+  await page.go('/city/house'); await there('house'); await page.look('the kitchen'); await sheet('pantry', 'the pantry')
+  await walk('yard'); await there('yard'); await page.look('the yard')
+  // Whoever's about today: the map has her face, and she's standing where it says.
+  await page.press('.cy-tools button'); await page.until('.cy-map')
+  const quarter = await page.eval(`document.querySelector('.cy-quarter:has(.cy-faces i)').dataset.of`); await page.press(`[data-of='${quarter}']`); await there(quarter)
+  if (!await page.has('[aria-label^="Talk to"]')) { const inside = quarter === 'market' ? 'cafe' : 'station'; await page.go(`/city/${inside}`); await there(inside) }
+  await page.press('[aria-label^="Talk to"]'); await page.until('.ul-day, .ul-visit')
+}
 
 /** Builds the game with an invented story that has every kind of fight, in place of the one it plays with no story at all. */
 export const FIGHTING = {

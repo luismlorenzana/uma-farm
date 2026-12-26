@@ -7,6 +7,7 @@ uma-kit's shell with the Farm's look, words and parts. `pnpm --filter web dev` r
 |---|---|
 | `src/settings.ts` | The game's words, and its parts in order: Life, the battle, the title's picture, and pictures drawn by code |
 | `src/battle/` | The Hollow's fight on the phone, and the Battle tab on her page. [How it's put together](#the-fight) |
+| `src/city/` | The city you walk. [How it's put together](#the-city) |
 | `src/Game.tsx` | The shell, dressed |
 | `src/look/` | The Farm's look: its colours by day and in the Hollow, the title's picture, and the lantern. [The spec](../../docs/look.md) |
 | `src/courtship.test.ts` | Whoever the library restricts is never drawn in a courting picture, by any layer the game adds |
@@ -33,3 +34,18 @@ how it should look and feel.
 **Seeing every kind of fight:** `node scripts/check-feel.mjs fights` plays them all in Chrome, through the real buttons, and holds each
 screen to the shared rules. It runs with `build`. `scripts/fight-story.ts` is the invented story it plays, and `scripts/fight.ts` the robot
 that plays it.
+
+## The city
+
+The places are data in `@farm/rules/world`, uma-stage walks them, and Life says who's where. [The spec](../../docs/world.md) says how it
+should work.
+
+| File in `src/city/` | What |
+|---|---|
+| `extension.ts` | How the shell finds it: a screen at `city/<place>`, and a line in the menu |
+| `City.tsx` | The place you're in, its doors, who's in it, and the names over the fronts |
+| `OnPaper.tsx` | The same place on a phone that can't draw in 3D |
+| `Map.tsx`, `Pages.tsx` | The map, and what a door opens when it isn't another place |
+| `who.ts` | Who's about, whether you can stop for her, and which of the pack's names belongs to what |
+| `kit.ts` | The Farm's own things and paint over uma-stage's drawn city, and your lantern |
+| `words.ts`, `city.css` | Its words, and how it looks |

@@ -7,6 +7,7 @@ One page for each system. Code and tests cite these pages by path, never a recor
 | [rpg/definition.md](rpg/definition.md) ([as a page](rpg/definition.html)) | The battle: the Hollow, its fights and its foes |
 | [foes.md](foes.md) ([as a page](pages/foes.html)) | The ten covens' rules, their ranks and twists, the lost things, and freeing |
 | [look.md](look.md) ([as a page](pages/look.html)) | How the game looks by day and in the Hollow, its title, and what it calls things |
+| [world.md](world.md) ([as a page](pages/world.html)) | The city you walk: its places, finding her, the map, the radio and the farms' carts |
 
 - **A page opens with "The short answer":** what the system is and what it's for, in a few lines a player would understand. The
   detail comes after.

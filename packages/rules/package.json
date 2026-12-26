@@ -6,7 +6,8 @@
   "sideEffects": false,
   "description": "Uma Farm's own rules: pure, seeded and tested, with no React and no I/O.",
   "exports": {
-    "./battle": "./battle/index.ts"
+    "./battle": "./battle/index.ts",
+    "./world": "./world/index.ts"
   },
   "scripts": {
     "lint": "tsc --noEmit",
@@ -14,9 +15,11 @@
     "simulate": "SHOW=1 vitest run sim"
   },
   "dependencies": {
-    "@luismlorenzana/uma-engine": "1.8.1"
+    "@luismlorenzana/uma-engine": "1.8.1",
+    "@luismlorenzana/uma-stage": "0.12.0"
   },
   "devDependencies": {
+    "@luismlorenzana/uma-life": "3.4.0",
     "@types/node": "^22.20.2",
     "typescript": "~5.9.3",
     "vitest": "^3.2.7"
