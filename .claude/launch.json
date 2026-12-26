@@ -2,27 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "farm-api",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "--filter",
-        "@farm/api",
-        "dev"
-      ],
-      "port": 8101
-    },
-    {
-      "name": "farm-web",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": [
-        "--filter",
-        "@farm/web",
-        "dev"
-      ],
-      "port": 5194
-    },
-    {
-      "name": "docs-pages",
+      "name": "spec-page",
       "runtimeExecutable": "python3",
       "runtimeArgs": [
         "-m",
@@ -31,7 +11,7 @@
         "--bind",
         "127.0.0.1",
         "--directory",
-        "docs/pages"
+        "docs/rpg"
       ],
       "port": 5199
     }
