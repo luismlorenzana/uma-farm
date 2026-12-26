@@ -5,7 +5,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { CAST, heroSpec } from './cast'
 import { Fight } from './Fight'
 import { HostProvider, type Host } from './host'
-import extension from './next'
+import extension from './extension'
 import type { Arena } from './stage/arena'
 
 // A stage that shows everything at once: the screen and the rules are what's tested here.

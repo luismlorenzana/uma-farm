@@ -11,5 +11,6 @@ piece was kept.
 The packet that takes a piece moves it into the new structure and deletes its folder. This folder is empty by launch
 ([#286](https://github.com/luismlorenzana/uma-farm/issues/286)).
 
-**Checked as they were moved,** on 26 December 2026: both folders passed a type check and all their tests (36), run against
-`packages/rules` here and the sources of uma-engine, uma-life and uma-stand-in-art on uma-platform's `main` that day.
+**Checked on 26 December 2026,** in a copy of `apps/web` with `rpg/` at `src/battle/`, against the released uma-engine 1.2.0 and
+uma-stage 0.11.0: types, the 33 tests and a build. The battle's rules join the first load there, and take it from 163 KB to
+179.98 of the 180 it's allowed. #278 has to find room before it adds anything.
