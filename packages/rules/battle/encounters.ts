@@ -1,13 +1,16 @@
 import { refuse } from './contracts'
 import { ELEMENTS, OPPOSITE, type Element, type Part } from './elements'
 import { elementOf, type Pane } from './glass'
-import { FIRST_FIGHT, FIVE_FIGHT, MASKS_FIGHT, NIGHT, STREET_FIGHTS } from './numbers'
+import { leadFoe, type How, type Lead, type Twist } from './covens'
+import { FIRST_FIGHT, FIVE_FIGHT, LEADS, NIGHT, STREET_FIGHTS } from './numbers'
 
-/** What a lost thing does with its turn. A nipper hits something each time. A swinger takes one turn to swing back at the
- * lantern, in plain sight, and lands it on the next. A Storm woman calls lightning on whoever last held the light, then hits. */
-export type Plan = 'nip' | 'swing' | 'storm'
-/** One of a coven woman's masks: a phase with its own colour and strength (HR30). */
-export interface Mask { element: Element; health: number; power: number; bolt: number }
+/** What a foe does with its turn (docs/foes.md). A nipper hits something each time. A swinger takes one turn to swing back at the
+ * lantern, in plain sight, and lands it on the next. A sapper hits softly and takes Breath, a shelter stands in front of the
+ * weakest, and a mender mends. A coven woman leads. Her doubles and her roots only stand there. */
+export type Plan = 'nip' | 'swing' | 'sap' | 'shelter' | 'mend' | 'lead' | 'double' | 'root'
+/** One of a coven woman's masks: a phase with its own colour and strength, and a rule that teaches, is whole, or has broken
+ * down (HR30). */
+export interface Mask { element: Element; rule: Element; how: How; health: number; power: number; bolt: number }
 export interface FoeSpec {
   id: string
   /** What it was before somebody lost it: which picture it gets. */
@@ -24,6 +27,7 @@ export interface FoeSpec {
   /** Moves a round. */
   turns?: 2
   masks?: Mask[]
+  twist?: Twist
 }
 export interface Encounter {
   id: string
@@ -58,7 +62,8 @@ export function answeredBy({ heroes, panes }: Going, who: Answers): Element {
   return OPPOSITE[(who === 'more-glass' ? glass.at(-1) : glass[0]) ?? other[0] ?? heroes[0]!.element]
 }
 /** An encounter by its id. `first` takes the opposite of whatever colour she has, so any Heroine can open the game. */
-export function encounter(id: string, going: Going): Encounter {
+export function encounter(id: string, going: Going, leads: readonly Lead[] = []): Encounter {
+  if (leads.length) return { id, light: LEADS.light, foes: leads.flatMap((lead, seat) => leadFoe(lead, going, seat, leads.length > 1)) }
   const of = (who: Answers) => answeredBy(going, who)
   if (id === 'first') {
     const element = OPPOSITE[going.heroes[0]!.element], { light, small, big } = FIRST_FIGHT
@@ -78,8 +83,9 @@ export function encounter(id: string, going: Going): Encounter {
   const street = STREET[id]
   if (street) return { id, light: NIGHT.light, foes: street.map(([seat, thing, who, plan]) => ({ id: seat, thing, element: of(who), plan, ...STREET_FIGHTS[plan === 'swing' ? 'big' : thing === 'clock' ? 'hunter' : 'small'] })) }
   if (id === 'masks') {
-    const { light, herald, masks } = MASKS_FIGHT, colours = ['storm', of('guard'), of('blaster')] as const, all = masks.map((mask, i) => ({ ...mask, element: colours[i]! }))
-    return { id, light, foes: [{ id: 'herald', thing: 'herald', plan: 'storm', turns: 2, masks: all, element: all[0]!.element, health: all[0]!.health, power: all[0]!.power, ...herald }] }
+    // A Storm Herald, for a night with nobody else at its heart.
+    const { slot: _, ...herald } = leadFoe({ slot: '', coven: 'storm', rank: 'herald' }, going, 0)[0]!
+    return { id, light: LEADS.light, foes: [{ ...herald, id: 'herald' }] }
   }
   return refuse('There\'s no fight called ' + id + '.')
 }

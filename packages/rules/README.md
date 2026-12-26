@@ -5,7 +5,7 @@ commands.
 
 | Folder | What | Spec |
 |---|---|---|
-| `battle/` | The Hollow's fight and the night around it, imported as `@farm/rules/battle` | [docs/rpg/definition.md](../../docs/rpg/definition.md) |
+| `battle/` | The Hollow's fight and the night around it, imported as `@farm/rules/battle` | [docs/rpg/definition.md](../../docs/rpg/definition.md), and [docs/foes.md](../../docs/foes.md) for the foes |
 | `sim/` | Simple players in code, and every table of odds on the spec page. Never shipped | The same |
 
 ```sh
@@ -24,6 +24,7 @@ pnpm --filter @farm/rules simulate    # prints the odds as the rules are now
 | `battle.ts` | Whose turn it is and what she may do: skills, the chain, the lantern, Full Bloom, asking and offers (HR8–HR21, HR23, HR27) |
 | `hits.ts` | What a Heroine does to a foe, and what follows from it |
 | `foes.ts` | What a foe does with her move, and who stands in the way (HR14, HR30) |
+| `covens.ts` | The coven women: ten rules, three ranks, eight twists, and a woman from her sheet ([docs/foes.md](../../docs/foes.md)) |
 | `glass.ts` | The forty panes, how many the lantern holds, and melting (HR18) |
 | `encounters.ts` | Which foes are in which fight, coloured by who's meant to answer them (HR31, HR33) |
 | `streets.ts` | The three streets and the square, and how a lost thing notices, chases and gives up (HR1–HR3) |
@@ -37,8 +38,10 @@ pnpm --filter @farm/rules simulate    # prints the odds as the rules are now
   sends `battle/done` when a fight or a whole night is put away.
 - **`readyFor(state, id, sheet)`** makes the Heroine who goes down: her sheet, her open petals, and what's in her charm.
 - **Change a number, then run `simulate`** and write what it prints on the spec page. `sim/tables.test.ts` fails until they agree.
+- **A fight with coven women** gives them in its order: `leads: [{ slot, coven, rank, twist }]`, from the pack. `unsure(fight)` says what
+  a Shade or a Dream woman is hiding from the player, and a screen has to honour it.
 - **A new rule for a fight** goes in with its name in `elements.ts`, its number in `numbers.ts`, and its own line in
-  `hers.test.ts`, which fails if one of the forty flourishes hasn't been tried. `sim/anything.test.ts` then plays 600 fights
+  `hers.test.ts`, which fails if one of the forty flourishes hasn't been tried. `sim/anything.test.ts` then plays 900 fights
   with everything on and random moves.
-- **It joins the first load:** the save needs every module's rules as it opens. With them the app is at 177 KB of 180, before
-  any screen.
+- **It doesn't fit in the first load.** The save needs every module's rules as it opens, and with these the app is at 180.3 KB of
+  180, before any screen. The shell has to load them as the game opens: uma-platform [#313](https://github.com/luismlorenzana/uma-platform/issues/313).

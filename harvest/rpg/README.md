@@ -41,10 +41,13 @@ They were for trying it out, and the real game has no such screens. `Host.tonigh
 | `panes: Element[]` | `Pane[]`: `elementOf` and `cutOf` read one, and `priceOf` says what it costs. `wash` and `ward` are the wide pane and the ward that are up |
 | `forAll`, `helps` | `aimOf` |
 | Encounters by element | `encounter(id, { heroes, panes })`: a foe's colour comes from who's meant to answer it |
-| New events | `ward`, `decoy`, `keepsake`. `crack` is also a Blaster's sting |
+| New events | `ward`, `decoy`, `keepsake`, and one for each coven's rule and twist (`fight.ts`). `crack` is also a Blaster's sting |
+| The Herald's plan `storm`, and one boss at `foes[0]` | Plan `lead`, up to three of them, with `dealer` saying whose offer it is. Doubles and roots are foes too, and `counted(fight)` leaves them out |
+| Nothing hidden | `unsure(fight)`: what a Shade or a Dream woman hides until the lantern acts. Never read a foe's `plan` to draw her |
 | `Host.tonight`'s bonds | Not needed: `rpg` asks Life itself. `noticed` still is |
 
-**The room it has:** the rules bring the first load to 177 KB of 180, so everything here has to load on demand, its host too.
+**The room it has: none.** With the rules plugged in, the first load is 180.3 KB of 180. The shell has to load them as the game
+opens (uma-platform [#313](https://github.com/luismlorenzana/uma-platform/issues/313)), and everything here loads on demand, its host too.
 
 **Before it ships:**
 

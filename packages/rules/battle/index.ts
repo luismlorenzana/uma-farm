@@ -1,5 +1,6 @@
 export * from './battle'
 export * from './contracts'
+export * from './covens'
 export * from './elements'
 export * from './encounters'
 export * from './glass'

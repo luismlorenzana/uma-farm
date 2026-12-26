@@ -2,6 +2,7 @@
 // a Heroine does to a foe), foes.ts (what they do back) and battle.ts (whose turn it is, and what she may do).
 import type { BattleOrder, Moment, PerkName } from './contracts'
 import { LIFTS, OPPOSITE, UNDOES, type Answer, type Drop, type Element, type Flourish, type Habit, type Keepsake, type Lift, type Mood, type Part, type Petal, type State, type Style, type Trouble } from './elements'
+import type { Lead } from './covens'
 import type { FoeSpec } from './encounters'
 import { elementOf, type Pane } from './glass'
 import { NUMBERS as N, type Difficulty } from './numbers'
@@ -28,6 +29,9 @@ export interface Hero extends HeroSpec {
   did: { follow: boolean; save: boolean; duo: boolean }
   /** Her own rules that work once a fight, and have. */
   once: string[]
+  /** What she did last, and whether it froze her: Frost only. */
+  last: Move['do'] | null
+  frozen: boolean
 }
 export interface Foe extends FoeSpec {
   most: number
@@ -47,6 +51,14 @@ export interface Foe extends FoeSpec {
   mask: number
   /** Storm only: whether lightning is what comes next. */
   bolt: boolean
+  /** Moves behind this mask, how hot she is (Flame only), and whether she'll keep her feet once. */
+  moves: number
+  heat: number
+  footing: boolean
+  /** Whether she'll look past whoever's in front, once. */
+  sly: boolean
+  /** Who a shelter stands in front of. */
+  covers: string | null
   states: States
   /** What's stuck to her, who left it, and how many moves it has left. */
   trouble: Trouble | null
@@ -63,6 +75,8 @@ export type Skill = (typeof SKILLS)[number]
 export type Move =
   | { do: 'strike' | Skill | 'duo' | 'guard' | 'pass' | 'rekindle'; at: string }
   | { do: 'shine'; pane: Pane }
+  /** Buys a Heroine's colour back from a Steel woman. */
+  | { do: 'buy'; at: string }
   | { do: 'draw' | 'bloom' | 'hold' | 'take' | 'refuse' | 'know' }
   | { do: 'ask'; at: string }
   | { do: 'answer'; how: Answer }
@@ -114,6 +128,27 @@ export type FightEvent =
   | { is: 'saved'; who: string; by: string }
   /** Every foe who wasn't winding up looks at her now. */
   | { is: 'decoy'; who: string }
+  /** Her coven's rule at work. */
+  | { is: 'tide'; low: boolean }
+  | { is: 'locked'; who: string; by: string }
+  | { is: 'unlocked'; who: string[] }
+  | { is: 'faces'; who: string; count: number }
+  /** One of her that wasn't her. */
+  | { is: 'popped'; who: string }
+  | { is: 'heat'; who: string; heat: number }
+  | { is: 'spotlight'; who: string; by: string }
+  | { is: 'frozen'; who: string; slow: boolean }
+  | { is: 'thaw'; who: string }
+  | { is: 'gust'; who: string }
+  | { is: 'root'; who: string; by: string }
+  /** A foe gets some back: her roots, or a mender. */
+  | { is: 'mended'; who: string; amount: number; left: number }
+  /** She kept her feet, this once. */
+  | { is: 'footing'; who: string }
+  | { is: 'spite'; who: string }
+  | { is: 'sly'; who: string; at: string }
+  | { is: 'sapped'; who: string; amount: number }
+  | { is: 'shelter'; who: string; whom: string }
   | { is: 'blow'; by: string; on: string; amount: number; left: number }
   | { is: 'floored'; who: string }
   | { is: 'foe-again'; who: string }
@@ -153,12 +188,19 @@ export interface Fight {
   /** You're talking to one of them: what she'll do next is up to your answer, and then she wants to thank you. Once a fight. */
   asking: { foe: string; step: 'talk' | 'thanks' } | null
   asked: boolean
-  /** She's waiting for an answer: which mask just cracked. */
+  /** She's waiting for an answer: which mask just cracked, and whose. */
   deal: number | null
+  dealer: string | null
   /** You noticed what she lost, by day. */
   noticed: boolean
   /** Who last held the light. Storm women look for her. */
   marked: string | null
+  /** What the coven women have done to the round: whose colour is bought, who's in the light, and whether the line runs backwards.
+   * And what the last Heroine did, for Frost. */
+  locked: string[]
+  spot: string | null
+  ebb: boolean
+  lastDid: { who: string; what: Move['do'] } | null
   /** How often the light has been passed in this chain, and who has held it. */
   chain: { count: number; held: string[] }
   over: 'won' | 'lost' | null
@@ -172,6 +214,8 @@ export interface Fight {
 export interface Carried { health: number; breath: number; ring: number }
 export interface Order extends BattleOrder {
   heroes: HeroSpec[]; panes?: Pane[]; noticed?: boolean; difficulty?: Difficulty
+  /** The coven women in it, whoever leads first. Without any, the encounter's name says who's there. */
+  leads?: Lead[]
   /** Your lantern's rank, and the rank of the place you're in. Left out, they're the same. */
   rank?: number; depth?: number
   /** How it started, out on the street: you startled them, or they caught you from behind (HR3). Otherwise pace decides. */
@@ -231,7 +275,7 @@ export const byPace = (fight: Fight) => [...standing<Hero | Foe>(fight.heroes), 
   .flatMap(one => ('turns' in one && one.turns ? [{ id: one.id, pace: paceOf(one) }, { id: one.id, pace: paceOf(one) - 5 }] : [{ id: one.id, pace: paceOf(one) }])).sort((a, b) => b.pace - a.pace).map(one => one.id)
 
 export const fits = (element: Element, foe: { element: Element }) => OPPOSITE[foe.element] === element
-export const isOpen = (foe: Foe) => !foe.dazzled && !foe.wary
+export const isOpen = (foe: Foe) => !foe.dazzled && !foe.wary && foe.plan !== 'double'
 /** Whether this colour would knock her down: it's her opposite, or she's startled and anything would. */
 export const drops = (element: Element, foe: Foe) => foe.startled || fits(element, foe)
 /** The colour of what she does now: the pane on her, the wide one on everybody, or her own. */

@@ -1,7 +1,8 @@
-// Every table of odds in docs/rpg/definition.md, played with the real rules. tables.test.ts reads the page and holds it to
+// Every table of odds in docs/rpg/definition.md and docs/foes.md, played with the real rules. tables.test.ts reads the page and holds it to
 // these, and `pnpm --filter @farm/rules simulate` prints them.
 import { costOf, standing, wouldDazzle, type Fight, type HeroSpec, type Move, type Order } from '../battle/battle'
-import { FLOURISHES, PARTS, PETALS, type Petal } from '../battle/elements'
+import { RANKS, type Rank } from '../battle/covens'
+import { ELEMENTS, FLOURISHES, PARTS, PETALS, type Element, type Petal } from '../battle/elements'
 import { fighterOf } from '../battle/sheets'
 import { bond, cast, FIVE, order, panesFor, seeded } from './five'
 import { careful, colours, strikes, type Player } from './players'
@@ -80,12 +81,27 @@ const teams = (runs: number): Table => {
   }
 }
 
+/** The two covens of each city, which a Queen's masks bring together. */
+const CITY: Record<Element, Element> = { storm: 'steel', steel: 'storm', tide: 'dream', dream: 'tide', flame: 'radiance', radiance: 'flame', shade: 'frost', frost: 'shade', gale: 'thorn', thorn: 'gale' }
+const covens = (runs: number): Table => Object.fromEntries(ELEMENTS.map(coven => [coven[0]!.toUpperCase() + coven.slice(1), RANKS.map((rank: Rank) => mean(TEAMS.map(heroes => {
+  const other = rank === 'queen' ? CITY[coven] : undefined
+  return pct(rate(all, 'lead', runs, { heroes, leads: [{ slot: coven, coven, rank, ...(other && { other }) }], panes: panesFor(heroes, [coven, ...(other ? [other] : [])]) }).won)
+})))]))
+
+/** Act III: a city's Herald with both Lieutenants back beside her. */
+const beside = (runs: number): Table => Object.fromEntries((['storm', 'tide', 'flame', 'shade', 'gale'] as const).map(outer => {
+  const inner = CITY[outer], name = (element: Element) => element[0]!.toUpperCase() + element.slice(1)
+  return [`${name(outer)} and ${name(inner)}`, [mean(TEAMS.map(heroes => pct(rate(all, 'lead', runs, {
+    heroes, panes: panesFor(heroes, [outer, inner]), leads: [{ slot: 'a', coven: outer, rank: 'herald' }, { slot: 'b', coven: outer, rank: 'lieutenant', back: true }, { slot: 'c', coven: inner, rank: 'lieutenant', back: true }],
+  }).won)))]]
+}))
+
 /** How far each flourish moves the Herald's odds, in points, for the one woman in each team who can have it. */
 export function flourishes(runs: number): Record<string, number> {
   const [, base] = across(plainly, runs)
   return Object.fromEntries(PARTS.flatMap(part => FLOURISHES[part].map(flourish => [flourish, across(one => (one.part === part ? { ...one, flourish } : plainly(one)), runs)[1] - base] as const)))
 }
 
-export const TABLES = { first, five, evenings, talking, night, hers, teams } satisfies Record<string, (runs: number) => Table>
+export const TABLES = { first, five, evenings, talking, night, hers, teams, covens, beside } satisfies Record<string, (runs: number) => Table>
 /** How many times the page says each was tried. */
-export const RUNS: Record<keyof typeof TABLES, number> = { first: 2000, five: 400, evenings: 250, talking: 150, night: 150, hers: 20, teams: 40 }
+export const RUNS: Record<keyof typeof TABLES, number> = { first: 2000, five: 400, evenings: 250, talking: 150, night: 150, hers: 20, teams: 40, covens: 20, beside: 10 }
