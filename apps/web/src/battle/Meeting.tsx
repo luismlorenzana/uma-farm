@@ -8,8 +8,8 @@ import './hollow.css'
 import { VARIABLES } from './theme'
 import { useStage } from './useStage'
 
-/** How long her first Bloom holds. A tap goes on. */
-const BLOOM = 4600
+/** How long her first Bloom holds, and how much longer for each letter of what she says. A tap goes on. */
+const BLOOM = 4600, LETTER = 55
 /** `begin` asks the save for the fight, if it isn't on already. `more` says there's another after it. */
 export function Meeting({ begin, more, onDone }: { begin: () => void; more: boolean; onDone: (report: rpg.BattleReport) => void }) {
   const { state, sound } = useTable(), { canvas, stage, ready, paper } = useStage(), began = useRef(false)
@@ -36,6 +36,6 @@ export function Meeting({ begin, more, onDone }: { begin: () => void; more: bool
 function Bloom({ id, onDone }: { id: string; onDone: () => void }) {
   const { sound, cast, lines } = useTable(), done = useRef(onDone), who = cast.fighter(id), { dress, dressDark, trim } = who.look, line = lines.first(id, 'first-bloom')
   done.current = onDone
-  useEffect(() => { sound.music('bloom'); const timer = setTimeout(() => done.current(), BLOOM); return () => clearTimeout(timer) }, [sound])
+  useEffect(() => { sound.music('bloom'); const timer = setTimeout(() => done.current(), BLOOM + (line?.length ?? 0) * LETTER); return () => clearTimeout(timer) }, [sound, line])
   return <button type="button" className="hw-bloom" aria-label={`${who.name}${line ? `. ${line}` : ''}`} onClick={onDone}><Glass who={who} hues={[dress, trim, dressDark, dress]} title={who.name} />{line && <span className="hw-bloom-line">{line}</span>}</button>
 }

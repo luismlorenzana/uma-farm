@@ -31,8 +31,9 @@ export const fights = async (page) => {
     }
     throw new Error('The scene never came to a fight')
   }
-  // Nobody's watching the moves between, so they go by faster.
-  await page.eval(`(() => { const wait = window.setTimeout; window.setTimeout = (work, ms = 0, ...rest) => wait(work, ms / 5, ...rest) })()`)
+  // Nobody's watching the moves between, so they go by faster. What holds still to be read stays until it's tapped: a slow machine
+  // may still be looking at it.
+  await page.eval(`(() => { const wait = window.setTimeout; window.setTimeout = (work, ms = 0, ...rest) => wait(work, ms > 4000 ? ms * 20 : ms / 5, ...rest) })()`)
   await page.until('.ue-title button'); await page.tap(/^New game/); await page.until('input'); await page.type('Rook'); await page.tap(/^That[’']s me/)
   if (await page.until('.ue-scene', '.ue-cards button') === '.ue-cards button') { await page.press('.ue-cards button'); await page.until('.ue-scene') }
 
