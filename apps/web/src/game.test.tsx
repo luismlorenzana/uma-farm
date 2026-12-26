@@ -8,6 +8,9 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import Game from './Game'
 import { GAME, WORDS } from './settings'
 
+/** The shared invented scene, which has no fight in it: `playOpening` only knows how to read. The playthrough plays the real one. */
+vi.mock('./opening', async () => { const { samplePack } = await import('@luismlorenzana/uma-engine/sample'); return { openingPack: () => samplePack('farm') } })
+
 let root: Root | undefined
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)

@@ -9,6 +9,7 @@ uma-kit's shell with the Farm's look, words and parts. `pnpm --filter web dev` r
 | `src/battle/` | The Hollow's fight on the phone, and the Battle tab on her page. [How it's put together](#the-fight) |
 | `src/city/` | The city you walk. [How it's put together](#the-city) |
 | `src/Game.tsx` | The shell, dressed |
+| `src/opening.ts` | What plays until a story is released to the game, and all a visitor with no account ever sees: an invented opening with her first fight in it, and plain names for the places |
 | `src/look/` | The Farm's look: its colours by day and in the Hollow, the title's picture, and the lantern. [The spec](../../docs/look.md) |
 | `src/courtship.test.ts` | Whoever the library restricts is never drawn in a courting picture, by any layer the game adds |
 | `src/firebase.ts`, `.env.production` | Sign-in. The values are the web app's public ones, safe in a build |
@@ -34,7 +35,7 @@ how it should look and feel.
 **Playing it as a person would:** `pnpm --filter web play` starts at the title with a new save, wins her opening's fight, sees her page and
 keeps an evening, closes the app in the middle twice, then starts a second game and loses the fight. It fails when one of [the first ten
 minutes](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ux.md#the-playthrough) comes too late. `--tell` says every press and
-its minute, and `--packs <folder>` plays a real story. It runs with `build`, on a short invented one (`scripts/play-pack.ts`).
+its minute, and `--packs <folder>` plays a real story. It runs with `build`, on the game as it goes live.
 
 **Seeing every kind of fight:** `node scripts/check-feel.mjs fights` plays them all in Chrome, through the real buttons, and holds each
 screen to the shared rules. It runs with `build`. `scripts/fight-story.ts` is the invented story it plays, and `scripts/fight.ts` the robot

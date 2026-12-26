@@ -8,6 +8,7 @@ import { checkFeel, findChrome, opening, sayFault } from '@luismlorenzana/uma-ki
 import { build } from 'vite'
 import { MAPS, plainName } from '@luismlorenzana/uma-life'
 import { WORDS as CITY } from '../src/city/words.ts'
+import { openingPieces } from '../src/opening.ts'
 import { loadPlayers, playFight } from './fight.ts'
 
 /** What's right in this game after all: `{ fault: /…/, screen: /…/, why: '…' }`. */
@@ -16,14 +17,23 @@ const ALLOW = [
 ]
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..'), cache = resolve(web, 'node_modules/.cache')
 
-/** The way everybody starts. A first story's scene has no fight in it yet, so those have a walk of their own. */
-export const days = async (page) => { await opening(page); await city(page) }
+/** The way everybody starts, on the game as it goes live. The shared walk presses on through a scene, and doesn't know how to fight. */
+export const days = async (page) => {
+  const players = await loadPlayers()
+  await opening({ ...page, press: async (what) => {
+    if (!await page.has('.hw-bloom, .hw-fight')) return page.press(what)
+    if (await playFight(page, 'well', players) !== 'won') throw new Error('Her opening’s fight was lost, played well')
+    return page.press(`[data-do='done']`)
+  } })
+  await city(page)
+}
 /** Out into the city: through a door on foot, across it by the map, every kind of page a door opens, and up to somebody. */
 export const city = async (page) => {
   /** There, with the light up: nothing can be tapped while one place turns into another. */
   const there = async (place) => { await page.until(`[data-at='${place}']`); await new Promise((done) => { setTimeout(done, 250) }); await page.until(`[data-at='${place}'] [data-ready]`) }
-  /** What each door says, when nobody has named the city. */
-  const first = MAPS.farm.areas[0].id, SAYS = { street: plainName(first), cart: plainName(`${first}-farm`), radio: CITY.doors.radio, pantry: CITY.doors.pantry, train: CITY.line(4), yard: CITY.places.yard }
+  /** What each door says: the opening has a name for every quarter and farm. */
+  const names = new Map(openingPieces().filter((one) => one.kind === 'place').map((one) => [one.id, one.data.name])), named = (id) => names.get(`place/${id}`) ?? plainName(id)
+  const first = MAPS.farm.areas[0].id, SAYS = { street: named(first), cart: named(`${first}-farm`), radio: CITY.doors.radio, pantry: CITY.doors.pantry, train: CITY.line(4), yard: CITY.places.yard }
   const walk = async (door) => { if (!await page.press(`[aria-label="Go to ${SAYS[door]}"]`)) throw new Error(`There’s no way to ${SAYS[door]}`) }, sheet = async (name, what) => { await walk(name); await page.until('.ue-sheet'); await page.look(what); await page.press('.ue-close') }
   await page.go('/city/cafe'); await there('cafe'); await page.look('the café')
   await walk('street'); await there('market'); await page.look('the market quarter'); await sheet('cart', 'a farm’s cart'); await sheet('radio', 'the radio')
@@ -44,10 +54,10 @@ export const city = async (page) => {
   await page.press('.ul-back'); await there(place)
 }
 
-/** Builds the game with an invented story that has every kind of fight, in place of the one it plays with no story at all. */
+/** Builds the game with an invented story that has every kind of fight, in place of the opening it goes live with. */
 export const FIGHTING = {
   name: 'every-kind-of-fight', enforce: 'pre',
-  resolveId: (id, from) => (id === '@luismlorenzana/uma-engine/sample' && from?.endsWith('/src/Game.tsx') ? resolve(web, 'scripts/fight-pack.ts') : undefined),
+  resolveId: (id, from) => (id === './opening' && from?.endsWith('/src/Game.tsx') ? resolve(web, 'scripts/fight-pack.ts') : undefined),
 }
 /** Her opening lost and then won, and the fights a team meets: each kind of moment is looked at the first time it comes. */
 export const fights = async (page) => {

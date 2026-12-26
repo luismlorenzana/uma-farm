@@ -13,9 +13,7 @@ const line = (id: string, words: string) => piece(id, 'line', { say: 'her', line
 const scene = (title: string, steps: Scene['steps']): Scene => ({ title, place: 'made-up-lane', cast: [FIVE[0][0]], steps })
 const chapter = (id: string, foes: readonly string[]) => piece(id, 'chapter', { title: 'A made-up night', act: 1, steps: [], after: [], cast: FIVE.map(([her]) => her), foes, journal: '', thread: '' })
 
-/** Which fights her opening has, and whether the two of you have met by the end of it. If not, that waits for the day. */
-interface Story { release: string; fights: readonly string[]; meets: boolean }
-function pieces({ fights, meets }: Story): Piece[] {
+function pieces(): Piece[] {
   const first = FIVE[0][0]
   return [
     piece('place/made-up-lane', 'place', { name: 'Thimble Lane' }),
@@ -32,16 +30,13 @@ function pieces({ fights, meets }: Story): Piece[] {
     ]),
     chapter('party/1/strike', []), chapter('party/1/lieutenant', [FOES[0][0]]), chapter('pair/1/free', FOES.slice(1).map(([slot]) => slot)),
     line(`heroine/${first}/battle/first-bloom`, 'What’s this? Is this *me*? Oh, I could get used to this!'), line(`heroine/${first}/battle/first-again`, 'She’s down, and I’m still *going*! Who’s next?'), line(`heroine/${first}/battle/first-hint`, 'The big one swings back first. Get it *then*.'),
-    piece(`heroine/${first}/opening-1`, 'scene', scene('One lamp', [{ narrate: 'A lamp goes out in Thimble Lane.' }, { say: 'her', line: 'That one never goes out.', mood: 'surprised' }, { choice: 'look', options: [{ id: 'yes', label: 'Go and look.' }, { id: 'too', label: 'Go and look, together.' }] },
-      // Long enough to put the game down in the middle of it.
-      { narrate: 'The lane has eleven lamps. Nine of them are watching you.' }, { say: 'her', line: 'I count them every night. Don’t ask what happens if I get to twelve.', mood: 'thinking' }, { narrate: 'She doesn’t take your arm. She just walks close enough that it would be easy.' }, { say: 'her', line: 'There. Mind the step. It isn’t always there.', mood: 'happy' }]), first),
-    piece(`heroine/${first}/opening-2`, 'scene', scene('And another', [...fights.flatMap((battle): Scene['steps'] => [{ narrate: 'It’s gone grey.' }, { battle }]), { say: 'her', line: 'Well. That’s the lane.', mood: 'happy' }, ...(meets ? [{ earn: 'tier/met' } as const] : [])]), first),
+    piece(`heroine/${first}/opening-1`, 'scene', scene('One lamp', [{ narrate: 'A lamp goes out in Thimble Lane.' }, { say: 'her', line: 'That one never goes out.', mood: 'surprised' }, { choice: 'look', options: [{ id: 'yes', label: 'Go and look.' }, { id: 'too', label: 'Go and look, together.' }] }]), first),
+    piece(`heroine/${first}/opening-2`, 'scene', scene('And another', [...FIGHTS.flatMap((battle): Scene['steps'] => [{ narrate: 'It’s gone grey.' }, { battle }]), { say: 'her', line: 'Well. That’s the lane.', mood: 'happy' }, { earn: 'tier/met' }]), first),
     piece(`heroine/${first}/met`, 'scene', scene('Hello', [{ say: 'her', line: 'Hello again.', mood: 'happy' }, { earn: 'tier/met' }]), first),
   ]
 }
-export async function story(told: Story) {
-  const { ref, files } = await buildPack({ game: 'farm', source: 'stand-in', release: told.release, pieces: pieces(told) })
+/** Every kind of fight there is, one after the other. */
+export async function samplePack() {
+  const { ref, files } = await buildPack({ game: 'farm', source: 'stand-in', release: 'sample-fights', pieces: pieces() })
   return { ref, files, read: memoryFiles(files) }
 }
-/** Every kind of fight there is, one after the other. */
-export const samplePack = () => story({ release: 'sample-fights', fights: FIGHTS, meets: true })
