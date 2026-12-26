@@ -5,7 +5,7 @@
   "description": "Uma Farm, restarting: the placeholder, the new game's rules and the harvest.",
   "packageManager": "pnpm@10.33.0",
   "engines": {
-    "node": ">=22"
+    "node": ">=22.18.0"
   },
   "scripts": {
     "build": "turbo run build",
