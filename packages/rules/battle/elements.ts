@@ -59,6 +59,10 @@ export const petalsOf = (style: Style, part: Part, up: Petals = []): Petal[] =>
 export const KEEPSAKES = ['quick', 'gift', 'footing', 'clings', 'kindled', 'breather', 'tinted', 'lamplight', 'patience', 'farewell', 'borrow', 'whisper'] as const
 export type Keepsake = (typeof KEEPSAKES)[number]
 
+/** One small rule that's a coven woman's own (docs/foes.md, "The twists"). */
+export const TWISTS = ['quick', 'veiled', 'sure-footed', 'sly', 'hungry', 'heavy', 'company', 'spite'] as const
+export type Twist = (typeof TWISTS)[number]
+
 /** What a lost thing is like, once it's on the floor and you're talking to it, and the answer it likes (HR20). */
 export const MOODS = { proud: 'cheeky', shy: 'kind', cross: 'plain', wistful: 'kind' } as const
 export type Mood = keyof typeof MOODS

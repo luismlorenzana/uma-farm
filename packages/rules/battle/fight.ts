@@ -32,6 +32,8 @@ export interface Hero extends HeroSpec {
   /** What she did last, and whether it froze her: Frost only. */
   last: Move['do'] | null
   frozen: boolean
+  /** By a Dream woman's pane: the next blow finds one of her that isn't her. */
+  double: boolean
 }
 export interface Foe extends FoeSpec {
   most: number
@@ -100,6 +102,9 @@ export type FightEvent =
   | { is: 'shine'; pane: Pane; who: string; left: number }
   /** A ward turns an attack away. */
   | { is: 'ward'; by: string; element: Element }
+  /** A freed woman's pane at work, and a blow that found nobody because of one. */
+  | { is: 'hers'; pane: Pane; who: string }
+  | { is: 'nobody'; by: string; at: string }
   | { is: 'rekindle'; who: string; health: number; left: number }
   | { is: 'draw' }
   | { is: 'home'; who: string }
@@ -175,6 +180,8 @@ export interface Fight {
   tint: Pane | null
   wash: Element | null
   ward: Element | null
+  /** By a Shade woman's pane: nobody can find the lantern until the round ends. */
+  unlit: boolean
   heroes: Hero[]
   foes: Foe[]
   /** Who still moves this round, after whoever's turn it is. */

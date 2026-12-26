@@ -233,7 +233,7 @@ A perfect chain takes all five of them. Finding it is the puzzle of every fight.
 | **Draw in** | 0 | The lantern takes half damage until the next round |
 
 **HR18. Glass is what you collect.** Your lantern holds three panes at first, and one more at its tenth, twentieth and
-thirtieth rank. You choose which before you go down. Each of the ten elements has four:
+thirtieth rank. You choose which before you go down. Each of the ten elements has four, and a fifth kind is somebody's own:
 
 | Pane | Light | What it does |
 |---|---|---|
@@ -241,9 +241,11 @@ thirtieth rank. You choose which before you go down. Each of the ten elements ha
 | **Wide** | 8 | Everybody's hits are, until the round ends, at 70% |
 | **Ward** | 6 | Turns away the next attack of that colour, on anybody or the lantern |
 | **Deep** | 6 | Her next hit is that colour, and leaves its trouble |
+| **A freed woman's** | 6 | Her next hit is that colour, and her coven's rule works for you |
 
 What you find and win is clear. At the Lantern House you melt two panes into a third: it keeps the first one's colour, you
-choose its cut, and both are used up. Every coven woman you free gives you one of her own, with a rule nobody else has.
+choose its cut, and both are used up. **Every coven woman you free gives you a pane of her own:** her coven's rule turned round
+for your side, with her twist in it ([the foes' page](../foes.md#the-pane-she-gives-you)). It can't be melted.
 
 It costs Light, so the answer to every fight is also a step towards home. In the model, glass triples how often good play
 reaches a Full Bloom.
@@ -833,7 +835,6 @@ a foe going home, a crowd, a jumping trouble. The second sides ask for more thou
 
 | What | Packet |
 |---|---|
-| A freed coven woman's own pane | [#295](https://github.com/luismlorenzana/uma-farm/issues/295) |
 | The screens, on the shared shell | [#278](https://github.com/luismlorenzana/uma-farm/issues/278) |
 | Suppers, side doors, a lamp you mend by day, changing your five at a lamp, where keepsakes are found, camp and the farm goods, and coming back to the street you left | [#280](https://github.com/luismlorenzana/uma-farm/issues/280) |
 | Her opening as the game's first ten minutes | [#284](https://github.com/luismlorenzana/uma-farm/issues/284) |

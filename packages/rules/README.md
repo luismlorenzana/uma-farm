@@ -25,7 +25,7 @@ pnpm --filter @farm/rules simulate    # prints the odds as the rules are now
 | `hits.ts` | What a Heroine does to a foe, and what follows from it |
 | `foes.ts` | What a foe does with her move, and who stands in the way (HR14, HR30) |
 | `covens.ts` | The coven women: ten rules, three ranks, eight twists, and a woman from her sheet ([docs/foes.md](../../docs/foes.md)) |
-| `glass.ts` | The forty panes, how many the lantern holds, and melting (HR18) |
+| `glass.ts` | The forty panes, the ninety a freed woman can give you, how many the lantern holds, and melting (HR18) |
 | `encounters.ts` | Which foes are in which fight, coloured by who's meant to answer them (HR31, HR33) |
 | `streets.ts` | The three streets and the square, and how a lost thing notices, chases and gives up (HR1–HR3) |
 | `night.ts` | What carries from fight to fight, the lamps, and going home (HR3–HR7) |

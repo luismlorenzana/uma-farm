@@ -4,7 +4,7 @@ import type { GameEvent, Module, World } from '@luismlorenzana/uma-engine'
 import { refuse, type BattleReport } from './contracts'
 import { lastMask, prepare, result, step, type Fight, type HeroSpec, type Move, type Order } from './battle'
 import { KEEPSAKES, PETAL_COUNT, type Keepsake, type Petals } from './elements'
-import { holds, melt, type Cut, type Pane } from './glass'
+import { herPane, holds, melt, type Pane } from './glass'
 import { applyNight, backOut, beginNight, meet, nightReport, type Night, type NightCommand } from './night'
 import { NUMBERS as N } from './numbers'
 import { fighterOf, type HeroineSheet } from './sheets'
@@ -39,7 +39,7 @@ export type RpgCommand =
   | { type: 'rpg/petal'; who: string; petals: Petals }
   /** Chooses which panes go in the lantern, and melts two into a third. Both at home. */
   | { type: 'rpg/hold'; panes: Pane[] }
-  | { type: 'rpg/melt'; of: readonly [Pane, Pane]; cut: Exclude<Cut, 'clear'> }
+  | { type: 'rpg/melt'; of: readonly [Pane, Pane]; cut: 'wide' | 'ward' | 'deep' }
   /** What goes in her charm. A keepsake somebody else has moves over. */
   | { type: 'rpg/charm'; who: string; keepsakes: Keepsake[] }
   /** Something for a charm, found below or made in the city. */
@@ -81,8 +81,9 @@ export function applyRpg(state: RpgState, command: RpgCommand): RpgState {
       const now = step(fight.now, command.move), next = { ...state, fight: { ...fight, now, moves: [...fight.moves, command.move] } }
       // Out on the streets, glass is something you find.
       if (now.over !== 'won' || (night && now.encounter !== 'masks')) return next
-      const lead = now.foes.find(foe => foe.masks), pane = lead?.masks![0]!.element ?? now.foes[0]!.element
-      return { ...next, won: { ...state.won, [now.encounter]: (state.won[now.encounter] ?? 0) + 1 }, glass: state.glass.includes(pane) ? state.glass : [...state.glass, pane] }
+      // Whoever you've freed gives you a pane of her own. Anybody else leaves the colour she fought in.
+      const freed = now.foes.filter(foe => foe.slot && foe.masks).map(foe => herPane(foe.masks![0]!.rule, foe.twist)), left = now.foes.find(foe => foe.masks)?.masks![0]!.element ?? now.foes[0]!.element
+      return { ...next, won: { ...state.won, [now.encounter]: (state.won[now.encounter] ?? 0) + 1 }, glass: [...new Set([...state.glass, ...(freed.length ? freed : [left])])] }
     }
     case 'rpg/again':
       if (fight?.now.over !== 'lost') return refuse('You can only try again after a loss.')

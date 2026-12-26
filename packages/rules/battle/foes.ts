@@ -64,6 +64,9 @@ function pastGuard(fight: Fight, foe: Foe): void {
 /** One attack: whoever stands in front takes half. True when it knocked a Heroine down. */
 function reach(fight: Fight, foe: Foe, is: 'nip' | 'blow' | 'bolt'): boolean {
   if (fight.ward === foe.element) { fight.ward = null; fight.events.push({ is: 'ward', by: foe.id, element: foe.element }); return false }
+  // One of her that isn't her, or a lantern nobody can find.
+  const decoy = fight.heroes.find(hero => hero.id === foe.aim && hero.double && hero.health > 0)
+  if (decoy || (foe.aim === 'lantern' && fight.unlit)) { if (decoy) decoy.double = false; fight.events.push({ is: 'nobody', by: foe.id, at: foe.aim }); return false }
   const up = standing(fight.heroes), from = foe.trouble && fight.heroes.find(hero => hero.id === foe.by)
   const power = (is === 'bolt' ? foe.masks![foe.mask]!.bolt : foe.power) * hitting(foe) * (1 + heatOf(foe)) * (foe.plan === 'sap' ? PLANS.sap.hit : 1) * (is === 'blow' && foe.twist === 'heavy' ? LEADS.twists.heavy.hit : 1) * (fight.spot && fight.spot === foe.aim && under(fight, 'radiance')?.foe === foe ? LEADS.radiance.foe : 1) * (from && flair(fight, from, 'confuses', foe) ? F.confuses : 1)
   if (foe.aim !== 'lantern' && !up.some(hero => hero.id === foe.aim)) foe.aim = 'lantern'
