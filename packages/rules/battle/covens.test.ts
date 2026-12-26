@@ -5,10 +5,12 @@ import { at, FIVE, foe, hits, one, order, said } from '../sim/five'
 import { careful } from '../sim/players'
 import { play } from '../sim/run'
 import { prepare, result, standing, step, whyNot, wouldDazzle, type Fight, type Foe, type Move, type Order } from './battle'
-import { counted, leadProblem, RANKS, TWISTS, unsure, type How, type Lead, type Rank, type Twist } from './covens'
-import { ELEMENTS, MOODS, OPPOSITE, type Element, type Mood } from './elements'
+import { counted, leadProblem, RANKS, unsure, type How, type Lead, type Rank } from './covens'
+import { ELEMENTS, MOODS, OPPOSITE, TWISTS, type Element, type Mood, type Twist } from './elements'
 import type { Plan } from './encounters'
-import { LEADS as L, NUMBERS as N, PLANS } from './numbers'
+import { HER_PANES, herPane, isPane, melt, twistOf } from './glass'
+import { applyRpg, startRpg } from './module'
+import { HERS, LEADS as L, NUMBERS as N, PLANS } from './numbers'
 
 const lead = (coven: Element, rank: Rank = 'herald', more: Partial<Lead> = {}): Lead => ({ slot: `${coven}-${rank}`, coven, rank, ...more })
 const fightOf = (coven: Element, more: Partial<Lead> = {}, given: Partial<Order> = {}) => order('chapter', { leads: [lead(coven, more.rank, more)], ...given })
@@ -141,6 +143,36 @@ describe('her twist', () => {
   })
   it('company: she brings a lost thing, and it has to go too', () => { const { foes } = begins('company'); expect(foes.map(one => one.plan)).toEqual(['lead', 'nip']); expect(foes[1]!.element).toBe(OPPOSITE.storm) })
   it('spite: whoever cracks her mask is Dim', () => { const fight = step(with_('spite', 'gentle', 'gale', (now, she) => { she.health = 1; now.line = ['sun'] }), { do: 'strike', at: 'lead' }); expect(one(fight, 'gale').states).toHaveProperty('dim'); expect(said(fight)).toContain('spite'); expect([...tried].sort()).toEqual([...TWISTS].sort()) })
+})
+
+describe('the pane she gives you', () => {
+  const shine = (coven: Element, twist?: Twist, change: (fight: Fight) => void = () => undefined) => step(at('sun', now => { now.line = ['small', 'gale', 'hunter', 'storm']; change(now) }, order('five', { panes: [herPane(coven, twist)] })), { do: 'shine', pane: herPane(coven, twist) })
+  /** A hit with her glass on it, against the same hit with a clear pane of that colour. */
+  const beside = (coven: Element) => { const clear = step(at('sun', now => { now.line = ['gale'] }, order('five', { panes: [coven] })), { do: 'shine', pane: coven }); return [clear, { ...shine(coven), line: ['gale'] }].map(fight => step(fight, { do: 'colour', at: 'big' })) as [Fight, Fight] }
+  it('is one of ninety names, and won by freeing her', () => {
+    expect(HER_PANES).toHaveLength(90); expect(HER_PANES.every(isPane)).toBe(true); expect(twistOf('storm-hers-sure-footed')).toBe('sure-footed'); expect(twistOf('storm')).toBeUndefined(); expect(() => melt(['storm-hers', 'flame'], ['storm-hers', 'flame'], 'wide')).toThrow('isn\'t for melting')
+    const given = fightOf('steel', { twist: 'spite', rank: 'lieutenant' }), nearly = { ...prepare(given), turn: 'gale', again: false, deal: null }, last = { ...nearly, foes: nearly.foes.map(foe => ({ ...foe, mask: foe.masks ? foe.masks.length - 1 : 0, health: 1 })) }
+    expect(applyRpg({ ...startRpg(), fight: { order: given, now: last, moves: [], tries: 1 } }, { type: 'rpg/move', move: { do: 'strike', at: 'lead' } }).glass).toEqual(['steel-hers-spite'])
+  })
+  it('colours her next hit, for six Light', () => { for (const coven of ELEMENTS) { const fight = shine(coven); expect(fight.light.now).toBe(60 - N.shine.hers); expect(hits(step({ ...fight, turn: 'sun', line: ['gale'] }, { do: 'colour', at: 'big' }))[0]!.element).toBe(coven) } })
+  it('turns her coven\'s rule round for your side', () => {
+    expect(hits(beside('storm')[0]).length + 1).toBe(hits(beside('storm')[1]).length)
+    expect(shine('steel').line).toEqual(['gale', 'hunter', 'storm']); expect(shine('tide').line).toEqual(['storm', 'hunter', 'gale', 'small']); expect(shine('gale').line).toEqual(['gale', 'storm', 'small', 'hunter'])
+    for (const [coven, times] of [['flame', HERS.flame], ['radiance', HERS.radiance]] as const) { const [clear, hers] = beside(coven); expect(hits(hers)[0]!.amount / hits(clear)[0]!.amount).toBeGreaterThan(times - 0.15) }
+    expect(one(shine('flame'), 'sun').states).toHaveProperty('bare'); expect(shine('radiance').foes.map(foe => foe.aim)).toEqual(['sun', 'sun', 'sun']); expect(foe(beside('frost')[1], 'big').states).toEqual({ slow: 3, dim: 3 })
+    expect(one(shine('thorn', undefined, now => { one(now, 'storm').health = 10 }), 'storm').health).toBe(10 + HERS.thorn)
+  })
+  it('hides her, or the lantern, from the next blow', () => {
+    const after = (coven: Element, aim: string) => step(shine(coven, undefined, now => { foe(now, 'small').aim = aim; now.line = ['small', 'gale'] }), { do: 'strike', at: 'big' })
+    expect(said(after('dream', 'sun'))).toContain('nobody'); expect(one(after('dream', 'sun'), 'sun')).toMatchObject({ double: false, health: one(at('sun'), 'sun').health }); expect(after('shade', 'lantern').light.now).toBe(60 - N.shine.hers); expect(after('steel', 'lantern').light.now).toBe(60 - N.shine.hers)
+    expect(step({ ...after('shade', 'lantern'), line: [] }, { do: 'strike', at: 'big' }).unlit).toBe(false)
+  })
+  it('has her twist in it', () => {
+    const with_ = (twist: Twist, change?: (fight: Fight) => void) => shine('steel', twist, change)
+    expect(one(with_('quick'), 'sun').states).toEqual({ swift: 3 }); expect(one(with_('veiled'), 'sun').states).toEqual({ veiled: 2 }); expect(one(with_('heavy'), 'sun').states).toEqual({ bright: 1 }); expect(one(with_('sure-footed'), 'sun').shield).toBe(HERS.footing)
+    expect(with_('hungry').light.now).toBe(60 - N.shine.hers + HERS.hungry); expect(with_('spite').foes.every(foe => foe.states.dim === 1)).toBe(true); expect(one(with_('company', now => { one(now, 'storm').breath = 5 }), 'storm').breath).toBe(5 + HERS.company)
+    expect(with_('sly').foes.filter(foe => foe.plan !== 'swing').every(foe => foe.aim !== 'lantern')).toBe(true)
+  })
 })
 
 describe('lost things', () => {

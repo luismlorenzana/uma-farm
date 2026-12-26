@@ -1,15 +1,12 @@
 // The coven women (docs/foes.md): one rule for each coven, stronger behind each mask, and one twist for each woman. Nobody is
 // named here. The pack says who holds a slot, and `leadFoe` makes her.
-import { ELEMENTS, type Element } from './elements'
+import { ELEMENTS, TWISTS, type Element, type Twist } from './elements'
 import { answeredBy, type FoeSpec, type Going, type Mask } from './encounters'
 import { pick, put, roll, standing, type Fight, type Foe, type Hero, type Move } from './fight'
 import { LEADS } from './numbers'
 
 export const RANKS = ['lieutenant', 'herald', 'queen'] as const
 export type Rank = (typeof RANKS)[number]
-/** One small rule that's hers. */
-export const TWISTS = ['quick', 'veiled', 'sure-footed', 'sly', 'hungry', 'heavy', 'company', 'spite'] as const
-export type Twist = (typeof TWISTS)[number]
 /** Who a coven woman is, as the rules need her. `other` is her city's other coven, for a Queen. */
 export interface LeadSheet { coven: Element; rank: Rank; twist?: Twist; other?: Element }
 /** One of them in a fight: her slot on the shared ladder, and whether she's back for a second time with only her own face. */

@@ -75,6 +75,36 @@ give it away: a button that glows for the real one glows for all three.
 | **Company** | She brings a lost thing with her, one your Trickster can answer |
 | **Spite** | Whoever cracks her mask is Dim for two turns |
 
+### The pane she gives you
+
+Freed, she gives you a pane that nobody else can. It costs 6 Light, colours your Heroine's next hit like a clear one, and turns
+her coven's rule round for your side:
+
+| Coven | What it does besides |
+|---|---|
+| **Storm** | Lightning finds a second foe |
+| **Steel** | Whichever foe is next to move this round loses that move |
+| **Tide** | The rest of the round's line runs backwards |
+| **Dream** | The next blow at her finds one of her that isn't her |
+| **Flame** | Her hits this turn are 40% harder, and she's Bare for a turn |
+| **Radiance** | Her hits this turn are half as hard again, and every foe that isn't winding up looks at her |
+| **Shade** | Nobody can find the lantern until the round ends |
+| **Frost** | Whoever she hits is Slow and Dim |
+| **Gale** | Everybody of yours who's still to move this round goes first |
+| **Thorn** | Everybody standing mends 6 health |
+
+**And her twist is in it,** so no two are the same:
+
+| Her twist | What it adds |
+|---|---|
+| **Quick, Veiled** | Your Heroine is Swift, or Veiled for a turn |
+| **Sure-footed** | She gets a small shield |
+| **Sly** | Any foe looking at the lantern looks at somebody else |
+| **Hungry** | It costs 3 Light less |
+| **Heavy** | She's Bright for this turn |
+| **Company** | Whoever's most out of breath gets 3 |
+| **Spite** | Every foe is Dim for a move |
+
 ## Lost things
 
 A lost thing takes its element from who's meant to answer it. What it does with its turn is one of five plans:

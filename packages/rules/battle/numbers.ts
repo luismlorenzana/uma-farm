@@ -32,7 +32,7 @@ export const NUMBERS = {
   /** Taking a hit for somebody, or with her feet planted. */
   guard: 0.5,
   /** The lantern's acts, in Light. Drawn in, it takes half. A wide pane is weaker than a clear one. */
-  shine: { clear: 4, wide: 8, ward: 6, deep: 6 }, wide: 0.7, rekindle: 12, drawn: 0.5,
+  shine: { clear: 4, wide: 8, ward: 6, deep: 6, hers: 6 }, wide: 0.7, rekindle: 12, drawn: 0.5,
   /** Everybody down at once: the dark closes in. */
   dark: 20,
   /** Her Colour fills by this much each time she's herself. Full, her next skill is free and half as hard again. */
@@ -164,5 +164,8 @@ export const LEADS = {
    * how hard, how long whoever cracks her mask is Dim, and who comes with her. */
   twists: { hungry: 0.25, veiled: 1, heavy: { every: 3, hit: 1.4 }, spite: 2, company: { health: 45, power: 7, pace: 11, greed: 0.4 } },
 } satisfies Record<string, unknown>
+/** What a freed woman's pane does, for the ones with a number: Storm's second bolt, how hot Flame makes her, how bright Radiance
+ * does, and what Thorn mends. Then what her twist adds: health on top, Light off the price, and Breath for a friend. */
+export const HERS = { storm: 0.8, flame: 1.4, radiance: 1.5, thorn: 6, footing: 8, hungry: 3, company: 3 } as const
 /** What a lost thing does besides hitting: Breath a sapper takes and how softly it hits, and what a mender gives. */
 export const PLANS = { sap: { breath: 5, hit: 0.6 }, mend: 16, shelter: 0.5 } as const

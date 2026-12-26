@@ -1,7 +1,7 @@
 import { refuse } from './contracts'
-import { ELEMENTS, OPPOSITE, type Element, type Part } from './elements'
+import { ELEMENTS, OPPOSITE, type Element, type Part, type Twist } from './elements'
 import { elementOf, type Pane } from './glass'
-import { leadFoe, type How, type Lead, type Twist } from './covens'
+import { leadFoe, type How, type Lead } from './covens'
 import { FIRST_FIGHT, FIVE_FIGHT, LEADS, NIGHT, STREET_FIGHTS } from './numbers'
 
 /** What a foe does with its turn (docs/foes.md). A nipper hits something each time. A swinger takes one turn to swing back at the

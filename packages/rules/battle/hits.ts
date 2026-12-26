@@ -2,8 +2,9 @@
 // cracking, somebody going home.
 import { DROP_OF, TROUBLES, troubleOf, type Element, type Flourish, type Habit } from './elements'
 import { counted, inLight, openness, putOn, unlock } from './covens'
+import { cutOf, elementOf } from './glass'
 import { fits, flair, has, isOpen, keeps, liftsOf, powerOf, put, roll, spend, standing, taking, together, type Blow, type Fight, type Foe, type Hero } from './fight'
-import { LEADS, NUMBERS as N, PLANS } from './numbers'
+import { HERS, LEADS, NUMBERS as N, PLANS } from './numbers'
 
 const F = N.flourish
 
@@ -18,6 +19,9 @@ function more(fight: Fight, hero: Hero, foe: Foe, how: Blow, reach: number): num
   let by = how === 'part' && hero.part === 'striker' && fight.chain.count > 0 ? N.striker.passed : 1
   const own = (which: Flourish, when: boolean, times: number) => { if (when && flair(fight, hero, which)) by *= times }
   const out = fight.heroes.length - standing(fight.heroes).length, up = counted(fight).length
+  // With a freed woman's pane on her: Flame's heat, or Radiance's light.
+  const lit = fight.tint && cutOf(fight.tint) === 'hers' ? elementOf(fight.tint) : null
+  if (lit === 'flame' || lit === 'radiance') by *= HERS[lit]
   own('avenger', out > 0, 1 + F.avenger * out)
   if (hero.flourish === 'opener' && !hero.once.includes('opener')) { hero.once.push('opener'); own('opener', true, F.opener) }
   own('duel', up === 1 && !fight.gentle, F.duel)

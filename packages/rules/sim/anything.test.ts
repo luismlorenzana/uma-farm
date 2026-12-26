@@ -2,9 +2,9 @@
 // state before a move is never touched, and the same moves always give the same fight.
 import { expect, it } from 'vitest'
 import { prepare, skillsOf, standing, step, whyNot, type Fight, type HeroSpec, type Move, type Order } from '../battle/battle'
-import { ELEMENTS, KEEPSAKES } from '../battle/elements'
-import { RANKS, TWISTS, type Lead } from '../battle/covens'
-import { PANES } from '../battle/glass'
+import { ELEMENTS, KEEPSAKES, TWISTS } from '../battle/elements'
+import { RANKS, type Lead } from '../battle/covens'
+import { HER_PANES, PANES } from '../battle/glass'
 import { fighterOf } from '../battle/sheets'
 import { bond, cast, seeded, shuffled } from './five'
 
@@ -17,7 +17,7 @@ function given(seed: number): Order {
   const leads = seed % 3 ? [] : random() < 0.3 ? [lead(0), lead(1), lead(2)] : [lead(0)]
   const encounter = (['five', 'masks', 'chain', 'quick', 'glass', 'hunt'] as const)[seed % 6]!, rank = 1 + Math.floor(random() * 50)
   return {
-    party: team, heroes, encounter, seed, bonds: team.map(id => bond(id, Math.floor(random() * 5))), panes: shuffled(random, PANES).slice(0, 6), rank, depth: Math.max(1, Math.min(50, rank + Math.floor(random() * 17) - 8)),
+    party: team, heroes, encounter, seed, bonds: team.map(id => bond(id, Math.floor(random() * 5))), panes: shuffled(random, [...PANES, ...HER_PANES]).slice(0, 6), rank, depth: Math.max(1, Math.min(50, rank + Math.floor(random() * 17) - 8)),
     noticed: random() < 0.5, leads, difficulty: (['stroll', 'normal', 'hard'] as const)[seed % 3]!, ...(random() < 0.3 && { start: random() < 0.5 ? 'flash' : 'caught' }),
   }
 }
