@@ -1,12 +1,16 @@
+// A Vite plugin for the app's build: it writes which source modules each chunk renders to `.vite/chunks.json` beside the
+// build (never deployed or precached). The size check reads it, to refuse a module in the first load that should load on
+// demand (`check-size.mjs`). The build also needs `build.manifest: true`.
+//
+//   import { chunkModules } from '…/scripts/chunk-modules.mjs'
+//   plugins: [chunkModules()]
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { join, relative, sep } from 'node:path'
 
-/** A Vite plugin the app's build needs, with `build.manifest` on: it writes which source modules each chunk renders to
- * `.vite/chunks.json` (never deployed), which is how check-size.mjs sees a lazy module in the initial JS. */
 export function chunkModules() {
   let root = ''
   return {
-    name: 'chunk-modules',
+    name: 'uma-chunk-modules',
     apply: 'build',
     configResolved(config) { root = config.root },
     writeBundle(options, bundle) {

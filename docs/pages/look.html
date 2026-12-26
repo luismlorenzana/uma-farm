@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>uma-farm · The look and the words</title><style>
+:root{--bg:#f7f5f0;--panel:#fff;--ink:#23211c;--muted:#6b665c;--line:#e3ddd1;--accent:#2f6b4f;--accent-soft:#e6f0ea;--code:#f1ede4}
+@media (prefers-color-scheme:dark){:root{--bg:#171a17;--panel:#1f231f;--ink:#e8e6df;--muted:#a19d92;--line:#333a33;--accent:#7fc29b;--accent-soft:#223329;--code:#2a2f2a}}
+*{box-sizing:border-box}html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+header{position:sticky;top:0;z-index:2;display:flex;gap:20px;align-items:center;padding:12px 28px;background:var(--panel);border-bottom:1px solid var(--line)}
+header b{font-size:15px;margin-right:8px}header nav{display:flex;gap:4px;flex-wrap:wrap}
+header a{color:var(--muted);text-decoration:none;font-size:14px;padding:4px 10px;border-radius:999px}
+header a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.wrap{display:grid;grid-template-columns:280px minmax(0,1fr);gap:40px;max-width:1320px;margin:0 auto;padding:28px}
+aside{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;font-size:13.5px;padding-right:8px}
+aside a{display:block;color:var(--muted);text-decoration:none;padding:3px 0;line-height:1.35}aside a:hover{color:var(--accent)}
+aside .l2{font-weight:600;color:var(--ink);margin-top:10px}aside .l3{padding-left:12px}aside .l4{padding-left:24px;font-size:12.5px}
+main{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:36px 48px;max-width:980px}
+h1{font-size:30px;margin:0 0 18px}h2{font-size:23px;margin:44px 0 12px;padding-top:18px;border-top:2px solid var(--line)}
+h3{font-size:18.5px;margin:30px 0 8px}h4{font-size:16px;margin:22px 0 6px;color:var(--muted)}
+h5{font-size:14.5px;margin:18px 0 4px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+a{color:var(--accent)}code{background:var(--code);padding:1px 5px;border-radius:5px;font-size:.9em}
+pre{background:var(--code);padding:14px 16px;border-radius:10px;overflow:auto}pre code{background:none;padding:0}
+.table{overflow:auto;margin:14px 0}table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{background:var(--accent-soft);text-align:left}th,td{border:1px solid var(--line);padding:7px 10px;vertical-align:top}
+blockquote{margin:16px 0;padding:10px 18px;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0}
+li{margin:3px 0}
+@media (max-width:900px){.wrap{grid-template-columns:1fr;padding:16px}aside{display:none}main{padding:22px 18px}header{padding:10px 16px}}
+</style></head>
+<body><header><b>uma-farm</b><nav><a href="look.html" class="on">The look and the words</a></nav></header>
+<div class="wrap"><aside><a class="l2" href="#the-short-answer">The short answer</a><a class="l2" href="#three-places-words-can-stand">Three places words can stand</a><a class="l3" href="#the-rules">The rules</a><a class="l2" href="#the-title">The title</a><a class="l2" href="#the-words">The words</a><a class="l2" href="#where-it-is">Where it is</a></aside><main>
+<h1 id="the-farms-look-and-words">The Farm's look and words</h1>
+<blockquote><p><strong>Status: 26 December 2026. In the game,</strong> from its first screen. The shell is the same in all three games (<a href="https://github.com/luismlorenzana/uma-platform/issues/278">uma-platform #278</a>), and this is what makes it the Farm's. The tone comes from the canon's <code>pages/voice.md</code>, and the words from its <code>games/farm/index.md</code> and <code>games/farm/player.md</code>. Where they differ, the canon wins.</p></blockquote>
+<h2 id="the-short-answer">The short answer</h2>
+<ul><li><strong>By day the city is paper:</strong> café cream, brown ink and awning red, with soft corners.</li><li><strong>By night the Hollow is grey,</strong> and the menus are stained glass: panes cut on a slant, dark lead between them, lit from behind by your lantern.</li><li><strong>The title is the city in the morning,</strong> with the lantern lit in front of it. The app's icon is the same lantern.</li><li><strong>One attribute turns day into night.</strong> A screen in the Hollow puts <code>data-hollow</code> on its outermost element, and everything the shell draws around it changes.</li><li><strong>The player is the Mayor,</strong> a party is a <strong>team</strong>, and the romance bar is <strong>Spark</strong>. Spark is never named in a scene.</li></ul>
+<h2 id="three-places-words-can-stand">Three places words can stand</h2>
+<div class="table"><table><thead><tr><th>Where</th><th>What it looks like</th><th>What's there</th></tr></thead><tbody><tr><td><strong>On a picture</strong></td><td>Pale words over a warm, dark shade</td><td>A scene's narration, the buttons in its corner, the name on a Heroine's own card</td></tr><tr><td><strong>On paper</strong></td><td>Brown ink on cream, and awning red for what matters most</td><td>The title, a new game, the menu, settings, the journal, every sheet, what people say, your answers</td></tr><tr><td><strong>In the Hollow</strong></td><td>Pale words on grey glass, and lantern amber for what matters most</td><td>The same parts, whenever the screen is in the Hollow or a scene is in a fight</td></tr></tbody></table></div>
+<p><strong>The day's cream, ink and red are Uma Life's own.</strong> Its screens and the shell's come one after the other all day, so they share one paper.</p>
+<p><strong>A part the shell adds later looks right before anybody dresses it.</strong> Whatever isn't on the list of papers in <code>farm.css</code> stays pale on dark, which can be read anywhere.</p>
+<p><strong>A name plate is always dark on her colour.</strong> Her colour can be any of 200, and most are light.</p>
+<h3 id="the-rules">The rules</h3>
+<div class="table"><table><thead><tr><th></th><th>By day</th><th>In the Hollow</th></tr></thead><tbody><tr><td><strong>Shape</strong></td><td>Soft corners</td><td>Panes cut on a slant, never a rounded card</td></tr><tr><td><strong>Type</strong></td><td>A warm serif for titles, a round plain face for reading</td><td>One heavy, narrow, slanted face for names, titles and buttons, and a plain one for reading. Both are the phone's own, so nothing downloads</td></tr><tr><td><strong>Motion</strong></td><td>The shell's own</td><td>Panes snap in together, within 120 ms</td></tr><tr><td><strong>In the air</strong></td><td>Warm motes, rising</td><td>Pale ash, falling</td></tr><tr><td><strong>Colour as the only sign</strong></td><td>Never</td><td>Never: the strip on each pane is only glass</td></tr><tr><td><strong>Contrast</strong></td><td>At least 4.5 to 1 for every word, over any picture</td><td>The same</td></tr></tbody></table></div>
+<p>A sheet in the Hollow hangs from a band of ten panes, one for each element, in the order and the colours of <a href="https://github.com/luismlorenzana/uma-farm/blob/main/docs/rpg/definition.md#how-it-looks-sounds-and-feels">the battle spec</a>.</p>
+<h2 id="the-title">The title</h2>
+<p>The game's name, a line under it, then <strong>Continue</strong>, <strong>New game</strong> and <strong>Settings</strong>. The words are on the left, so the picture keeps its lantern on the right, on every phone.</p>
+<p>The picture is drawn by code. It's a stand-in: when a title picture is approved and released in a pack, it takes this one's place, and nothing here changes.</p>
+<p><strong>The old icon is gone.</strong> It was a carrot in a horseshoe over green fields, and the Farm is never about farming (the canon's <code>games/farm/index.md</code>, &quot;Never in the Farm&quot;).</p>
+<h2 id="the-words">The words</h2>
+<div class="table"><table><thead><tr><th>What</th><th>The Farm says</th><th>Where it's kept</th></tr></thead><tbody><tr><td><strong>The player</strong></td><td><strong>Mayor.</strong> It's how a scene speaks to you too, so it has no &quot;the&quot; in it. A line that needs one writes it</td><td><code>WORDS.office</code></td></tr><tr><td><strong>A party</strong></td><td><strong>A team,</strong> and <strong>teams</strong></td><td>Here. Nothing on screen says it yet: the cast's pages do (<a href="https://github.com/luismlorenzana/uma-platform/issues/282">uma-platform #282</a>)</td></tr><tr><td><strong>The romance bar</strong></td><td><strong>Spark.</strong> Screens may say it. A scene never does</td><td>Uma Life's own words for the Farm</td></tr><tr><td><strong>A new game asks</strong></td><td>What does the city call you?</td><td><code>WORDS.askName</code></td></tr><tr><td><strong>The line under the title</strong></td><td>A lamplit city that knows everybody</td><td><code>WORDS.tagline</code></td></tr><tr><td><strong>The five tiers</strong></td><td>You two have met · Friends · She trusts you · You're together · You promised</td><td><code>WORDS.tiers</code></td></tr></tbody></table></div>
+<h2 id="where-it-is">Where it is</h2>
+<div class="table"><table><thead><tr><th>To change</th><th>Where</th></tr></thead><tbody><tr><td><strong>A colour, a shape or the type</strong></td><td><code>apps/web/src/look/farm.css</code>, loaded after uma-engine's theme and Uma Life's styles</td></tr><tr><td><strong>The title's picture</strong></td><td><code>apps/web/src/look/title.ts</code></td></tr><tr><td><strong>The lantern</strong></td><td><code>apps/web/src/look/lantern.svg</code>, which the title and the icons share</td></tr><tr><td><strong>The icons</strong></td><td><code>apps/web/public/icons/</code>, four sizes made from <code>lantern.svg</code>. <code>maskable-512</code> has more room around it, because phones cut its corners off</td></tr><tr><td><strong>The words</strong></td><td><code>apps/web/src/settings.ts</code></td></tr></tbody></table></div>
+<p><code>apps/web/src/look/look.test.ts</code> holds the contrast in all three places, and the title's picture.</p>
+<p style="color:var(--muted);font-size:13px;margin-top:48px">Made from <a href="https://github.com/luismlorenzana/uma-farm/blob/main/docs/look.md">docs/look.md</a> by <code>scripts/docs-pages.mjs</code>. Edit the Markdown, then run <code>pnpm docs:update</code>.</p>
+</main></div></body></html>

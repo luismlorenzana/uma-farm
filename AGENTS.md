@@ -12,7 +12,7 @@ placeholder, and the new game is built from the packets. Read this before changi
 2. The creative canon (local only), in the private sibling workspace `../uma-canon`: the shared pages in `pages/` and
    this game's own canon in `games/farm/`. `content/story-authoring/CANON.md` (a link into the Farm book) says how to
    read it. Never commit or copy from either. Where a packet and the canon differ, the canon wins.
-3. `docs/rpg/definition.md`: the battle spec.
+3. The specs in `docs/`: `docs/rpg/definition.md` is the battle's, and `docs/look.md` the look's and the words'.
 4. `packages/rules/README.md` and `harvest/README.md`: the rules that already run, and the pieces waiting for their
    packets. The map of the whole workspace is uma-platform's `docs/ecosystem/README.md`.
 
@@ -32,8 +32,8 @@ placeholder, and the new game is built from the packets. Read this before changi
   needed uma-art release; no further owner approval is needed. Never bypass repository protection. Use worktrees outside
   `~/workspace`, and remove them after merging, preserving unfinished work.
 - **Don't touch production infrastructure** unless your task says so: `.github/workflows/`, `infra/`, `firebase.json`,
-  and `harvest/next/env.production`. Never run `infra/bootstrap.sh`: it sets up the old API, which was taken
-  down. GCP project `uma-rpg` also runs other apps: never touch their pieces.
+  and `apps/web/.env.production`. Never run `infra/bootstrap.sh`: it makes cloud pieces, on the
+  owner's word only. GCP project `uma-rpg` also runs other apps: never touch their pieces.
 - **Never import from uma-rpg, uma-racer or uma-quest.**
 - **No server ever writes into a save.**
 - **Write it in the doc it changes:** a rule change updates its spec page in the same commit. A packet's issue closes
@@ -49,12 +49,14 @@ Node 22.18 or newer and pnpm 10. The `@luismlorenzana/*` packages come from GitH
 | `pnpm install` | Install the workspace |
 | `pnpm lint` | Type-check every package |
 | `pnpm test` | The script checks (size, private content, hosting site, the docs' pages), then every package's Vitest |
-| `pnpm build` | Build everything. Nothing here builds until the scaffold brings the app |
+| `pnpm build` | Build the app, then check the first load's budget |
+| `pnpm --filter web dev` | The game, on http://127.0.0.1:5194. Without its API it says it's offline, and plays on |
+| `pnpm --filter api dev` | Its API, on :8101, with sign-in off and saves in the ignored `apps/api/.data/` |
 | `pnpm docs:update` | Make the docs' pages again, the battle spec's among them |
 | `node docs/rpg/model.mjs` | The battle spec's small model |
 | `node tools/story-viewer/serve.mjs` in `uma-platform` | The [Farm book](http://127.0.0.1:4329/#/books/farm) in the story viewer, from the story home `../uma-story` (pull it first: `node tools/story-viewer/sync.mjs pull`) |
 
-The new game's commands come with its scaffold ([#274](https://github.com/luismlorenzana/uma-farm/issues/274)).
+**Node 22:** where the machine's own is newer, add `--config.use-node-version=22.24.0` after `pnpm`, as the dispatch guide says.
 
 ## Conventions
 

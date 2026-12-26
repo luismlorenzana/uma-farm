@@ -1,26 +1,20 @@
-// The initial JS budget (the platform's 180 KB rule). It measures the HTML entry and
-// its static imports, not the largest asset: scenes and big libraries load on demand and are listed in LAZY_MODULES once
-// they exist, so they can never render in the initial JS.
+// The first load's budget: 180 KB gzip. It measures the HTML entry and its static imports, not the largest asset. Scenes and
+// big libraries load on demand, and LAZY_MODULES names them so they can never slip into the first load.
 import { readFile } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
 export const MAIN_JS_BUDGET = 180_000
-/** Modules that must load on demand: the drawing libraries. A game adds its own screens as it gets them. Paths match a
- * module id exactly or as its suffix. */
-export const LAZY_MODULES = ['three/build/three.module.js', 'phaser/dist/phaser.esm.js']
-
-/** Modules no production build may hold at all, such as a stand-in story that's only for tests. A path ending in `/` is a
- * folder. */
-export const DEV_ONLY_MODULES = []
-
-/** The dev-only modules any chunk renders. */
-export function devOnlyInBuild(chunks, devOnly = DEV_ONLY_MODULES) {
-  return Object.entries(chunks).flatMap(([file, modules]) => modules
-    .filter((id) => devOnly.some((path) => (path.endsWith('/') ? id.includes(`/${path}`) || id.startsWith(path) : id === path || id.endsWith(`/${path}`))))
-    .map((id) => `${id} (${file})`))
-}
+/** Modules that must load on demand: the drawing libraries, uma-stage's world and sprites, and sign-in. A game adds its battle and
+ * its scenes as they arrive. A path matches a module's id exactly, or its end. */
+export const LAZY_MODULES = [
+  'three/build/three.core.js',
+  'three/build/three.module.js',
+  'uma-stage/dist/esm/world/build.js',
+  'uma-stage/dist/esm/sprites/actor.js',
+  '@firebase/auth/dist/',
+]
 
 export function entrySrc(html) {
   const scripts = [...html.matchAll(/<script\b[^>]*>/gi)].filter(([tag]) => /\btype\s*=\s*["']module["']/i.test(tag))
@@ -31,8 +25,8 @@ export function entrySrc(html) {
   if (sources.length !== 1) throw new Error('Expected one module entry in dist/index.html')
   return sources[0]
 }
-function assetPath(distDir, source, pattern = /^\/?assets\/[\w.-]+\.js$/) {
-  if (typeof source !== 'string' || !pattern.test(source)) throw new Error(`Unsafe JS asset: ${source}`)
+function assetPath(distDir, source) {
+  if (typeof source !== 'string' || !/^\/?assets\/[\w.-]+\.js$/.test(source)) throw new Error(`Unsafe JS asset: ${source}`)
   const root = resolve(distDir), file = resolve(root, source.replace(/^\//, ''))
   if (!file.startsWith(root + sep)) throw new Error('JS asset leaves dist')
   return file
@@ -43,11 +37,11 @@ export function lazyInInitial(chunks, files, lazy = LAZY_MODULES) {
   return files.flatMap((file) => {
     const modules = chunks[file]
     if (!Array.isArray(modules)) throw new Error(`Chunk map is missing ${file}`)
-    return modules.filter((id) => lazy.some((path) => id === path || id.endsWith(`/${path}`))).map((id) => `${id} (${file})`)
+    return modules.filter((id) => lazy.some((path) => id === path || id.endsWith(`/${path}`) || (path.endsWith('/') && id.includes(path)))).map((id) => `${id} (${file})`)
   })
 }
 
-export async function checkSize(distDir, budget = MAIN_JS_BUDGET, lazy = LAZY_MODULES, devOnlyModules = DEV_ONLY_MODULES) {
+export async function checkSize(distDir, budget = MAIN_JS_BUDGET, lazy = LAZY_MODULES) {
   const html = await readFile(resolve(distDir, 'index.html'), 'utf8')
   const src = entrySrc(html), entry = src.replace(/^\//, '')
   const manifest = JSON.parse(await readFile(resolve(distDir, '.vite/manifest.json'), 'utf8'))
@@ -72,12 +66,10 @@ export async function checkSize(distDir, budget = MAIN_JS_BUDGET, lazy = LAZY_MO
   try {
     chunks = JSON.parse(await readFile(resolve(distDir, '.vite/chunks.json'), 'utf8'))
   } catch {
-    throw new Error('Missing .vite/chunks.json (add the plugin in scripts/chunk-modules.mjs to the Vite config)')
+    throw new Error('Missing .vite/chunks.json (add the plugin in scripts/chunk-modules.mjs to the Vite build)')
   }
   const leaked = lazyInInitial(chunks, files, lazy)
   if (leaked.length > 0) throw new Error(`Initial JS renders modules that load on demand: ${leaked.join(', ')}`)
-  const devOnly = devOnlyInBuild(chunks, devOnlyModules)
-  if (devOnly.length > 0) throw new Error(`The build holds what's only for tests: ${devOnly.join(', ')}`)
   return { entry, mainGzip, initialGzip, files: sizes, lazy: lazy.length }
 }
 

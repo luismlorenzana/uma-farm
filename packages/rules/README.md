@@ -1,6 +1,6 @@
 # Uma Farm's rules
 
-The game's own rules: pure, seeded and tested, with no React, no network and no save of their own. Every fight can be
+The game's own rules: pure, seeded and tested, with no React, no network and no storage. Every fight can be
 replayed from its commands.
 
 | Folder | What | Spec |
@@ -24,9 +24,9 @@ the spec and the canon and finishes it.
 | `encounters.ts` | Which foes are in which fight. `first` takes the opposite of whatever colour she has (HR31) |
 | `streets.ts` | The three streets and the square, and how a lost thing notices, chases and gives up (HR1–HR3) |
 | `night.ts` | What carries from fight to fight, the lamps, and going home (HR3–HR7) |
-| `module.ts` | The Hollow's part of a save, shaped as uma-engine's `Module` |
+| `module.ts` | The Hollow's part of a save. `rpg` is the uma-engine `Module` the shell takes |
 | `numbers.ts` | Every number that decides how hard it is |
-| `contracts.ts` | A copy of uma-engine's battle contract. It becomes an import once the package is here |
+| `contracts.ts` | What it shares with uma-engine: its refusals, and a copy of the bond until uma-platform [#283](https://github.com/luismlorenzana/uma-platform/issues/283) is released |
 
 **Know before you build on it:**
 

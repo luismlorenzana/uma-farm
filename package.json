@@ -2,19 +2,21 @@
   "name": "uma-farm",
   "private": true,
   "version": "0.1.0",
-  "description": "Uma Farm, restarting: the placeholder, the new game's rules and the harvest.",
+  "description": "Uma Farm: the game, its API and its rules.",
   "packageManager": "pnpm@10.33.0",
   "engines": {
     "node": ">=22.18.0"
   },
   "scripts": {
-    "build": "turbo run build",
+    "dev": "turbo run dev",
+    "build": "turbo run build && node scripts/check-size.mjs apps/web/dist",
     "lint": "turbo run lint",
     "test": "node --test scripts/*.test.mjs && turbo run test",
     "test:ci": "node --test scripts/*.test.mjs && turbo run test --concurrency=1",
     "docs:update": "node scripts/docs-pages.mjs && node docs/rpg/page/build.mjs"
   },
   "devDependencies": {
+    "@luismlorenzana/uma-engine": "1.2.0",
     "turbo": "^2.10.13"
   },
   "pnpm": {
