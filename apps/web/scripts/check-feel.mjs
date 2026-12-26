@@ -1,26 +1,82 @@
-// Plays the game in a real Chrome from its title to the day and every page in its menu, at both phone sizes, with the smallest and the
-// largest text, and holds each screen to uma-platform's docs/ux.md: thumbs, covered and cut-off words, contrast, names to read aloud,
-// and stillness for whoever asked for it. It runs with `build`, on a build of its own with nobody signed in.
+// Plays the game in a real Chrome from its title to the day and every page in its menu, and then one of every kind of fight, at both
+// phone sizes, with the smallest and the largest text. Each screen is held to uma-platform's docs/ux.md: thumbs, covered and cut-off
+// words, contrast, names to read aloud, and stillness for whoever asked for it. It runs with `build`, on builds of its own with nobody
+// signed in.
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkFeel, findChrome, opening, sayFault } from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
+import { loadPlayers, playFight } from './fight.ts'
 
 /** What's right in this game after all: `{ fault: /…/, screen: /…/, why: '…' }`. */
 const ALLOW = []
-/** The way everybody starts, and then this game's own screens: `await page.go('/rpg/map'); await page.look('the map')`. */
-const walk = async (page) => {
-  await opening(page)
+const web = resolve(dirname(fileURLToPath(import.meta.url)), '..'), cache = resolve(web, 'node_modules/.cache')
+
+/** The way everybody starts. A first story's scene has no fight in it yet, so those have a walk of their own. */
+const days = async (page) => { await opening(page) }
+
+/** Builds the game with an invented story that has every kind of fight, in place of the one it plays with no story at all. */
+export const FIGHTING = {
+  name: 'every-kind-of-fight', enforce: 'pre',
+  resolveId: (id, from) => (id === '@luismlorenzana/uma-engine/sample' && from?.endsWith('/src/Game.tsx') ? resolve(web, 'scripts/fight-pack.ts') : undefined),
+}
+/** Her opening lost and then won, and the fights a team meets: each kind of moment is looked at the first time it comes. */
+export const fights = async (page) => {
+  const players = await loadPlayers(), seen = new Set(), look = async (name) => { if (seen.has(name)) return; seen.add(name); await page.look(name) }
+  /** Through the scene to the next fight, or to its end. */
+  const onward = async () => {
+    for (let i = 0; i < 300; i++) {
+      if (await page.has('.hw-bloom, .hw-fight')) return true
+      if (!await page.press('.ue-choices button, .ue-tap')) { if (await page.has('.ue-earned, .ul-tier') || !await page.has('.ue-scene, .ue-wait')) return false; await new Promise((r) => { setTimeout(r, 60) }) }
+    }
+    throw new Error('The scene never came to a fight')
+  }
+  // Nobody's watching the moves between, so they go by faster.
+  await page.eval(`(() => { const wait = window.setTimeout; window.setTimeout = (work, ms = 0, ...rest) => wait(work, ms / 5, ...rest) })()`)
+  await page.until('.ue-title button'); await page.tap(/^New game/); await page.until('input'); await page.type('Rook'); await page.tap(/^That[’']s me/)
+  if (await page.until('.ue-scene', '.ue-cards button') === '.ue-cards button') { await page.press('.ue-cards button'); await page.until('.ue-scene') }
+
+  await onward()
+  await playFight(page, 'badly', players, { seen: async (what) => { if (what !== 'her turn') await look(`her opening, ${what}`) } })
+  await page.press(`[data-do='again']`)
+  let n = 0
+  for (const kind of ['her opening', 'a team’s first fight', 'a fight that needs glass', 'a coven woman', 'a Herald and two more']) {
+    if (n++ && !await onward()) throw new Error(`There’s no ${kind}`)
+    const seeing = async (what, fight) => {
+      await look(`${kind}, ${what}`)
+      if (what !== 'her turn' || seen.has(`${kind}, open`) || !fight) return
+      seen.add(`${kind}, open`)
+      // What opens over a fight: who a move is for, and what the lantern can do.
+      const some = fight.foes.filter((foe) => foe.health > 0).length > 1
+      if (some && await page.press(`.hw-commands [data-do='strike']:not(:disabled)`)) { await look(`${kind}, choosing who`); await page.press(`.hw-commands [data-do='strike']`) }
+      if (await page.press('button.hw-lantern:not(:disabled)')) { await look(`${kind}, the lantern open`); await page.press('button.hw-lantern') }
+    }
+    // A boss beats somebody who plays well about one time in four, so she gets up and tries another way, like anybody.
+    let end = 'lost'
+    for (let tries = 0; end === 'lost' && tries < 6; tries++) { if (tries) await page.press(`[data-do='again']`); end = await playFight(page, 'well', players, { seen: seeing, tries }) }
+    // Six losses are bad luck and no fault of the screen's. There's nothing after it to look at without winning.
+    if (end !== 'won') { if (n > 3) { console.log(`Feel: ${kind} was lost six times, so the walk stops there`); return } throw new Error(`${kind} was lost six times, played well`) }
+    await page.press(`[data-do='done']`)
+  }
+  if (await onward()) throw new Error('There’s one fight too many')
+  // And how she fights, on her own page, now that you've seen it.
+  await page.go('/life/her/ada'); await page.tap(/^Battle$/); await page.until('.hb-hers'); await look('her page, how she fights')
 }
 
-const web = resolve(dirname(fileURLToPath(import.meta.url)), '..'), dist = resolve(web, 'node_modules/.cache/feel')
-if (!findChrome() && !process.env.CI) console.log('Feel: skipped, there’s no Chrome on this machine. CI has one.')
-else {
-  // Nobody's settings: a real build won't start without some, and this one never signs anybody in.
-  Object.assign(process.env, { VITE_FIREBASE_API_KEY: 'check', VITE_FIREBASE_AUTH_DOMAIN: 'check.invalid', VITE_FIREBASE_PROJECT_ID: 'check', VITE_FIREBASE_APP_ID: 'check' })
-  await build({ root: web, logLevel: 'warn', build: { outDir: dist, emptyOutDir: true } })
-  const { faults, screens } = await checkFeel({ dist, walk, allow: ALLOW })
-  for (const fault of faults) console.error(sayFault(fault))
-  console.log(`Feel: ${screens.length} screens at every size, ${faults.length} faults`)
-  if (faults.length) process.exitCode = 1
+const check = async (name, walk, plugins = []) => {
+  const dist = resolve(cache, name)
+  await build({ root: web, logLevel: 'warn', plugins, build: { outDir: dist, emptyOutDir: true } })
+  return checkFeel({ dist, walk, allow: ALLOW })
+}
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  if (!findChrome() && !process.env.CI) console.log('Feel: skipped, there’s no Chrome on this machine. CI has one.')
+  else {
+    // Nobody's settings: a real build won't start without some, and this one never signs anybody in.
+    Object.assign(process.env, { VITE_FIREBASE_API_KEY: 'check', VITE_FIREBASE_AUTH_DOMAIN: 'check.invalid', VITE_FIREBASE_PROJECT_ID: 'check', VITE_FIREBASE_APP_ID: 'check' })
+    const only = process.argv[2], runs = [...(only === 'fights' ? [] : [await check('feel', days)]), ...(only === 'days' ? [] : [await check('feel-fights', fights, [FIGHTING])])]
+    const faults = runs.flatMap((run) => run.faults), screens = runs.flatMap((run) => run.screens)
+    for (const fault of faults) console.error(sayFault(fault))
+    console.log(`Feel: ${screens.length} screens at every size, ${faults.length} faults`)
+    if (faults.length) process.exitCode = 1
+  }
 }

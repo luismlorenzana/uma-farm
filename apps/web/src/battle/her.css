@@ -1,0 +1,12 @@
+/* The Battle tab on her page. It's daytime there: Life's paper and ink, and only the glass is the Hollow's. */
+.hb { display: grid; gap: .5em; align-content: start; height: 100%; overflow: auto; scrollbar-width: thin; padding-bottom: .4em; }
+.hb :is(p, h3, ul, ol) { margin: 0; padding: 0; list-style: none; }
+.hb-kind { display: flex; flex-wrap: wrap; gap: .3em .5em; font-weight: 700; } .hb-kind li { display: flex; align-items: center; gap: .35em; }
+.hb-kind i { display: grid; place-items: center; width: 1.7em; height: 1.7em; padding: .3em; border-radius: .3em; background: #17161a; color: var(--hue); } .hb-kind svg { display: block; width: 100%; height: 100%; }
+.hb-hers { padding: .5em .8em !important; border-left: .35em solid var(--hue); background: rgb(122 78 42 / .1); }
+.hb h3 { font-size: 1em; margin-top: .2em; } .hb-note { font-size: .88em; }
+.hb-petals { display: grid; gap: .45em; } .hb-petals li { display: grid; gap: .2em; } .hb-petals li > span { font-size: .88em; font-weight: 700; } .hb-petals em { font-style: normal; font-size: .92em; font-weight: 500; } .hb-petals li:has(em) { display: flex; justify-content: space-between; gap: 1em; }
+.hb-petals div { display: grid; grid-template-columns: 1fr 1fr; gap: .4em; }
+.hb-petals button { display: grid; gap: .1em; align-content: center; min-height: max(44px, 2.8em); padding: .35em .7em !important; text-align: left; } .hb-petals button small { color: inherit !important; font-weight: 500; }
+/* With a tab more in the row, the short ones would be too narrow for a thumb. Life's own fix is uma-platform #329, and then this goes. */
+.ue-root .ul-tabs button { min-width: 44px; }

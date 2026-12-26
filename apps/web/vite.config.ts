@@ -8,7 +8,8 @@ import { chunkModules } from '../../scripts/chunk-modules.mjs'
 export default defineConfig({
   plugins: [react(), VitePWA(gamePwa({ name: 'Uma Farm', short: 'Uma Farm', description: 'A lamplit city that knows everybody', night: '#fbf0da' })), chunkModules()],
   // The size check reads the manifest to find the first load (scripts/check-size.mjs).
-  build: { target: 'es2022', manifest: true },
+  // The one big chunk is the street in 3D, which is read ahead of her first fight.
+  build: { target: 'es2022', manifest: true, chunkSizeWarningLimit: 900 },
   server: { port: 5194, strictPort: true, proxy: { '/api': 'http://127.0.0.1:8101' } },
   test: {
     environment: 'jsdom', testTimeout: 30_000,

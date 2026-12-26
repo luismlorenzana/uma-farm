@@ -39,6 +39,8 @@ function more(fight: Fight, hero: Hero, foe: Foe, how: Blow, reach: number): num
  * is how many foes this blow lands on. */
 export function land(fight: Fight, hero: Hero, foe: Foe, times: number, how: Blow, element: Element | null, reach = 1): boolean {
   const extra = how === 'answer' || how === 'follow' || how === 'through' || how === 'encore'
+  // A second arrow for somebody who went with the last mask finds nobody.
+  if (!fight.foes.includes(foe)) return false
   // One of her that isn't her: it's gone, and so is the hit.
   if (foe.plan === 'double') { if (foe.health > 0) { foe.health = 0; fight.events.push({ is: 'popped', who: foe.id }) } return false }
   const weak = (element !== null && fits(element, foe)) || (foe.startled && isOpen(foe))
@@ -65,7 +67,7 @@ export function land(fight: Fight, hero: Hero, foe: Foe, times: number, how: Blo
   }
   if (down && !extra) {
     fill(fight, hero, 'weak')
-    if (keeps(hero, 'lamplight')) fight.light.now = Math.min(fight.light.most, fight.light.now + N.keepsake.lamplight)
+    if (keeps(hero, 'lamplight') && fight.light.now < fight.light.most) { fight.light.now = Math.min(fight.light.most, fight.light.now + N.keepsake.lamplight); fight.events.push({ is: 'keepsake', who: hero.id, which: 'lamplight' }) }
     // A friend who's quick to join in adds a hit, once a round.
     const friend = foe.health > 0 && fight.heroes.find(one => one !== hero && one.health > 0 && !one.dazzled && one.perks.friend && !one.did.follow && one.part !== 'guard' && one.part !== 'support')
     if (friend) { friend.did.follow = true; fight.moments.push({ kind: 'followed-up', by: friend.id, whom: hero.id }); land(fight, friend, foe, N.bonds.follow, 'follow', null) }

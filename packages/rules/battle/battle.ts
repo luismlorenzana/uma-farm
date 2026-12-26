@@ -10,7 +10,7 @@ import { cutOf, elementOf, holds, paneOf, twistOf, type Pane } from './glass'
 import { fill, land, mend, stain, stick, warm } from './hits'
 import { DIFFICULTY, HERS, LEADS, NUMBERS as N } from './numbers'
 
-export { canDuo, colourNow, holder, inFullColour, SKILLS, standing, type Carried, type Fight, type FightEvent, type Foe, type Hero, type HeroSpec, type Move, type Order, type Skill, type States } from './fight'
+export { canDuo, colourNow, holder, inFullColour, isLift, SKILLS, standing, type Carried, type Fight, type FightEvent, type Foe, type Hero, type HeroSpec, type Move, type Order, type Skill, type States } from './fight'
 
 /** From the seed, and not from the fight's own dice, so what she's like never changes what happens. */
 const moodOf = (seed: number, seat: number): Mood => (Object.keys(MOODS) as Mood[])[Math.floor((Math.imul((seed ^ (seat * 0x5bd1e995)) >>> 0, 0x9e3779b1) >>> 0) / 4294967296 * 4)]!

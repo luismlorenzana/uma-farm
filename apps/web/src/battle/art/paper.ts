@@ -1,5 +1,5 @@
-// Paper figures: stand-ins for the fighters, drawn in code from joints, so one drawing gives every pose and the moves in
-// between. When the stand-in or real sprite sets land, stage/figure.ts plays those instead and this file goes.
+// Paper figures: how fighters are drawn until they have pictures of their own, in code from joints, so one drawing gives every pose
+// and the moves in between. When the real sprite sets land, stage/figure.ts plays those instead and this file goes.
 
 /** Every figure's cell, and where its feet are in it. */
 export const CELL = { width: 512, height: 372, x: 256, y: 348 } as const
@@ -107,7 +107,7 @@ export function drawHeroine(g: Draw, look: Look, p: Pose, plain = false): void {
     }
   } else for (const x of [-4, 19]) line(g, [[x - 7, 1], [x, 6], [x + 8, 1]], 3.5, INK)
   line(g, [[9, 11], [11, 14], [8, 15]], 1.8, '#b98a72'); line(g, [[3, 24], [9, 27], [15, 23]], 3, '#b04a4e')
-  g.lineWidth = 7; g.stroke(new Path2D(FRONT)); fill(g, FRONT, look.hair)
+  g.lineWidth = 7; g.strokeStyle = INK; g.stroke(new Path2D(FRONT)); fill(g, FRONT, look.hair)
   fill(g, 'M-22-24Q-4-42 20-30Q0-32-16-14z', 'rgba(255,255,255,.28)')
   if (look.masked) drawMask(g, look.masked.mask, look.masked.hue)
   else if (!plain) { fill(g, 'M-28-16l-13-9 2 17 11-3 6 12 4-15z', trim); fill(g, 'M-30-14l5-5 6 5-5 6z', '#fff') }
@@ -163,7 +163,7 @@ export const THING_POSES = {
 } satisfies Record<string, ThingPose>
 
 /** Draws a lost thing with its foot at the origin of its cell, facing left. Grey, with one pane of its colour. */
-export function drawThing(g: Draw, thing: 'umbrella' | 'suitcase' | 'clock', hue: string, shape: string, p: ThingPose, warm = 0): void {
+export function drawThing(g: Draw, thing: 'umbrella' | 'suitcase' | 'clock' | 'root', hue: string, shape: string, p: ThingPose, warm = 0): void {
   const grey = (a: string, b: string) => mixHex(a, b, warm)
   g.save(); g.translate(CELL.x, CELL.y - Math.abs(Math.sin(p.lean)) * (thing === 'suitcase' ? 80 : thing === 'clock' ? 34 : 16)); g.rotate(-p.lean); g.scale(1 + p.squash, 1 - p.squash)
   g.strokeStyle = INK; g.lineWidth = 8; g.lineJoin = 'round'
@@ -179,6 +179,10 @@ export function drawThing(g: Draw, thing: 'umbrella' | 'suitcase' | 'clock', hue
     g.save(); g.clip(new Path2D(canopy)); fill(g, `M0-220H120V0H${wide * 0.35}Q${wide * 0.5}-150 0-214z`, grey('#4f4c54', '#96282f')); fill(g, `M0-214Q${-wide * 0.4}-150 ${-wide * 0.5} 0H${-wide * 0.42}Q${-wide * 0.3}-150 0-214z`, INK); g.restore()
     part('M-4-224h8v14h-8z', '#8b888f')
     face(g, -wide * 0.3, -158, 1, hue, shape, p)
+  } else if (thing === 'root') {
+    // A Thorn woman's root, up through the paving.
+    for (const [from, bend, to] of [[-52, -70, -14], [46, 74, 10], [-16, -8, -2]] as const) { line(g, [[from, 0], [bend, -70], [to, -112]], 23, INK); line(g, [[from, 0], [bend, -70], [to, -112]], 14, grey('#5b5860', '#5f7d43')) }
+    face(g, 0, -92, 1.05, hue, shape, p)
   } else if (thing === 'clock') {
     // A station clock on its post. Its hands spread when it's about to go for somebody.
     part('M-8-112h16V-8H-8z', grey('#5a5760', '#3f6b57')); part('M-40-12h80v12h-80z', grey('#4b4850', '#2f5244')); part('M-14-226h28v16h-28z', grey('#5a5760', '#3f6b57'))

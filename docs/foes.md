@@ -1,7 +1,6 @@
 # The Farm's foes
 
-> **Status: 26 December 2026. The rules are built,** in `packages/rules/battle`. The screens are
-> [#278](https://github.com/luismlorenzana/uma-farm/issues/278)'s. Who the covens are, what they want and how each woman goes
+> **Status: 26 December 2026. Built:** the rules in `packages/rules/battle`, and the screens in `apps/web/src/battle`. Who the covens are, what they want and how each woman goes
 > home is the canon's: `games/farm/foes.md` and `games/farm/battle.md`, and the shared `pages/antagonists.md`. Where this page
 > and the canon differ, the canon wins. How a fight works is [the battle spec](rpg/definition.md).
 
@@ -60,7 +59,9 @@ Three roots at most, and they go when she does. So do the other two of her.
 lantern's acts never count.
 
 **What a screen may show:** `unsure(fight)` says what Shade is hiding and whether you know which Dream is real. The rules never
-give it away: a button that glows for the real one glows for all three.
+give it away: a button that glows for the real one glows for all three. Nor does the screen: all of her have the same marks, the
+same bar and the same words to read aloud, and nobody's name, until the lantern has done something. Then the ones that aren't her
+fade.
 
 ### The twists
 
@@ -139,8 +140,9 @@ The ladder is the canon's, and the chapters and the pack bring it: a fight's ord
 |---|---|---|
 | **I** | A team against its Lieutenant | One lead foe |
 | **II** | A city's op, against the Herald who holds its mirror | One lead foe. Its second front is [#281](https://github.com/luismlorenzana/uma-farm/issues/281)'s |
-| **III** | A pair against its Herald, with both Lieutenants back beside her | Up to three lead foes. A Lieutenant who's back has only her own face left, about a third of her strength, and one move a round. A coven's rule works once, however many of its women are there |
-| **IV** | A city's two Queens | Two fights, one after the other |
+| **III** | A pair's two Lieutenants, back again | Two fights, one after the other |
+| | A pair against its Herald, with both Lieutenants back beside her | Up to three lead foes. A Lieutenant who's back has only her own face left, about a third of her strength, and one move a round. A coven's rule works once, however many of its women are there |
+| **IV** | A city's two Queens | Two fights, one after the other. `meetingsOf` splits them, and the save remembers the first |
 
 **Freeing.** When the last mask cracks she's freed. `battle/done` carries her slot in `freed`, and a moment of kind `freed`, so
 the story and Life know who's free. Losing costs only the run, and never her.
