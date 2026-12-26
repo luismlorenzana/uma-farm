@@ -6,10 +6,14 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkFeel, findChrome, opening, sayFault } from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
+import { MAPS, plainName } from '@luismlorenzana/uma-life'
+import { WORDS as CITY } from '../src/city/words.ts'
 import { loadPlayers, playFight } from './fight.ts'
 
 /** What's right in this game after all: `{ fault: /…/, screen: /…/, why: '…' }`. */
-const ALLOW = []
+const ALLOW = [
+  { fault: /^past the edge: (?:Go|Talk) to |^cut off: “[▲▼◀▶]”$/, why: 'A street is wider than the screen, so a door you haven’t come to yet can be half past its edge. The stage will hold them at it (luismlorenzana/uma-platform#335)' },
+]
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..'), cache = resolve(web, 'node_modules/.cache')
 
 /** The way everybody starts. A first story's scene has no fight in it yet, so those have a walk of their own. */
@@ -18,14 +22,16 @@ const days = async (page) => { await opening(page); await city(page) }
 export const city = async (page) => {
   /** There, with the light up: nothing can be tapped while one place turns into another. */
   const there = async (place) => { await page.until(`[data-at='${place}']`); await new Promise((done) => { setTimeout(done, 250) }); await page.until(`[data-at='${place}'] [data-ready]`) }
-  const walk = async (name) => { if (!await page.press(`[aria-label^="Go to ${name}"]`)) throw new Error(`There’s no way to ${name}`) }, sheet = async (name, what) => { await walk(name); await page.until('.ue-sheet'); await page.look(what); await page.press('.ue-close') }
+  /** What each door says, when nobody has named the city. */
+  const first = MAPS.farm.areas[0].id, SAYS = { street: plainName(first), cart: plainName(`${first}-farm`), radio: CITY.doors.radio, pantry: CITY.doors.pantry, train: CITY.line(4), yard: CITY.places.yard }
+  const walk = async (door) => { if (!await page.press(`[aria-label="Go to ${SAYS[door]}"]`)) throw new Error(`There’s no way to ${SAYS[door]}`) }, sheet = async (name, what) => { await walk(name); await page.until('.ue-sheet'); await page.look(what); await page.press('.ue-close') }
   await page.go('/city/cafe'); await there('cafe'); await page.look('the café')
   await walk('street'); await there('market'); await page.look('the market quarter'); await sheet('cart', 'a farm’s cart'); await sheet('radio', 'the radio')
   for (const quarter of ['hill', 'works', 'river', 'shore']) {
     await page.press('.cy-tools button'); await page.until('.cy-map'); if (quarter === 'hill') await page.look('the map')
     await page.press(`[data-of='${quarter}']`); await there(quarter); await page.look(quarter)
   }
-  await page.go('/city/station'); await there('station'); await page.look('the station'); await sheet('line-4', 'a train that isn’t running')
+  await page.go('/city/station'); await there('station'); await page.look('the station'); await sheet('train', 'a train that isn’t running')
   await page.go('/city/house'); await there('house'); await page.look('the kitchen'); await sheet('pantry', 'the pantry')
   await walk('yard'); await there('yard'); await page.look('the yard')
   // Whoever's about today: the map has her face, and she's standing where it says.
