@@ -31,6 +31,11 @@ how it should look and feel.
 | `art/paper.ts` | How fighters are drawn until they have pictures of their own |
 | `HerBattle.tsx` | The Battle tab on her page |
 
+**Playing it as a person would:** `pnpm --filter web play` starts at the title with a new save, wins her opening's fight, sees her page and
+keeps an evening, closes the app in the middle twice, then starts a second game and loses the fight. It fails when one of [the first ten
+minutes](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ux.md#the-playthrough) comes too late. `--tell` says every press and
+its minute, and `--packs <folder>` plays a real story. It runs with `build`, on a short invented one (`scripts/play-pack.ts`).
+
 **Seeing every kind of fight:** `node scripts/check-feel.mjs fights` plays them all in Chrome, through the real buttons, and holds each
 screen to the shared rules. It runs with `build`. `scripts/fight-story.ts` is the invented story it plays, and `scripts/fight.ts` the robot
 that plays it.

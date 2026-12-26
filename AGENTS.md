@@ -49,7 +49,7 @@ Node 22.18 or newer and pnpm 10. The `@luismlorenzana/*` packages come from GitH
 | `pnpm install` | Install the workspace |
 | `pnpm lint` | Type-check every package |
 | `pnpm test` | The script checks (size, private content, hosting site, the docs' pages), then every package's Vitest |
-| `pnpm build` | Build the app, then check the first load's budget |
+| `pnpm build` | Build the app, check the first load's budget, then look at every screen and play the game through in a real Chrome |
 | `pnpm --filter web dev` | The game, on http://127.0.0.1:5194. Without its API it says it's offline, and plays on |
 | `pnpm --filter api dev` | Its API, on :8101, with sign-in off and saves in the ignored `apps/api/.data/` |
 | `pnpm docs:update` | Make the docs' pages again, the battle spec's among them |
