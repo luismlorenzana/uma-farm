@@ -2,8 +2,8 @@
 
 > **Status: 26 December 2026. The battle spec of the new Uma Farm,** accepted by the owner on 25 December. Its rules are
 > numbered HR1–HR34. [What's built](#whats-built) says which of them already run: the rules are in `packages/rules/battle`,
-> and the screens wait in `harvest/rpg/` for the packets that take them. The numbers of what's built come from its real
-> rules. The others are starting points, checked with a small model (`node docs/rpg/model.mjs`), not with a player.
+> and the screens wait in `harvest/rpg/` for the packets that take them. The odds come from simple players in code, playing
+> the real rules, and a test holds this page to them (`pnpm --filter @farm/rules simulate`). No person has tuned them yet.
 > **The game ships silent:** sound is parked ([uma-platform #253](https://github.com/luismlorenzana/uma-platform/issues/253)).
 
 > **This page is the fight's rules.** What the Hollow is, who the covens are and what they want, and the Bloom are the
@@ -20,7 +20,8 @@
   day restore it.
 - **The city and its mirror change each other.** What you mend by day stands by night. What you free by night comes back
   by day.
-- **All 200 Heroines stay different** through four choices from shared lists and a flourish. Nobody writes 200 kits, and
+- **All 200 Heroines stay different** through four choices from shared lists and a flourish: ten elements, three ways of
+  fighting, five parts, twelve habits and forty flourishes. Nobody writes 200 kits, and
   nobody levels 200 women: they all fight at your lantern's rank.
 - **A boss wears masks.** Each one is a phase with its own colour, and it cracks with a Full Bloom.
 - **The first fight can be lost,** and it teaches the whole trick with two buttons, before minute five.
@@ -153,8 +154,17 @@ moves. It also keeps the Farm apart from Quest, where each side takes its turn (
 | She can | What it costs | What it does |
 |---|---|---|
 | **Strike** | Nothing. Gives back 2 Breath | A plain hit with no colour. It can use an opening |
-| **A skill** (three, then four) | 4 to 10 Breath | Her colour, her part, her flourish |
+| **A skill** (three, then four) | 4 to 10 Breath | Her colour, or one of [her part's two](#her-part). The fourth is her colour the other way |
 | **Guard** | Nothing. Gives back 4 Breath | Takes half damage, can't be Dazzled, and covers the lantern or one friend |
+
+| Her skill | Breath | What it does |
+|---|---|---|
+| **Her colour** | 4 | Her way of fighting, in her element |
+| **Her part's first** | 6 | What she's for |
+| **Her part's second** | 8 | The bigger version |
+| **Her colour, the other way** | 10 | A Blade or a Shot reaches every foe. A Spell all lands on one. It comes with your lantern's tenth rank |
+
+Her opening has only the first, so there's one thing to learn.
 
 **HR9. Focus goes. Each Heroine has her own Breath.** A shared pool of three made every turn "is there a Focus?", and it's
 Quest's mechanic too. Breath is hers, it carries through the night, and it's why you change your five at a lamp.
@@ -196,7 +206,9 @@ shows the shape that opens her, so there's nothing to memorise.
 
 **Lifts and drops** last three turns, and there are three of each: **Bright** or **Dim** (hits 30% harder or softer),
 **Veiled** or **Bare** (takes 30% less or more), **Swift** or **Slow** (moves up or down the line). They don't stack. Using
-one again starts its three turns over.
+one again starts its three turns over, and one that meets its opposite clears it. Which lift a Support gives, and which drop a
+Blaster leaves, follows from how she fights: **Blade** is Bright and Bare, **Shot** is Swift and Slow, **Spell** is Veiled and
+Dim. They're gone when a mask cracks.
 
 ### Passing the light
 
@@ -220,10 +232,18 @@ A perfect chain takes all five of them. Finding it is the puzzle of every fight.
 | **Rekindle** | 12 | A guttered Heroine stands up at half health |
 | **Draw in** | 0 | The lantern takes half damage until the next round |
 
-**HR18. Glass is what you collect.** Your lantern holds three panes at first and six later. Each of the ten elements has
-four: a **clear** one colours the next hit, a **wide** one colours the whole team's for a round at less strength, a **ward**
-turns away one attack of that colour, and a **deep** one leaves its trouble. Every coven woman you free gives you one of
-her own, with a rule nobody else has. At the Lantern House you melt two panes into a third.
+**HR18. Glass is what you collect.** Your lantern holds three panes at first, and one more at its tenth, twentieth and
+thirtieth rank. You choose which before you go down. Each of the ten elements has four:
+
+| Pane | Light | What it does |
+|---|---|---|
+| **Clear** | 4 | Her next hit is that colour |
+| **Wide** | 8 | Everybody's hits are, until the round ends, at 70% |
+| **Ward** | 6 | Turns away the next attack of that colour, on anybody or the lantern |
+| **Deep** | 6 | Her next hit is that colour, and leaves its trouble |
+
+What you find and win is clear. At the Lantern House you melt two panes into a third: it keeps the first one's colour, you
+choose its cut, and both are used up. Every coven woman you free gives you one of her own, with a rule nobody else has.
 
 It costs Light, so the answer to every fight is also a step towards home. In the model, glass triples how often good play
 reaches a Full Bloom.
@@ -287,10 +307,11 @@ again.*
 
 2,000 tries for each way of playing it, by the game's own rules on Normal:
 
+<!-- sim: first -->
 | What you do | You win | Lantern left, of 40 |
 |---|---|---|
 | **Only Strike** | Never | |
-| **Tap anything** | 18% | 21 |
+| **Tap anything** | 23% | 22 |
 | **Use her colour, always on the nearest one** | 50% | 8 |
 | **Use her colour on either** | 82% | 29 |
 | **Knock both down** | Always | 36 |
@@ -322,7 +343,9 @@ she saw ("It winds up first. Get it *then*"), and the fight starts again in two 
 | **After your third Full Bloom** | Talking | One of them speaks first | Ask |
 | **The first Lieutenant** | Masks, and her coven's rule | Her first mask does the rule gently | Her coven's name |
 
-**HR33. No fight has a lone foe, unless she's a boss.** With one foe there's nobody to go again on. And every foe is drawn, always: a stand-in picture until hers is ready, never a card with a name.
+**HR33. No fight has a lone foe, unless she's a boss.** With one foe there's nobody to go again on. **And a fight is the same
+puzzle for any five of the 200:** a street's foes take their colours from who's meant to answer them, such as your Striker, or
+a pane nobody's own colour covers. And every foe is drawn, always: a stand-in picture until hers is ready, never a card with a name.
 
 ## What each Heroine brings
 
@@ -335,51 +358,95 @@ works the day her row is filled in.
 |---|---|---|
 | **Element** | 10 | Her colour, her weakness, the trouble she leaves |
 | **How she fights** | 3 | **Blade:** one foe, hard. **Shot:** any foe, twice. **Spell:** all of them, softer. And which troubles she opens |
-| **Her part** | 6 | What she does for the team |
+| **Her part** | 5 | What she does for the team |
 | **Her habit** | 12 | What fills her Colour |
-| **Her flourish** | 48 | One rule that's hers |
+| **Her flourish** | 40 | One rule that's hers |
 
-The first three alone make 180 kinds of fighter. Each part has eight flourishes, and each flourish goes to about
-four women, who never share an element. The script refuses two Heroines with the same row. It also checks each of the 40
-parties: five elements, at least four different parts, someone who protects and someone who hits hard.
+The first three alone make 150 kinds of fighter. Each part has eight flourishes, and each goes to about five women. The check
+(`castProblems`) refuses two Heroines with the same row, and two who share an element, a way of fighting and a flourish. It
+also checks each of the 40 teams: five elements, and all five parts.
 
-| Part | Her part's skill | On a passed turn |
-|---|---|---|
-| **Star** | A heavy hit, stronger the longer the chain | Hits 10% harder still |
-| **Trickster** | Leaves her trouble on a foe | Leaves it on two |
-| **Shield** | Covers a friend or the lantern, and answers the hit | Covers both |
-| **Healer** | Heals one Heroine, or all of them a little | Also lifts a trouble |
-| **Muse** | Gives a lift | Gives it to two |
-| **Spoiler** | Gives a drop | Lasts a turn longer |
+**Where a sheet lives:** in the pack, as a `sheet` piece at `heroine/<id>/sheet`. No Heroine is written in code.
 
-**Some of the 48 flourishes,** to show the size of one:
+### Her part
 
-| Part | Flourishes |
+The parts are the canon's five (`games/farm/power.md`, "Her part in a fight"). A part comes from who she is, never from a
+class, and no two in a team share one.
+
+| Part | Her first skill | Her second | On a passed turn |
+|---|---|---|---|
+| **Striker** | A heavy hit in her colour, stronger the longer the chain | A plain hit that lands almost twice as hard on whoever's down | Her first hits 10% harder still |
+| **Guard** | Covers a friend or the lantern, and answers the hit | Covers every friend at once, and doesn't answer | Her first covers both a friend and the lantern |
+| **Blaster** | A hit in her colour that leaves her drop | A volley at every foe, softer, that leaves it on all of them | Her drop lasts a turn longer |
+| **Support** | Heals one Heroine and gets her back on her feet | Gives a friend her lift | Her heal clears drops, and her lift reaches both of them |
+| **Trickster** | Leaves her trouble on a foe | A decoy: every foe that isn't winding up looks at her, and she takes half | Her trouble lands on two |
+
+### The flourishes
+
+| Part | What's hers |
 |---|---|
-| **Star** | Her last hit in a chain hits twice · She hits harder for each friend who's guttered · Finishing a foe gives her a Kindle |
-| **Trickster** | A trouble she leaves jumps when its foe falls · She may use an opening without spending it · Dozing foes she hits stay asleep |
-| **Shield** | A hit she covers fills her friend's Breath · She can't gutter while the lantern is above half · Covering the lantern lights a free pane |
-| **Healer** | Heals more, the lower the lantern · Healing a full Heroine becomes a small shield · Once a fight, her heal brings someone back |
-| **Muse** | Her lift goes to whoever she passes to · Her Swift moves two friends · Her lifts last until the chain ends |
-| **Spoiler** | Her drops stay when a mask cracks · Bare foes lose their own-colour resistance · She steals a foe's lift |
+| **Striker** | Sending a foe home gives her a Kindle · From the second pass on, her hit lands twice · She hits 15% harder for each friend who's guttered · Her first hit of a fight is 40% harder · She hits 10% harder when one foe is left · Hitting a Dazzled foe gives back 2 Breath · Below half health, her heavy hit is free · She hits 30% harder on a foe that's winding up |
+| **Guard** | Whoever she covers gets 6 Breath · She can't gutter while the lantern is above 70% · Covering the lantern makes the next pane free · She starts each fight in front of the lantern · The first foe she answers is Bare for a move · Whoever she covers mends 4 health · Once a fight she takes a blow that would put a friend out, whole · While she covers anybody, blows on the lantern do 15% less |
+| **Blaster** | Her drops stay when a mask cracks · Bare foes lose their own-colour resistance · She takes a foe's lift for herself · Hitting them all, she's 6% harder for each foe standing · A foe with her drop loses 3 health each move · The next friend to hit her target hits 20% harder · In full colour she leaves a second drop · She hits 20% harder on a foe that's looking at the lantern |
+| **Support** | She heals more, the lower the lantern · What's over when she heals becomes a small shield · Once a fight, her heal brings someone back · Whoever she passes to is Bright for that turn · Her lift reaches a second friend for a turn · Her lifts last a turn longer · Each heal gives the lantern 2 Light · Each heal gives back 3 Breath |
+| **Trickster** | A trouble she leaves jumps when its foe falls · She uses an opening without spending it · Dozing foes she hits stay asleep · Foes don't look at her while a friend stands · Every opening she finds gives 2 Light · Her Colour fills when a friend uses her trouble · A foe with her trouble hits 15% softer · Her troubles last a move longer |
 
-**HR23. Her Colour fills when she's being herself.** Every Heroine has a ring around her picture. Her habit fills it:
-covering, healing, finishing foes, passing, being passed to, going last, being the only one standing. When it's full, her
-next skill comes out **in full colour**, stronger and different. Her role determines how the move charges, so you feel who she is
-before you read a word about her.
+**HR23. Her Colour fills when she's being herself.** Every Heroine has a ring around her picture. Her habit fills it by a third
+each time: **being passed to, passing, dazzling a foe, sending one home, using an opening, leaving a trouble or a drop, giving a
+lift, healing, covering, being hurt,** or **going last** in the round. Being the **only one standing** fills it at once. When
+it's full, her next skill comes out **in full colour**: free, and half as strong again. Her role determines how the move charges,
+so you feel who she is before you read a word about her.
 
 ### Growing
 
 **HR24. The lantern has the rank, not the women.** Fights raise your lantern's rank, from 1 to 50, and every Heroine
 fights at it. With 200 of them, levels one by one would punish you for liking someone new.
 
-**HR25. What's hers is five petals.** Each petal is a choice between two changes to one of her skills, so there are 32
-ways to build her. She earns them by going down with you and in her own story. You can change your mind for free at the
+- **What raises it:** a fight you win gives 10, a boss 60, and a lost thing brought home 5. The next rank costs 20, and 4 more
+  for each rank you have. A loss gives nothing and takes nothing.
+- **The numbers on the screen never grow.** What counts is the gap between your lantern and the place you're in: 4% a rank, on
+  the foes' health and their blows. Level with it, a fight is as this page says.
+- **What it opens:** a pane more at ranks 10, 20 and 30, everybody's fourth skill at 10, and the third keepsake at 15.
+- **Eight ranks below you,** a flash frees a lost thing on the spot (HR3), and a fight can rush itself.
+
+**HR25. What's hers is five petals.** Each petal is a choice between two changes to one of the five things she does, so there
+are 32 ways to build her. The first three open after 1, 4 and 9 nights down with you, and the other two in her own story, when
+she becomes your Friend and when she trusts you. A petal opens on its first side. You can change your mind for free at the
 Lantern House.
 
+| Petal | The first side | The second side |
+|---|---|---|
+| **Her colour: Blade, Shot** | Costs 1 Breath less | Blade cuts through to a second foe. Shot sends its second arrow at somebody it would knock down |
+| **Her colour: Spell** | Harder on a foe who's alone | Warms everybody a little |
+| **Her part: Striker** | More for each link of the chain | The same hit whatever the chain |
+| **Her part: Guard** | Answers harder | Costs half, and doesn't answer |
+| **Her part: Blaster** | Her drop lasts a turn longer | Harder on whoever already has a lift or a drop |
+| **Her part: Support** | Whoever she heals is Bright for a turn | Heals everybody, a little |
+| **Her part: Trickster** | Her trouble lands on two | Her trouble lasts a move longer |
+| **Her Strike** | Gives back 3 Breath, not 2 | Opens any trouble |
+| **Her Guard** | Gives 2 Breath to whoever's behind her | Answers, softly |
+| **Her full Colour** | Mends everybody a little | Keeps a third of the ring |
+
 **HR26. No weapons, no gear ladder.** Her charm holds two **keepsakes**, then three. A keepsake is a rule, never a bigger
-number: "starts the night Swift", "her first pass costs nothing". You find them in the Hollow, make them in the city, and
-some come from her. They're shared, so a new Heroine is never undressed.
+number. You find them in the Hollow, make them in the city, and some come from her. They're shared, so a new Heroine is never
+undressed, and one that moves to a new charm leaves the old one.
+
+| Keepsake | Its rule |
+|---|---|
+| **The quick one** | She starts each fight Swift |
+| **The gift** | Her first skill on a passed light is free, once a fight |
+| **The footing** | The first time she'd be Dazzled, she isn't |
+| **The one that clings** | Once a fight, a blow that would put her out leaves her standing |
+| **The warm one** | She starts each fight with a third of her Colour |
+| **The breather** | Whoever she guards gets 4 Breath |
+| **The tinted one** | Her first Strike of a fight carries her colour |
+| **The lamplight** | Knocking a foe down gives the lantern 1 Light |
+| **The patient one** | Last to move in a round, she hits 20% harder |
+| **The farewell** | If she gutters, everybody else is Bright for two turns |
+| **The borrowed one** | Glass costs 2 Light less on her turn |
+| **The whisper** | She can tell which answer a lost thing would like |
+
+Those are what each one is, not its name. Names come from the pack.
 
 ## Bonds in a fight
 
@@ -388,7 +455,7 @@ her Spark lights them. An empty Spark leaves her at her base and never below it.
 
 | Tier | Its perk in the Hollow |
 |---|---|
-| **Friend** | **She's got you.** Once a round, a Star, Trickster or Spoiler adds a hit when a friend Dazzles someone. Once a fight, a Shield, Healer or Muse takes the blow for a friend about to gutter. She also whispers when you ask |
+| **Friend** | **She's got you.** Once a round, a Striker, Blaster or Trickster adds a hit when a friend Dazzles someone. Once a fight, a Guard or Support takes the blow for a friend about to gutter. She also whispers when you ask |
 | **Trusted** | **Two steps.** A pass to her or from her counts twice in the chain |
 | **Dating** | **Radiant.** She has 15% more health and hits 15% harder |
 | **True Love** | **Duo Bloom.** When her Colour is full, she can spend it with your lantern: one enormous strike, once a fight, in a picture of her lit by your lantern. You're never drawn |
@@ -451,7 +518,7 @@ more answer, and it takes the next mask down to a third. She acts twice a round,
 
 | Coven | Its rule | How you beat it |
 |---|---|---|
-| **Storm** | Lightning falls on whoever last held the light | End your chains on a Shield, or on someone guarding |
+| **Storm** | Lightning falls on whoever last held the light | End your chains on a Guard, or on someone guarding |
 | **Steel** | She buys a Heroine's skill, and it's locked | Dazzle her, or pay its price in Light |
 | **Tide** | The turn line runs forwards at high tide and backwards at low | Watch the tide mark, and plan for the slow ones to go first |
 | **Dream** | Three of her, one real | Hit them all, or raise the lantern and see which one has colour |
@@ -657,12 +724,13 @@ Bloom, the fight, both endings, trying again, and closing the game half-way thro
 Bloom, guarding and the five parts, troubles and openings, and foes who hit weaknesses back. Each new idea is spoken up for
 once, by whoever it helps, the first time it's useful. There are two good ways through:
 
+<!-- sim: five -->
 | What you do, on Normal | You win | Rounds |
 |---|---|---|
 | **Only Strike** | Never | 3 |
-| **Use everyone's colours, and nothing else** | 57% | 5 |
+| **Use everyone's colours, and nothing else** | 57% | 6 |
 | **Pass, shine the missing colour, strike together** | Always | 3 |
-| **Keep the lantern covered** | Always | 5 |
+| **Keep the lantern covered** | Always | 6 |
 
 That's 400 tries each, by a simple player in code.
 
@@ -673,11 +741,12 @@ for its glass, or mend everyone for their Breath. Lose, and you can go back to t
 **Your bonds, at night.** The fight reads what the day brought: each one's bond, and whether you noticed by day what a coven
 woman lost. Life sends both. Here is what three different evenings do:
 
+<!-- sim: evenings -->
 | Your evening | What it does in the fight | You win on Normal | Rounds |
 |---|---|---|---|
-| **None of it** (for comparison) | Nothing | 72% | 9 |
-| **You worked late** | You noticed what the Herald lost. Say so when she makes her offer, and she's dazzled, with only a third of that mask left | 96% | 7 |
-| **Supper for six** | Every one of them is a **Friend** and **Trusted**: the two attackers follow up each other's hits, the other three step in front of a blow that would put somebody out, and every pass counts double | Always | 7 |
+| **None of it** (for comparison) | Nothing | 66% | 7 |
+| **You worked late** | You noticed what the Herald lost. Say so when she makes her offer, and she's dazzled, with only a third of that mask left | Always | 6 |
+| **Supper for six** | Every one of them is a **Friend** and **Trusted**: the Striker, the Blaster and the Trickster follow up a friend's hit, the Guard and the Support step in front of a blow that would put somebody out, and every pass counts double | Always | 6 |
 | **An evening in with one of them** | She has all four: **Dating** makes her 15% tougher and stronger, and **True Love** gives her a **Duo Bloom** with you, once a fight. The others are Friends | Always | 6 |
 
 That's 250 tries each, by the same kind of player. Only striking never wins, whatever your evening was. Her **Colour** is
@@ -695,11 +764,12 @@ are twelve openings and twelve answers so far, all stand-ins.
 
 It's a real choice against a Full Bloom, on 150 nights each with no bonds:
 
+<!-- sim: talking -->
 | When they're all down, playing carefully | Reach the square | Light on arrival | Beat the Herald, once there |
 |---|---|---|---|
-| **Always strike together** | 99% | 58 | 50% |
-| **Always talk, and guess** | 83% | 48 | 52% |
-| **Always talk, and read them right** | Always | 96 | 73% |
+| **Always strike together** | Always | 74 | 65% |
+| **Always talk, and guess** | 88% | 49 | 50% |
+| **Always talk, and read them right** | Always | 97 | 80% |
 
 **A night out,** from the evening before to home. You walk three streets with all five behind you: the market row, the tram
 bend and the café mile. Each has two lost things out on their beats, something from tonight's list lying about, and a lamp at
@@ -723,47 +793,60 @@ the end, which you can't walk past. The Herald waits in the square after them.
 - **Where you win keeps its colour,** and so does a lamp you've lit.
 - **Beaten,** you try again, or wake at the last lamp with everything you've found.
 
+<!-- sim: night -->
 | On Normal, 150 nights each, by a simple player in code | Reach the square | Light on arrival | Beat the Herald, once there |
 |---|---|---|---|
 | **Only striking** | Never | | |
-| **Your five's own colours, no passing or glass** | 54% | 30 of 100 | Never |
-| **Caught from behind four times in ten**, playing carefully | 78% | 33 | 29% |
-| **Meeting them head on**, playing carefully | 99% | 58 | 50% |
-| **The same, after working late** | 99% | 58 | 66% |
-| **Flashing half of them**, playing carefully | Always | 84 | 79% |
-| **Meeting them head on, after supper for six** | Always | 84 | 99% |
+| **Your five's own colours, no passing or glass** | 40% | 29 of 100 | Never |
+| **Caught from behind four times in ten**, playing carefully | 93% | 36 | 34% |
+| **Meeting them head on**, playing carefully | Always | 74 | 65% |
+| **The same, after working late** | Always | 74 | 94% |
+| **Flashing half of them**, playing carefully | Always | 88 | 80% |
+| **Meeting them head on, after supper for six** | Always | 98 | Always |
 
-**Flourishes and petals** (HR22, HR25) have started: five flourishes, one for each part so far, and two of her five petals,
-her colour's and her part's. They work, and they aren't balanced yet. 300 fights each on Normal, with no bonds:
+**Every kind of Heroine.** Forty made-up teams of five, 200 women with every choice drawn at random, stand in for the cast until
+the pack brings their sheets. Each team has five elements and all five parts, like the real ones. How they do, played by
+somebody who thinks and uses everything:
 
-| The same players | Without them | With each petal's first side | With each petal's second side |
+<!-- sim: teams -->
+| Forty different fives, 40 tries each | The 4th worst | On average | The 4th best |
 |---|---|---|---|
-| **All five against three:** everyone's own colours, and nothing else | 58% | 100% | 58% |
-| **All five against three:** only striking | Never | Never | Never |
-| **The Herald:** a careful player | 62% | 78% | 25% |
+| **All five against three** | Always | Always | Always |
+| **The Herald** | 48% | 80% | Always |
+| **Reaching the square** | Always | Always | Always |
 
-The first side should leave a fight as hard as it was, so its numbers come down before anybody meets them.
+**What's hers alone** moves a fight a little and never decides it. The same forty teams, 20 tries each:
+
+<!-- sim: hers -->
+| What they have | All five against three, own colours and nothing else | The Herald, using everything |
+|---|---|---|
+| **Nothing of her own yet** | 52% | 72% |
+| **Her flourish** | 55% | 81% |
+| **Every petal's first side** | 54% | 80% |
+| **Every petal's second side** | 43% | 69% |
+
+No single flourish moves the Herald's odds by more than about eight points. Some never come up against her, because she's alone:
+a foe going home, a crowd, a jumping trouble. The second sides ask for more thought than these players have.
 
 **What's left,** and who takes it:
 
 | What | Packet |
 |---|---|
-| The other 43 flourishes, three petals, seven habits, the sixth part's place, keepsakes, the lantern's rank, wide, ward and deep glass, and nine covens' rules | [#277](https://github.com/luismlorenzana/uma-farm/issues/277), [#279](https://github.com/luismlorenzana/uma-farm/issues/279) |
+| The other nine covens' rules, and each coven woman's own pane | [#279](https://github.com/luismlorenzana/uma-farm/issues/279) |
 | The screens, on the shared shell | [#278](https://github.com/luismlorenzana/uma-farm/issues/278) |
-| Suppers, side doors, a lamp you mend by day, freeing the weakest with a flash, camp, and coming back to the street you left | [#280](https://github.com/luismlorenzana/uma-farm/issues/280) |
+| Suppers, side doors, a lamp you mend by day, changing your five at a lamp, where keepsakes are found, camp and the farm goods, and coming back to the street you left | [#280](https://github.com/luismlorenzana/uma-farm/issues/280) |
 | Her opening as the game's first ten minutes | [#284](https://github.com/luismlorenzana/uma-farm/issues/284) |
-
-**Where this page and the canon differ, the canon wins.** Two places to settle when the rules are finished: the canon's
-`games/farm/power.md` gives a team five parts and this page lists six, and it works farm goods into her charm at camp,
-which this page doesn't have yet.
+| The 200 sheets | The story lane, [#293](https://github.com/luismlorenzana/uma-farm/issues/293), for the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) |
 
 | To change | Where |
 |---|---|
 | **How hard it is** | `packages/rules/battle/numbers.ts`: every number, and what Stroll, Normal and Hard do. The tests say what has to stay true |
+| **What a flourish, a petal or a keepsake does** | Its number in `numbers.ts`, and its name in `elements.ts`. `hers.test.ts` tries every one |
+| **The odds on this page** | Run `pnpm --filter @farm/rules simulate`, and write what it prints. A test fails when the page and the rules disagree |
 | **The streets** | `packages/rules/battle/streets.ts`: what stands where, and each beat. The tests check you can walk everywhere |
 | **A night's Light** | `NIGHT` and `STREET_FIGHTS` in `numbers.ts`, and how lost things notice you in `NUMBERS.streets` |
 | **The bonds** | `bonds` and `ring` in `numbers.ts`. Who has which light comes from Life |
-| **The glass** | `shine` in `packages/rules/battle/battle.ts`, one rule. Give a fight no panes and it plays without |
+| **The glass** | `packages/rules/battle/glass.ts`, and `shine` in `battle.ts`. Give a fight no panes and it plays without |
 | **The look** | `harvest/rpg/theme.ts`: element colours and shapes, the interface's colours, how long a hit holds |
 | **The words** | `harvest/rpg/words.ts`, all stand-ins |
 

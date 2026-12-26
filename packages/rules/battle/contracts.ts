@@ -1,20 +1,4 @@
-// The shapes the Hollow shares with the other tracks. A refusal is uma-engine's own, so the save says why in the rules' words.
-// The bond is still a copy: the shared contract is uma-platform #283's, and #277 takes it once it's released.
+// What the Hollow shares with the other tracks. All of it is uma-engine's: a refusal says why in the rules' own words, and a
+// bond arrives with its perks already lit or not. No rule here works one out, and no rule here writes one.
 export { Refusal, refuse } from '@luismlorenzana/uma-engine'
-
-export type HeroineId = string
-export type PerkName = 'friend' | 'trusted' | 'dating' | 'trueLove'
-export type Tier = 'met' | 'friend' | 'trusted' | 'dating' | 'true-love'
-
-export interface BondView { heroine: HeroineId; tier: Tier; bar: number; perks: Record<PerkName, boolean> }
-export interface BattleOrder { party: HeroineId[]; bonds: BondView[]; encounter: string; seed: number }
-/** Who did what for whom. The words are the story's. */
-export interface Moment { kind: string; by: HeroineId; whom?: HeroineId; foe?: string }
-export interface BattleReport {
-  encounter: string
-  won: boolean
-  fought: HeroineId[]
-  barSpent: Record<HeroineId, number>
-  moments: Moment[]
-  found?: { id: string; count: number }[]
-}
+export type { BattleOrder, BattleReport, BondView, HeroineId, Moment, PerkName, Tier } from '@luismlorenzana/uma-engine'

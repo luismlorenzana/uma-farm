@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { FIVE, PANES } from '../sim/five'
 import { encounter } from './encounters'
 import { NUMBERS } from './numbers'
 import { atLamp, canFlash, coax, hear, hidden, planNow, prowl, push, REGION, sees, startBeat, tonight, touched, type Beat, type Prowler, type Spot, type StreetPlan, type Walker } from './streets'
@@ -41,7 +42,7 @@ describe('the streets', () => {
       const { out, find } = tonight(seed, street)
       expect(out).toHaveLength(2); expect(out[0]!.fight).not.toBe(out[1]!.fight); expect(find).not.toBeNull()
       // Nobody to go again on is no fight at all (HR33).
-      for (const one of out) expect(encounter(one.fight, 'gale').foes.length).toBeGreaterThan(1)
+      for (const one of out) expect(encounter(one.fight, { heroes: FIVE, panes: PANES }).foes.length).toBeGreaterThan(1)
     }
   })
 })

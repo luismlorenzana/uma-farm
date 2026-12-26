@@ -27,6 +27,25 @@ path. Nothing else: no save, no API and no master data.
 **Left behind:** the dev page, the menu that opened any fight, and the "how was your evening?" picker that set your bonds.
 They were for trying it out, and the real game has no such screens. `Host.tonight` takes the picker's place: Life fills it.
 
+## What changed under it
+
+#277 finished the rules after these screens were written. In `@farm/rules/battle` now:
+
+| Then | Now |
+|---|---|
+| Parts `star`, `shield`, `healer`, `muse` | The canon's five: `striker`, `guard`, `support`, `blaster`, and `trickster` as before. Lifts are a Support's second skill, and a Blaster leaves drops |
+| Two skills, `colour` and `part` | Four: `second` and `other` too. `skillsOf(fight)` says which she has, and `aimOf(hero, how)` whether to ask who for |
+| `costOf(fight, 'colour')`, `N.colourCost`, `N.partCost` | `costOf` takes any skill, and the numbers are `N.cost` |
+| `hero.bright` and the `bright` event | `hero.states` and `foe.states`: three lifts and three drops with turns left. The event is `state` |
+| `answers: boolean` | How hard she hits back, 0 when she doesn't |
+| `panes: Element[]` | `Pane[]`: `elementOf` and `cutOf` read one, and `priceOf` says what it costs. `wash` and `ward` are the wide pane and the ward that are up |
+| `forAll`, `helps` | `aimOf` |
+| Encounters by element | `encounter(id, { heroes, panes })`: a foe's colour comes from who's meant to answer it |
+| New events | `ward`, `decoy`, `keepsake`. `crack` is also a Blaster's sting |
+| `Host.tonight`'s bonds | Not needed: `rpg` asks Life itself. `noticed` still is |
+
+**The room it has:** the rules bring the first load to 177 KB of 180, so everything here has to load on demand, its host too.
+
 **Before it ships:**
 
 - `Streets.tsx`, `Night.tsx` and `Page.tsx` play the invented five by name. A real party comes from the pack.

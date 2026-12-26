@@ -1,14 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { canDuo, costOf, helpers, holder, prepare, result, standing, step, whyNot, wouldDazzle, type Fight, type HeroSpec, type Move, type Order } from './battle'
-import type { BondView } from './contracts'
-import type { Element, Habit, Part, Style } from './elements'
+import { bond, FIVE, order as orderOf } from '../sim/five'
+import { careful, strikes } from '../sim/players'
+import { rate } from '../sim/run'
+import { canDuo, costOf, holder, prepare, result, step, whyNot, type Fight, type Move, type Order } from './battle'
 import { applyRpg, startRpg, type RpgState } from './module'
 import { NUMBERS as N } from './numbers'
 
-const hero = (id: string, element: Element, style: Style, part: Part, habit: Habit): HeroSpec => ({ id, element, style, part, habit, breath: N.hero.breath, ...N.parts[part] })
-const FIVE = [hero('gale', 'gale', 'blade', 'star', 'held'), hero('storm', 'storm', 'shot', 'trickster', 'weak'), hero('flame', 'flame', 'spell', 'muse', 'lift'), hero('sun', 'radiance', 'blade', 'shield', 'cover'), hero('frost', 'frost', 'spell', 'healer', 'heal')]
-const bond = (heroine: string, lit: number): BondView => ({ heroine, tier: 'met', bar: 100, perks: { friend: lit > 0, trusted: lit > 1, dating: lit > 2, trueLove: lit > 3 } })
-const order = (more: Partial<Order> = {}): Order => ({ party: FIVE.map(one => one.id), bonds: [], encounter: 'masks', seed: 1, heroes: FIVE, panes: ['dream', 'tide', 'thorn'], ...more })
+const order = (more: Partial<Order> = {}): Order => orderOf('masks', more)
 const at = (turn: string, change: (fight: Fight) => void = () => undefined, more: Partial<Order> = {}): Fight => {
   const fight = structuredClone(prepare(order(more))) as Fight
   Object.assign(fight, { turn, marked: turn, chain: { count: 0, held: [turn] }, again: false, line: [], events: [] })
@@ -104,7 +102,7 @@ describe('bonds in a fight', () => {
   it('true love keeps her Colour for one strike with you', () => {
     const full = at('gale', now => { one(now, 'gale').ring = 100 }, lit('gale', 4))
     expect(canDuo(holder(full)!)).toBe(true)
-    expect(costOf(full, 'colour')).toBe(N.colourCost)
+    expect(costOf(full, 'colour')).toBe(N.cost.colour)
     const fight = step(full, { do: 'duo', at: 'herald' })
     expect(is(fight).slice(0, 2)).toEqual(['duo', 'hit'])
     expect(one(fight, 'gale')).toMatchObject({ ring: 0, did: { duo: true } })
@@ -124,37 +122,16 @@ describe('her Colour', () => {
   })
 })
 
-/** A careful player in code, or one who only ever strikes. */
-const play = (good: boolean) => (fight: Fight): Move => {
-  const hero = holder(fight)!, foe = fight.foes[0]!, able = hero.breath >= costOf(fight, 'colour'), hurt = standing(fight.heroes).sort((a, b) => a.health - b.health)[0]!
-  if (fight.deal !== null) return { do: fight.noticed ? 'know' : good && fight.deal === 1 && fight.light.now < 34 ? 'take' : 'refuse' }
-  if (!good) return { do: 'strike', at: foe.id }
-  if (!foe.wary && canDuo(hero)) return { do: 'duo', at: foe.id }
-  const out = fight.heroes.find(one => one.health <= 0)
-  if (out && !whyNot(fight, { do: 'rekindle', at: out.id }) && fight.light.now > 24) return { do: 'rekindle', at: out.id }
-  if (able && wouldDazzle(fight, hero, foe)) return { do: 'colour', at: foe.id }
-  if (fight.again && helpers(fight).length) return { do: 'pass', at: helpers(fight)[0]!.id }
-  if (able && foe.element === 'storm' && !foe.wary && !foe.dazzled && !whyNot(fight, { do: 'shine', pane: 'tide' })) return { do: 'shine', pane: 'tide' }
-  if (hero.part === 'healer' && hurt.health < hurt.most.health * 0.55 && !whyNot(fight, { do: 'part', at: hurt.id })) return { do: 'part', at: hurt.id }
-  if (hero.part === 'shield' && !whyNot(fight, { do: 'part', at: hurt.id })) return { do: 'part', at: hurt.id }
-  return able && foe.element !== hero.element && hero.breath > 8 ? { do: 'colour', at: foe.id } : { do: 'strike', at: foe.id }
-}
-
 describe('the balance on Normal', () => {
-  const rate = (good: boolean, more: Partial<Order> = {}, runs = 120) => Array.from({ length: runs }, (_, seed) => {
-    let fight = prepare(order({ seed: seed + 1, ...more })), n = 0
-    while (!fight.over && n++ < 300) fight = step(fight, play(good)(fight))
-    return fight.over === 'won'
-  }).filter(Boolean).length / runs
-
+  const won = (more: Partial<Order> = {}) => rate(careful(), 'masks', 120, more).won
   it('is a real fight alone, and a kinder one after a good evening', () => {
-    const alone = rate(true), supper = rate(true, { bonds: FIVE.map(one => bond(one.id, 2)) })
-    expect(rate(false)).toBe(0)
+    const alone = won(), supper = won({ bonds: FIVE.map(one => bond(one.id, 2)) })
+    expect(rate(strikes, 'masks', 60).won).toBe(0)
     expect(alone).toBeGreaterThan(0.45)
     expect(alone).toBeLessThan(0.95)
     expect(supper).toBeGreaterThan(0.9)
     expect(supper).toBeGreaterThan(alone)
-    expect(rate(true, { noticed: true })).toBeGreaterThan(alone)
+    expect(won({ noticed: true })).toBeGreaterThan(alone)
   })
 })
 
@@ -162,7 +139,7 @@ describe('trying again', () => {
   // Careful until her mask cracks, and then they only ever cover their own heads.
   const lose = (masks: number): RpgState => {
     let state = applyRpg(startRpg(), { type: 'rpg/begin', order: order({ seed: 4 }) }), n = 0
-    while (!state.fight!.now.over && n++ < 300) { const { now } = state.fight!; state = applyRpg(state, { type: 'rpg/move', move: now.foes[0]!.mask < masks || now.deal !== null ? play(true)(now) : { do: 'guard', at: now.turn! } }) }
+    while (!state.fight!.now.over && n++ < 300) { const { now } = state.fight!; state = applyRpg(state, { type: 'rpg/move', move: now.foes[0]!.mask < masks || now.deal !== null ? careful()(now) : { do: 'guard', at: now.turn! } }) }
     expect(state.fight!.now).toMatchObject({ over: 'lost' }); expect(state.fight!.now.foes[0]!.mask).toBe(masks)
     return state
   }

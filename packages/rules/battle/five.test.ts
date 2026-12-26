@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { costOf, helpers, holder, missing, prepare, standing, step, whyNot, wouldDazzle, type Fight, type HeroSpec, type Move, type Order } from './battle'
-import { OPPOSITE, type Element, type Part, type Style } from './elements'
+import { FIVE, order as orderOf } from '../sim/five'
+import { careful, colours, strikes } from '../sim/players'
+import { rate } from '../sim/run'
+import { costOf, helpers, holder, missing, prepare, standing, step, whyNot, wouldDazzle, type Fight, type Move, type Order } from './battle'
+import { OPPOSITE } from './elements'
 import { NUMBERS as N } from './numbers'
 
-const HABIT = { star: 'held', trickster: 'weak', muse: 'lift', shield: 'cover', healer: 'heal' } as const
-const hero = (id: string, element: Element, style: Style, part: Part): HeroSpec => ({ id, element, style, part, habit: HABIT[part], breath: N.hero.breath, ...N.parts[part] })
-const FIVE = [hero('gale', 'gale', 'blade', 'star'), hero('storm', 'storm', 'shot', 'trickster'), hero('flame', 'flame', 'spell', 'muse'), hero('sun', 'radiance', 'blade', 'shield'), hero('frost', 'frost', 'spell', 'healer')]
-const order = (seed = 1, more: Partial<Order> = {}): Order => ({ party: FIVE.map(one => one.id), bonds: [], encounter: 'five', seed, heroes: FIVE, panes: ['dream', 'tide', 'thorn'], ...more })
+const order = (seed = 1, more: Partial<Order> = {}): Order => orderOf('five', { seed, ...more })
 /** A fight set up by hand: whoever's turn it is, with everything else as given. */
 const at = (turn: string, change: (fight: Fight) => void = () => undefined): Fight => {
   const fight = structuredClone(prepare(order())) as Fight
@@ -31,7 +31,7 @@ describe('passing the light', () => {
     expect(one(fight, 'gale').breath).toBe(Math.min(30, breath + N.pass.breath))
     expect(whyNot(fight, { do: 'pass', at: 'flame' })).toContain('once she\'s knocked somebody down')
     fight = step(fight, { do: 'colour', at: 'hunter' })
-    const plain = N.parts.star.power * N.colour.blade * N.weakness
+    const plain = N.parts.striker.power * N.colour.blade * N.weakness
     expect(fight.events[0]).toMatchObject({ is: 'hit', weak: true })
     expect((fight.events[0] as { amount: number }).amount).toBeGreaterThan(plain * 1.13)
     expect(whyNot(fight, { do: 'pass', at: 'storm' })).toContain('already held it')
@@ -59,7 +59,7 @@ describe('the lantern', () => {
     expect(FIVE.some(hero => OPPOSITE.steel === hero.element)).toBe(false)
     expect(wouldDazzle(fight, holder(fight)!, foe(fight, 'big'))).toBe(false)
     fight = step(fight, { do: 'shine', pane: 'dream' })
-    expect(fight).toMatchObject({ turn: 'flame', tint: 'dream', light: { now: 60 - N.shine } })
+    expect(fight).toMatchObject({ turn: 'flame', tint: 'dream', light: { now: 60 - N.shine.clear } })
     expect(wouldDazzle(fight, holder(fight)!, foe(fight, 'big'))).toBe(true)
     expect(whyNot(fight, { do: 'shine', pane: 'tide' })).toContain('one thing this round')
     fight = step(fight, { do: 'colour', at: 'big' })
@@ -118,7 +118,7 @@ describe('when they hit back', () => {
     expect(next.turn).toBe('gale')
     expect(one(next, 'gale').dazzled).toBe(false)
   })
-  it('is stopped by whoever stands in front, and a Shield answers', () => {
+  it('is stopped by whoever stands in front, and a Guard answers', () => {
     const fight = step(at('sun', now => { foe(now, 'hunter').aim = 'gale'; now.line = ['hunter', 'gale'] }), { do: 'part', at: 'gale' })
     expect(is(fight)).not.toContain('floored')
     expect(fight.events.find(event => event.is === 'nip')).toMatchObject({ at: 'gale', on: 'sun', amount: 9 })
@@ -149,45 +149,27 @@ describe('her part', () => {
   it('heals, gets her back on her feet, and lifts', () => {
     const healed = step(at('frost', now => { Object.assign(one(now, 'gale'), { health: 10, dazzled: true }) }), { do: 'part', at: 'gale' })
     expect(one(healed, 'gale')).toMatchObject({ health: 10 + N.heal, dazzled: false })
-    const lifted = step(at('flame'), { do: 'part', at: 'gale' })
-    expect(one(lifted, 'gale').bright).toBe(N.bright.turns)
+    const lifted = step(at('frost'), { do: 'second', at: 'gale' })
+    expect(one(lifted, 'gale').states).toEqual({ veiled: N.states.turns })
   })
-  it('hits harder the longer the chain, for a Star', () => {
+  it('hits harder the longer the chain, for a Striker', () => {
     const blow = (count: number) => (step(at('gale', now => { now.chain.count = count }), { do: 'part', at: 'big' }).events[0] as { amount: number }).amount
     expect(blow(3)).toBeGreaterThan(blow(0) * 2)
   })
 })
 
 describe('the balance on Normal', () => {
-  type Player = (fight: Fight, random: () => number) => Move
-  const weakest = (fight: Fight) => standing(fight.foes).sort((a, b) => a.health - b.health)[0]!
-  const colour = (glass: boolean, cover: boolean): Player => fight => {
-    const hero = holder(fight)!, able = hero.breath >= costOf(fight, 'colour'), open = standing(fight.foes).filter(foe => wouldDazzle(fight, hero, foe))
-    if (fight.offer) return { do: 'bloom' }
-    if (able && open.length) return { do: 'colour', at: (open.find(foe => foe.swinging) ?? open[0]!).id }
-    if (fight.again && helpers(fight).length && (glass || cover)) return { do: 'pass', at: helpers(fight)[0]!.id }
-    const pane = missing(fight)
-    if (glass && able && pane && !fight.tint && !whyNot(fight, { do: 'shine', pane })) return { do: 'shine', pane }
-    if (cover && hero.part === 'shield' && standing(fight.foes).some(foe => foe.swinging)) return { do: 'guard', at: 'lantern' }
-    return able && hero.breath > 12 ? { do: 'colour', at: weakest(fight).id } : { do: 'strike', at: weakest(fight).id }
-  }
-  const PLAYERS: Record<string, Player> = { strikes: fight => ({ do: 'strike', at: weakest(fight).id }), colours: colour(false, false), glass: colour(true, false), covers: colour(false, true) }
-  const rate = (name: string, difficulty: Order['difficulty'] = 'normal', runs = 150) => Array.from({ length: runs }, (_, seed) => {
-    let fight = prepare(order(seed + 1, { difficulty })), n = 0
-    while (!fight.over && n++ < 200) fight = step(fight, PLAYERS[name]!(fight, Math.random))
-    return fight.over === 'won'
-  }).filter(Boolean).length / runs
-
+  const won = (player: Parameters<typeof rate>[0], difficulty: Order['difficulty'] = 'normal') => rate(player, 'five', 150, { difficulty }).won
   it('can be lost, and has two good ways through', () => {
-    expect(rate('strikes')).toBe(0)
-    expect(rate('colours')).toBeGreaterThan(0.25)
-    expect(rate('colours')).toBeLessThan(0.7)
-    expect(rate('glass')).toBeGreaterThan(0.95)
-    expect(rate('covers')).toBeGreaterThan(0.9)
+    expect(won(strikes)).toBe(0)
+    expect(won(colours())).toBeGreaterThan(0.25)
+    expect(won(colours())).toBeLessThan(0.7)
+    expect(won(colours({ glass: true }))).toBeGreaterThan(0.95)
+    expect(won(colours({ cover: true }))).toBeGreaterThan(0.9)
   })
   it('stays winnable on Hard and gets kinder on Stroll', () => {
-    expect(rate('glass', 'hard')).toBeGreaterThan(0.85)
-    expect(rate('colours', 'stroll')).toBeGreaterThan(0.95)
+    expect(won(careful(), 'hard')).toBeGreaterThan(0.85)
+    expect(won(colours(), 'stroll')).toBeGreaterThan(0.95)
   })
 })
 

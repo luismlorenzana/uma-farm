@@ -1,0 +1,91 @@
+// Every table of odds in docs/rpg/definition.md, played with the real rules. tables.test.ts reads the page and holds it to
+// these, and `pnpm --filter @farm/rules simulate` prints them.
+import { costOf, standing, wouldDazzle, type Fight, type HeroSpec, type Move, type Order } from '../battle/battle'
+import { FLOURISHES, PARTS, PETALS, type Petal } from '../battle/elements'
+import { fighterOf } from '../battle/sheets'
+import { bond, cast, FIVE, order, panesFor, seeded } from './five'
+import { careful, colours, strikes, type Player } from './players'
+import { nights, play, rate, type Tally } from './run'
+
+/** A table's rows, by the words in their first cell, with one number for each of its other columns. */
+export type Table = Record<string, (number | null)[]>
+const mean = (list: number[]) => (list.length ? list.reduce((a, b) => a + b, 0) / list.length : 0)
+const pct = (n: number) => n * 100
+
+/** Her opening: she's alone, and there are two buttons. */
+function first(runs: number): Table {
+  const alone = order('first', { heroes: [FIVE[0]!] }), up = (fight: Fight) => standing(fight.foes)
+  const colour = (fight: Fight, at: string): Move => ({ do: fight.heroes[0]!.breath >= costOf(fight, 'colour') ? 'colour' : 'strike', at })
+  const any = <T,>(list: T[], random: () => number) => list[Math.floor(random() * list.length)]!
+  const row = (player: (fight: Fight, random: () => number) => Move) => {
+    const all = Array.from({ length: runs }, (_, seed) => { const random = seeded(seed + 1); return play(fight => player(fight, random), { ...alone, seed: seed + 1 }) }), won = all.filter(one => one.over === 'won')
+    return [pct(won.length / runs), won.length ? mean(won.map(one => one.light.now)) : null]
+  }
+  return {
+    'Only Strike': row(fight => ({ do: 'strike', at: up(fight)[0]!.id })),
+    'Tap anything': row((fight, random) => (random() < 0.5 ? colour(fight, any(up(fight), random).id) : { do: 'strike', at: any(up(fight), random).id })),
+    'Use her colour, always on the nearest one': row(fight => colour(fight, up(fight)[0]!.id)),
+    'Use her colour on either': row((fight, random) => colour(fight, any(up(fight), random).id)),
+    'Knock both down': row(fight => { const open = up(fight).filter(foe => wouldDazzle(fight, fight.heroes[0]!, foe)); return colour(fight, (open.find(foe => foe.plan === 'swing') ?? open[0] ?? up(fight)[0]!).id) }),
+  }
+}
+const wins = (one: Tally) => [pct(one.won), one.rounds]
+const five = (runs: number): Table => ({
+  'Only Strike': wins(rate(strikes, 'five', runs)),
+  'Use everyone\'s colours, and nothing else': wins(rate(colours(), 'five', runs)),
+  'Pass, shine the missing colour, strike together': wins(rate(colours({ glass: true }), 'five', runs)),
+  'Keep the lantern covered': wins(rate(colours({ cover: true }), 'five', runs)),
+})
+const SUPPER = FIVE.map(one => bond(one.id, 2))
+const evenings = (runs: number): Table => {
+  const row = (more: Partial<Order>) => wins(rate(careful(), 'masks', runs, more))
+  return {
+    'None of it': row({}), 'You worked late': row({ noticed: true }), 'Supper for six': row({ bonds: SUPPER }),
+    'An evening in with one of them': row({ bonds: FIVE.map(one => bond(one.id, one.id === 'gale' ? 4 : 1)) }),
+  }
+}
+const talking = (runs: number): Table => {
+  const row = (player: Player) => { const got = nights(player, runs); return [pct(got.reach), got.light, pct(got.heart)] }
+  return { 'Always strike together': row(careful()), 'Always talk, and guess': row(careful({ talk: 'guess' })), 'Always talk, and read them right': row(careful({ talk: 'read' })) }
+}
+const night = (runs: number): Table => {
+  const row = (player: Player, ...more: [Parameters<typeof nights>[2]?, Parameters<typeof nights>[3]?]) => { const got = nights(player, runs, ...more); return got.reach ? [pct(got.reach), got.light, pct(got.heart)] : [0, null, null] }
+  return {
+    'Only striking': row(strikes), 'Your five\'s own colours, no passing or glass': row(colours()),
+    'Caught from behind four times in ten': row(careful(), n => (n % 5 < 2 ? 'caught' : 'met')), 'Meeting them head on': row(careful()),
+    'The same, after working late': row(careful(), undefined, { noticed: true }), 'Flashing half of them': row(careful(), n => (n % 2 ? 'flash' : 'met')), 'Meeting them head on, after supper for six': row(careful(), undefined, { bonds: SUPPER }),
+  }
+}
+
+/** Forty made-up teams, shaped like the real cast, with nothing of their own switched on yet. */
+const TEAMS = (() => { const { sheets, teams } = cast(1); return teams.map(team => team.map(id => fighterOf(id, sheets[id]!))) })()
+const plainly = ({ flourish: _, ...one }: HeroSpec): HeroSpec => one
+const all = careful({ parts: true })
+/** The same fights for all forty, with something changed about each woman: how often own colours win against three, and how
+ * often a player who uses everything beats the Herald. */
+export function across(change: (one: HeroSpec) => HeroSpec, runs: number): [number, number] {
+  const rows = TEAMS.map(team => { const heroes = team.map(change), panes = panesFor(team); return [rate(colours(), 'five', runs, { heroes, panes }).won, rate(all, 'masks', runs, { heroes, panes }).won] as const })
+  return [pct(mean(rows.map(([a]) => a))), pct(mean(rows.map(([, b]) => b)))]
+}
+const side = (one: HeroSpec, up: 0 | 1): Petal[] => [PETALS[one.style][up], PETALS[one.part][up], PETALS.strike[up], PETALS.stand[up], PETALS.full[up]]
+const hers = (runs: number): Table => ({
+  'Nothing of her own yet': across(plainly, runs), 'Her flourish': across(one => one, runs),
+  'Every petal\'s first side': across(one => ({ ...plainly(one), petals: side(one, 0) }), runs), 'Every petal\'s second side': across(one => ({ ...plainly(one), petals: side(one, 1) }), runs),
+})
+const teams = (runs: number): Table => {
+  const spread = (of: (heroes: HeroSpec[], panes: ReturnType<typeof panesFor>) => number) => { const list = TEAMS.map(team => pct(of(team, panesFor(team)))).sort((a, b) => a - b); return [list[3]!, mean(list), list[36]!] }
+  return {
+    'All five against three': spread((heroes, panes) => rate(careful(), 'five', runs, { heroes, panes }).won), 'The Herald': spread((heroes, panes) => rate(all, 'masks', runs, { heroes, panes }).won),
+    'Reaching the square': spread((heroes, panes) => nights(all, Math.ceil(runs / 3), undefined, { heroes, panes }).reach),
+  }
+}
+
+/** How far each flourish moves the Herald's odds, in points, for the one woman in each team who can have it. */
+export function flourishes(runs: number): Record<string, number> {
+  const [, base] = across(plainly, runs)
+  return Object.fromEntries(PARTS.flatMap(part => FLOURISHES[part].map(flourish => [flourish, across(one => (one.part === part ? { ...one, flourish } : plainly(one)), runs)[1] - base] as const)))
+}
+
+export const TABLES = { first, five, evenings, talking, night, hers, teams } satisfies Record<string, (runs: number) => Table>
+/** How many times the page says each was tried. */
+export const RUNS: Record<keyof typeof TABLES, number> = { first: 2000, five: 400, evenings: 250, talking: 150, night: 150, hers: 20, teams: 40 }

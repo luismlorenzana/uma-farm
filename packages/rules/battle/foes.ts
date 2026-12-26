@@ -1,0 +1,93 @@
+// What a foe does with her move: who she looks at, how she hits, and who stands in the way.
+import { fits, flair, hitting, pick, put, roll, spend, standing, taking, tick, type Fight, type Foe, type Hero } from './fight'
+import { fell, fill, gutter, land } from './hits'
+import { NUMBERS as N } from './numbers'
+
+const F = N.flourish
+
+/** Who she'll go for next: the lantern, the Heroine her colour hurts most, or anybody. Never `not`, if she has a choice. */
+export function look(fight: Fight, foe: Foe, not?: string): string {
+  if (foe.plan === 'swing' || roll(fight) < foe.greed) return 'lantern'
+  const all = standing(fight.heroes).filter(hero => hero.id !== not), seen = all.filter(hero => hero.flourish !== 'unseen'), up = seen.length ? seen : all, prey = up.find(hero => fits(foe.element, hero))
+  return prey && !fight.gentle && roll(fight) < 0.5 ? prey.id : up.length ? pick(fight, up).id : 'lantern'
+}
+
+export function act(fight: Fight, foe: Foe): void {
+  foe.startled = false; foe.spotted = null
+  if (foe.dazzled) { foe.dazzled = false; foe.wary = true; fight.events.push({ is: 'rise', who: foe.id }); return }
+  if (foe.wary) { foe.wary = false; fight.events.push({ is: 'open', who: foe.id }) }
+  if (foe.trouble === 'dozing') { foe.trouble = foe.by = null; fight.events.push({ is: 'doze', who: foe.id }); return }
+  const hurt = (foe.trouble === 'cracked' ? N.crack : 0) + (foe.stung && Object.keys(foe.states).length ? F.stings : 0)
+  if (hurt) {
+    foe.health = Math.max(0, foe.health - hurt); fight.events.push({ is: 'crack', who: foe.id, amount: hurt, left: foe.health })
+    if (!foe.health) { fell(fight, foe); return }
+  }
+  if (foe.trouble === 'blinded' && foe.plan !== 'swing') foe.aim = pick(fight, ['lantern', ...standing(fight.heroes).map(hero => hero.id)])
+  if (foe.plan === 'swing') {
+    foe.swinging = !foe.swinging
+    if (foe.swinging) fight.events.push({ is: 'swing', by: foe.id })
+    else { fight.tally.blows++; reach(fight, foe, 'blow') }
+  } else if (foe.plan === 'storm' && foe.bolt) {
+    // Lightning for whoever last held the light. Behind her last mask it's wild, and finds somebody else too.
+    const first = standing(fight.heroes).find(hero => hero.id === fight.marked) ?? pick(fight, standing(fight.heroes)), others = standing(fight.heroes).filter(hero => hero !== first)
+    for (const at of foe.mask === foe.masks!.length - 1 && others.length ? [first, pick(fight, others)] : [first]) if (at.health > 0 && foe.health > 0) { foe.aim = at.id; reach(fight, foe, 'bolt') }
+  } else if (reach(fight, foe, 'nip') && fight.light.now > 0 && standing(fight.heroes).length && foe.health > 0) {
+    // She knocked somebody down through her weakness, so she goes again too, for somebody else.
+    fight.events.push({ is: 'foe-again', who: foe.id }); foe.aim = look(fight, foe, foe.aim); reach(fight, foe, 'nip')
+  }
+  if (foe.plan === 'storm') foe.bolt = !foe.bolt
+  if (foe.trouble && --foe.troubled <= 0) foe.trouble = foe.by = null
+  tick(foe); if (!Object.keys(foe.states).length) foe.stung = false
+  foe.aim = look(fight, foe)
+}
+
+/** One attack: whoever stands in front takes half. True when it knocked a Heroine down. */
+function reach(fight: Fight, foe: Foe, is: 'nip' | 'blow' | 'bolt'): boolean {
+  if (fight.ward === foe.element) { fight.ward = null; fight.events.push({ is: 'ward', by: foe.id, element: foe.element }); return false }
+  const up = standing(fight.heroes), from = foe.trouble && fight.heroes.find(hero => hero.id === foe.by)
+  const power = (is === 'bolt' ? foe.masks![foe.mask]!.bolt : foe.power) * hitting(foe) * (from && flair(fight, from, 'confuses', foe) ? F.confuses : 1)
+  if (foe.aim !== 'lantern' && !up.some(hero => hero.id === foe.aim)) foe.aim = 'lantern'
+  const at = foe.aim, aimed = up.find(one => one.id === at), guard = aimed?.guards.includes(at) ? aimed : up.find(hero => hero.guards.includes(at))
+  const tell = (on: string, amount: number, left: number) => fight.events.push(is === 'blow' ? { is, by: foe.id, on, amount, left } : { is, by: foe.id, at, on, amount, left })
+  if (!guard && !aimed) {
+    const wall = up.find(hero => hero.guards.length && hero.flourish === 'rampart')
+    if (wall) flair(fight, wall, 'rampart')
+    const amount = Math.round(power * (fight.lantern.drawn ? N.drawn : 1) * (wall ? F.rampart : 1))
+    fight.light.now = Math.max(0, fight.light.now - amount); tell('lantern', amount, fight.light.now)
+    return false
+  }
+  const weak = !guard && !fight.gentle && fits(foe.element, aimed!), full = Math.round(power * (weak ? N.weakness : 1) * (guard ? 1 : taking(aimed!)))
+  // Somebody who loves her won't watch her go out: once a fight she takes the blow herself.
+  const saver = !guard && full >= aimed!.health + aimed!.shield ? up.find(one => one !== aimed && !one.dazzled && !one.did.save && (one.flourish === 'steps-in' || (one.perks.friend && (one.part === 'guard' || one.part === 'support')))) : undefined
+  if (saver) { saver.did.save = true; flair(fight, saver, 'steps-in', aimed); fight.events.push({ is: 'saved', who: at, by: saver.id }); fight.moments.push({ kind: 'saved-her', by: saver.id, whom: at }) }
+  const hero = guard ?? saver ?? aimed!, amount = guard || (saver && saver.flourish !== 'steps-in') ? Math.round(power * N.guard * taking(hero)) : saver ? Math.round(power * taking(saver)) : full
+  hurt(fight, hero, amount, left => tell(hero.id, amount, left))
+  if (is === 'bolt' && !guard) fight.tally.bolts++
+  if (guard) standsBefore(fight, guard, aimed, foe)
+  let floored = false
+  if (!hero.health) { gutter(fight, hero); for (const one of standing(fight.foes)) if (one.aim === hero.id) one.aim = look(fight, one) }
+  else if (weak && !saver && !hero.dazzled && !spend(fight, hero, 'footing')) { hero.dazzled = floored = true; hero.guards = []; fight.events.push({ is: 'floored', who: hero.id }) }
+  if (guard?.answers && guard.health > 0) { land(fight, guard, foe, guard.answers, 'answer', null); if (foe.health > 0 && !guard.once.includes('exposes') && flair(fight, guard, 'exposes', foe)) { guard.once.push('exposes'); put(fight, guard.id, foe, 'bare', 2) } }
+  const left = standing(fight.heroes)
+  if (floored && left.length > 1 && left.every(one => one.dazzled)) { fight.light.now = Math.max(0, fight.light.now - N.dark); fight.events.push({ is: 'dark', amount: N.dark, left: fight.light.now }) }
+  return floored
+}
+
+/** She takes it: what's on top of her health first. Some of them won't go out the first time. */
+function hurt(fight: Fight, hero: Hero, amount: number, tell: (left: number) => void): void {
+  const soaked = Math.min(hero.shield, amount)
+  hero.shield -= soaked
+  const left = Math.max(0, hero.health - (amount - soaked))
+  const stays = left === 0 && ((fight.light.now > fight.light.most * F.anchored && flair(fight, hero, 'anchored')) || spend(fight, hero, 'clings'))
+  hero.health = stays ? 1 : left
+  tell(hero.health); fill(fight, hero, 'hurt')
+}
+/** What standing in front does for whoever's behind her. */
+function standsBefore(fight: Fight, guard: Hero, aimed: Hero | undefined, foe: Foe): void {
+  fill(fight, guard, 'cover')
+  if (aimed && aimed !== guard) {
+    if (flair(fight, guard, 'feeds', aimed)) aimed.breath = Math.min(aimed.most.breath, aimed.breath + F.feeds)
+    if (flair(fight, guard, 'shelters', aimed)) aimed.health = Math.min(aimed.most.health, aimed.health + F.shelters)
+  }
+  if (aimed !== guard) fight.moments.push(aimed ? { kind: 'covered', by: guard.id, whom: aimed.id } : { kind: 'covered', by: guard.id, foe: foe.thing })
+}
