@@ -1,9 +1,10 @@
 # The Hollow · Uma Farm's RPG
 
-> **Status: 21 December 2026. A whole night out is built** and playable ([how to open it](#whats-built)): three streets and
-> a square, six fights and a boss, on one lantern, with your bonds in it. The rest is still a definition. It says what the night half of the new Uma Farm is, for `/next/rpg`. The live game's Hollow stays as it is. Calls are numbered
-> HR1–HR34 so you can answer by number. The built fights' numbers come from their real rules. The others are starting points,
-> checked with a small model (`node docs/rpg/model.mjs`), not with a player. **Sound is off for now,** as you asked.
+> **Status: 26 December 2026. The battle spec of the new Uma Farm,** accepted by the owner on 25 December. Its rules are
+> numbered HR1–HR34. [What's built](#whats-built) says which of them already run: the rules are in `packages/rules/battle`,
+> and the screens wait in `harvest/rpg/` for the packets that take them. The numbers of what's built come from its real
+> rules. The others are starting points, checked with a small model (`node docs/rpg/model.mjs`), not with a player.
+> **The game ships silent:** sound is parked ([uma-platform #253](https://github.com/luismlorenzana/uma-platform/issues/253)).
 
 > **This page is the fight's rules.** What the Hollow is, who the covens are and what they want, and the Bloom are the
 > Farm's own canon in the private uma-canon workspace: `games/farm/battle.md`, `games/farm/foes.md` and
@@ -27,23 +28,22 @@
 
 <!-- figure: battle -->
 
-## Why change it
+## Why it changed
 
-I ran a simple player through all 120 fights in the live book, using the live rules. It hits a weakness when it can, takes
-every extra turn, and otherwise hits whoever is weakest. It never guards, passes the light or uses a technique.
+The old game's Hollow had the right ideas and no game in them yet. A simple player ran all 120 of its fights by its own
+rules. It hit a weakness when it could, took every extra turn, and otherwise hit whoever was weakest. It never guarded,
+passed the light or used a technique.
 
-| Today's Hollow | One Heroine (50 fights) | Five Heroines (70 fights) |
+| The old Hollow | One Heroine (50 fights) | Five Heroines (70 fights) |
 |---|---|---|
 | **Won** | 50 | 70 |
 | **Won within two rounds** | 27 | 64 |
 | **Won without losing any health or light** | 27 | 68 |
 
-So the ideas are right and the game isn't there yet. There's no reason to guard, pass or spend anything, because hitting
-the weakness once is the whole fight.
+There was no reason to guard, pass or spend anything, because hitting the weakness once was the whole fight.
 
 **The second problem is colour.** Each Heroine has one element and a five has five different ones, but there are ten. A
-random five can hit one given foe's weakness about half the time, and every foe in a group of three 13% of the time. In
-the live book, five of the first ten parties can't hit at least one of their own city's two covens. One can't hit either.
+random five can hit one given foe's weakness about half the time, and every foe in a group of three 13% of the time.
 
 ## How the Hollow fight works
 
@@ -145,7 +145,7 @@ there from the start. The rest are ones you mended by day.
 ### Turn order
 
 **HR8. A visible turn line, by pace.** Heroines and foes act in one mixed order, and the next eight show along the top.
-Today your whole side acts and then theirs does. A mixed line makes order matter: you can knock a foe down *before* she
+A mixed line makes order matter: you can knock a foe down *before* she
 moves. It also keeps the Farm apart from Quest, where each side takes its turn (the canon's combat page asks for that).
 
 ### On her turn
@@ -174,7 +174,7 @@ element does half.
 who's already Dazzled does a quarter more damage and gives no Kindle.
 
 **HR13. A foe who's just been Dazzled is Wary.** Until she has acted once more, a weakness still hurts her but can't Dazzle
-her. Without it, one good hit a round means she never moves, which is what happens today.
+her. Without it, one good hit a round means she never moves.
 
 **HR14. Foes can do it too.** Hit a Heroine with her opposite and she's Dazzled, and the foe acts again, on somebody else. She still gets her
 own turn, but until then she can't take the light or cover anyone. If all five are Dazzled, the dark closes in and the
@@ -200,7 +200,7 @@ one again starts its three turns over.
 
 ### Passing the light
 
-**HR16. She can pass a Kindle to anyone standing.** Today it only goes to a friend who has already acted. The friend acts
+**HR16. She can pass a Kindle to anyone standing,** not only to a friend who has already acted. The friend acts
 at once and keeps her own turn too. Each Heroine holds the light once in a chain.
 
 | In the chain | The first | After one pass | After two | After three | After four |
@@ -238,8 +238,7 @@ reaches a Full Bloom.
 | **Ask** | Talk to one of them (below) |
 | **Not yet** | Keep the Kindle and carry on |
 
-It needs two Heroines on their feet. Today it costs two Focus and works once a fight, which makes the best moment in the
-game a rare one.
+It needs two Heroines on their feet. The best moment in the game should never be a rare one.
 
 ### Asking
 
@@ -265,8 +264,7 @@ eight-round limit goes.
 ## The first fight
 
 Every new game is held to [its first ten minutes](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md#the-first-ten-minutes):
-by minute five you've won a fight you could have lost, against a foe you can see, using the game's own trick. Today no
-foe is drawn, the first fights win themselves, and nothing explains a word.
+by minute five you've won a fight you could have lost, against a foe you can see, using the game's own trick.
 
 **HR31. The first fight is her opening, and she's alone with you.** It works for any Heroine you start with, because the
 foes take the opposite of whatever colour she has.
@@ -324,8 +322,7 @@ she saw ("It winds up first. Get it *then*"), and the fight starts again in two 
 | **After your third Full Bloom** | Talking | One of them speaks first | Ask |
 | **The first Lieutenant** | Masks, and her coven's rule | Her first mask does the rule gently | Her coven's name |
 
-**HR33. No fight has a lone foe, unless she's a boss.** With one foe there's nobody to go again on. Today 63 of the 120
-fights have one. And every foe is drawn, always: a stand-in picture until hers is ready, never a card with a name.
+**HR33. No fight has a lone foe, unless she's a boss.** With one foe there's nobody to go again on. And every foe is drawn, always: a stand-in picture until hers is ready, never a card with a name.
 
 ## What each Heroine brings
 
@@ -396,11 +393,11 @@ her Spark lights them. An empty Spark leaves her at her base and never below it.
 | **Dating** | **Radiant.** She has 15% more health and hits 15% harder |
 | **True Love** | **Duo Bloom.** When her Colour is full, she can spend it with your lantern: one enormous strike, once a fight, in a picture of her lit by your lantern. You're never drawn |
 
-**HR27. Anyone can pass the light from the first night.** Today's code already allows it. Trusted makes it better instead
+**HR27. Anyone can pass the light from the first night.** Trusted makes it better instead
 of unlocking it, because the best part of the fight shouldn't wait for the middle of a romance.
 
 **HR28. What a night costs her:** 2 Spark a fight, 10 for a boss, 20 for a Duo Bloom. A full night with a boss is about 22,
-so a talk and a meal (30 today) cover it, and one evening together covers four or five nights. It never costs more than
+so a talk and a meal (30) cover it, and one evening together covers four or five nights. It never costs more than
 she has.
 
 **What the night gives back:** moments, not points. "She covered the lantern three times", "her first Full Bloom", "she
@@ -476,6 +473,7 @@ not a list. Beaten, she's freed, never killed, and gives you her glass.
 | **When you lose** | **Try again** from the start of the fight or from the mask you'd reached, exactly as you were. Or go back to the last lamp. Everything you found stays yours; only the run starts over |
 | **What it never costs** | A day, a bond, a thing you found, or a Heroine |
 | **Easy fights** | **Rush:** double speed, and they strike on their own until something needs you |
+| **How hard a new boss is** | On Normal, a player who plays well beats her about three times in four, with an instant retry |
 | **After two losses to the same boss** | One of your five says what she's noticed. A real hint, in words |
 
 **The model's numbers.** 2,000 nights for each kind of player: three streets of two fights, then a boss with three masks.
@@ -490,7 +488,7 @@ Dazzle a Heroine and act again, so a real player has more trouble.
 | **Light left on arrival** | 50 | 51 | 64 |
 | **Boss beaten, once there** | 33% | 56% | 84% |
 
-"Plain" hits the weaknesses it holds and nothing else: the player who beats everything today. That's the change I want.
+"Plain" hits the weaknesses it holds and nothing else: the player who beat everything in the old game.
 Playing well should matter, and preparing should matter more. Solo fights, like her opening, have one Heroine against one or two
 foes: she Kindles herself, and your lantern is her partner.
 
@@ -548,9 +546,8 @@ motion on, holds stay and shakes and tilts go.
 - **By day** the city has radio pop. **In the streets** it's a slow music box over a soft beat. **In a fight** the same tune
   comes back fast, with a voice.
 - **Each pass in a chain adds a layer** and lifts the chime one note, so a perfect chain sounds like a phrase finishing.
-- **Everything works with the sound off.** Plenty of phones are muted. It's how the game plays today: sound is parked until
-  you want it, behind one switch (`SOUND` in `apps/web/src/rpg/sound.ts` on the dev page, the shell's `hasSound` in the
-  game), and there's no mute button until it's on.
+- **Everything works with the sound off.** Plenty of phones are muted, and the game ships silent. Sound is parked behind the
+  shell's one switch (`hasSound`), and there's no mute button until it's on.
 
 **HR34. These are the moments that need a sound.** The engine plays them and Stand-in Art makes them. "First" means the
 playable piece needs it. Every chime is a note of D minor pentatonic, and the fight music stays in D minor, so they always
@@ -613,7 +610,7 @@ fit together. Nobody speaks: there are no recorded voices.
 
 ## Kept, changed and dropped
 
-| | Today's Hollow and the canon | Here | Why |
+| | The old Hollow | Here | Why |
 |---|---|---|---|
 | **Kept** | Ten elements in five opposed pairs; each foe's weakness is her opposite | The same | It's clear, and the covens are built on it |
 | **Kept** | Dazzled, Kindle, pass the light, Full Bloom, Duo Bloom, guttered, rekindle | The same words | They're good words |
@@ -632,37 +629,22 @@ fit together. Nobody speaks: there are no recorded voices.
 | **Dropped** | Eight rounds and out | The lantern's Light | One reason to lose, and you can see it |
 | **Dropped** | Shields to break | Masks, on bosses only | Shields are Quest's |
 | **Dropped** | Blades and charms from farm iron | Keepsakes and suppers | No gear ladder for 200 women |
-| **New** | Nothing like them today | Glass, openings, Wary, asking, Colour, exploring, lamps, the mirror | They turn one trick into a game |
+| **New** | Nothing like them | Glass, openings, Wary, asking, Colour, exploring, lamps, the mirror | They turn one trick into a game |
 
-## What I need from the other tracks
+## What comes from elsewhere
 
-Life has settled the rest: it holds the perk lights for all three games (Friend above 0, Trusted above 25, Dating above 50,
-True Love above 75), and gives the Mayor's work by day a home. A night in progress lives in the Hollow's own part of the save.
+Life holds the perk lights for all three games (Friend above 0, Trusted above 25, Dating above 50, True Love above 75), and
+gives the Mayor's work by day a home. A night in progress lives in the Hollow's own part of the save.
 
-| Track | What | Why |
-|---|---|---|
-| **Engine** | Sounds by name, ready before the fight opens, with music in layers that can join and leave on the beat | A hit's sound has to land with its frame |
-| **Engine** | A new game that goes straight into her opening | The first fight has to end before minute five |
-| **Stand-in story** | The first fight's few lines, then asks (four moods, three answers), offers, lamp talk, hints after a loss | They're short, funny and many |
-| **Stand-in art** | Battle figures with five poses (ready, strike, cast, hurt, kneel), her day clothes and her Bloom, a finishing picture, ten element shapes | The fight reads by pose |
-| **Stand-in art** | Six lost things to fight, small and big, each able to wind up, fall and go home | No foe is ever a card with a name |
-| **Stand-in art** | [The sounds](#the-sound), after the battle figures | |
-| **The Farm's book** | Each Heroine's element, way of fighting and part, for all 200 | The live book has 50 |
-| **The canon** | The combat page, once you've reacted | It describes today's Focus, once-a-round Kindle and eight rounds |
+| What | Where from |
+|---|---|
+| **Each Heroine's bond,** its bar and its lit perks | The shared contract ([uma-platform #283](https://github.com/luismlorenzana/uma-platform/issues/283)) |
+| **Each Heroine's row:** element, way of fighting, part, habit and flourish, for all 200 | The pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) |
+| **The words:** the first fight's few lines, asks (four moods, three answers), offers, lamp talk, hints after a loss | The golden texts ([uma-platform #294](https://github.com/luismlorenzana/uma-platform/issues/294)), then the book ([#285](https://github.com/luismlorenzana/uma-farm/issues/285)) |
+| **The pictures:** battle figures with five poses (ready, strike, cast, hurt, kneel), her day clothes and her Bloom, a finishing picture, ten element shapes, and lost things small and big, each able to wind up, fall and go home | The art library ([uma-platform #280](https://github.com/luismlorenzana/uma-platform/issues/280)). No foe is ever a card with a name |
+| **[The sounds](#the-sound)** | Parked ([uma-platform #253](https://github.com/luismlorenzana/uma-platform/issues/253)) |
 
-## The first playable piece
-
-At `/next/rpg`, loaded on demand and not linked from the live game, with invented names and stand-in art:
-
-- [the first fight](#the-first-fight), from a grey street to a win, inside three minutes of opening it;
-- one region to explore: three short streets and a heart, with the lantern raised or lowered, catching and being caught;
-- three different fights: one that teaches the chain, one your five can't answer without glass, one that goes for the
-  lantern;
-- a boss with three masks and Storm's rule, and an offer when a mask cracks;
-- five Heroines with different parts, a flourish and two petals to choose for each;
-- six panes of glass, asking, one lamp to mend, and a small "how was your evening?" that sets their bonds, so you can feel
-  the difference;
-- winning, losing, trying again, and closing the app in the middle.
+## Where it stands
 
 The rules are pure and seeded, `(state, command) → state`, and every fight can be replayed from its commands in a test.
 
@@ -688,8 +670,8 @@ That's 400 tries each, by a simple player in code.
 that is. She acts twice a round. A cracked mask brings all five in at once, then she leans in with an offer: rest the lantern
 for its glass, or mend everyone for their Breath. Lose, and you can go back to the mask you'd reached.
 
-**Your bonds, at night.** Until Uma Life's real days are here, the fight starts by asking how your evening was. Its answer
-is what you bring down with you:
+**Your bonds, at night.** The fight reads what the day brought: each one's bond, and whether you noticed by day what a coven
+woman lost. Life sends both. Here is what three different evenings do:
 
 | Your evening | What it does in the fight | You win on Normal | Rounds |
 |---|---|---|---|
@@ -751,37 +733,39 @@ the end, which you can't walk past. The Herald waits in the square after them.
 | **Flashing half of them**, playing carefully | Always | 84 | 79% |
 | **Meeting them head on, after supper for six** | Always | 84 | 99% |
 
-**Not built yet:** flourishes and petals, keepsakes, suppers, side doors, a lamp you mend by day, and freeing the
-weakest ones with a flash. Going home and coming back starts a new night at the first street.
+**Flourishes and petals** (HR22, HR25) have started: five flourishes, one for each part so far, and two of her five petals,
+her colour's and her part's. They work, and they aren't balanced yet. 300 fights each on Normal, with no bonds:
 
-**To play it,** start the preview's `farm-web` (or `pnpm web`) and open `http://localhost:5194/src/rpg/dev.html`. On a phone
-on the same Wi-Fi, use the Mac's address in place of `localhost`. It isn't in the built game: `/next/rpg` opens it once the
-engine's shell lands here. Pick **A night out**, or
-a fight by itself. Her opening brings the next of five invented Heroines each time you win it.
+| The same players | Without them | With each petal's first side | With each petal's second side |
+|---|---|---|---|
+| **All five against three:** everyone's own colours, and nothing else | 58% | 100% | 58% |
+| **All five against three:** only striking | Never | Never | Never |
+| **The Herald:** a careful player | 62% | 78% | 25% |
+
+The first side should leave a fight as hard as it was, so its numbers come down before anybody meets them.
+
+**What's left,** and who takes it:
+
+| What | Packet |
+|---|---|
+| The other 43 flourishes, three petals, seven habits, the sixth part's place, keepsakes, the lantern's rank, wide, ward and deep glass, and nine covens' rules | [#277](https://github.com/luismlorenzana/uma-farm/issues/277), [#279](https://github.com/luismlorenzana/uma-farm/issues/279) |
+| The screens, on the shared shell | [#278](https://github.com/luismlorenzana/uma-farm/issues/278) |
+| Suppers, side doors, a lamp you mend by day, freeing the weakest with a flash, camp, and coming back to the street you left | [#280](https://github.com/luismlorenzana/uma-farm/issues/280) |
+| Her opening as the game's first ten minutes | [#284](https://github.com/luismlorenzana/uma-farm/issues/284) |
+
+**Where this page and the canon differ, the canon wins.** Two places to settle when the rules are finished: the canon's
+`games/farm/power.md` gives a team five parts and this page lists six, and it works farm goods into her charm at camp,
+which this page doesn't have yet.
 
 | To change | Where |
 |---|---|
-| **How hard it is** | `packages/domain/src/rpg/numbers.ts`: every number, and what Stroll, Normal and Hard do. The tests say what has to stay true |
-| **The look** | `apps/web/src/rpg/theme.ts`: element colours and shapes, the interface's colours, how long a hit holds |
-| **The words** | `apps/web/src/rpg/words.ts` |
-| **The streets** | `packages/domain/src/rpg/streets.ts`: what stands where, and each beat. The tests check you can walk everywhere |
+| **How hard it is** | `packages/rules/battle/numbers.ts`: every number, and what Stroll, Normal and Hard do. The tests say what has to stay true |
+| **The streets** | `packages/rules/battle/streets.ts`: what stands where, and each beat. The tests check you can walk everywhere |
 | **A night's Light** | `NIGHT` and `STREET_FIGHTS` in `numbers.ts`, and how lost things notice you in `NUMBERS.streets` |
-| **The bonds** | `bonds` and `ring` in `numbers.ts`. Who has which light comes from Uma Life |
-| **The sound** | `SOUND` in `apps/web/src/rpg/sound.ts`, on or off |
-| **The glass** | `shine` in `packages/domain/src/rpg/battle.ts`, one rule. Give a fight no panes and it plays without |
-
-**Stand-ins to replace:** the figures are paper drawings made in code (`art/paper.ts`); the lamps' and the table's lines
-(`words.ts`), once the stories have their own; and the evening's three answers (`Evening.tsx`), once Uma Life sends real
-bonds. A Heroine from the game's own content already keeps her own id and name (`name` on the host), in a stand-in's look.
-
-## What needs your taste
-
-1. **The glass (HR17, HR18).** You colour the fight without fighting. It gives the Mayor a direct tactical choice while
-   keeping the promise that the Mayor never throws a punch. The other way is simpler: your five's own colours, and
-   some fights you can't answer.
-2. **The look.** Stained glass on grey. Does the frame at the top feel like yours, or should it be louder?
-3. **How hard.** On Normal, I'd have a careful player beat a new boss about three times in four, with an instant retry. Tell
-   me if you'd rather win nearly always.
+| **The bonds** | `bonds` and `ring` in `numbers.ts`. Who has which light comes from Life |
+| **The glass** | `shine` in `packages/rules/battle/battle.ts`, one rule. Give a fight no panes and it plays without |
+| **The look** | `harvest/rpg/theme.ts`: element colours and shapes, the interface's colours, how long a hit holds |
+| **The words** | `harvest/rpg/words.ts`, all stand-ins |
 
 ## Canon references
 

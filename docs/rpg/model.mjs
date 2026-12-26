@@ -1,5 +1,5 @@
 // A small model of the battle in definition.md, to check its numbers before the game is built: `node docs/rpg/model.mjs`.
-// It isn't the game. The real rules replace it piece by piece, with replay tests: packages/domain/src/rpg has the first fight. Nothing here reads a save or original-game content.
+// It isn't the game. The real rules replace it piece by piece, with replay tests: packages/rules/battle. Nothing here reads a save or original-game content.
 const OPPOSITE = { flame: 'frost', frost: 'flame', radiance: 'shade', shade: 'radiance', storm: 'tide', tide: 'storm', gale: 'thorn', thorn: 'gale', steel: 'dream', dream: 'steel' }
 const ELEMENTS = Object.keys(OPPOSITE)
 
