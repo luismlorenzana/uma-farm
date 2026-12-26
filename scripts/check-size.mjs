@@ -14,6 +14,10 @@ export const LAZY_MODULES = [
   'uma-stage/dist/esm/world/build.js',
   'uma-stage/dist/esm/sprites/actor.js',
   '@firebase/auth/dist/',
+  // The Hollow: its rules load as the game opens, and its screens when somebody's about to fight.
+  'packages/rules/battle/battle.ts',
+  'apps/web/src/battle/Fight.tsx',
+  'apps/web/src/battle/stage/arena.ts',
 ]
 
 export function entrySrc(html) {

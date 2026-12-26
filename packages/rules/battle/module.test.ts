@@ -101,3 +101,35 @@ describe('what each of them keeps', () => {
     expect(readyFor(state, 'sun', { element: 'radiance', style: 'blade', part: 'guard', habit: 'cover', flourish: 'feeds' })).toMatchObject({ keepsakes: ['quick'], flourish: 'feeds', health: N.parts.guard.health })
   })
 })
+
+describe('the lantern packs itself', () => {
+  const state: RpgState = { ...startRpg(), glass: ['gale', 'flame-wide', 'shade', 'dream', 'tide'] }, going = { heroes: [{ element: 'gale' as const }, { element: 'flame' as const }] }
+  it('with colours nobody has, and first of all with what answers her', () => {
+    expect(lanternPanes(state)).toEqual(['gale', 'flame-wide', 'shade'])
+    expect(lanternPanes(state, going)).toEqual(['shade', 'dream', 'tide'])
+    expect(lanternPanes(state, { ...going, meeting: ['storm'] })).toEqual(['tide', 'shade', 'dream'])
+  })
+  it('until you choose', () => { expect(lanternPanes({ ...state, held: ['gale'] }, { ...going, meeting: ['storm'] })).toEqual(['gale']) })
+})
+describe('what a story asks for', () => {
+  const over = (state: RpgState, how: 'won' | 'lost'): RpgState => ({ ...state, fight: { ...state.fight!, now: { ...state.fight!.now, over: how } } })
+  it('teaches a thing once, and counts the Full Blooms', () => {
+    const met = applyRpg(applyRpg(startRpg(), { type: 'rpg/met', ideas: ['pass', 'glass', 'pass'] }), { type: 'rpg/met', ideas: ['glass', 'guard'] })
+    expect(met.met).toEqual(['pass', 'glass', 'guard']); expect(applyRpg(met, { type: 'rpg/met', ideas: ['guard'] })).toBe(met)
+    const begun = applyRpg(startRpg(), { type: 'rpg/begin', order: order('five') }), now = { ...begun.fight!.now, offer: true, foes: begun.fight!.now.foes.map(foe => ({ ...foe, dazzled: true })) }
+    expect(applyRpg({ ...begun, fight: { ...begun.fight!, now } }, { type: 'rpg/move', move: { do: 'bloom' } }).blooms).toBe(1)
+  })
+  it('opens a story\'s fight over another story\'s that was left in the middle, and nothing else', () => {
+    const begin = (state: RpgState, of?: string) => applyRpg(state, { type: 'rpg/begin', order: order('five'), ...(of && { of }) }), first = begin(startRpg(), 'party/1/lost/road')
+    expect(begin(first, 'party/2/lost/road').fight!.of).toBe('party/2/lost/road')
+    expect(() => begin(first, 'party/1/lost/road')).toThrow('a fight on already'); expect(() => begin(first)).toThrow('a fight on already')
+  })
+  it('remembers how many parts of a chapter\'s fight are won, and only what\'s won', () => {
+    const node = 'home/x/node/objective', begin = (state: RpgState, of: string) => applyRpg(state, { type: 'rpg/begin', order: order('five'), of })
+    const first = applyRpg(over(begin(startRpg(), node), 'won'), { type: 'rpg/leave' }); expect(first.front).toEqual({ id: node, won: 1 })
+    const lost = applyRpg(over(begin(first, node), 'lost'), { type: 'rpg/leave' }); expect(lost.front).toEqual(first.front)
+    const tried = applyRpg(over(begin(first, node), 'lost'), { type: 'rpg/again' }); expect(tried.fight).toMatchObject({ of: node, tries: 2 })
+    expect(applyRpg(over(tried, 'won'), { type: 'rpg/leave' }).front!.won).toBe(2); expect(first.fought).toEqual(order('five').party)
+    expect(applyRpg(over(begin(first, 'party/1/lost/road'), 'won'), { type: 'rpg/leave' }).front).toEqual({ id: 'party/1/lost/road', won: 1 })
+  })
+})

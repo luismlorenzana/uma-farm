@@ -2,8 +2,9 @@
 
 > **Status: 26 December 2026. The battle spec of the new Uma Farm,** accepted by the owner on 25 December. Its rules are
 > numbered HR1–HR34. [What's built](#whats-built) says which of them already run: the rules are in `packages/rules/battle`,
-> and the screens wait in `harvest/rpg/` for the packets that take them. The odds come from simple players in code, playing
-> the real rules, and a test holds this page to them (`pnpm --filter @farm/rules simulate`). No person has tuned them yet.
+> the fight's screens in `apps/web/src/battle`, and the streets wait in `harvest/rpg/` for the packet that takes them. The odds
+> come from simple players in code, playing the real rules, and a test holds this page to them
+> (`pnpm --filter @farm/rules simulate`). No person has tuned them yet.
 > **The game ships silent:** sound is parked ([uma-platform #253](https://github.com/luismlorenzana/uma-platform/issues/253)).
 
 > **This page is the fight's rules.** What the Hollow is, who the covens are and what they want, and the Bloom are the
@@ -233,7 +234,8 @@ A perfect chain takes all five of them. Finding it is the puzzle of every fight.
 | **Draw in** | 0 | The lantern takes half damage until the next round |
 
 **HR18. Glass is what you collect.** Your lantern holds three panes at first, and one more at its tenth, twentieth and
-thirtieth rank. You choose which before you go down. Each of the ten elements has four, and a fifth kind is somebody's own:
+thirtieth rank. You choose which before you go down. Until you have, it packs itself: what answers whoever you're going to meet,
+then colours none of the five has. Each of the ten elements has four, and a fifth kind is somebody's own:
 
 | Pane | Light | What it does |
 |---|---|---|
@@ -295,9 +297,8 @@ foes take the opposite of whatever colour she has.
 
 | Minute | What happens |
 |---|---|
-| **2:00** | Mid-scene, the radio cuts out and the colour drains from the street. The Hollow has broken in where she is |
-| **2:10** | You walk, for twenty seconds. One thumb moves, the other raises the lantern, and its light finds her |
-| **2:40** | Two lost things have her cornered: a small quick one and a big slow one. One button: **Raise the lantern**. She blooms |
+| **2:00** | Mid-scene, the grey comes up. The Hollow has broken in where she is, and two lost things have somebody cornered: a small quick one and a big slow one |
+| **2:30** | Still in the scene, you light the lantern, and she blooms. Her window of coloured glass opens, with her own words on it |
 | **2:50** | The fight, about a minute. She has **two** buttons, Strike and her colour |
 | **4:00** | They go home. The street gets its colour back, and you keep your first pane of glass |
 | **4:20** | Back in the scene. If you lost once on the way, you're still inside five minutes |
@@ -321,15 +322,23 @@ again.*
 Nothing is marked for you in this one fight, or the game would be playing it. If the lantern goes out, she tells you what
 she saw ("It winds up first. Get it *then*"), and the fight starts again in two seconds.
 
+**The scene does the finding and the lighting.** This page used to have you walk the grey street for twenty seconds first. Her
+opening as it's written already has you light the lantern for her, so walking up to do it again would tell it twice. The walk
+waits in `harvest/rpg/`, and whether it comes back is the first ten minutes' question
+([#284](https://github.com/luismlorenzana/uma-farm/issues/284)).
+
 **HR32. One new idea a fight, and never a lesson.** No pop-ups, no locked screens, no arrows.
 
 - **You see it, then you do it, then you need it.** The third time, you can lose without it.
-- **A button appears the first time it's useful.** Nobody meets eight on the first night.
+- **A button appears the first time it's useful,** and then it stays. Guard is there once something winds up or somebody's hurt.
+  What each of them is for comes a fight after passing the light, and its bigger version a fight after that. The save
+  remembers, so nothing's taught twice.
 - **The word comes after the deed.** You knock something down, and *then* DAZZLED is stamped on it.
 - **Opposites are drawn as two halves of one piece of glass.** Her button and the foe's pane pulse together and fit. You
   learn the first pair by looking, and the other four the same way.
 - **She does the talking,** in one short line of her own, once.
-- **Hold a finger on anything** and it says what it is. The menu's Handbook lists only what you've already met.
+- **Hold a finger on anything** and it says what it is. There's no handbook: every game's rule is
+  [no manuals](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ux.md).
 
 | When | The new idea | How you meet it | The word it leaves |
 |---|---|---|---|
@@ -344,6 +353,21 @@ she saw ("It winds up first. Get it *then*"), and the fight starts again in two 
 | **The third night** | Troubles and openings | A dozing foe, and any hit at all | The trouble's name |
 | **After your third Full Bloom** | Talking | One of them speaks first | Ask |
 | **The first Lieutenant** | Masks, and her coven's rule | Her first mask does the rule gently | Her coven's name |
+
+### Which fight a chapter has
+
+A scene names its fight by whose it is, and `meetingsOf` (`packages/rules/battle/meetings.ts`) says what's there.
+
+| The story says | What's there |
+|---|---|
+| **`opening`** | The first fight, for one |
+| **A team's `strike`:** the road, then its fight | All five can answer it, so it's about passing the light. Then a colour nobody has, so it's about the glass |
+| **A team's `lost`:** the road, then its fight | Two quick ones. Then two that go for the lantern at once, so it's about guarding |
+| **Any other road,** or a chapter whose foes have no name | One of the streets' four, always the same one for that chapter |
+| **A chapter with a named foe** | Her. Whoever's of a lower rank comes back beside her with only her own face left. Two of the same rank are met one after the other, so a city's two Queens are two fights, and the save remembers the first |
+
+On its own, a street's fight starts with 40 Light, not the 100 that has to last a night. Only striking then loses it nearly always,
+and anybody who uses their colours wins.
 
 **HR33. No fight has a lone foe, unless she's a boss.** With one foe there's nobody to go again on. **And a fight is the same
 puzzle for any five of the 200:** a street's foes take their colours from who's meant to answer them, such as your Striker, or
@@ -368,7 +392,9 @@ The first three alone make 150 kinds of fighter. Each part has eight flourishes,
 (`castProblems`) refuses two Heroines with the same row, and two who share an element, a way of fighting and a flourish. It
 also checks each of the 40 teams: five elements, and all five parts.
 
-**Where a sheet lives:** in the pack, as a `sheet` piece at `heroine/<id>/sheet`. No Heroine is written in code.
+**Where a sheet lives:** in the pack, as a `sheet` piece at `sheet/<id>`. No Heroine is written in code. Until hers is written she's
+dealt one from her id: her own element, which the pack already knows, a part nobody else in her team has, and the rest by chance.
+It's the same one every time.
 
 ### Her part
 
@@ -585,8 +611,23 @@ keeps some of it.
 - **What you always see:** the turn line, the lantern's Light, five pictures with health, Breath and the Colour ring, and
   each foe's colour and who she's looking at.
 - **What you see by holding a finger on it:** everything else, in one sentence.
-- **Sizes:** nothing to tap under 44 points, nothing to read under 12. The smaller phone (667×375) drops labels, never
-  buttons.
+- **Sizes:** nothing to tap under 44 points, nothing to read under 12. The words grow with your text size until the screen's full,
+  which is 43 letters across and 22 down. The smaller phone (667×375) has the same buttons.
+
+| Where | What's there |
+|---|---|
+| **Top left** | Who moves next, from the left. Hers are lit panes, and theirs are dark ones with the thing's own shape. The tide going out puts a line of water under it |
+| **Over each foe** | Half a pane in her colour, with its shape, waiting for the other half. Her health, a mark for who she's looking at, the shape that opens a trouble, her lifts and drops, and a coven woman's name and masks |
+| **Bottom left** | The lantern, with its Light in figures. Open, it shows its panes and what each costs |
+| **Along the bottom** | The five: her picture in the ring of her Colour, her element's mark, her name, her health and Breath, her lit perks, and what's on her |
+| **Bottom right** | Her skills, one over the other, with Strike and Guard side by side under them |
+
+**A warning never needs a sound:** the word over the lantern and a red arrow when something's winding up at it, a red edge when it's
+low, a bolt over whoever lightning is looking for, and a word stamped on every hit.
+
+**With less movement on,** nothing drifts, tilts, shakes or goes on for ever. Whatever would pulse has a line drawn round it.
+
+**A phone that can't draw the street in 3D** gets the same fight on paper, so a story never stops at one.
 
 ### The camera
 
@@ -678,6 +719,25 @@ fit together. Nobody speaks: there are no recorded voices.
 **If only ten can be ready at first:** `music.street`, `music.fight`, `foe.windup`, `foe.blow`, `hit.blade`, `hit.weak`,
 `dazzle.1` to `dazzle.5` as one sound at five pitches, `lantern.hit`, `bloom.full` and `won`. That's the first fight.
 
+### What people say
+
+Everything said in a fight comes from the pack. Until it has a kind of line, plain words in `apps/web/src/battle/words.ts` stand in.
+
+| When | The piece |
+|---|---|
+| **Her first Bloom, going again, and after losing to the big one** | `heroine/<id>/battle/first-bloom`, `first-again`, `first-hint` |
+| **She hits hard, passes on, falls, gets up, or finishes a chain** | `heroine/<id>/battle/strike`, `pass`, `fall`, `rise`, `together`, once a fight each |
+| **An idea matters for the first time** | `heroine/<id>/battle/teach/<idea>`, by whoever it helps. Asked for in [#298](https://github.com/luismlorenzana/uma-farm/issues/298) |
+| **Talking to a lost thing** | `thing/<mood>/ask`, and your `kind`, `cheeky` and `practical` answers. How it takes them, `well` and `badly`, is asked for |
+| **A coven woman** | `foe/<slot>/talk` as she arrives, `offer`, `lost` when you say what she lost, and `home`. How she takes your answer is asked for |
+| **After a loss** | What went wrong, `hint/<what>`, is asked for |
+
+**The ideas:** two against one (`first`), five together (`five`), a woman with a mask (`masks`), something winding up (`swing`), going
+again (`again`), a foe who's braced (`wary`), the lantern running low (`low`) and hit (`blow`), passing the light (`pass`), striking
+together (`bloom`), a colour nobody has (`glass`), standing in front (`guard`), being knocked down by her opposite (`floored`), bringing
+somebody back (`guttered`), a full Colour (`ring`), using a trouble (`trouble`), talking to one (`ask`), blooming with you (`duo`), and
+each coven's rule by its element.
+
 ## Kept, changed and dropped
 
 | | The old Hollow | Here | Why |
@@ -720,8 +780,9 @@ The rules are pure and seeded, `(state, command) → state`, and every fight can
 
 ### What's built
 
-**Her opening,** from the street going grey to the win: the walk with the lantern raised or lowered, the corner, her first
-Bloom, the fight, both endings, trying again, and closing the game half-way through.
+**The fight on the phone,** in `apps/web/src/battle`, inside a scene of the story: her opening from the street going grey to the
+win, a team's fights, and any coven woman's, at both phone sizes and every text size. Closing the game half-way through loses
+nothing.
 
 **All five,** against an umbrella, a suitcase and a clock: one mixed turn line, passing the light, the lantern's glass, Full
 Bloom, guarding and the five parts, troubles and openings, and foes who hit weaknesses back. Each new idea is spoken up for
@@ -736,6 +797,8 @@ once, by whoever it helps, the first time it's useful. There are two good ways t
 | **Keep the lantern covered** | Always | 6 |
 
 That's 400 tries each, by a simple player in code.
+
+**The coven women,** all ten rules, with what Shade and Dream hide kept hidden on the screen until the lantern shows it.
 
 **The Herald,** a boss from Storm with three masks. Her lightning falls on whoever last held the light, and a mark shows who
 that is. She acts twice a round. A cracked mask brings all five in at once, then she leans in with an offer: rest the lantern
@@ -762,8 +825,8 @@ she answers when you turn her down.
 
 **Asking** (HR20). When they're all down, **Talk to one** sits beside Full Bloom, once a fight. It steps out in front, says one
 thing, and you have three answers: kind, cheeky or practical. What it says is the clue to its mood, and the mood's name is
-stamped on it afterwards, right or wrong. If whoever holds the light is your friend, she nods at the answer she'd try. There
-are twelve openings and twelve answers so far, all stand-ins.
+stamped on it afterwards, right or wrong. If whoever holds the light is your friend, she nods at the answer she'd try. It comes
+up after your third Full Bloom, when one of them speaks first.
 
 It's a real choice against a Full Bloom, on 150 nights each with no bonds:
 
@@ -774,7 +837,11 @@ It's a real choice against a Full Bloom, on 150 nights each with no bonds:
 | **Always talk, and guess** | 88% | 49 | 50% |
 | **Always talk, and read them right** | Always | 97 | 80% |
 
-**A night out,** from the evening before to home. You walk three streets with all five behind you: the market row, the tram
+**How she fights, on her page.** Its Battle tab has her element, her way of fighting and her part, her flourish, what fills her
+Colour, and her petals, which you can turn over at home. It's empty until you've been down there with her.
+
+**A night out,** from the evening before to home. Its rules run, and its screens wait for
+[#280](https://github.com/luismlorenzana/uma-farm/issues/280). You walk three streets with all five behind you: the market row, the tram
 bend and the café mile. Each has two lost things out on their beats, something from tonight's list lying about, and a lamp at
 the end, which you can't walk past. The Herald waits in the square after them.
 
@@ -835,9 +902,10 @@ a foe going home, a crowd, a jumping trouble. The second sides ask for more thou
 
 | What | Packet |
 |---|---|
-| The screens, on the shared shell | [#278](https://github.com/luismlorenzana/uma-farm/issues/278) |
 | Suppers, side doors, a lamp you mend by day, changing your five at a lamp, where keepsakes are found, camp and the farm goods, and coming back to the street you left | [#280](https://github.com/luismlorenzana/uma-farm/issues/280) |
-| Her opening as the game's first ten minutes | [#284](https://github.com/luismlorenzana/uma-farm/issues/284) |
+| Her opening as the game's first ten minutes, and whether it has a walk | [#284](https://github.com/luismlorenzana/uma-farm/issues/284) |
+| **Rush** for easy fights, and choosing Stroll, Normal or Hard, both at a lamp or before you go down | [#280](https://github.com/luismlorenzana/uma-farm/issues/280) |
+| Whether you noticed by day what a coven woman lost. Until Life says so, that answer to her offer isn't there | [#276](https://github.com/luismlorenzana/uma-farm/issues/276) |
 | The 200 sheets | The story lane, [#293](https://github.com/luismlorenzana/uma-farm/issues/293), for the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) |
 
 | To change | Where |
@@ -849,8 +917,10 @@ a foe going home, a crowd, a jumping trouble. The second sides ask for more thou
 | **A night's Light** | `NIGHT` and `STREET_FIGHTS` in `numbers.ts`, and how lost things notice you in `NUMBERS.streets` |
 | **The bonds** | `bonds` and `ring` in `numbers.ts`. Who has which light comes from Life |
 | **The glass** | `packages/rules/battle/glass.ts`, and `shine` in `battle.ts`. Give a fight no panes and it plays without |
-| **The look** | `harvest/rpg/theme.ts`: element colours and shapes, the interface's colours, how long a hit holds |
-| **The words** | `harvest/rpg/words.ts`, all stand-ins |
+| **The look** | `apps/web/src/battle/theme.ts`: element colours and shapes, the interface's colours, how long a hit holds. `hollow.css` is the layout, in letters |
+| **The words** | `apps/web/src/battle/words.ts`: the buttons, the stamps, and what each thing is when you hold a finger on it |
+| **When a button appears, and what's explained** | `apps/web/src/battle/teach.ts` |
+| **What a moment looks like** | `apps/web/src/battle/stage/arena.ts`, one case for each thing the rules say. `reflect.test.ts` fails if the picture and the rules end a step apart |
 
 ## Canon references
 

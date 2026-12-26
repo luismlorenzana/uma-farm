@@ -6,10 +6,7 @@ piece was kept.
 
 | Folder | What | Taken by |
 |---|---|---|
-| [`rpg/`](rpg/README.md) | The Hollow on screen: the fight, the walk and the three streets | [#278](https://github.com/luismlorenzana/uma-farm/issues/278), then [#280](https://github.com/luismlorenzana/uma-farm/issues/280) |
+| [`rpg/`](rpg/README.md) | The Hollow's three streets on screen, and the walk before her opening. The fight has moved into the app | [#280](https://github.com/luismlorenzana/uma-farm/issues/280) |
 
 The packet that takes a piece moves it into the new structure and deletes its folder. This folder is empty by launch
 ([#286](https://github.com/luismlorenzana/uma-farm/issues/286)).
-
-**It ran on 26 December 2026,** in a copy of `apps/web`, against the rules as #274 left them. #277 has finished the rules
-since, and [what the screens have to follow](rpg/README.md#what-changed-under-it) is listed there.

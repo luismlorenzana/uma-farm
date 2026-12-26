@@ -3,15 +3,22 @@
 import type { GameEvent, Module, World } from '@luismlorenzana/uma-engine'
 import { refuse, type BattleReport } from './contracts'
 import { lastMask, prepare, result, step, type Fight, type HeroSpec, type Move, type Order } from './battle'
-import { KEEPSAKES, PETAL_COUNT, type Keepsake, type Petals } from './elements'
-import { herPane, holds, melt, type Pane } from './glass'
+import { KEEPSAKES, OPPOSITE, PETAL_COUNT, type Element, type Keepsake, type Petals } from './elements'
+import { elementOf, herPane, holds, melt, type Pane } from './glass'
 import { applyNight, backOut, beginNight, meet, nightReport, type Night, type NightCommand } from './night'
 import { NUMBERS as N } from './numbers'
 import { fighterOf, type HeroineSheet } from './sheets'
 import { WALL_GLASS } from './streets'
 
 export interface RpgState {
-  fight?: { order: Order; now: Fight; moves: Move[]; tries: number }
+  fight?: { order: Order; now: Fight; moves: Move[]; tries: number; /** The story's own name for it, when the story asked. */ of?: string }
+  /** A chapter's fight that comes in parts, such as a city's two Queens: how many of them are won. */
+  front?: { id: string; won: number }
+  /** What's been taught, once and for good, and how many Full Blooms there have been (HR32). */
+  met?: string[]
+  blooms?: number
+  /** Whoever has gone down with you, so you know how she fights. */
+  fought?: string[]
   /** The night you're on, from the first street to home. */
   night?: Night
   /** Each encounter's wins. */
@@ -31,7 +38,9 @@ export interface RpgState {
   charms?: Record<string, Keepsake[]>
 }
 export type RpgCommand =
-  | { type: 'rpg/begin'; order: Order }
+  | { type: 'rpg/begin'; order: Order; of?: string }
+  /** Somebody has just said what these are, or they've just been seen for the first time. */
+  | { type: 'rpg/met'; ideas: string[] }
   | { type: 'rpg/move'; move: Move }
   /** After a loss: from the start, or from the mask you'd reached. */
   | { type: 'rpg/again'; from?: 'start' | 'mask' }
@@ -52,8 +61,13 @@ export const startRpg = (): RpgState => ({ won: {}, glass: [] })
 export const rankOf = (state: RpgState): number => state.rank?.now ?? 1
 /** How much more your lantern needs for its next rank. */
 export const toNext = (rank: number): number => N.rank.next.from + N.rank.next.each * rank
-/** What goes down with you: your choice, or the first you collected, up to what the lantern carries. */
-export const lanternPanes = (state: RpgState): Pane[] => (state.held ?? state.glass).filter(pane => state.glass.includes(pane)).slice(0, holds(rankOf(state)))
+/** What goes down with you: your choice, up to what the lantern carries. Until you've chosen, it packs itself: what answers whoever
+ * you're going to meet, then any colour none of the five has, then the rest in the order you found them. */
+export function lanternPanes(state: RpgState, going: { heroes: readonly { element: Element }[]; meeting?: readonly Element[] } = { heroes: [] }): Pane[] {
+  const covered = (element: Element) => going.heroes.some(one => one.element === element), worth = (pane: Pane) => { const element = elementOf(pane); return covered(element) ? 0 : going.meeting?.some(foe => OPPOSITE[foe] === element) ? 2 : 1 }
+  const all = state.held ?? [...state.glass].sort((a, b) => worth(b) - worth(a))
+  return all.filter(pane => state.glass.includes(pane)).slice(0, holds(rankOf(state)))
+}
 /** How many of her petals are open: three by going down with you, and two in her own story (HR25). */
 export const petalsOpen = (state: RpgState, who: string): number => Math.min(PETAL_COUNT, N.petals.nights.filter(nights => (state.downs?.[who] ?? 0) >= nights).length + (state.tiers?.[who] ?? 0))
 /** Her petals as they are: the side you turned up, or the first. */
@@ -74,11 +88,16 @@ export function applyRpg(state: RpgState, command: RpgCommand): RpgState {
   const { fight, night } = state, home = () => { if (fight || night) refuse('Do that at home, before you go down.') }
   switch (command.type) {
     case 'rpg/begin':
-      if (fight && !fight.now.over) return refuse('There\'s a fight on already.')
-      return { ...state, fight: { order: command.order, now: prepare(command.order), moves: [], tries: 1 } }
+      // A story opens its own fight, whatever another one left in the middle. Nothing else can.
+      if (fight && !fight.now.over && (!command.of || !fight.of || command.of === fight.of)) return refuse('There\'s a fight on already.')
+      return { ...state, fight: { order: command.order, now: prepare(command.order), moves: [], tries: 1, ...(command.of && { of: command.of }) } }
+    case 'rpg/met': {
+      const fresh = command.ideas.filter((idea, i) => command.ideas.indexOf(idea) === i && !state.met?.includes(idea))
+      return fresh.length ? { ...state, met: [...(state.met ?? []), ...fresh] } : state
+    }
     case 'rpg/move': {
       if (!fight) return refuse('There\'s no fight on.')
-      const now = step(fight.now, command.move), next = { ...state, fight: { ...fight, now, moves: [...fight.moves, command.move] } }
+      const now = step(fight.now, command.move), next = { ...state, fight: { ...fight, now, moves: [...fight.moves, command.move] }, ...(command.move.do === 'bloom' && { blooms: (state.blooms ?? 0) + 1 }) }
       // Out on the streets, glass is something you find.
       if (now.over !== 'won' || (night && now.encounter !== 'masks')) return next
       // Whoever you've freed gives you a pane of her own. Anybody else leaves the colour she fought in.
@@ -87,7 +106,7 @@ export function applyRpg(state: RpgState, command: RpgCommand): RpgState {
     }
     case 'rpg/again':
       if (fight?.now.over !== 'lost') return refuse('You can only try again after a loss.')
-      return { ...state, fight: { order: fight.order, ...((command.from === 'mask' && lastMask(fight.order, fight.moves)) || { now: prepare(fight.order), moves: [] }), tries: fight.tries + 1 } }
+      return { ...state, fight: { ...fight, ...((command.from === 'mask' && lastMask(fight.order, fight.moves)) || { now: prepare(fight.order), moves: [] }), tries: fight.tries + 1 } }
     case 'rpg/leave': {
       const { fight: _, night: __, ...rest } = state
       if (!fight && night?.over) {
@@ -98,7 +117,9 @@ export function applyRpg(state: RpgState, command: RpgCommand): RpgState {
       }
       if (!fight?.now.over) return refuse('Finish the fight first.')
       const won = fight.now.over === 'won' ? N.rank.gives[fight.now.foes.some(foe => foe.masks) ? 'boss' : 'fight'] : 0
-      return glow({ ...rest, ...(night && { night: night.meeting ? backOut(night, fight.now) : night }) }, won)
+      const { of } = fight, front = of && fight.now.over === 'won' ? { id: of, won: (state.front?.id === of ? state.front.won : 0) + 1 } : state.front
+      const fought = [...new Set([...(state.fought ?? []), ...fight.order.party])]
+      return glow({ ...rest, fought, ...(front && { front }), ...(night && { night: night.meeting ? backOut(night, fight.now) : night }) }, won)
     }
     case 'rpg/petal':
       home()
@@ -123,7 +144,7 @@ export function applyRpg(state: RpgState, command: RpgCommand): RpgState {
     }
     case 'rpg/night':
       if (fight || (night && !night.over)) return refuse('You\'re out already.')
-      return { ...state, night: beginNight({ ...command.order, rank: command.order.rank ?? rankOf(state), panes: command.order.panes ?? lanternPanes(state) }) }
+      return { ...state, night: beginNight({ ...command.order, rank: command.order.rank ?? rankOf(state), panes: command.order.panes ?? lanternPanes(state, command.order) }) }
     case 'rpg/meet': {
       if (!night || night.over || fight) return refuse('You\'re not out on the streets.')
       const met = meet(night, command.foe, command.how, command.at)

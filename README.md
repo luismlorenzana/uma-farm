@@ -15,10 +15,10 @@ a session takes one.
 | Path | What |
 |---|---|
 | [Issues](https://github.com/luismlorenzana/uma-farm/issues) | **Start here:** the packets, wave by wave |
-| [apps/web/](apps/web/README.md) | **The new game:** the shared shell in the Farm's look |
+| [apps/web/](apps/web/README.md) | **The new game:** the shared shell in the Farm's look, and the Hollow's fight |
 | [apps/api/](apps/api/package.json) | Its API: uma-server, and the game's name. Not deployed yet |
 | [docs/](docs/README.md) | A spec page for each system: [the battle](docs/rpg/definition.md), and [the look and the words](docs/look.md) |
-| [packages/rules/](packages/rules/README.md) | The new game's rules, pure and tested: the battle, so far |
+| [packages/rules/](packages/rules/README.md) | The new game's rules, pure and tested: the battle, so far. Its screens are in [apps/web/](apps/web/README.md#the-fight) |
 | [harvest/](harvest/README.md) | What the old repo left for the new game, waiting for the packets that take it. Not built |
 | [infra/](infra/README.md) | The API's cloud pieces, and what they cost. Nothing runs these scripts before the deploys packet |
 | [apps/placeholder/](apps/placeholder/README.md) | What the site serves until the launch packet replaces it |

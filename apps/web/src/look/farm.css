@@ -45,7 +45,7 @@
   .ue-segments button { padding-inline: 1.5em .7em !important; }
   :is(.ue-button, .ue-segments button, .ue-choices button, .ue-plate, .ue-place-button):nth-child(3n + 2) { --glass: #4cc3bd; }
   :is(.ue-button, .ue-segments button, .ue-choices button, .ue-plate, .ue-place-button):nth-child(3n) { --glass: #f39ad0; }
-  :is(.ue-button[data-main], .ue-plate[data-main], [aria-pressed='true'], .ue-choices button[data-picked]) { color: var(--lead) !important; background: linear-gradient(104deg, #fff3cf, var(--ue-accent) 55%) !important; }
+  :is(.ue-button[data-main], .ue-plate[data-main], [aria-pressed='true']:not(.hw *), .ue-choices button[data-picked]) { color: var(--lead) !important; background: linear-gradient(104deg, #fff3cf, var(--ue-accent) 55%) !important; }
   /* A sheet hangs from a band of the ten elements' glass. */
   .ue-sheet { border: .2em solid var(--lead); border-top: 0; background: #2c2b30; }
   .ue-sheet::before {

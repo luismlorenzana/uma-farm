@@ -10,7 +10,8 @@
 - **By day the city is paper:** café cream, brown ink and awning red, with soft corners.
 - **By night the Hollow is grey,** and the menus are stained glass: panes cut on a slant, dark lead between them, lit from
   behind by your lantern.
-- **The title is the city in the morning,** with the lantern lit in front of it. The app's icon is the same lantern.
+- **The title is the city in the morning,** with the lantern lit in front of it, once its picture is approved. The app's icon is the
+  same lantern.
 - **One attribute turns day into night.** A screen in the Hollow puts `data-hollow` on its outermost element, and
   everything the shell draws around it changes.
 - **The player is the Mayor,** a party is a **team**, and the romance bar is **Spark**. Spark is never named in a scene.
@@ -40,6 +41,7 @@ they share one paper.
 | **Motion** | The shell's own | Panes snap in together, within 120 ms |
 | **In the air** | Warm motes, rising | Pale ash, falling |
 | **Colour as the only sign** | Never | Never: the strip on each pane is only glass |
+| **Text size** | A page for reading grows all the way | A fight is a picture, so its words grow until it's full: never fewer than 43 letters across and 22 down |
 | **Contrast** | At least 4.5 to 1 for every word, over any picture | The same |
 
 A sheet in the Hollow hangs from a band of ten panes, one for each element, in the order and the colours of
@@ -50,8 +52,9 @@ A sheet in the Hollow hangs from a band of ten panes, one for each element, in t
 The game's name, a line under it, then **Continue**, **New game** and **Settings**. The words are on the left, so the
 picture keeps its lantern on the right, on every phone.
 
-The picture is drawn by code. It's a stand-in: when a title picture is approved and released in a pack, it takes this one's
-place, and nothing here changes.
+The picture is drawn by code, and it isn't shown yet: since uma-engine 1.5 a title waits for an approved picture, in all three
+games, and until then the words stand on plain cream. When one is approved and released in a pack it goes here, and nothing else
+changes.
 
 **The old icon is gone.** It was a carrot in a horseshoe over green fields, and the Farm is never about farming (the
 canon's `games/farm/index.md`, "Never in the Farm").

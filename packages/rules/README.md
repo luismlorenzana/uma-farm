@@ -18,7 +18,7 @@ pnpm --filter @farm/rules simulate    # prints the odds as the rules are now
 | File | What it holds |
 |---|---|
 | `elements.ts` | The shared lists: ten elements, ways of fighting, the five parts, lifts and drops, habits, flourishes, petals, keepsakes, moods and troubles |
-| `sheets.ts` | A Heroine from her five choices, and the check for a whole cast (HR22) |
+| `sheets.ts` | A Heroine from her five choices, one dealt to whoever has none yet, and the check for a whole cast (HR22) |
 | `numbers.ts` | Every number that decides how hard it is |
 | `fight.ts` | What a fight is made of, and the small questions the rest ask of it |
 | `battle.ts` | Whose turn it is and what she may do: skills, the chain, the lantern, Full Bloom, asking and offers (HR8–HR21, HR23, HR27) |
@@ -27,6 +27,7 @@ pnpm --filter @farm/rules simulate    # prints the odds as the rules are now
 | `covens.ts` | The coven women: ten rules, three ranks, eight twists, and a woman from her sheet ([docs/foes.md](../../docs/foes.md)) |
 | `glass.ts` | The forty panes, the ninety a freed woman can give you, how many the lantern holds, and melting (HR18) |
 | `encounters.ts` | Which foes are in which fight, coloured by who's meant to answer them (HR31, HR33) |
+| `meetings.ts` | Which fight a story means by its name, and in how many parts |
 | `streets.ts` | The three streets and the square, and how a lost thing notices, chases and gives up (HR1–HR3) |
 | `night.ts` | What carries from fight to fight, the lamps, and going home (HR3–HR7) |
 | `module.ts` | The Hollow's part of a save: the lantern's rank, glass, petals and keepsakes (HR24–HR26). `rpg` is the uma-engine `Module` the shell takes |
@@ -43,5 +44,7 @@ pnpm --filter @farm/rules simulate    # prints the odds as the rules are now
 - **A new rule for a fight** goes in with its name in `elements.ts`, its number in `numbers.ts`, and its own line in
   `hers.test.ts`, which fails if one of the forty flourishes hasn't been tried. `sim/anything.test.ts` then plays 900 fights
   with everything on and random moves.
-- **It doesn't fit in the first load.** The save needs every module's rules as it opens, and with these the app is at 180.3 KB of
-  180, before any screen. The shell has to load them as the game opens: uma-platform [#313](https://github.com/luismlorenzana/uma-platform/issues/313).
+- **It loads as the game opens,** outside the first load, and the save isn't opened without it. `scripts/check-size.mjs` fails if it
+  ever slips in.
+- **An event for whatever changes.** The screen catches up with a step one event at a time (`apps/web/src/battle/reflect.ts`). A
+  change with no event would make somebody's health jump, and `reflect.test.ts` would fail.

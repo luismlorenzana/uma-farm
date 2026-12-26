@@ -9,14 +9,14 @@
   },
   "scripts": {
     "dev": "turbo run dev",
-    "build": "turbo run build && node scripts/check-size.mjs apps/web/dist",
+    "build": "turbo run build && node scripts/check-size.mjs apps/web/dist && pnpm --filter web feel",
     "lint": "turbo run lint",
     "test": "node --test scripts/*.test.mjs && turbo run test",
     "test:ci": "node --test scripts/*.test.mjs && turbo run test --concurrency=1",
     "docs:update": "node scripts/docs-pages.mjs && node docs/rpg/page/build.mjs"
   },
   "devDependencies": {
-    "@luismlorenzana/uma-engine": "1.3.0",
+    "@luismlorenzana/uma-engine": "1.8.1",
     "turbo": "^2.10.13"
   },
   "pnpm": {
