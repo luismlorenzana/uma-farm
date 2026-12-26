@@ -3,8 +3,9 @@
 A personal landscape life sim and romance for the owner's iPhone, with a magical-girl adventure by night: as the Mayor
 of Lanternwell you run the city by day, and go down into the Hollow at night with the Heroines who bloom.
 
-**Where it stands (26 December 2026): offline, and restarting.** https://uma-farm.web.app serves a placeholder that
-clears any old copy from a device, until the first milestone goes live there. The old game's code, server, saves and push job are gone, and nothing old is supported.
+**Where it stands (26 December 2026): live, at its first milestone.** https://uma-farm.web.app serves the new game, tagged
+`live-2026-12-26-1`, and changes only at a milestone's stop. [Going live](infra/README.md#going-live) is the only deploy.
+The old game's code, server, saves and push job are gone, and nothing old is supported.
 The new game opens on its title and plays an invented opening with her first fight in it, then the days after it. It's built from the shared canon and the packets in [the issues](https://github.com/luismlorenzana/uma-farm/issues),
 in the waves [uma-platform's roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md)
 gives. [The dispatch guide](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/dispatch.md) says how
@@ -20,8 +21,8 @@ a session takes one.
 | [docs/](docs/README.md) | A spec page for each system: [the battle](docs/rpg/definition.md), [the city](docs/world.md), and [the look and the words](docs/look.md) |
 | [packages/rules/](packages/rules/README.md) | The new game's rules, pure and tested: the battle, and the city's places. Its screens are in [apps/web/](apps/web/README.md#the-fight) |
 | [harvest/](harvest/README.md) | What the old repo left for the new game, waiting for the packets that take it. Not built |
-| [infra/](infra/README.md) | The API's cloud pieces, and what they cost. Nothing runs these scripts before the deploys packet |
-| [apps/placeholder/](apps/placeholder/README.md) | What the site serves until the new game first goes live |
+| [infra/](infra/README.md) | How the game goes live, the API's cloud pieces, and what they cost |
+| [apps/placeholder/](apps/placeholder/README.md) | What the site served before the new game went live. Nothing uses it now |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | How to work here |
 
 ## The other Uma repos
