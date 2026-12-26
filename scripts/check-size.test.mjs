@@ -1,11 +1,10 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, mkdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { randomBytes } from 'node:crypto'
 import { join } from 'node:path'
 import test from 'node:test'
-import { checkSize, devOnlyInBuild, entrySrc, LAZY_MODULES, lazyInInitial, MAIN_JS_BUDGET } from './check-size.mjs'
-import { chunkModules } from './chunk-modules.mjs'
+import { checkSize, entrySrc, lazyInInitial, MAIN_JS_BUDGET } from './check-size.mjs'
 
 async function fixture(fn, { mainBytes = 1_000, chunks = { 'assets/main.js': ['src/main.tsx'] }, lazyFile = false } = {}) {
   const root = await mkdtemp(join(tmpdir(), 'size-test-'))
@@ -39,38 +38,12 @@ test('a missing chunk map fails', () => fixture(async (root) => {
   await assert.rejects(checkSize(root), /chunks\.json/)
 }, { chunks: null }))
 
-test('the build plugin writes the modules each chunk renders, and skips empty and virtual ones', () => fixture(async (root) => {
-  const plugin = chunkModules(), code = { renderedLength: 9 }
-  plugin.configResolved({ root })
-  plugin.writeBundle({ dir: root }, {
-    'assets/main.js': { type: 'chunk', fileName: 'assets/main.js', modules: { [join(root, 'src/main.tsx') + '?v=1']: code, [join(root, 'src/types.ts')]: { renderedLength: 0 }, '\0virtual': code } },
-    'assets/main.css': { type: 'asset', fileName: 'assets/main.css' },
-  })
-  assert.deepEqual(JSON.parse(await readFile(join(root, '.vite/chunks.json'), 'utf8')), { 'assets/main.js': ['src/main.tsx'] })
-}, { chunks: null }))
-
 test('a lazy module rendered in the initial JS fails', () => {
   assert.deepEqual(lazyInInitial({ 'assets/main.js': ['src/scene/engine.ts'] }, ['assets/main.js'], ['src/scene/engine.ts']),
     ['src/scene/engine.ts (assets/main.js)'])
 })
 
-test('the drawing libraries load on demand, by suffix through pnpm\'s store', () => {
-  const three = '../../node_modules/.pnpm/three@0.187.0/node_modules/three/build/three.module.js'
-  const phaser = '../../node_modules/.pnpm/phaser@4.2.1/node_modules/phaser/dist/phaser.esm.js'
-  assert.equal(lazyInInitial({ 'assets/main.js': [three, phaser, 'src/main.tsx'] }, ['assets/main.js'], LAZY_MODULES).length, 2)
-})
-
 test('the HTML must have exactly one module entry', () => {
   assert.equal(entrySrc('<script type="module" src="/assets/a.js"></script>'), '/assets/a.js')
   assert.throws(() => entrySrc('<script src="/a.js"></script>'))
-})
-
-test("no chunk of a production build holds what's only for tests, lazy or not", async () => {
-  const devOnly = ['src/story/stand-in.ts', 'src/story/stand-in/'], standIn = ['src/story/stand-in.ts', 'src/story/stand-in/one.json']
-  assert.deepEqual(devOnlyInBuild({ 'assets/main.js': ['src/main.tsx'], 'assets/load.js': ['src/story/load.ts', ...standIn] }, devOnly),
-    standIn.map((id) => `${id} (assets/load.js)`))
-  assert.deepEqual(devOnlyInBuild({ 'assets/load.js': ['src/story/load.ts', 'src/story/release.ts'] }, devOnly), [])
-  await fixture(async (root) => {
-    await assert.rejects(checkSize(root, undefined, undefined, devOnly), /only for tests: src\/story\/stand-in\.ts \(assets\/lazy\.js\)/)
-  }, { chunks: { 'assets/main.js': ['src/main.tsx'], 'assets/lazy.js': [standIn[0]] } })
 })

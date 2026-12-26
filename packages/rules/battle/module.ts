@@ -1,5 +1,6 @@
-// The Hollow's slice of a save: the fight in progress and what's been won. Shaped as uma-engine's `Module`, so the shell can
-// take it as it is. A fight is kept whole, so closing the game in the middle loses nothing.
+// The Hollow's slice of a save: the fight in progress and what's been won. `rpg` is what the shell takes. A fight is kept
+// whole, so closing the game in the middle loses nothing.
+import type { Module } from '@luismlorenzana/uma-engine'
 import { refuse } from './contracts'
 import { lastMask, prepare, step, type Fight, type Move, type Order } from './battle'
 import type { Element, Petals } from './elements'
@@ -70,4 +71,11 @@ export function applyRpg(state: RpgState, command: RpgCommand): RpgState {
       return { ...state, night: applyNight(night, command), glass }
     }
   }
+}
+
+export const rpg: Module<RpgState, RpgCommand> = {
+  id: 'rpg',
+  version: 1,
+  start: startRpg,
+  apply: (state, command) => ({ state: applyRpg(state, command) }),
 }

@@ -1,5 +1,5 @@
 // What the Hollow needs from whoever's running it: its slice of the save, a way to change it, what the day brought, and
-// sound. `harvest/next/hollow.tsx` is the adapter that gives it all but the day, over the shared shell.
+// sound. `extension.tsx` is the adapter that gives it all but the day, over the shared shell.
 import type * as rpg from '@farm/rules/battle'
 import { createContext, useCallback, useContext } from 'react'
 import { fighterOf, type Fighter } from './cast'

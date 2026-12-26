@@ -1,0 +1,59 @@
+/* Uma Farm's own look, over uma-engine's (docs/look.md). Loaded last, so it wins. Three places words can stand:
+     on a picture   pale words over a warm shade: a scene's narration, a figure's card
+     on paper       the city by day: every panel, page and button, and the title
+     in the Hollow  stained glass on grey. Whatever carries `data-hollow`, or a fight inside a scene, turns the whole frame
+   Anything the shell adds later falls back to the first, which is dark and readable. look.test.ts checks the contrast. */
+
+/* on a picture */
+.ue-frame[data-game='farm'] {
+  --ue-night: #2b1d18; --ue-ink: #fff6e6; --ue-soft: #e6d5bc; --ue-accent: #f6b95b; --ue-on-accent: #2b1c0c; --ue-danger: #ffb3a1; --ue-dark: #24130c;
+  --ue-panel: rgb(43 29 24 / .92); --ue-panel-edge: rgb(255 214 150 / .28); --ue-plate: rgb(43 29 24 / .82);
+}
+
+/* on paper: the same cream, ink and awning red as uma-life's own day */
+.ue-frame[data-game='farm']:not(:has([data-hollow], .ue-scene[data-fighting])) :is(.ue-title, .ue-new, .ue-pick, .ue-center, .ue-wait, .ue-sheet, .ue-box:not([data-kind='narrate']), .ue-choices button, .ue-day, .ue-menu-button, .ue-turn-hint, .ue-home-side .ue-plate) {
+  --ue-night: #fbf0da; --ue-ink: #3a2a1e; --ue-soft: #6b5443; --ue-accent: #b9472f; --ue-on-accent: #fff8ea; --ue-danger: #a3271a; --ue-dark: #5a3520;
+  --ue-panel: rgb(253 245 226 / .96); --ue-panel-edge: rgb(122 78 42 / .34); --ue-plate: rgb(253 245 226 / .94);
+  color: var(--ue-ink);
+}
+/* The title and a new game stand in morning light, so their shade is light too, and the corner's words get paper of their own. */
+.ue-frame[data-game='farm']:not(:has([data-hollow], .ue-scene[data-fighting])) :is(.ue-title, .ue-new) { background: var(--ue-night); --ue-dark: #fff3da; --ue-title-shadow: 0 0 .5em rgb(255 243 218 / .9); }
+.ue-frame[data-game='farm'] .ue-title-side :is(p, .ue-link) { padding: .1em .7em; color: var(--ue-ink); background: rgb(253 245 226 / .88); border-radius: 99em; text-shadow: none; }
+.ue-frame[data-game='farm'] .ue-title-shade { background: linear-gradient(to right, rgb(255 243 218 / .9), rgb(255 243 218 / .62) 40%, transparent 66%); }
+.ue-frame[data-game='farm']:not(:has([data-hollow], .ue-scene[data-fighting])) :is(.ue-plate:not([data-main]), .ue-choices button, .ue-box:not([data-kind='narrate']), .ue-form input) { box-shadow: 0 .25em 1em rgb(90 53 32 / .22); }
+.ue-frame[data-game='farm'] .ue-form input { background: #fffaf0; }
+/* Her name stands on her own colour, whichever it is, so it's always dark. */
+.ue-frame[data-game='farm'] .ue-box:not([data-kind='you']) .ue-name { color: #2b1c0c; }
+/* A name on a Heroine's own card stands on her picture, whatever page the card is on. */
+.ue-frame[data-game='farm'] .ue-card > span:last-child { --ue-dark: #24130c; --ue-soft: #e6d5bc; color: #fff6e6; }
+
+/* in the Hollow */
+.ue-frame[data-game='farm']:has([data-hollow], .ue-scene[data-fighting]) {
+  --ue-night: #232227; --ue-ink: #f6f3ec; --ue-soft: #c3beb6; --ue-accent: #ffc870; --ue-on-accent: #17161a; --ue-danger: #ff9ab4; --ue-dark: #0d0c10;
+  --ue-panel: rgb(35 34 39 / .95); --ue-panel-edge: #17161a; --ue-plate: rgb(35 34 39 / .92);
+  --ue-display: 'Avenir Next Condensed', 'Barlow Condensed', 'Roboto Condensed', 'Arial Narrow', sans-serif; --ue-body: 'Avenir Next', system-ui, sans-serif;
+  --ue-round: 0em; --ue-cut: polygon(.8em 0, 100% 0, calc(100% - .8em) 100%, 0 100%); --ue-title-shadow: 0 1px 0 #17161a, 0 0 .4em #17161a;
+  --ue-air-colour: rgb(246 243 236 / .5); --ue-air-size: .16em; --ue-air-fall: 34cqh;
+  /* One pane of glass, lit from behind by the lantern, and the lead around it. */
+  --lead: #17161a; --glass: #ffc870;
+
+  :is(h1, h2, .ue-name, .ue-plate b, .ue-place-button b, .ue-button, .ue-segments button, .ue-choices button) { font-family: var(--ue-display); font-style: italic; font-weight: 800 !important; }
+  :is(.ue-button, .ue-segments button, .ue-choices button, .ue-plate, .ue-place-button) {
+    clip-path: var(--ue-cut); padding-inline: 1.8em 1.4em !important; border: 0 !important; border-radius: 0;
+    background: linear-gradient(104deg, var(--glass) 0 1.1em, var(--lead) 1.1em 1.32em, transparent 1.32em), radial-gradient(ellipse at 0 130%, rgb(from var(--glass) r g b / .42), transparent 62%), #34333a !important;
+  }
+  .ue-segments button { padding-inline: 1.5em .7em !important; }
+  :is(.ue-button, .ue-segments button, .ue-choices button, .ue-plate, .ue-place-button):nth-child(3n + 2) { --glass: #4cc3bd; }
+  :is(.ue-button, .ue-segments button, .ue-choices button, .ue-plate, .ue-place-button):nth-child(3n) { --glass: #f39ad0; }
+  :is(.ue-button[data-main], .ue-plate[data-main], [aria-pressed='true'], .ue-choices button[data-picked]) { color: var(--lead) !important; background: linear-gradient(104deg, #fff3cf, var(--ue-accent) 55%) !important; }
+  /* A sheet hangs from a band of the ten elements' glass. */
+  .ue-sheet { border: .2em solid var(--lead); border-top: 0; background: #2c2b30; }
+  .ue-sheet::before {
+    content: ''; flex: none; height: .7em; border-bottom: .2em solid var(--lead);
+    background: repeating-linear-gradient(104deg, transparent 0 calc(10% - .2em), var(--lead) calc(10% - .2em) 10%), linear-gradient(104deg, #ff7a4d 0 10%, #a7dcf5 0 20%, #ffd75e 0 30%, #a48cf0 0 40%, #7ea2ff 0 50%, #4cc3bd 0 60%, #9fe8c4 0 70%, #62b86f 0 80%, #c9ced8 0 90%, #f39ad0 0);
+  }
+  .ue-box:not([data-kind='narrate']) { clip-path: none; border: .2em solid var(--lead); box-shadow: none; }
+  .ue-name { border-radius: 0; clip-path: polygon(.5em 0, 100% 0, calc(100% - .5em) 100%, 0 100%); }
+  /* Panes snap in, and nothing makes you wait. */
+  :is(.ue-choices button, .ue-sheet, .ue-box, .ue-veil) { animation-duration: .12s; animation-delay: 0s; }
+}

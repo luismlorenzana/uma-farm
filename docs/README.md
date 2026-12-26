@@ -1,0 +1,15 @@
+# Uma Farm's specs
+
+One page for each system. Code and tests cite these pages by path, never a record id.
+
+| Page | What it settles |
+|---|---|
+| [rpg/definition.md](rpg/definition.md) ([as a page](rpg/definition.html)) | The battle: the Hollow, its fights and its foes |
+| [look.md](look.md) ([as a page](pages/look.html)) | How the game looks by day and in the Hollow, its title, and what it calls things |
+
+- **A page opens with "The short answer":** what the system is and what it's for, in a few lines a player would understand. The
+  detail comes after.
+- **It cites the canon by path,** such as `games/farm/index.md` in uma-canon, and never copies canon or story text. Where they
+  differ, the canon wins.
+- **It changes in the same commit as the rule it describes.** There's no decision log.
+- **It has a desktop page:** add the doc to `PAGES` in `scripts/docs-pages.mjs`, then run `pnpm docs:update`.

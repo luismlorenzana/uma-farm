@@ -14,8 +14,9 @@ Verify with synthetic fixtures and count-only publication receipts.
   game and a size label.
 - **The spec is the canon and `docs/rpg/definition.md`** (the battle spec). Each packet names the canon pages it builds
   from and the spec page it writes. Where they differ, the canon wins, and the owner decides what the canon says.
-- **What's here:** the placeholder (`apps/placeholder/`), the battle spec (`docs/rpg/`), the new game's rules
-  (`packages/rules/`), and the harvest (`harvest/`). The old editions are gone.
+- **What's here:** the new game on the shared shell (`apps/web/`), its API (`apps/api/`, not deployed yet), its rules
+  (`packages/rules/`), the specs (`docs/`), the placeholder the site serves (`apps/placeholder/`), and the harvest
+  (`harvest/`). The old editions are gone.
 - **`harvest/` is what the old repo left for the new game** and can't run by itself yet. It isn't built or checked. Each
   folder's README names the packet that takes it, and that packet moves the piece and deletes the folder. It's empty by
   launch ([#286](https://github.com/luismlorenzana/uma-farm/issues/286)).
@@ -135,16 +136,16 @@ touch the dormant uma-rpg, uma-racer and uma-puzzle.
 ## Building and running
 
 `AGENTS.md` has the commands (`NODE_AUTH_TOKEN=$(gh auth token) pnpm install`, then `pnpm lint`, `pnpm test`,
-`pnpm build`). There's no app to run yet: the new game's comes with its scaffold ([#274](https://github.com/luismlorenzana/uma-farm/issues/274)). `.claude/launch.json`
-has one server, `spec-page` (:5199), which shows the battle spec's page.
+`pnpm build`). `.claude/launch.json` has three servers: `web` (:5194), the game; `api` (:8101), its API with sign-in off;
+and `spec-page` (:5199), which shows the battle spec's page. The game plays without its API.
 
 ## The cloud
 
 What's left in GCP project `uma-rpg`: the Firebase Hosting site `uma-farm`, serving the placeholder; the empty image
 repository `farm`; and the bucket `uma-farm-content`. Cloud Run `farm-api`, the Firestore database `farm`, the push job and
-its key were deleted on 25 December. The deploy workflow deploys only the placeholder. `infra/bootstrap.sh` still sets up
-the old API, and stays only until the skeleton replaces it
-([uma-platform #273](https://github.com/luismlorenzana/uma-platform/issues/273)).
+its key were deleted on 25 December. The deploy workflow deploys only the placeholder, until uma-platform's deploys
+packet ([#288](https://github.com/luismlorenzana/uma-platform/issues/288)). `infra/` has the new API's scripts, and [its
+README](infra/README.md) says what each piece costs. Nothing has run them yet.
 
 **Never change the active gcloud account.** Scope commands with
 `CLOUDSDK_ACTIVE_CONFIG_NAME=default CLOUDSDK_CORE_PROJECT=uma-rpg`, and never run `gcloud config set`. Never touch

@@ -5,7 +5,7 @@ of Lanternwell you run the city by day, and go down into the Hollow at night wit
 
 **Where it stands (26 December 2026): offline, and restarting.** https://uma-farm.web.app serves a placeholder that
 clears any old copy from a device. The old game's code, server, saves and push job are gone, and nothing old is supported.
-The new game is built from the shared canon and the packets in [the issues](https://github.com/luismlorenzana/uma-farm/issues),
+The new game opens on its title and plays an invented first scene on a computer. It's built from the shared canon and the packets in [the issues](https://github.com/luismlorenzana/uma-farm/issues),
 in the waves [uma-platform's roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md)
 gives. [The dispatch guide](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/dispatch.md) says how
 a session takes one.
@@ -15,9 +15,12 @@ a session takes one.
 | Path | What |
 |---|---|
 | [Issues](https://github.com/luismlorenzana/uma-farm/issues) | **Start here:** the packets, wave by wave |
-| [docs/rpg/definition.md](docs/rpg/definition.md) | The battle spec: the new game's fights, foes and the Hollow |
+| [apps/web/](apps/web/README.md) | **The new game:** the shared shell in the Farm's look |
+| [apps/api/](apps/api/package.json) | Its API: uma-server, and the game's name. Not deployed yet |
+| [docs/](docs/README.md) | A spec page for each system: [the battle](docs/rpg/definition.md), and [the look and the words](docs/look.md) |
 | [packages/rules/](packages/rules/README.md) | The new game's rules, pure and tested: the battle, so far |
 | [harvest/](harvest/README.md) | What the old repo left for the new game, waiting for the packets that take it. Not built |
+| [infra/](infra/README.md) | The API's cloud pieces, and what they cost. Nothing runs these scripts before the deploys packet |
 | [apps/placeholder/](apps/placeholder/README.md) | What the site serves until the launch packet replaces it |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | How to work here |
 

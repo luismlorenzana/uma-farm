@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="dusk" cx=".5" cy=".56" r=".72"><stop stop-color="#8a4a2a"/><stop offset=".45" stop-color="#47291f"/><stop offset="1" stop-color="#1c1417"/></radialGradient>
+  </defs>
+  <rect x="-60" y="-60" width="632" height="632" fill="url(#dusk)"/>
+  <g id="lantern">
+    <defs>
+      <radialGradient id="lit" cx=".5" cy=".62" r=".7"><stop stop-color="#fff4cf"/><stop offset=".45" stop-color="#ffc860"/><stop offset="1" stop-color="#f0962f"/></radialGradient>
+      <radialGradient id="behind" cx="256" cy="296" r="150" gradientUnits="userSpaceOnUse"><stop stop-color="#fff" stop-opacity=".6"/><stop offset=".6" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-opacity=".22"/></radialGradient>
+      <radialGradient id="halo"><stop stop-color="#ffcf7a" stop-opacity=".75"/><stop offset=".45" stop-color="#ffb45a" stop-opacity=".26"/><stop offset="1" stop-color="#ffb45a" stop-opacity="0"/></radialGradient>
+    </defs>
+    <circle cx="256" cy="290" r="246" fill="url(#halo)"/>
+    <g stroke="#17161a" stroke-linejoin="round">
+      <circle cx="256" cy="84" r="28" fill="none" stroke-width="15"/>
+      <g stroke-width="10">
+        <path fill="url(#lit)" d="M212 178h88l10 212H202z"/>
+        <path fill="#ff7a4d" d="M160 178h52l-4 78-56 24z"/><path fill="#7ea2ff" d="M152 280l56-24-3 66-59 20z"/><path fill="#62b86f" d="M146 342l59-20-3 68h-60z"/>
+        <path fill="#4cc3bd" d="M300 178h52l5 62-54 18z"/><path fill="#f39ad0" d="M303 258l54-18 6 74-56 14z"/><path fill="#ffd75e" d="M307 328l56-14 7 76h-60z"/>
+      </g>
+      <path fill="url(#behind)" stroke="none" d="M160 178h192l18 212H142z"/>
+      <path fill="#fffbe9" stroke="#f08a2c" stroke-width="7" d="M256 366c-30 0-42-26-28-54 9-18 24-30 24-62 26 18 48 50 42 82-4 22-18 34-38 34z"/>
+    </g>
+    <g fill="#17161a"><path d="M196 108h120l42 56H154z"/><rect x="142" y="160" width="228" height="22" rx="8"/><rect x="130" y="386" width="252" height="24" rx="8"/><path d="M160 410h192l18 34H142z"/></g>
+    <path d="M206 118h100l16 20H190z" fill="#6b5a52" opacity=".55"/>
+  </g>
+</svg>

@@ -19,7 +19,7 @@ camera" and "The hit". The petals' screens are from `feat/rpg-petals`.
 | `words.ts` | Every word it shows. All stand-ins, until the golden texts | Both |
 | `host.tsx` | What it needs from the game around it: the save's part, a way to change it, the day's bonds, and sound | Both |
 | `sound.ts` | The names the screens call, and sounds made by the phone. Sound is parked, so only `SILENT` runs | Both |
-| `next.tsx` | How the shell finds the fights | #274 |
+| `extension.tsx` | How the shell finds the fights: the rules in the save, and a host around each screen. It moves to `apps/web/src/battle/extension.tsx` with them | #278 |
 
 **What it used from the old app:** its package for the rules (now `@farm/rules/battle`), three.js, and uma-stage's look
 path. Nothing else: no save, no API and no master data.

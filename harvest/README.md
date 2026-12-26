@@ -6,7 +6,6 @@ piece was kept.
 
 | Folder | What | Taken by |
 |---|---|---|
-| [`next/`](next/README.md) | The game's entry on the shared shell: its words, its parts, sign-in and the app icon | [#274](https://github.com/luismlorenzana/uma-farm/issues/274) |
 | [`rpg/`](rpg/README.md) | The Hollow on screen: the fight, the walk and the three streets | [#278](https://github.com/luismlorenzana/uma-farm/issues/278), then [#280](https://github.com/luismlorenzana/uma-farm/issues/280) |
 
 The packet that takes a piece moves it into the new structure and deletes its folder. This folder is empty by launch

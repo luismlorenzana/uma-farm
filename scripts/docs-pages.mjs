@@ -11,7 +11,9 @@ const DOCS = join(ROOT, 'docs')
 const OUT = join(DOCS, 'pages')
 
 /** Each doc with a page here: its path under docs/, the page's name, and its title in the bar. A new spec page adds its row. */
-export const PAGES = []
+export const PAGES = [
+  { doc: 'look.md', page: 'look.html', title: 'The look and the words' },
+]
 
 const REPO = 'https://github.com/luismlorenzana/uma-farm/blob/main/'
 
