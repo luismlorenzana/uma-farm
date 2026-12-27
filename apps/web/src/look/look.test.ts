@@ -32,7 +32,7 @@ it.each([['on a picture', 255], ['on paper', 0], ['in the Hollow', 255]])('can b
 })
 
 it('puts the city behind the title, ahead of any other stand-in, and draws nothing else', async () => {
-  const about: About = { game: GAME, hasSound: false, person: () => undefined, place: () => undefined, restrictsCourtship: () => false }
+  const about: About = { game: GAME, hasSound: false, person: () => undefined, place: () => undefined }
   const layers = (await Promise.all(EXTENSIONS.map(async (e) => [...((await e.layers?.(about))?.art ?? []), ...(e.art ?? [])]))).flat()
   const title: ArtSlot = { kind: 'splash', subject: 'title' }
   expect(layers.map((l) => l.find(artKey(title), title)?.url).find(Boolean)).toBe(titleLayer.find(artKey(title), title)!.url)
