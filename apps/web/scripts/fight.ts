@@ -16,6 +16,11 @@ export interface Page {
 type Known = Pick<typeof Players, 'careful' | 'colours' | 'strikes'>
 export type Moment = 'her first Bloom' | 'her turn' | 'they’re all down' | 'somebody’s talking' | 'won' | 'lost'
 
+/** GitHub's machines have no graphics card. Chrome can draw in software there, but the fight moves a frame at a time, so a turn takes
+ * longer than a check waits. So there it has no 3D at all, and the checks see the fight and the city on paper, as a phone without 3D
+ * does. On a machine with a card they're in 3D. */
+export function paperOnCI(): void { if (process.env['CI']) process.env['CHROME_FLAGS'] ??= '--disable-3d-apis' }
+
 /** The simulated players, straight from their source. */
 export async function loadPlayers(): Promise<Known> {
   const { createServer } = await import('vite'), rules = fileURLToPath(new URL('../../../packages/rules', import.meta.url))
