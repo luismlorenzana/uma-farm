@@ -35,6 +35,7 @@ else {
   const played = await checkPlaythrough({ dist, record, packs, tell, only, notYet: NOT_YET, fight, more: (page) => chapters(page, fight, !!packs) })
   console.log(sayPlayed(played).join('\n'))
   if (played.faults.length) process.exitCode = 1
+  else if (!only && !packs) await (await import('./check-week.mjs')).week()
 }
 
 // docs/story.md. The offline fixture has one party. A released pack can introduce someone from any party.
@@ -48,15 +49,20 @@ async function chapters(page, fight, released) {
     throw new Error(`Never reached ${until}`)
   }
   const meet = async () => {
-    await page.go('/home')
+    if (!released) {
+      await book()
+      await page.touch('.farm-rows button')
+      await page.touch('.farm-rows [data-ask]:not(:disabled)')
+    } else await page.go('/home')
     await page.until('.ul-day')
     for (let i = 0; i < 120; i++) {
-      if (await page.press('.ul-person[data-wants], .ul-person[data-new]')) {
+      if (await page.press('.ul-person[data-new]:not(:disabled), .ul-person[data-wants]:not(:disabled)')) {
         await page.touch('.ul-visit .ul-ways button')
         await read('.ul-page, .ul-day')
         return
       }
-      if (!await page.press('.ul-turn, .ul-done, .ul-door, .ul-after, .ul-stay, .ul-evening .ul-main, .ul-early, .ul-ticket, .ul-main')) await pause()
+      if (await page.press('.fm-to-new')) { await pause(); continue }
+      if (!await page.press('.fm-throw button, .ul-turn, .ul-done, .ul-door, .ul-after, .ul-stay, .ul-evening .ul-main, .ul-early, .ul-ticket, .ul-main')) await pause()
     }
     throw new Error('Nobody new came by')
   }

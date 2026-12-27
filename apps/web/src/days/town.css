@@ -1,0 +1,29 @@
+.fm-paper { justify-content: center; align-items: center; overflow: auto; }
+.fm-paper header { position: absolute; top: max(.6em, var(--inset-top)); left: var(--edge-x, 16px); }
+.fm-paper article { display: grid; gap: .7em; padding: 1.2em; background: var(--ue-panel); border: 1px solid var(--ue-panel-edge, var(--ue-line)); max-width: 70%; text-align: center; }
+.fm-pegs { display: flex; flex-wrap: wrap; justify-content: center; gap: .5em; }
+.fm-paper button, .ue-root .fm-shift { min-height: 44px; }
+.fm-shift { position: absolute; z-index: 3; left: var(--edge-x, 16px); bottom: var(--edge-y, 12px); max-width: 32%; }
+.cy[data-daywalk] .cy-tools { left: 31%; right: 27%; justify-content: center; }
+.ue-root .cy[data-daywalk] .cy-tools button { padding-inline: .74em; min-width: 44px; }
+.cy[data-daywalk] .cy-tools .fm-to-new { max-width: 45%; border-radius: .6em; }
+.cy[data-calling] :is(.cy-flat, .cy-tools, .cy-where, .fm-sign) { visibility: hidden; }
+.cy[data-daywalk] .cy-where { max-width: 22%; }
+.cy[data-daywalk] .cy-where span { display: none; }
+.fm-near { position: absolute; left: 25%; bottom: max(.7em, var(--inset-bottom)); max-width: 32%; overflow-x: auto; display: flex; gap: .4em; }
+.ue-root .fm-near .cy-her { flex: none; max-width: 100%; padding-inline: 1em; color: #fff; background: #30221b; border-radius: .6em; }
+.cy[data-daywalk] .fm-sign { bottom: calc(56px + var(--inset-bottom)); }
+.cy[data-daywalk] .cy-flat { inset: max(72px, 5em) max(34%, calc(64px + 13em)) max(98px, 6.5em) 0; padding: .3em; background: none; }
+.cy[data-daywalk]:has(.cy-flat) { background: #f5e7c7; }
+.fm-sign { position: absolute; left: 50%; translate: -50%; bottom: max(.8em, var(--inset-bottom)); padding: .55em .9em; border-radius: .5em; background: var(--ue-panel); pointer-events: none; }
+.cy[data-daywalk] .cy-map { z-index: 4; }
+.ul-day:has(.cy-map, .cy .ue-sheet) > :is(.ul-corner, .ul-ticket, .ul-ribbon, .ul-today, .ul-quiet) { visibility: hidden; }
+
+.ul-day:has(.ul-today) .cy[data-daywalk] .cy-flat { left: 31%; }
+.ul-day:has(.ul-today) .cy[data-daywalk] .cy-where { visibility: hidden; }
+.ul-day:has(.ul-today) .fm-near { left: 31%; }
+.cy[data-daywalk] .cy-flat .cy-her { display: flex; width: auto; height: auto; }
+
+
+
+.cy[data-daywalk] .cy-flat button { max-width:100%; white-space:normal; }

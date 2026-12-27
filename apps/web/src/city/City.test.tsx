@@ -60,8 +60,8 @@ it('is walked from the kitchen to every quarter, the station and whoever’s loo
   // Out through the café by its doors, and home by the yard.
   await tap(/^Go to .*caf/i); await at('cafe'); await tap(`Go to ${quarterName('market')}`); await at('market'); await tap(`Go to ${W.yard}`); await at('yard'); await tap(`Go to ${W.house}`); await at('house')
 
-  // Your desk's clear on the first morning, and the pantry has what five carts brought in.
-  await tap(`Go to ${WORDS.doors.desk}`); expect(document.querySelector('.ue-sheet')?.textContent).toContain(WORDS.desk.clear); await tap('Close')
+  // There's a matter even on the first morning, and the pantry has what five carts brought in.
+  await tap(`Go to ${WORDS.doors.desk}`); await vi.waitFor(() => expect(path).toBe('/life/desk')); await tap(/^Back/); await tap('Menu'); await tap(/^The city/); await vi.waitFor(() => expect(path).toBe('/city'))
   await tap(`Go to ${WORDS.doors.pantry}`); expect(document.querySelectorAll('.cy-shelf li')).toHaveLength(5); await tap('Close')
   await tap(`Go to ${WORDS.doors.radio}`); expect(document.querySelector('.ue-sheet p')?.textContent).toMatch(/\w/); await tap(WORDS.radio.off)
 

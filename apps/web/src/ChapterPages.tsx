@@ -5,6 +5,7 @@ import { knowsHer, type LifeCommand, type LifeState } from '@luismlorenzana/uma-
 import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { continueOpening, nextPart, together } from './chapters'
 import './chapters.css'
+import { Desk, Throw, LongDate } from './days/Town'
 
 type Start = { scene: string; heroine: string }
 // Life also opens a page for someone whose contact scenes aren't in this release yet.
@@ -73,7 +74,7 @@ export default function Chapters() {
       {party?.members.map((id) => {
         const next = nextPart(story, id), known = onFile(life, id)
         const asked = !known && life.asked === id
-        return <button className="ue-button" key={id} disabled={busy || asked} data-unread={known && !!next || undefined}
+        return <button className="ue-button" key={id} data-ask={!known || undefined} disabled={busy || asked} data-unread={known && !!next || undefined}
           onClick={() => {
             if (!known) ask(id)
             else if (next) void start({ scene: next, heroine: id })
@@ -116,7 +117,13 @@ export function Day({ Home }: { Home: ComponentType }) {
   }, [library, next])
   if (failed) return <div className="ue-center"><button className="ue-button" onClick={() => location.reload()}>Try again</button></div>
   if (home && save && story && !story.run && story !== checked) return <div className="ue-wait" role="status"><i /></div>
+  if (life && !story?.run && !life.morning) {
+    if (path === 'life/desk' && life.part !== 'evening' && !life.fair) return <Desk life={life} />
+    if (home && life.fair && !life.fair.stops.length) return <Throw life={life} />
+  }
+  const visitor = path.startsWith('life/visit/') && path.split('/')[2]
   return <><Home />
+    {visitor && life?.cast[visitor] && !story?.run && !life.evening && <LongDate life={life} her={visitor} />}
     {her && next && available === next && <button className="ue-button farm-read" data-main disabled={busy}
       onClick={() => void start({ scene: next, heroine: her })}>{error ? 'Try again' : 'Her chapter'}</button>}
   </>

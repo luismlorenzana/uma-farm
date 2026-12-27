@@ -4,7 +4,7 @@ import { QUARTERS, SPOTS, type PlaceId, type Quarter } from '@farm/rules/world'
 import { bondOf, MAPS, newFace, openAreas, today, whoIsAt, type LifeState } from '@luismlorenzana/uma-life'
 
 /** A quarter as Life and the pack know it. Both list the five in one order, so no name is written here. */
-const areaOf = (quarter: Quarter) => MAPS.farm.areas[QUARTERS.indexOf(quarter)]!
+export const areaOf = (quarter: Quarter) => MAPS.farm.areas[QUARTERS.indexOf(quarter)]!
 /** The pack's id for a place, or for one of a quarter's spots: its name is at `place/<id>`. What Life has no id for is `city-<id>`. */
 export const packId = (id: PlaceId | (string & {})): string => {
   const quarter = QUARTERS.find((one) => one === id), spot = QUARTERS.flatMap((one) => { const i = (SPOTS[one] as readonly string[]).indexOf(id); return i < 0 ? [] : [areaOf(one).spots[i]!.id] })[0]

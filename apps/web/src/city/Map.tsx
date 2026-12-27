@@ -1,10 +1,12 @@
 // The whole city on one sheet of paper: five quarters, your house and the station, one tap from any of them to any other. Each says who
 // you know there at this time of day, and what its farm sent in.
+import { calendarOf } from '@luismlorenzana/uma-life'
 import { cartsOn, QUARTERS, quarterOf, type PlaceId } from '@farm/rules/world'
 import { Picture, useLayer } from '@luismlorenzana/uma-engine/react'
 import type { InTheCity } from './City'
 import { busyIn } from './who'
 import { WORDS } from './words'
+import { streetSign } from '../days/projects'
 
 const FACES = 4
 export function CityMap({ it, at, onGo, onClose }: { it: InTheCity; at: PlaceId; onGo: (place: PlaceId) => void; onClose: () => void }) {
@@ -13,7 +15,7 @@ export function CityMap({ it, at, onGo, onClose }: { it: InTheCity; at: PlaceId;
   return (
     <div className="cy-map" role="dialog" aria-modal aria-label={WORDS.whole}>
       <Paper />
-      <header><h2>{WORDS.whole}</h2><span>{WORDS.parts[life.part]}</span><button type="button" onClick={onClose}>{WORDS.close}</button></header>
+      <header><h2>{WORDS.whole}</h2><span>{calendarOf('farm').parts[life.part]}</span><button type="button" onClick={onClose}>{WORDS.close}</button></header>
       {QUARTERS.map((quarter) => {
         const there = people.filter((p) => p.quarter === quarter), later = !!busy && busy !== quarter, known = there.filter((p) => p.known).map((p) => her(p.heroine))
         return (
@@ -21,7 +23,7 @@ export function CityMap({ it, at, onGo, onClose }: { it: InTheCity; at: PlaceId;
             aria-label={`${name(quarter)}. ${known.length ? WORDS.here(known) : WORDS.nobody}`}>
             <b>{name(quarter)}</b>
             <span className="cy-faces">{there.slice(0, FACES).map((p) => (p.known ? <i key={p.heroine} data-wants={p.wants || undefined}><Picture slot={{ kind: 'expression', subject: p.heroine }} /></i> : <i key={p.heroine} data-new>?</i>))}{there.length > FACES && <small>+{there.length - FACES}</small>}{!there.length && <small>{WORDS.nobody}</small>}</span>
-            <small>{later && there.length ? WORDS.later : WORDS.brings(WORDS.goods[carts[quarter]], farm(quarter))}</small>
+            <small>{streetSign(life, quarter) ?? (later && there.length ? WORDS.later : WORDS.brings(WORDS.goods[carts[quarter]], farm(quarter)))}</small>
           </button>
         )
       })}

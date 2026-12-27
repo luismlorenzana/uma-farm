@@ -4,6 +4,7 @@ One page for each system. Code and tests cite these pages by path, never a recor
 
 | Page | What it settles |
 |---|---|
+| [life.md](life.md) ([as a page](pages/life.html)) | Visits, desk choices, festivals and dates |
 | [story.md](story.md) ([as a page](pages/story.html)) | Starting a save, finding chapters and completing a party |
 | [rpg/definition.md](rpg/definition.md) ([as a page](rpg/definition.html)) | The battle: the Hollow, its fights and its foes |
 | [foes.md](foes.md) ([as a page](pages/foes.html)) | The ten covens' rules, their ranks and twists, the lost things, and freeing |

@@ -1,6 +1,6 @@
 // This game's own words, and the parts it's made of.
 import type { Extension, GameWords } from '@luismlorenzana/uma-engine/react'
-import { lifeExtension } from '@luismlorenzana/uma-life/react'
+import { lifeWith } from '@luismlorenzana/uma-life/react'
 import city from './city/extension'
 import { createElement } from 'react'
 
@@ -34,8 +34,10 @@ const standIns: Extension = {
 }
 
 /** Add the opening to Life's day and pages without replacing its visits or calendar. */
+const lifeExtension = lifeWith({ place: () => import('./city/CityDay') })
 const days: Extension = {
   ...lifeExtension,
+  module: () => import('./days/projects').then((m) => m.farmLife),
   screens: (lifeExtension.screens ?? []).map((screen) => screen.home ? {
     ...screen, load: async () => {
       const [{ default: Home }, { Day }] = await Promise.all([screen.load(), import('./ChapterPages')])
