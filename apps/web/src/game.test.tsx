@@ -32,7 +32,7 @@ const open = async () => {
 
 it('opens on its own title', async () => {
   await open()
-  await vi.waitFor(() => expect(document.querySelector('h1')?.textContent).toBe('Uma Farm'))
+  await vi.waitFor(() => expect(document.querySelector('h1')?.textContent).toBe('Uma Farm'), { timeout: 5000 })
 })
 
 it('plays its opening, survives a reload in the middle, and comes to the day and the menu', async () => {

@@ -25,7 +25,10 @@
 /* Her name stands on her own colour, whichever it is, so it's always dark. */
 .ue-frame[data-game='farm'] .ue-box:not([data-kind='you']) .ue-name { color: #2b1c0c; }
 /* A name on a Heroine's own card stands on her picture, whatever page the card is on. */
-.ue-frame[data-game='farm'] .ue-card > span:last-child { --ue-dark: #24130c; --ue-soft: #e6d5bc; color: #fff6e6; }
+.ue-frame[data-game='farm'] .ue-card > span:last-child {
+  --ue-dark: #24130c; --ue-soft: #e6d5bc; color: #fff6e6;
+  background: linear-gradient(to top, var(--ue-dark), rgb(36 19 12 / .85) 60%, transparent);
+}
 
 /* in the Hollow */
 .ue-frame[data-game='farm']:has([data-hollow], .ue-scene[data-fighting]) {
