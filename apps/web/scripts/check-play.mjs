@@ -67,7 +67,8 @@ async function chapters(page, fight, released) {
     for (let i = 0; i < 120; i++) {
       if (await page.press('.ul-person[data-new]:not(:disabled), .ul-person[data-wants]:not(:disabled)')) {
         await page.touch('.ul-visit .ul-ways button')
-        await read('.ul-page, .ul-day')
+        // The walk stays mounted under the visit while the pack loads her meeting.
+        await read('.ul-page, .ul-day:not(:has(.ul-visit))')
         return
       }
       if (await page.press('.fm-to-new')) { await pause(); continue }

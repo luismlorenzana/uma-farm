@@ -9,6 +9,8 @@
 .cy-flat { position: absolute; inset: 0; display: flex; flex-wrap: wrap; gap: .6em; align-content: safe center; justify-content: center; overflow: auto; padding: calc(var(--inset-top) + 1em) calc(var(--inset-right) + 1em) calc(var(--inset-bottom) + 6.4em) calc(var(--inset-left) + 1em); background: #f6e8c8; }
 /* The same for a stage that tried and couldn't. */
 .ue-root :is(.cy-flat, .cy > [data-place]:not(:has(canvas))) button { display: flex; align-items: center; gap: .5em; min-height: 48px; padding: .2em 1.1em; border-radius: 99em; background: #fffaf0; color: var(--ue-ink); font-weight: 700; box-shadow: 0 .15em .5em rgb(90 53 32 / .26); } .cy-flat span { color: var(--ue-accent); font-size: .8em; }
+/* A walk target can be touched as soon as the street appears. */
+.ue-root .cy .cy-her.ul-person, .cy .cy-her.ul-person[data-wants]::after { animation: none; }
 .ue-root .cy-flat .cy-her { padding-left: .35em; border: .16em solid var(--ue-accent); } .cy-her i { position: relative; flex: none; display: grid; place-items: center; width: 2.4em; height: 2.4em; border-radius: 50%; overflow: hidden; background: #e8d5ae; color: var(--ue-accent); font-style: normal; } .cy-her .ue-picture { position: absolute; inset: 0; }
 .cy-signs span { position: absolute; left: 0; top: 0; padding: .16em .7em .22em; background: #5a3520; color: #fff3da; border-radius: .25em; font: 700 .82em/1.25 var(--ue-display); white-space: nowrap; opacity: 0; transition: opacity .25s; pointer-events: none; }
 .cy-signs span[data-near='true'] { opacity: 1; }

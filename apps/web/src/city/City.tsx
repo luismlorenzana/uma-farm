@@ -91,7 +91,7 @@ export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; m
   }
   return (
     <section className="cy" data-at={at} data-daywalk={!!walk || undefined} data-calling={walk?.busy || undefined}>
-      {!canDraw3D() ? <OnPaper design={design} title={name(at)} people={crowd} doorName={doorName} busy={!!open || !!walk?.busy} onTalk={talk} onDoor={onDoor} /> : <PlaceView place={design} title={name(at)} part={life.part} walker={YOU} people={crowd} kits={cityKit} figures={figures} lights={LIGHTS} doorName={doorName} {...(by.current && { through: by.current })} still={settings.still} busy={!!open || !!walk?.busy} stage={setStage}
+      {!canDraw3D() ? <OnPaper design={design} title={name(at)} people={crowd} bonds={life.bonds} doorName={doorName} busy={!!open || !!walk?.busy} onTalk={talk} onDoor={onDoor} /> : <PlaceView place={design} title={name(at)} part={life.part} walker={YOU} people={crowd} kits={cityKit} figures={figures} lights={LIGHTS} doorName={doorName} {...(by.current && { through: by.current })} still={settings.still} busy={!!open || !!walk?.busy} stage={setStage}
         onTalk={talk} onDoor={onDoor} />}
       <Signs stage={stage} design={design} name={name} hidden={!!open} />
       <header className="cy-where"><b>{name(at)}</b><span>{walk ? knownTime : WORDS.parts[life.part]}, {WORDS.sky[weather]}</span></header>

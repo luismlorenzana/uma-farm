@@ -140,9 +140,12 @@ export function Day({ Home }: { Home: ComponentType }) {
     if (path === 'life/desk' && life.part !== 'evening' && !life.fair) return <Desk life={life} />
     if (home && life.fair && !life.fair.stops.length) return <Throw life={life} />
   }
+  // Until the first visit there is nobody to pin. Give the empty week a way into today's walk.
+  const meet = path === 'life/calendar' && life?.first && !life.bonds[life.first]?.tier && !life.evening && !life.fair
   const visitor = path.startsWith('life/visit/') && path.split('/')[2]
   const question = visitor && life && !story?.run && !life.evening && !life.visited.includes(visitor) && readyFor(life, visitor) && visitor
   return <><Home />
+    {meet && <button type="button" className="ue-button ul-main fm-meet" data-main onClick={() => go('home')}>Find her today</button>}
     {question && <button className="ue-button fm-offer" onClick={() => go('house/' + question)}>Her question</button>}
     {visitor && life?.cast[visitor] && !story?.run && !life.evening && <LongDate life={life} her={visitor} />}
     {her && next && available === next && <button className="ue-button farm-read" data-main disabled={busy}
