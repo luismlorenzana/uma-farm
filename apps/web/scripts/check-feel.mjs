@@ -88,7 +88,9 @@ export const fights = async (page) => {
   let n = 0
   for (const kind of ['her opening', 'a team’s first fight', 'a fight that needs glass', 'a coven woman', 'a Herald and two more']) {
     if (n++ && !await onward()) throw new Error(`There’s no ${kind}`)
+    let passed = false
     const seeing = async (what, fight) => {
+      if (fight?.tally.passes > 0) passed = true
       await look(`${kind}, ${what}`)
       if (what !== 'her turn' || seen.has(`${kind}, open`) || !fight) return
       seen.add(`${kind}, open`)
@@ -102,6 +104,7 @@ export const fights = async (page) => {
     for (let tries = 0; end === 'lost' && tries < 6; tries++) { if (tries) await page.press(`[data-do='again']`); end = await playFight(page, 'well', players, { seen: seeing, tries }) }
     // Six losses are bad luck and no fault of the screen's. There's nothing after it to look at without winning.
     if (end !== 'won') { if (n > 3) { console.log(`Feel: ${kind} was lost six times, so the walk stops there`); return } throw new Error(`${kind} was lost six times, played well`) }
+    if (n === 2 && !passed) throw new Error('The team never passed the light')
     await page.press(`[data-do='done']`)
   }
   if (await onward()) throw new Error('There’s one fight too many')

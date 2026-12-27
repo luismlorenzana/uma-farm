@@ -15,7 +15,7 @@ export interface Teller {
   /** Stamps something on somebody, or on the `lantern`. */
   pop(at: string, text: string, kind: Stamp): void
   /** Explains an idea, if nobody has yet. True when she did. */
-  teach(idea: Idea, by: string): boolean
+  teach(idea: Idea, by: string, own?: string): boolean
   /** One line, over whoever says it. A foe by her id too. */
   speak(who: string, text: string | undefined): void
 }
@@ -74,7 +74,13 @@ export function tell(event: rpg.FightEvent, seen: rpg.Fight, said: Said, { lines
     case 'thanks': if (event.pick === 'light') pop('lantern', `+${rpg.NUMBERS.ask.light}`, 'good'); break
     case 'mask': hear('mask.crack'); pop(event.who, String(event.amount), 'weak'); break
     case 'offered': hear('offer'); break
-    case 'again': hear('kindle'); if (!many) { pop(event.who, W.again, 'word'); const line = lines.first(event.who, 'first-again'); if (line && !said.hers.has('again')) { said.hers.add('again'); speak(event.who, line) } else teach('again', event.who) } break
+    case 'again':
+      hear('kindle')
+      if (!many) {
+        pop(event.who, W.again, 'word')
+        teach('again', event.who, lines.first(event.who, 'first-again'))
+      }
+      break
     case 'pass': hear('pass'); pop(event.to, `${W.chain} +${Math.round(event.count * rpg.NUMBERS.pass.step * 100)}%`, 'word'); if (event.count > 1) hers(event.by, 'pass'); break
     case 'shine': hear('lantern.shine'); break
     case 'hers': pop(event.who, `${WORDS.cut.hers} ${GLASS[rpg.elementOf(event.pane)].name}`, 'word'); break

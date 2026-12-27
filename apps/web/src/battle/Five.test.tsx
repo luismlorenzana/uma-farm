@@ -11,7 +11,7 @@ it('passes the light with one tap, to a friend who asks for it, and explains it 
   at = table('five', {}, { met: [] }); at.moment('bel', (fight) => { fight.foes.find((foe) => foe.id === 'hunter')!.element = 'thorn' }); await at.draw()
   expect(at.her('ada').disabled).toBe(true)
   await at.does('colour', 'small')
-  expect(at.her('ada').dataset['helper']).toBe('true'); expect(at.says()).toBe('Here! Give it to me!'); expect(at.state().met).toContain('pass')
+  expect(at.her('ada').dataset['helper']).toBe('true'); expect(at.says()).toBe('Tap me! I can take your extra turn.'); expect(at.state().met).toContain('pass')
   await at.click(at.her('ada'))
   expect(at.now().turn).toBe('ada'); expect(at.played).toContain('pass'); expect(at.stamps()).toContain('Chain +20%')
 })

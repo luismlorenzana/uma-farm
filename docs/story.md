@@ -6,13 +6,23 @@ Choose who to start with. Finish her chapter to start planning days. You can fin
 
 ## Starting a save
 
-The pack chooses the starting cast through `release/parties`. The first scene is the scene step of `story/first-day`. Carry the choice of lead through it into her own two scenes, `opening-1` and `opening-2`. The second has the solo encounter in [the battle spec](rpg/definition.md). Her page opens after the chapter. A visit can still play `met` independently.
+The pack chooses the starting cast through `release/parties`. The first scene is the scene step of `story/first-day`. Carry the choice of lead through it into her own two scenes, `opening-1` and `opening-2`. The second has the solo encounter in [the battle spec](rpg/definition.md). Her page opens as soon as the first bond is recorded. Closing it resumes the next part, or opens the week if the chapter finished. A visit can still play `met` independently.
 
 ## Playing on
 
 The day, introductions and asking around in the book use Life's calendar. A meeting makes her page available. Her page and Chapters use the same next unread scene. A chapter takes no calendar action. A finished chapter stays in the journal.
 
 Read party membership in pack order. Count distinct finished chapters, including the one the player chose first. After all five, play the leader's `gathering` once, then the steps of `party/<number>/chat`. Both are conversation only. Continue the day afterwards. Save progress comes from completed scenes and the current scene, including a fight in progress.
+
+## The first ten minutes
+
+A new save gets a decision with a visible response. Keep that beat before the encounter. The second part goes straight from the scene into the fight. A second walk would repeat the action the scene just played. The first explanation belongs to the player’s partner. At the first knockdown she tells you why she can move again. Save that lesson through a retry. Each later fight introduces the next idea when it can actually be used.
+
+The minute-five check asks for a pass. The opening in [HR31](rpg/definition.md#the-first-fight) is solo. A pass needs a second fighter under `games/farm/power.md`. Keep the extra move here and teach a handoff the first time another fighter can take it. Check both cases with the same phone controls. See #284.
+
+Let the first page close onto the week once. Picking a face and a date pins a plan. Back takes you to the walk without spending a visit. A reload, a later chapter or a second visit to the page resumes normal play.
+
+Check three consecutive fresh profiles at 844 × 390 with `play --minutes`. Count the choice and response by minute two, a winnable and losable fight by five, her page by eight and a plan plus an action today by twenty. The word check and the first-use checks cover minute ten.
 
 ## Sources
 

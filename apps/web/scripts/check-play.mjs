@@ -28,7 +28,12 @@ else {
   const players = await loadPlayers()
   /** One try each way. The simulated players are sure of it: whoever thinks always wins her opening, and whoever only strikes never does. */
   const fight = async (page, how) => {
-    const end = await playFight(page, how, players)
+    let knockedDown = false, usedTurn = false
+    const end = await playFight(page, how, players, { seen: async (_, fight) => {
+      if (knockedDown) usedTurn = true
+      if (fight?.again && fight.foes.some(foe => foe.dazzled)) knockedDown = true
+    } })
+    if (how === 'well' && !usedTurn) throw new Error('The win missed the extra turn')
     await page.touch(end === 'won' ? `[data-do='done']` : `[data-do='later']`)
     return end
   }

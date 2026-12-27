@@ -3,7 +3,7 @@ import { partyPiece, type Library, type Party, type StoryState } from '@luismlor
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import { knowsHer, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { useEffect, useRef, useState, type ComponentType } from 'react'
-import { continueOpening, nextPart, together } from './chapters'
+import { continueOpening, firstStop, nextPart, together } from './chapters'
 import './chapters.css'
 import { readyFor } from './days/House'
 import { Desk, Throw, LongDate } from './days/Town'
@@ -95,17 +95,27 @@ export default function Chapters() {
 export function Day({ Home }: { Home: ComponentType }) {
   const { library, path, story, life, session, go, start, busy, error, save } = useChapter()
   const [checked, setChecked] = useState<StoryState>(), [failed, setFailed] = useState(false)
+  const saved = !!save
   const home = path === 'home' || path === 'life'
   const her = path.startsWith('life/her/') ? path.split('/')[2] : undefined
   const next = her && life && onFile(life, her) && story ? nextPart(story, her) : undefined
   useEffect(() => {
-    if (!home || !story || story.run || !save) return
+    if (!home || !story || story.run || !saved) return
     let live = true
+    // A page opening teaches a word before navigation. Read on entry only, after it closes.
+    const day = session.view().save?.state['life'] as LifeState | undefined
+    const stop = day && firstStop(story, day.taught)
+    if (stop) {
+      const notice: LifeCommand = { type: 'life/taught', word: stop.word }
+      if (session.send(notice).ok) go(stop.path)
+      else setFailed(true)
+      return
+    }
     void continueOpening(library, story).then(async (step) => {
       if (!live) return
       if (!step) {
         const last = story.played.at(-1)
-        if (last?.earned.includes('tier/true-love') && last.heroine && life && !life.taught.includes('house/' + last.heroine)) {
+        if (last?.earned.includes('tier/true-love') && last.heroine && day && !day.taught.includes('house/' + last.heroine)) {
           const notice: LifeCommand = { type: 'life/taught', word: 'house/' + last.heroine }
           if (session.send(notice).ok) { go('house'); return }
         }
@@ -117,7 +127,7 @@ export function Day({ Home }: { Home: ComponentType }) {
       else if (live) setFailed(true)
     }).catch(() => { if (live) setFailed(true) })
     return () => { live = false }
-  }, [home, story, library, session, go, save, life])
+  }, [home, story, library, session, go, saved])
   const [available, setAvailable] = useState<string>()
   useEffect(() => {
     let live = true

@@ -1,7 +1,7 @@
 // docs/story.md. A party in register order, played in a different order.
 import { buildPack, memoryFiles, openLayer, openLibrary, type Piece, type StoryState } from '@luismlorenzana/uma-engine'
 import { expect, it } from 'vitest'
-import { continueOpening, FIRST_DAY, nextPart, partyOf, together } from './chapters'
+import { continueOpening, firstStop, FIRST_DAY, nextPart, partyOf, together } from './chapters'
 
 const five = ['one', 'two', 'three', 'four', 'five']
 const party = { number: 3, members: five }
@@ -51,4 +51,19 @@ it('counts distinct chapters, then gathers once with the leader and finishes the
   }
   expect(await continueOpening(library, story)).toBeUndefined()
   expect(await together(library, story, party)).toBeUndefined()
+})
+
+it('opens her page on an early meeting, waits for the chapter and shows the week just once', () => {
+  const story = save()
+  finish(story, 'heroine/one/opening-1', 'one')
+  expect(firstStop(story, [])).toBeUndefined()
+  story.played[0]!.earned.push('tier/met')
+  expect(firstStop(story, [])).toEqual({ word: 'opening-page', path: 'life/her/one' })
+  expect(firstStop(story, ['opening-page'])).toBeUndefined()
+  finish(story, 'heroine/one/opening-2', 'one')
+  expect(firstStop(story, [])).toBeUndefined() // Life opens the page first on a late meeting.
+  expect(firstStop(story, ['opening-page'])).toEqual({ word: 'first-week', path: 'life/calendar' })
+  expect(firstStop(story, ['opening-page', 'first-week'])).toBeUndefined()
+  finish(story, 'heroine/two/opening-2', 'two')
+  expect(firstStop(story, ['opening-page', 'first-week'])).toBeUndefined()
 })

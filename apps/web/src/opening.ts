@@ -60,7 +60,7 @@ export function openingPieces(): Piece[] {
     piece(`heroine/${HER}/opening-2`, 'scene', { ...met, title: 'The bell', steps: [...FIGHT, ...met.steps.slice(at)] }, HER),
     piece(MET, 'scene', { ...met, steps: met.steps.slice(-2) }, HER),
     piece(`sheet/${HER}`, 'sheet', { element: 'radiance', style: 'blade', part: 'striker', habit: 'held', flourish: 'finisher' }),
-    line('first-bloom', 'Why am I lit up? Never mind. I like it.'), line('first-again', 'One down, and I’m not even tired!'), line('first-hint', 'The big one winds up first. Get it *then*.'),
+    line('first-bloom', 'Why am I lit up? Never mind. I like it.'), line('first-again', 'I knocked it down! That gives me another turn.'), line('first-hint', 'The big one winds up first. Get it *then*.'),
     line('strike/1', 'Off my tram!'), line('strike/2', 'Mind the paintwork!'), line('strike/3', 'That’s for the window!'),
     ...areas.flatMap((area, i) => [piece(`place/${area.id}`, 'place', { name: QUARTERS[i]! }), piece(`place/${area.id}-farm`, 'place', { name: FARMS[i]! })]),
     piece(`place/${areas[0]!.spots[0]!.id}`, 'place', { name: CAFE }),

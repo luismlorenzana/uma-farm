@@ -41,8 +41,15 @@ export async function week({ home = false } = {}) {
     await p.type('Pip')
     await p.tap(/^That[’']s me/)
     if (await p.until('.ue-scene', '.ue-cards button') === '.ue-cards button') await press('.ue-cards button')
-    await read('.ul-page, .ul-day')
-    if (await p.has('.ul-page')) await p.tap(/^Close$/)
+    await read(home ? '.ul-day' : '.ul-page')
+    if (!home) await p.tap(/^Close$/)
+    if (!home) {
+      await p.until('.ul-week')
+      await press('.ul-back')
+      await p.until('.ul-day')
+      await p.go('/home')
+      await p.until('.ul-day')
+    }
     if (home) {
       await together(p, read, press)
       if (game.trouble.length) throw new Error('Browser errors at home')
