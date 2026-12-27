@@ -9,7 +9,7 @@ import { build } from 'vite'
 import { MAPS, plainName } from '@luismlorenzana/uma-life'
 import { WORDS as CITY } from '../src/city/words.ts'
 import { openingPieces } from '../src/opening.ts'
-import { loadPlayers, playFight } from './fight.ts'
+import { loadPlayers, paperOnCI, playFight } from './fight.ts'
 
 /** What's right in this game after all: `{ fault: /…/, screen: /…/, why: '…' }`. */
 const ALLOW = [
@@ -111,6 +111,7 @@ const check = async (name, walk, plugins = []) => {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   if (!findChrome() && !process.env.CI) console.log('Feel: skipped, there’s no Chrome on this machine. CI has one.')
   else {
+    paperOnCI()
     // Nobody's settings: a real build won't start without some, and this one never signs anybody in.
     Object.assign(process.env, { VITE_FIREBASE_API_KEY: 'check', VITE_FIREBASE_AUTH_DOMAIN: 'check.invalid', VITE_FIREBASE_PROJECT_ID: 'check', VITE_FIREBASE_APP_ID: 'check' })
     const only = process.argv[2], runs = [...(only === 'fights' ? [] : [await check('feel', days)]), ...(only === 'days' ? [] : [await check('feel-fights', fights, [FIGHTING])])]
