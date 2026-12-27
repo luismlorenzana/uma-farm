@@ -20,6 +20,14 @@ Life reads the year from `calendar/year`. Each named day can supply seven stalls
 
 The pack selects the evening's kind and number. The shared controls play table, walk, contest, dance, quiet, hands and night out. Start on her shift to spend the second part together too. Life owns the invitation, her decision, the night and the next morning.
 
+## A home together
+
+After five dates, visit her or open Home in the menu. Read her question from `heroine/<id>/true-love`. A later answer leaves the day open. When both agree, choose a free day together. The date belongs to the pair. A missed day can be moved. The streets and other plans keep their own hours.
+
+The question and ceremony form one scene in the pack. Keep the day and choice in the save between them so the journal gets one complete entry. Only the scene's award grants marriage. From then on the house has a key for her, her work continues, and `ending` opens immediately. Play it from home and read it again in the journal. Her later visits use `after/<n>`. No other relationship changes. The evening invitation and morning still belong to Life.
+
+See `pages/bonds.md` and `pages/index.md`.
+
 ## Sources
 
 - Canon in `pages/duality.md`, `games/farm/player.md` and `games/farm/hub.md`.

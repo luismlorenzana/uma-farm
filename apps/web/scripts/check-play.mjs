@@ -35,7 +35,11 @@ else {
   const played = await checkPlaythrough({ dist, record, packs, tell, only, notYet: NOT_YET, fight, more: (page) => chapters(page, fight, !!packs) })
   console.log(sayPlayed(played).join('\n'))
   if (played.faults.length) process.exitCode = 1
-  else if (!only && !packs) await (await import('./check-week.mjs')).week()
+  else if (!only && !packs) {
+    const { week } = await import('./check-week.mjs')
+    await week()
+    await week({ home: true })
+  }
 }
 
 // docs/story.md. The offline fixture has one party. A released pack can introduce someone from any party.
