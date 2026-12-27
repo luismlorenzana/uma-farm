@@ -44,7 +44,8 @@ export async function week({ home = false } = {}) {
     await read(home ? '.ul-day' : '.ul-page')
     if (!home) {
       await p.tap(/^Close$/)
-      await p.until('.ul-week')
+      await p.until('.ul-week header p span')
+      if (await p.eval("document.querySelector('.ul-week header p span').textContent") !== '◇ 320') throw new Error('The first week missed the pack year')
       await press('.ul-back')
       await p.until('.ul-day')
       // A real touch folds the list on pointer-down. The person must still be under it on release.
@@ -89,8 +90,13 @@ export async function week({ home = false } = {}) {
       } else {
         if (day === 1 || day === 5) {
           await press('.cy-flat .cy-her')
-          await press('.ul-ways button')
-          await read('.ul-day:not(:has(.ul-visit))')
+          await press('.ul-ways:not([data-one]) button')
+          // Let the new location render without tapping through the result.
+          await p.until('.ul-visit[data-done] .ul-after')
+          await sleep(500)
+          if (!await p.has('.ul-visit[data-done] .ul-after')) throw new Error('Walking closed the visit result')
+          await press('.ul-after')
+          await p.until('.ul-day:not(:has(.ul-visit))')
         }
         await press('.ul-day[data-part=first] .ul-ticket')
         await press('.ul-day[data-part=second] .ul-ticket')

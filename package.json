@@ -16,7 +16,7 @@
     "docs:update": "node scripts/docs-pages.mjs && node docs/rpg/page/build.mjs"
   },
   "devDependencies": {
-    "@luismlorenzana/uma-engine": "2.0.1",
+    "@luismlorenzana/uma-engine": "2.0.3",
     "turbo": "^2.10.13"
   },
   "pnpm": {
