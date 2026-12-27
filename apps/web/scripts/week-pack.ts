@@ -23,6 +23,9 @@ function scene(id: string, title: string, steps: Step[]): Piece {
 
 export async function openingPack() {
   const pieces = openingPieces().filter((p) => !p.id.startsWith(path) && p.kind !== 'release' && p.id !== 'story/first-day/scene')
+  const calendar = pieces.find((p) => p.id === 'calendar/year')
+  if (!calendar || calendar.kind !== 'calendar') throw new Error('Missing calendar fixture')
+  calendar.data = { ...calendar.data, years: { before: '◇', after: '', offset: 319, format: 'prefix' } }
   pieces.push(
     scene('story/first-day/scene', 'Start', [{ narrate: 'Monday.' }]),
     scene(`${path}/opening-1`, 'A call', [{ narrate: 'First call.' }]),

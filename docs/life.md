@@ -8,7 +8,7 @@ The first week can open before there is anyone to pin. Find her today returns to
 
 ## A visit
 
-Life sets the time and the cast. The walk uses the same area and spot as her page. Tap her name to see what she's doing and a tell from the pack. Life checks the visit again when you spend it. Two visits fit before lunch and two after. Supper seats four. An invitation for the evening belongs to the two people involved.
+Life sets the time and the cast. The walk uses the same area and spot as her page. Tap her name to see what she's doing and a tell from the pack. Life checks the visit again when you spend it. If the visit takes you to a place, the result stays open until you tap to continue. Two visits fit before lunch and two after. Supper seats four. An invitation for the evening belongs to the two people involved.
 
 ## The desk
 
@@ -16,7 +16,7 @@ One matter per ordinary day. The same file stays on the desk until the day ends.
 
 ## Days out
 
-Life reads the year from `calendar/year`. Each named day can supply seven stalls and a dusk activity in `fair/<id>`. Take the day for a festival and Life keeps it through dusk. A friendly contest counts as a stop even when a throw goes wide. Finish the shared act and return to the evening. A missing authored scene uses the same piece from the stand-in layer.
+The calendar header uses the count and label from `calendar/year` (`games/farm/hub.md`). Each named day can supply seven stalls and a dusk activity in `fair/<id>`. Take the day for a festival and Life keeps it through dusk. A friendly contest counts as a stop even when a throw goes wide. Finish the shared act and return to the evening. A missing authored scene uses the same piece from the stand-in layer.
 
 ## Dates
 
