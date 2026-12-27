@@ -25,6 +25,12 @@ export const days = async (page) => {
     if (await playFight(page, 'well', players) !== 'won') throw new Error('Her opening’s fight was lost, played well')
     return page.press(`[data-do='done']`)
   } })
+  await page.go('/chapters')
+  await page.until('.farm-rows button')
+  await page.look('the parties')
+  await page.press('.farm-rows button')
+  await page.until('.farm-rows button:nth-child(5)')
+  await page.look('her party')
   await city(page)
 }
 /** Out into the city: through a door on foot, across it by the map, every kind of page a door opens, and up to somebody. */

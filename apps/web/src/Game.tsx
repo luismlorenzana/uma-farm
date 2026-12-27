@@ -6,11 +6,12 @@ import './look/farm.css'
 import { GameShell, type GameShellProps } from '@luismlorenzana/uma-kit/game'
 import { use } from 'react'
 import { FIREBASE } from './firebase'
+import { FIRST_DAY } from './chapters'
 import { EXTENSIONS, GAME, WORDS } from './settings'
 
 /** An invented opening, played until a first pack is released. It's asked for at once, but stays out of the first load. */
 const sample = import('./opening').then(({ openingPack }) => openingPack())
 
 export default function Game({ registerSW }: Pick<GameShellProps, 'registerSW'>) {
-  return <GameShell game={GAME} words={WORDS} extensions={EXTENSIONS} firebase={FIREBASE} sample={use(sample)} {...(registerSW && { registerSW })} />
+  return <GameShell game={GAME} opening={FIRST_DAY} words={WORDS} extensions={EXTENSIONS} firebase={FIREBASE} sample={use(sample)} {...(registerSW && { registerSW })} />
 }

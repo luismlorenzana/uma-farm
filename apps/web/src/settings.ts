@@ -2,6 +2,7 @@
 import type { Extension, GameWords } from '@luismlorenzana/uma-engine/react'
 import { lifeExtension } from '@luismlorenzana/uma-life/react'
 import city from './city/extension'
+import { createElement } from 'react'
 
 export const GAME = 'farm'
 
@@ -33,5 +34,18 @@ const standIns: Extension = {
   },
 }
 
-/** In order: the first that has a picture or a screen gives it. */
-export const EXTENSIONS: readonly Extension[] = [lifeExtension, city, ...Object.values(battle).map((file) => file.default), look, standIns]
+/** Add the opening to Life's day and pages without replacing its visits or calendar. */
+const days: Extension = {
+  ...lifeExtension,
+  screens: (lifeExtension.screens ?? []).map((screen) => screen.home ? {
+    ...screen, load: async () => {
+      const [{ default: Home }, { Day }] = await Promise.all([screen.load(), import('./ChapterPages')])
+      return { default: () => createElement(Day, { Home }) }
+    },
+  } : screen),
+}
+const chapters: Extension = {
+  id: 'chapters',
+  screens: [{ path: 'chapters', title: 'Chapters', load: () => import('./ChapterPages') }],
+}
+export const EXTENSIONS: readonly Extension[] = [days, chapters, city, ...Object.values(battle).map((file) => file.default), look, standIns]

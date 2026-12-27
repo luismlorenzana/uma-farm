@@ -1,0 +1,54 @@
+// docs/story.md. A party in register order, played in a different order.
+import { buildPack, memoryFiles, openLayer, openLibrary, type Piece, type StoryState } from '@luismlorenzana/uma-engine'
+import { expect, it } from 'vitest'
+import { continueOpening, FIRST_DAY, nextPart, partyOf, together } from './chapters'
+
+const five = ['one', 'two', 'three', 'four', 'five']
+const party = { number: 3, members: five }
+const piece = (id: string, kind: string, data: object) => ({ id, kind, data, source: 'stand-in' }) as Piece
+const scene = (id: string) => piece(id, 'scene', { title: 'Test', place: 'here', cast: five, steps: [{ narrate: 'Test.' }] })
+const chat = 'party/3/chat/scene'
+async function pack() {
+  const { ref, files } = await buildPack({ game: 'farm', source: 'stand-in', release: 'invented', pieces: [
+    ...five.map((id) => piece(`person/${id}`, 'person', { name: id, party: 3 })),
+    piece('party/3', 'party', party),
+    piece('party/3/chat', 'chapter', { title: 'Test', act: 0, steps: [{ kind: 'scene', scene: chat }], after: [], cast: five, foes: [], journal: '', thread: '' }),
+    scene('heroine/one/gathering'), scene(chat),
+  ] })
+  return openLibrary(await openLayer(ref, memoryFiles(files), 'farm'), undefined)
+}
+const save = (): StoryState => ({ played: [], facts: {} })
+function finish(story: StoryState, scene: string, heroine: string) {
+  story.played.push({ scene, heroine, source: 'stand-in', piece: 'test', pack: { release: 'test', sha256: 'test' }, answers: {}, earned: [], asked: {}, when: 1 })
+}
+
+it('keeps the choice through all three scenes and recovers either seam', async () => {
+  const library = await pack()
+  for (const id of five) {
+    const story = save()
+    finish(story, FIRST_DAY, id)
+    for (const n of [1, 2]) {
+      const scene = `heroine/${id}/opening-${n}`
+      expect(await continueOpening(library, story)).toEqual({ scene, heroine: id })
+      finish(story, scene, id)
+    }
+    expect(nextPart(story, id)).toBeUndefined()
+    expect(await continueOpening(library, story)).toBeUndefined()
+  }
+})
+
+it('counts distinct chapters, then gathers once with the leader and finishes the chat', async () => {
+  const library = await pack(), story = save()
+  expect(await partyOf(library, 'three')).toEqual(party)
+  for (const id of ['three', 'two', 'one', 'four', 'three', 'five']) {
+    finish(story, `heroine/${id}/opening-1`, id)
+    expect(await together(library, story, party)).toBeUndefined()
+    finish(story, `heroine/${id}/opening-2`, id)
+  }
+  for (const scene of ['heroine/one/gathering', chat]) {
+    expect(await continueOpening(library, story)).toEqual({ scene, heroine: 'one' })
+    finish(story, scene, 'one')
+  }
+  expect(await continueOpening(library, story)).toBeUndefined()
+  expect(await together(library, story, party)).toBeUndefined()
+})

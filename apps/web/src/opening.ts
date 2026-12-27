@@ -24,17 +24,40 @@ const QUARTERS = ['The Market', 'The Hill', 'The Waterside', 'The Yards', 'The F
 
 const piece = (id: string, kind: string, data: unknown, heroine?: string) => ({ id, kind, source: 'stand-in', data, ...(heroine && { heroine }) }) as unknown as Piece
 const line = (id: string, words: string) => piece(`heroine/${HER}/battle/${id}`, 'line', { say: 'her', line: words }, HER)
+// Invented neighbours for the offline walk. They have no place in a released pack.
+const neighbours = ['Blue', 'Green', 'Pink', 'Gold']
+const others = neighbours.map((_, i) => `sample-neighbour-${i + 1}`)
+const members = [HER, ...others]
+function neighboursOf(met: Scene) {
+  const quiet = (title: string, line: string) => ({ title, place: met.place, cast: members, steps: [{ narrate: line }] })
+  return [
+    piece('party/1', 'party', { number: 1, members, name: 'The depot' }),
+    piece('release/parties', 'release', { parties: [1] }),
+    ...others.flatMap((id, i) => [
+      piece(`person/${id}`, 'person', { name: neighbours[i], work: 'the depot', party: 1, element: 'radiance' }),
+      piece(`heroine/${id}/met`, 'scene', { ...quiet('Hello', 'You trade names and compare tickets.'), steps: [{ say: 'her', line: 'Have we missed the last one?' }, { earn: 'tier/met' }] }, id),
+      piece(`heroine/${id}/opening-1`, 'scene', quiet('The ticket', 'There’s a ticket on the seat, still warm.'), id),
+      piece(`heroine/${id}/opening-2`, 'scene', { ...quiet('The fare', 'The lights come back.'), steps: [{ narrate: 'The ticket turns grey.' }, { battle: 'opening' }, { narrate: 'The lights come back.' }] }, id),
+      piece(`sheet/${id}`, 'sheet', { element: 'radiance', style: 'blade', part: 'striker', habit: 'held', flourish: 'finisher' }),
+    ]),
+    piece(`heroine/${HER}/gathering`, 'scene', quiet('All aboard', 'Five tickets land on the counter.'), HER),
+    piece('party/1/chat', 'chapter', { title: 'Last stop', act: 0, cast: members, after: [`heroine/${HER}/gathering`], steps: [{ kind: 'scene', scene: 'party/1/chat/scene' }], foes: [], journal: 'Five tickets.', thread: 'Last stop' }),
+    piece('party/1/chat/scene', 'scene', quiet('Last stop', 'All five agree to take the early tram.')),
+  ]
+}
 export function openingPieces(): Piece[] {
   const { areas } = MAPS.farm
+  const sample = samplePieces('farm'), met = sample.find((one) => one.id === MET)!.data as Scene
+  const at = met.steps.findIndex((step) => 'sound' in step)
+  if (at < 0) throw new Error('The invented scene has changed: there’s no bell to fight before')
   return [
-    ...samplePieces('farm').map((one) => {
-      if (one.id === `person/${HER}`) return { ...one, data: { ...(one.data as object), element: 'radiance' } } as Piece
-      if (one.id !== MET) return one
-      // Just before the bell rings by itself.
-      const met = one.data as Scene, at = met.steps.findIndex((step) => 'sound' in step)
-      if (at < 0) throw new Error('The invented scene has changed: there’s no bell to fight before')
-      return { ...one, data: { ...met, steps: [...met.steps.slice(0, at), ...FIGHT, ...met.steps.slice(at)] } } as Piece
-    }),
+    ...sample.filter((one) => one.id !== MET).map((one) => one.id === `person/${HER}`
+      ? piece(one.id, 'person', { ...(one.data as object), element: 'radiance', party: 1 }) : one),
+    ...neighboursOf(met),
+    piece('story/first-day/scene', 'scene', { ...met, title: 'First day', steps: met.steps.slice(0, 1) }),
+    piece(`heroine/${HER}/opening-1`, 'scene', { ...met, steps: met.steps.slice(1, at) }, HER),
+    piece(`heroine/${HER}/opening-2`, 'scene', { ...met, title: 'The bell', steps: [...FIGHT, ...met.steps.slice(at)] }, HER),
+    piece(MET, 'scene', { ...met, steps: met.steps.slice(-2) }, HER),
     piece(`sheet/${HER}`, 'sheet', { element: 'radiance', style: 'blade', part: 'striker', habit: 'held', flourish: 'finisher' }),
     line('first-bloom', 'Why am I lit up? Never mind. I like it.'), line('first-again', 'One down, and I’m not even tired!'), line('first-hint', 'The big one winds up first. Get it *then*.'),
     line('strike/1', 'Off my tram!'), line('strike/2', 'Mind the paintwork!'), line('strike/3', 'That’s for the window!'),
@@ -43,6 +66,6 @@ export function openingPieces(): Piece[] {
   ]
 }
 export async function openingPack() {
-  const { ref, files } = await buildPack({ game: 'farm', source: 'stand-in', release: 'opening-1', pieces: openingPieces() })
+  const { ref, files } = await buildPack({ game: 'farm', source: 'stand-in', release: 'opening-2', pieces: openingPieces() })
   return { ref, files, read: memoryFiles(files) }
 }

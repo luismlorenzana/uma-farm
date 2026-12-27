@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url'
 import { checkPlaythrough, findChrome, sayPlayed } from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
 import { loadPlayers, playFight } from './fight.ts'
+import { openingPieces } from '../src/opening.ts'
 
 /** What this game can't do yet, and the packet that brings it. The day it can, the check says to take it out of here. */
 const NOT_YET = {}
@@ -31,7 +32,69 @@ else {
     await page.touch(end === 'won' ? `[data-do='done']` : `[data-do='later']`)
     return end
   }
-  const played = await checkPlaythrough({ dist, record, packs, tell, only, notYet: NOT_YET, fight })
+  const played = await checkPlaythrough({ dist, record, packs, tell, only, notYet: NOT_YET, fight, more: (page) => chapters(page, fight, !!packs) })
   console.log(sayPlayed(played).join('\n'))
   if (played.faults.length) process.exitCode = 1
+}
+
+// docs/story.md. The offline fixture has one party. A released pack can introduce someone from any party.
+async function chapters(page, fight, released) {
+  const pause = () => new Promise((done) => setTimeout(done, 180))
+  const read = async (until) => {
+    for (let i = 0; i < 500; i++) {
+      if (await page.has(until)) return
+      if (!await page.press('.ue-choices button, .ue-earned, .ul-tier, .ue-tap')) await pause()
+    }
+    throw new Error(`Never reached ${until}`)
+  }
+  const meet = async () => {
+    await page.go('/home')
+    await page.until('.ul-day')
+    for (let i = 0; i < 120; i++) {
+      if (await page.press('.ul-person[data-wants], .ul-person[data-new]')) {
+        await page.touch('.ul-visit .ul-ways button')
+        await read('.ul-page, .ul-day')
+        return
+      }
+      if (!await page.press('.ul-turn, .ul-done, .ul-door, .ul-after, .ul-stay, .ul-evening .ul-main, .ul-early, .ul-ticket, .ul-main')) await pause()
+    }
+    throw new Error('Nobody new came by')
+  }
+  const book = async () => {
+    await page.go('/menu')
+    await page.tap('Chapters')
+    await page.until('.farm-rows button')
+  }
+  for (let count = 2; count <= (released ? 2 : 5); count++) {
+    await meet()
+    await book()
+    await page.touch('.farm-rows button[data-ready]')
+    if (count === 2 && !released) {
+      const name = await page.eval("document.querySelector('.farm-rows [data-unread]').textContent.split(' · ')[0]")
+      await page.go('/life/book')
+      await page.tap(/lately\?$/)
+      await page.until('.ul-port[data-known]')
+      await page.tap(name)
+      await page.touch('.farm-read')
+    } else await page.touch('.farm-rows [data-unread]')
+    await page.until('.ue-scene')
+    await read('.ue-fight')
+    if (await fight(page, 'well') !== 'won') throw new Error('The next chapter was lost')
+    await read('.ul-day, .ul-page')
+    await book()
+    if (!released && !await page.eval(`document.querySelector('.farm-rows button').textContent.includes('${count} of 5')`)) throw new Error('The chapter wasn’t kept')
+  }
+  if (!released) {
+    await page.go('/menu')
+    await page.tap('Journal')
+    await page.until('.ue-journal button')
+    const pieces = openingPieces()
+    const titles = ['party/1/chat/scene', 'heroine/sample-heroine/gathering'].map((id) => pieces.find((piece) => piece.id === id).data.title)
+    for (let i = 0; i < 50; i++) {
+      const latest = await page.eval("[...document.querySelectorAll('.ue-journal button b')].slice(0, 2).map((b) => b.textContent)")
+      if (titles.every((title, at) => title === latest[at])) return
+      await pause()
+    }
+    throw new Error('The last two scenes weren’t in the Journal')
+  }
 }

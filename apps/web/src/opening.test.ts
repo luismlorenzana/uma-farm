@@ -11,7 +11,7 @@ import { openingPack, openingPieces } from './opening'
 const pieces = openingPieces(), data = <T>(id: string) => pieces.find((one) => one.id === id)?.data as T
 
 it('has one fight, with her friend gone and the meeting after it', async () => {
-  const { steps } = data<Scene>('heroine/sample-heroine/met'), at = steps.findIndex((step) => 'battle' in step), said = steps.map((step) => JSON.stringify(step))
+  const { steps } = data<Scene>('heroine/sample-heroine/opening-2'), at = steps.findIndex((step) => 'battle' in step), said = steps.map((step) => JSON.stringify(step))
   expect(steps.filter((step) => 'battle' in step)).toEqual([{ battle: 'opening' }])
   // Nobody but you sees her light up.
   expect(said.slice(0, at)).toContain('{"move":"sample-friend","to":"away"}'); expect(said.slice(at).join()).not.toContain('"say":"sample-friend"')
