@@ -10,7 +10,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { checkPlaythrough, findChrome, sayPlayed } from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
-import { loadPlayers, paperOnCI, playFight } from './fight.ts'
+import { loadPlayers, playFight } from './fight.ts'
 
 /** What this game can't do yet, and the packet that brings it. The day it can, the check says to take it out of here. */
 const NOT_YET = {}
@@ -21,7 +21,6 @@ const tell = process.argv.includes('--tell') ? console.log : undefined, only = p
 
 if (!findChrome() && !process.env.CI) console.log('Play: skipped, there’s no Chrome on this machine. CI has one.')
 else {
-  paperOnCI()
   // Nobody's settings: a real build won't start without some, and this one never signs anybody in.
   Object.assign(process.env, { VITE_FIREBASE_API_KEY: 'check', VITE_FIREBASE_AUTH_DOMAIN: 'check.invalid', VITE_FIREBASE_PROJECT_ID: 'check', VITE_FIREBASE_APP_ID: 'check' })
   await build({ root: web, logLevel: 'warn', build: { outDir: dist, emptyOutDir: true } })
