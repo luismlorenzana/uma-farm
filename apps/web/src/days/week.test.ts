@@ -18,6 +18,22 @@ const stayUp: LifeCommand = { type: 'life/evening', as: 'early', with: [] }
 const talk = (id: string): LifeCommand => ({ type: 'life/visit', with: [id], as: 'talk' })
 
 describe('the Farm week', () => {
+  it('books separate days, keeps both plans through a change of date', () => {
+    const state = start()
+    const book = (her: string, day: number) => ({ type: 'life/book', her, when: { day, answer: 'yes', choice: 'question', at: 1 } } as const)
+    expect(() => farmLife.apply(state, book('one', 2), world)).toThrow()
+    const ready = { ...state, bonds: Object.fromEntries(ids.map(id => [id, { ...STRANGER, tier: 'dating' as const, steps: 6, dates: 5 }])) }
+    const first = farmLife.apply(ready, book('one', 2), world).state
+    expect(() => farmLife.apply(first, book('two', 2), world)).toThrow()
+    const both = farmLife.apply(first, book('two', 3), world).state
+    expect(both.bonds).toEqual(ready.bonds)
+    const later = farmLife.apply(both, book('one', 4), world).state
+    expect(later.weddings?.one?.day).toBe(4)
+    expect(later.weddings?.two?.day).toBe(3)
+    expect(later.bonds).toEqual(ready.bonds)
+    expect(() => farmLife.apply(both, book('one', 0), world)).toThrow()
+  })
+
   it('keeps the office, the street and the bonds separate through seven days, supper and a fair', () => {
     let state = start()
     const plain = calendarOf('farm')

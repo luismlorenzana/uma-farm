@@ -10,10 +10,16 @@ const fixture = {
   name: 'a-week', enforce: 'pre',
   resolveId: (id, from) => id === './opening' && from?.endsWith('/src/Game.tsx') ? resolve(web, 'scripts/week-pack.ts') : undefined,
 }
-export async function week() {
+const married = {
+  ...fixture, name: 'the-house',
+  transform(code, id) {
+    if (id.endsWith('/src/settings.ts')) return code.replace("import('./days/projects').then((m) => m.farmLife)", "import('../scripts/week-pack').then((m) => m.household)")
+  },
+}
+export async function week({ home = false } = {}) {
   if (!findChrome() && !process.env.CI) throw new Error('The week needs Chrome')
   Object.assign(process.env, { VITE_FIREBASE_API_KEY: 'check', VITE_FIREBASE_AUTH_DOMAIN: 'check.invalid', VITE_FIREBASE_PROJECT_ID: 'check', VITE_FIREBASE_APP_ID: 'check' })
-  await build({ root: web, logLevel: 'warn', plugins: [fixture], build: { outDir: dist, emptyOutDir: true } })
+  await build({ root: web, logLevel: 'warn', plugins: [home ? married : fixture], build: { outDir: dist, emptyOutDir: true } })
   const game = await openGame({ dist, threeD: false, still: true }), p = game.page
   const press = async (what) => {
     await p.until(what)
@@ -35,8 +41,13 @@ export async function week() {
     await p.type('Pip')
     await p.tap(/^That[’']s me/)
     if (await p.until('.ue-scene', '.ue-cards button') === '.ue-cards button') await press('.ue-cards button')
-    await read('.ul-page')
-    await p.tap(/^Close$/)
+    await read('.ul-page, .ul-day')
+    if (await p.has('.ul-page')) await p.tap(/^Close$/)
+    if (home) {
+      await together(p, read, press)
+      if (game.trouble.length) throw new Error('Browser errors at home')
+      return
+    }
     for (let day = 1; day <= 7; day++) {
       if (day === 5) await p.go('/home')
       await read('.ul-day, .ul-fair')
@@ -89,4 +100,53 @@ export async function week() {
     throw e
   } finally { await game.close() }
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) await week()
+if (process.argv[1] === fileURLToPath(import.meta.url)) await week({ home: process.argv.includes('--home') })
+
+async function together(p, read, press) {
+  const date = async () => {
+    await read('.ul-day')
+    await press('.ul-day[data-part=first] .ul-ticket')
+    await press('.ul-day[data-part=second] .ul-ticket')
+    await p.until('.ul-card:not(.ul-many) .ul-main')
+    if (await p.has('.ul-kinds button')) await press('.ul-kinds button')
+    await press('.ul-card:not(.ul-many) .ul-main')
+    await read('.ul-play')
+    await p.tap('Watch it instead')
+    await read('.ul-day, .ul-ask')
+  }
+  const marry = async id => {
+    await p.go('/house/' + id)
+    await read('.fm-plan')
+    await press('.fm-pegs button')
+    await p.go('/home')
+    await p.until('.ul-day')
+    await p.go('/house')
+    await press('.fm-wed')
+    await read('.fm-house')
+    await press('.fm-end')
+    await read('.ul-day')
+  }
+  for (let day = 1; day < 6; day++) {
+    await date()
+    console.log('Date', day)
+  }
+  await press('.ul-ask .ul-main')
+  await press('.fm-throw article > button')
+  await press('.ul-booths button:not(:disabled)')
+  await press('.ul-told-here button')
+  await press('.ul-picks button')
+  await press('.ul-at-dusk .ul-main')
+  await read('.ul-day')
+  await marry('sample-heroine')
+  for (let day = 1; day <= 7; day++) {
+    await date()
+    if (day === 3) await marry('sample-neighbour-1')
+    console.log('Married day', day)
+  }
+  await p.go('/house')
+  await p.until('.fm-house article:nth-of-type(2)')
+  if (await p.eval("document.querySelectorAll('.fm-end,.fm-wed,.fm-ask').length")) throw new Error('A road reset')
+  await press('.fm-house article button')
+  await p.until('.ue-scene, .ue-replay')
+  console.log('Two keys and a replay')
+}

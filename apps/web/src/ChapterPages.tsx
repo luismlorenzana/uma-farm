@@ -5,6 +5,7 @@ import { knowsHer, type LifeCommand, type LifeState } from '@luismlorenzana/uma-
 import { useEffect, useRef, useState, type ComponentType } from 'react'
 import { continueOpening, nextPart, together } from './chapters'
 import './chapters.css'
+import { readyFor } from './days/House'
 import { Desk, Throw, LongDate } from './days/Town'
 
 type Start = { scene: string; heroine: string }
@@ -102,13 +103,21 @@ export function Day({ Home }: { Home: ComponentType }) {
     let live = true
     void continueOpening(library, story).then(async (step) => {
       if (!live) return
-      if (!step) { setChecked(story); return }
+      if (!step) {
+        const last = story.played.at(-1)
+        if (last?.earned.includes('tier/true-love') && last.heroine && life && !life.taught.includes('house/' + last.heroine)) {
+          const notice: LifeCommand = { type: 'life/taught', word: 'house/' + last.heroine }
+          if (session.send(notice).ok) { go('house'); return }
+        }
+        setChecked(story)
+        return
+      }
       const result = await session.play(step.scene, step.heroine)
       if (live && result.ok) go('scene')
       else if (live) setFailed(true)
     }).catch(() => { if (live) setFailed(true) })
     return () => { live = false }
-  }, [home, story, library, session, go, save])
+  }, [home, story, library, session, go, save, life])
   const [available, setAvailable] = useState<string>()
   useEffect(() => {
     let live = true
@@ -122,7 +131,9 @@ export function Day({ Home }: { Home: ComponentType }) {
     if (home && life.fair && !life.fair.stops.length) return <Throw life={life} />
   }
   const visitor = path.startsWith('life/visit/') && path.split('/')[2]
+  const question = visitor && life && !story?.run && !life.evening && !life.visited.includes(visitor) && readyFor(life, visitor) && visitor
   return <><Home />
+    {question && <button className="ue-button fm-offer" onClick={() => go('house/' + question)}>Her question</button>}
     {visitor && life?.cast[visitor] && !story?.run && !life.evening && <LongDate life={life} her={visitor} />}
     {her && next && available === next && <button className="ue-button farm-read" data-main disabled={busy}
       onClick={() => void start({ scene: next, heroine: her })}>{error ? 'Try again' : 'Her chapter'}</button>}

@@ -1,5 +1,6 @@
 // docs/life.md. Keep the visible result alongside Life's own last answer. Old saves start with empty streets.
-import { life, type LifeState } from '@luismlorenzana/uma-life'
+import { refuse, type Module } from '@luismlorenzana/uma-engine'
+import { festivalOn, life, nextWith, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
 import type { Quarter } from '@farm/rules/world'
 
 export const WORKS: readonly [Quarter, string, string, string][] = [
@@ -10,7 +11,9 @@ export const WORKS: readonly [Quarter, string, string, string][] = [
   ['shore', 'Team grounds', 'Practice track', 'Equipment store'],
 ]
 type Site = { matter: number; choice: 0 | 1 }
-export type Town = LifeState & { sites?: Partial<Record<Quarter, Site>> }
+export type Booking = { day: number; answer: string; choice: string; at: number }
+export type Book = { type: 'life/book'; her: string; when: Booking }
+export type Town = LifeState & { weddings?: Record<string, Booking>; sites?: Partial<Record<Quarter, Site>> }
 
 export const matterFor = (state: Pick<LifeState, 'day' | 'seed'>) => (state.day - 1 + Math.abs(state.seed)) % WORKS.length
 
@@ -19,10 +22,22 @@ export function streetSign(life: Town, quarter: Quarter) {
   return sign && WORKS[sign.matter]?.[2 + sign.choice]
 }
 
+export function freeDay(state: Town, day: number, her: string) {
+  return Number.isSafeInteger(day) && day >= state.day && !festivalOn('farm', day, state.days) &&
+    !Object.entries(state.weddings ?? {}).some(([id, plan]) => id !== her && plan.day === day)
+}
+
 /** Use Life's once-a-day check and save the sign in that same command. No second write or points. */
-export const farmLife: typeof life = {
+export const farmLife: Module<Town, LifeCommand | Book> = {
   ...life,
   apply(state: Town, command, world) {
+    if (command.type === 'life/book') {
+      const { her, when } = command
+      const next = nextWith(state, 'farm', her)
+      if (next?.step !== 'true-love' || !next.ready || state.bonds[her]?.tier !== 'dating') return refuse('Give it time.')
+      if (!freeDay(state, when.day, her)) return refuse('Pick another day.')
+      return { state: { ...state, weddings: { ...state.weddings, [her]: when } } }
+    }
     // Life's own paper would otherwise report a different file the next day.
     const result = life.apply(state, command, world)
     if (command.type === 'life/turn' && result.state.day > state.day && state.sites && result.state.desk) {

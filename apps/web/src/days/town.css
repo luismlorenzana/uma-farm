@@ -26,4 +26,11 @@
 
 
 
-.cy[data-daywalk] .cy-flat button { max-width:100%; white-space:normal; }
+.cy[data-daywalk] .cy-flat button { max-width: 100%; white-space: normal; }
+
+.fm-house { flex-direction: row; flex-wrap: wrap; gap: .8em; padding: 4.5em var(--edge-x, 16px) 1em; align-content: safe center; }
+.fm-house header { display: flex; align-items: center; gap: .7em; }
+.fm-house article { min-width: 14em; padding: .7em; gap: .4em; }
+.fm-house h2, .fm-house p { margin: 0; }
+.ue-root:has(.fm-offer) .ul-visit .ul-road { display: none; }
+.fm-offer { position: absolute; left: max(6em, 22%); top: max(.5em, var(--inset-top)); z-index: 4; min-height: 44px; }

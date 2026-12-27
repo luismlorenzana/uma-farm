@@ -1,6 +1,20 @@
 // Only the offline phone walk imports this pack. A week in an established relationship is possible from day one here.
 import { buildPack, memoryFiles, type Piece, type Step } from '@luismlorenzana/uma-engine'
+import { farmLife } from '../src/days/projects.ts'
+import { STRANGER } from '@luismlorenzana/uma-life'
 import { openingPieces } from '../src/opening.ts'
+
+// A separate profile starts on the last day of courtship, with a second courtship five dates in.
+export const household = {
+  ...farmLife,
+  start(world: Parameters<typeof farmLife.start>[0]) {
+    const initial = farmLife.start(world)
+    return { ...initial, bonds: {
+      [her]: { ...STRANGER, tier: 'dating', steps: 6 },
+      'sample-neighbour-1': { ...STRANGER, tier: 'dating', steps: 6, dates: 5 },
+    } }
+  },
+}
 
 const her = 'sample-heroine', path = `heroine/${her}`
 function scene(id: string, title: string, steps: Step[]): Piece {
@@ -24,6 +38,24 @@ export async function openingPack() {
     scene(`${path}/date/1/night`, 'After dark', [{ narrate: 'The curtains close.' }]),
     scene(`${path}/date/1/morning`, 'Good morning', [{ narrate: 'Breakfast for two.' }]),
   )
+  for (const id of [her, 'sample-neighbour-1']) {
+    const prefix = 'heroine/' + id
+    for (const [part, tier] of [['met','met'],['friend-1','friend'],['trusted','trusted'],['courtship','dating']] as const) {
+      if (!pieces.some(p => p.id === prefix + '/' + part)) {
+        pieces.push({ ...scene(prefix + '/' + part, part, [{ earn: `tier/${tier}` }]), heroine: id })
+      }
+    }
+    pieces.push(
+      { ...scene(prefix + '/true-love', 'A question', [
+        { say: 'her', line: 'Will you marry me?' },
+        { choice: 'marry', options: [
+          { id: 'yes', label: 'Yes', then: [{ narrate: 'The music starts.' }, { earn: 'tier/true-love' }] },
+          { id: 'not-yet', label: 'Later', then: [{ narrate: 'We can wait.' }] },
+        ] },
+      ]), heroine: id },
+      { ...scene(prefix + '/ending', 'One more key', [{ narrate: 'We share a drawer.' }, { earn: 'ending' }]), heroine: id },
+    )
+  }
   const { ref, files } = await buildPack({ game: 'farm', source: 'stand-in', release: 'sample-week', pieces })
   return { ref, files, read: memoryFiles(files) }
 }
