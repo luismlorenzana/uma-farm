@@ -5,8 +5,9 @@ Verify with synthetic fixtures and count-only publication receipts.
 
 ## Where the game stands (26 December 2026)
 
-- **Offline, and restarting.** https://uma-farm.web.app serves `apps/placeholder/`, which clears any old copy from a
-  device. The old game's API, save database and push job are deleted, and so are its saves. Nothing old is supported.
+- **Live since M1's stop, and restarting.** https://uma-farm.web.app has served the new game since M1's stop on 26 December 2026
+  (`live-2026-12-26-1`), from the title to a won fight. It changes only at a milestone's stop, through `live.yml`.
+  The old game's API, save database and push job are deleted, and so are its saves. Nothing old is supported.
 - **The new game is built from the packets:** [this repo's issues](https://github.com/luismlorenzana/uma-farm/issues),
   in the waves [uma-platform's roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md)
   gives. [The dispatch guide](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/dispatch.md) says
@@ -15,7 +16,7 @@ Verify with synthetic fixtures and count-only publication receipts.
 - **The spec is the canon and `docs/rpg/definition.md`** (the battle spec). Each packet names the canon pages it builds
   from and the spec page it writes. Where they differ, the canon wins, and the owner decides what the canon says.
 - **What's here:** the new game on the shared shell (`apps/web/`), its API (`apps/api/`, not deployed yet), its rules
-  (`packages/rules/`), the specs (`docs/`), the placeholder the site serves (`apps/placeholder/`), and the harvest
+  (`packages/rules/`), the specs (`docs/`), and the harvest
   (`harvest/`). The old editions are gone.
 - **`harvest/` is what the old repo left for the new game** and can't run by itself yet. It isn't built or checked. Each
   folder's README names the packet that takes it, and that packet moves the piece and deletes the folder. It's empty by
@@ -89,8 +90,8 @@ Verify with synthetic fixtures and count-only publication receipts.
 
 The owner gave every session full autonomy to commit, publish and deploy (2026-11-08). Do the work end to end:
 - **Branch, pull request, CI, merge** (Conventional Commits; `git status` first). Watch one CI run at a time with
-  `gh pr checks <n> --watch`, and fix forward on the branch if it fails. Until the launch packet
-  ([#286](https://github.com/luismlorenzana/uma-farm/issues/286)), every merge to `main` deploys only the placeholder.
+  `gh pr checks <n> --watch`, and fix forward on the branch if it fails. A merge to `main` runs the check and deploys nothing:
+  production changes only at a milestone's stop.
 - **Claim, then close:** claim a packet on its issue before you start, as the dispatch guide says, and close it with the
   pull request that finishes it.
 - **Merge your own pull requests,** and review ChatGPT's with must-fixes only. Take a ChatGPT code packet that blocks you.
@@ -117,8 +118,10 @@ touch the dormant uma-rpg, uma-racer and uma-puzzle.
 - **Scope:** build the owner's spec literally, with no inherited filters. Deferred topics are discussion only.
 - **The real game, never a sandbox:** no testing tools, cheats, jump-ahead shortcuts or debug panels; long paths are
   checked by domain simulations and Claude's own local runs, and the owner only plays.
-- **The owner runs nothing:** never hand them a command. Their steps are only what needs their hands: a phone check, a
-  review, a play, or a console entry with no API. Ask for one in one line, with the link.
+- **The owner runs nothing:** never hand them a command. Their steps are only what needs their hands: a
+  review, a play of the live game, or a console entry with no API. Ask for one in one line, with the link.
+- **The owner tests only the live production games** (the owner, 26 December): never ask for a phone check, a preview
+  or staging. What a session can't check goes under "Not checked" in its report.
 - **Reviews and status messages:**
   - list every HTML page and doc as a clickable link;
   - present every call (its issue and one line), not highlights.
@@ -141,11 +144,11 @@ and `spec-page` (:5199), which shows the battle spec's page. The game plays with
 
 ## The cloud
 
-What's left in GCP project `uma-rpg`: the Firebase Hosting site `uma-farm`, serving the placeholder; the empty image
+What's left in GCP project `uma-rpg`: the Firebase Hosting site `uma-farm`, serving the game; the empty image
 repository `farm`; and the bucket `uma-farm-content`. Cloud Run `farm-api`, the Firestore database `farm`, the push job and
-its key were deleted on 25 December. The deploy workflow deploys only the placeholder, until uma-platform's deploys
-packet ([#288](https://github.com/luismlorenzana/uma-platform/issues/288)). `infra/` has the new API's scripts, and [its
-README](infra/README.md) says what each piece costs. Nothing has run them yet.
+its key were deleted on 25 December. `live.yml` is the only deploy, run at a milestone's stop on the owner's yes; there's
+no staging and no preview. `infra/` has its scripts, and [its README](infra/README.md) says what each piece costs. Only
+the site's script has run so far.
 
 **Never change the active gcloud account.** Scope commands with
 `CLOUDSDK_ACTIVE_CONFIG_NAME=default CLOUDSDK_CORE_PROJECT=uma-rpg`, and never run `gcloud config set`. Never touch

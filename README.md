@@ -22,7 +22,6 @@ a session takes one.
 | [packages/rules/](packages/rules/README.md) | The new game's rules, pure and tested: the battle, and the city's places. Its screens are in [apps/web/](apps/web/README.md#the-fight) |
 | [harvest/](harvest/README.md) | What the old repo left for the new game, waiting for the packets that take it. Not built |
 | [infra/](infra/README.md) | How the game goes live, the API's cloud pieces, and what they cost |
-| [apps/placeholder/](apps/placeholder/README.md) | What the site served before the new game went live. Nothing uses it now |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | How to work here |
 
 ## The other Uma repos

@@ -1,8 +1,8 @@
 # AGENTS.md — guide for AI coding agents
 
 uma-farm is a personal life sim and romance for the owner's iPhone, played as a landscape Home Screen app: the player is
-the city's Mayor by day and goes down into the Hollow by night. **It's offline and restarting:** the site serves a
-placeholder, and the new game is built from the packets. Read this before changing anything.
+the city's Mayor by day and goes down into the Hollow by night. **It's restarting, and live since M1's stop:** the
+site serves the new game as far as the milestones have taken it, and the rest is built from the packets. Read this before changing anything.
 
 ## Read first
 
