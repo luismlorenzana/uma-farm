@@ -10,13 +10,16 @@ afterEach(async () => { vi.useRealTimers(); await at.clear() })
 
 it('takes two taps a turn, and knocking somebody down keeps it her turn', async () => {
   at = table('first', {}, { met: [], lines: { ...NO_LINES, first: (_id, which) => (which === 'first-again' ? 'And I’m still going!' : undefined) } }); await at.draw()
+  expect(at.says()).toBe('My colour hits their weakness. Watch them fall!')
   expect(at.foe('big').disabled).toBe(true); expect(at.all('.hw-commands button')).toHaveLength(2)
   await at.click(at.command('colour')); expect(at.box.querySelector('[data-pick=foe]')).not.toBeNull()
   await at.click(at.foe('big'))
   expect(at.foe('big').getAttribute('aria-label')).toContain('Dazzled'); expect(at.played).toEqual(expect.arrayContaining(['cast.gale', 'hit.weak', 'dazzle.1', 'kindle']))
   // What she says about it is hers, from the pack.
   expect(at.says()).toBe('And I’m still going!')
+  expect(at.state().met).toContain('again')
   await at.does('colour', 'small'); expect(at.played).toContain('dazzle.2')
+  expect(at.state().met?.filter(word => word === 'again')).toHaveLength(1)
 })
 
 it('warns before the blow lands, and says what went wrong after a loss', async () => {

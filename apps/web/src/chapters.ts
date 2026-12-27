@@ -3,6 +3,18 @@ import { hasPlayed, heroinePiece, partyPiece, type Library, type Party, type Sto
 
 export const FIRST_DAY = 'story/first-day/scene'
 
+/** A pack may introduce her before the fight or after it. Finish the first chapter before showing the week. */
+export function firstStop(story: StoryState, taught: readonly string[]) {
+  const last = story.played.at(-1), id = last?.heroine
+  if (story.run || !last || !id || taught.includes('first-week')) return
+  if (last.scene === heroinePiece(id, 'opening-1') && last.earned.includes('tier/met') && !taught.includes('opening-page')) {
+    return { word: 'opening-page', path: 'life/her/' + id }
+  }
+  if (last.scene === heroinePiece(id, 'opening-2') && taught.includes('opening-page')) {
+    return { word: 'first-week', path: 'life/calendar' }
+  }
+}
+
 export function nextPart(story: StoryState, id: string) {
   return ['opening-1', 'opening-2'].map((part) => heroinePiece(id, part)).find((scene) => !hasPlayed(story, scene))
 }

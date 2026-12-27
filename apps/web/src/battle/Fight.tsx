@@ -37,7 +37,12 @@ export function Fight({ stage, more, onDone }: { stage: FightStage; more: boolea
   }), [])
   const speak = useCallback((who: string, text: string | undefined) => { if (text) setLine({ who, text }) }, [])
   const meet = useCallback((ideas: readonly string[]) => { const fresh = ideas.filter((idea) => !met.current.has(idea)); if (!fresh.length) return; for (const idea of fresh) met.current.add(idea); send({ type: 'rpg/met', ideas: [...fresh] }) }, [send])
-  const teach = useCallback((idea: Idea, by: string) => { if (met.current.has(idea)) return false; meet([idea]); speak(by, lines.teaches(by, idea)); return true }, [meet, speak, lines])
+  const teach = useCallback((idea: Idea, by: string, own?: string) => {
+    if (met.current.has(idea)) return false
+    meet([idea])
+    speak(by, own ?? lines.teaches(by, idea))
+    return true
+  }, [meet, speak, lines])
   useEffect(() => { if (!line) return; const timer = setTimeout(() => setLine(null), Math.max(2600, line.text.length * 55)); return () => clearTimeout(timer) }, [line])
   // The latest of these, for a step that's still playing.
   const teller = useRef<Teller>(null!)

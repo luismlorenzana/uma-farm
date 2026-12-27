@@ -73,9 +73,9 @@ export const WORDS = {
 
   /** The first time it matters, in one line, by whoever it helps. */
   says: {
-    first: 'Two of them, one of me. I like it.', five: 'Five of us. That seems unfair. On them.', masks: 'That’s a very good coat for down here.',
-    swing: 'The big one’s going for your lantern!', again: 'Again? Oh, go on then.', wary: 'It’s braced. Give it a second.', low: 'That’s nearly out. Do something clever.', blow: 'Right. That one hits things.',
-    pass: 'Here! Give it to me!', bloom: 'They’re all down. Together?', glass: 'None of us is that colour. Mayor?', guard: 'Two at once? I can only stop one. I could stand in the way.', floored: 'It’s my opposite! Somebody stand in front of me.', guttered: 'She’s out! The lantern can bring her back.',
+    first: 'My colour hits their weakness. Watch them fall!', five: 'Five of us. That seems unfair. On them.', masks: 'That’s a very good coat for down here.',
+    swing: 'The big one’s going for your lantern!', again: 'One down! That gives me another turn.', wary: 'It’s braced. Give it a second.', low: 'That’s nearly out. Do something clever.', blow: 'Right. That one hits things.',
+    pass: 'Tap me! I can take your extra turn.', bloom: 'They’re all down. Together?', glass: 'None of us is that colour. Mayor?', guard: 'Two at once? I can only stop one. I could stand in the way.', floored: 'It’s my opposite! Somebody stand in front of me.', guttered: 'She’s out! The lantern can bring her back.',
     ring: 'Oh, I’m going to enjoy this one.', trouble: 'It’s got something stuck to it. The mark says who can use that.', ask: 'Excuse me? Down here?', duo: 'Lend me your light, Mayor. All of it.',
     storm: 'It finds whoever held the light last! End on somebody who’s guarding.', steel: 'She’s bought my best move. Knock her down, or buy it back.', tide: 'The line runs backwards when the tide’s out. Watch the mark.', dream: 'Only one of them is her. The lantern can tell.', flame: 'She’s heating up. Wait till she’s white hot.',
     radiance: 'Whoever’s in that light gets hit. She hits harder, too.', shade: 'I can’t see who she’s after. Use the lantern.', frost: 'Don’t do the same thing twice. She freezes you for it.', gale: 'She moves up every time we pass.', thorn: 'Those roots are healing her. Weed them first.',
