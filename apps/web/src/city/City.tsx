@@ -1,7 +1,7 @@
 // The city you walk: the place you're in, whoever's day has put her there, and what its doors open on. The address says which place, so
 // going back goes back through the door. Life decides who's where and what a visit is; this only takes you to her.
 import { HOME, isPlace, isQuarter, LINES, pageOf, PLACES, quarterOf, standing, type Page, type PlaceId, type Quarter } from '@farm/rules/world'
-import { plainName, weatherOn, type LifeState } from '@luismlorenzana/uma-life'
+import { bondOf, calendarOf, knowsHer, plainName, weatherOn, type LifeState } from '@luismlorenzana/uma-life'
 import { useGame, type RunningGame } from '@luismlorenzana/uma-engine/react'
 import type { PlaceDesign, PlaceDoor } from '@luismlorenzana/uma-stage/formats'
 import { cardFigure, PLACE_LIGHTS, PlaceView, sheetFigure, type PlaceFigure, type PlaceLight, type PlaceStage, type PlaceViewPerson } from '@luismlorenzana/uma-stage/place'
@@ -14,6 +14,7 @@ import { OnPaper } from './OnPaper'
 import { PageSheet } from './Pages'
 import { about, farmId, packId } from './who'
 import { WORDS } from './words'
+import { streetSign } from '../days/projects'
 
 const YOU = 'you'
 /** A wet day isn't a sunny one. */
@@ -48,9 +49,10 @@ export default function City() {
   return life && Object.keys(life.cast).length ? <Walking it={it as InTheCity} /> : <div className="ue-wait" role="status" aria-label="Opening"><i /></div>
 }
 
-function Walking({ it }: { it: InTheCity }) {
-  const { life, name, farm, line, her, people, path, go, settings, art, files } = it, said = path.split('/')[1] ?? '', at: PlaceId = isPlace(said) ? said : HOME, by = useRef<string>(undefined)
+export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; move: (to: PlaceId) => void; visit: (id: string) => void; busy: boolean; find?: { label: string; follow: () => void } } }) {
+  const { life, name, farm, line, her, people, path, go, settings, art, files } = it, said = path.split('/')[1] ?? '', at: PlaceId = walk?.here ?? (isPlace(said) ? said : HOME), by = useRef<string>(undefined)
   const [open, setOpen] = useState<{ page: Page; door: string }>(), [stage, setStage] = useState<PlaceStage | null>(null)
+  const knownTime = calendarOf('farm').parts[life.part]
   const weather = weatherOn({ game: 'farm', seed: life.seed }, life.day), dull = weather === 'rain' || weather === 'snow'
   const design = useMemo((): PlaceDesign => { const it: PlaceDesign = PLACES[at]; return dull && it.around ? { ...it, light: DULL } : it }, [at, dull])
 
@@ -68,25 +70,46 @@ function Walking({ it }: { it: InTheCity }) {
     return found.sheet ? sheetFigure(image, found.sheet) : cardFigure((await picture('expression')).image)
   }, [art, files])
 
-  const walkTo = useCallback((place: PlaceId, door?: string) => { by.current = door; setOpen(undefined); go(`city/${place}`) }, [go])
+  const walkTo = useCallback((place: PlaceId, door?: string) => { by.current = door; setOpen(undefined); if (walk) walk.move(place); else go(`city/${place}`) }, [go, walk])
   const onDoor = (door: PlaceDoor) => {
     const page = pageOf(door)
     if (!page) { if (isPlace(door.to.place)) walkTo(door.to.place, door.to.door); return }
-    if (page === 'desk' && life.day > 1 && life.part !== 'evening') { go('life/desk'); return }
+    if (page === 'desk' && life.part !== 'evening') { go('life/desk'); return }
     setOpen({ page, door: door.id })
   }
   const doorName = (door: PlaceDoor): string => {
     const page = pageOf(door)
     return !page ? name(door.to.place) : page === 'trains' ? line(door.id) : page === 'farm' ? farm(quarterOf(at)) : WORDS.doors[page]
   }
-  const back = () => setOpen(undefined), talk = (id: string) => go(`life/visit/${id}`)
+  const back = () => setOpen(undefined)
+  const talk = (id: string) => {
+    const person = people.find((p) => p.heroine === id)
+    if (person?.may && !walk?.busy) {
+      if (walk) walk.visit(id)
+      else go(`life/visit/${id}`)
+    }
+  }
   return (
-    <section className="cy" data-at={at}>
-      {!canDraw3D() ? <OnPaper design={design} title={name(at)} people={crowd} doorName={doorName} busy={!!open} onTalk={talk} onDoor={onDoor} /> : <PlaceView place={design} title={name(at)} part={life.part} walker={YOU} people={crowd} kits={cityKit} figures={figures} lights={LIGHTS} doorName={doorName} {...(by.current && { through: by.current })} still={settings.still} busy={!!open} stage={setStage}
+    <section className="cy" data-at={at} data-daywalk={!!walk || undefined} data-calling={walk?.busy || undefined}>
+      {!canDraw3D() ? <OnPaper design={design} title={name(at)} people={crowd} doorName={doorName} busy={!!open || !!walk?.busy} onTalk={talk} onDoor={onDoor} /> : <PlaceView place={design} title={name(at)} part={life.part} walker={YOU} people={crowd} kits={cityKit} figures={figures} lights={LIGHTS} doorName={doorName} {...(by.current && { through: by.current })} still={settings.still} busy={!!open || !!walk?.busy} stage={setStage}
         onTalk={talk} onDoor={onDoor} />}
       <Signs stage={stage} design={design} name={name} hidden={!!open} />
-      <header className="cy-where"><b>{name(at)}</b><span>{WORDS.parts[life.part]}, {WORDS.sky[weather]}</span></header>
-      <nav className="cy-tools"><button type="button" onClick={() => setOpen({ page: 'map', door: 'map' })}>{WORDS.map}</button><button type="button" onClick={() => go('home')}>{WORDS.day}</button></nav>
+      <header className="cy-where"><b>{name(at)}</b><span>{walk ? knownTime : WORDS.parts[life.part]}, {WORDS.sky[weather]}</span></header>
+      {streetSign(life, quarterOf(at)) && <p className="fm-sign">{streetSign(life, quarterOf(at))}</p>}
+      {walk && !open && !walk.busy && canDraw3D() && <nav className="fm-near" aria-label="At this spot">
+        {here.map(({ id }) => {
+          const one = people.find((p) => p.heroine === id)
+          if (!one?.may) return null
+          const known = knowsHer(life, id)
+          return <button key={id} className="cy-her ul-person" type="button" data-wants={known && !bondOf(life, id).tier || undefined}
+            data-new={!known || undefined} onClick={() => talk(id)}>{known ? her(id) : WORDS.new}</button>
+        })}
+      </nav>}
+      <nav className="cy-tools">
+        {walk?.find && !open && <button type="button" className="fm-to-new" onClick={walk.find.follow}>{walk.find.label}</button>}
+        <button type="button" onClick={() => setOpen({ page: 'map', door: 'map' })}>{WORDS.map}</button>
+        {walk && life.day === 1 && <button type="button" onClick={() => go('life/desk')}>Desk</button>}{!walk && <button type="button" onClick={() => go('home')}>{WORDS.day}</button>}
+      </nav>
       {open?.page === 'map' ? <CityMap it={it} at={at} onGo={(place) => (place === at ? back() : walkTo(place, isQuarter(place) ? 'tram' : undefined))} onClose={back} /> : open && <PageSheet it={it} page={open.page} door={open.door} at={at} onClose={back} />}
     </section>
   )

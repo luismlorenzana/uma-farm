@@ -38,7 +38,7 @@
 |---|---|
 | **The tram,** in every quarter | The map. The button in the corner opens it too |
 | **The radio,** in the market and in your kitchen | The weather, then Life's small stories about other women, a line a day |
-| **Your desk** | Life's matter of the day. On the first morning and in the evening it's clear |
+| **Your desk** | Life's matter of the day. Two answers each day. Your choice marks its quarter on foot and on the map |
 | **The pantry** | What five carts brought in this morning |
 | **A farm's cart,** in every quarter | Its good today, and what else it sends |
 | **A platform** | Where the line goes, and that it isn't running yet |
@@ -52,8 +52,7 @@
 
 - **No mark, no visit.** She has none when you've seen her today, when there's no time left, in the evening, or when this part of the day
   already belongs to another quarter. The map fades her there and says it's for another time of day. You can still walk anywhere.
-- **Her visit opens over the city,** at `life/visit/<her>`, and going back brings you to the place you were in. The city isn't the day
-  itself yet: you reach it from the menu until [#276](https://github.com/luismlorenzana/uma-farm/issues/276).
+- **Her visit opens over the city,** at `life/visit/<her>`, and going back brings you to the place you were in. The same streets sit under the day's ribbon and the full map. See [the day](life.md).
 
 ## The farms' carts
 

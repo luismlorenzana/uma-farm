@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>uma-farm · Life in town</title><style>
+:root{--bg:#f7f5f0;--panel:#fff;--ink:#23211c;--muted:#6b665c;--line:#e3ddd1;--accent:#2f6b4f;--accent-soft:#e6f0ea;--code:#f1ede4}
+@media (prefers-color-scheme:dark){:root{--bg:#171a17;--panel:#1f231f;--ink:#e8e6df;--muted:#a19d92;--line:#333a33;--accent:#7fc29b;--accent-soft:#223329;--code:#2a2f2a}}
+*{box-sizing:border-box}html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Inter,sans-serif}
+header{position:sticky;top:0;z-index:2;display:flex;gap:20px;align-items:center;padding:12px 28px;background:var(--panel);border-bottom:1px solid var(--line)}
+header b{font-size:15px;margin-right:8px}header nav{display:flex;gap:4px;flex-wrap:wrap}
+header a{color:var(--muted);text-decoration:none;font-size:14px;padding:4px 10px;border-radius:999px}
+header a.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.wrap{display:grid;grid-template-columns:280px minmax(0,1fr);gap:40px;max-width:1320px;margin:0 auto;padding:28px}
+aside{position:sticky;top:76px;align-self:start;max-height:calc(100vh - 100px);overflow:auto;font-size:13.5px;padding-right:8px}
+aside a{display:block;color:var(--muted);text-decoration:none;padding:3px 0;line-height:1.35}aside a:hover{color:var(--accent)}
+aside .l2{font-weight:600;color:var(--ink);margin-top:10px}aside .l3{padding-left:12px}aside .l4{padding-left:24px;font-size:12.5px}
+main{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:36px 48px;max-width:980px}
+h1{font-size:30px;margin:0 0 18px}h2{font-size:23px;margin:44px 0 12px;padding-top:18px;border-top:2px solid var(--line)}
+h3{font-size:18.5px;margin:30px 0 8px}h4{font-size:16px;margin:22px 0 6px;color:var(--muted)}
+h5{font-size:14.5px;margin:18px 0 4px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+a{color:var(--accent)}code{background:var(--code);padding:1px 5px;border-radius:5px;font-size:.9em}
+pre{background:var(--code);padding:14px 16px;border-radius:10px;overflow:auto}pre code{background:none;padding:0}
+.table{overflow:auto;margin:14px 0}table{border-collapse:collapse;width:100%;font-size:14.5px}
+th{background:var(--accent-soft);text-align:left}th,td{border:1px solid var(--line);padding:7px 10px;vertical-align:top}
+blockquote{margin:16px 0;padding:10px 18px;border-left:4px solid var(--accent);background:var(--accent-soft);border-radius:0 10px 10px 0}
+li{margin:3px 0}
+@media (max-width:900px){.wrap{grid-template-columns:1fr;padding:16px}aside{display:none}main{padding:22px 18px}header{padding:10px 16px}}
+</style></head>
+<body><header><b>uma-farm</b><nav><a href="life.html" class="on">Life in town</a><a href="story.html">Chapters</a><a href="foes.html">The foes</a><a href="look.html">The look and the words</a><a href="world.html">The city</a></nav></header>
+<div class="wrap"><aside><a class="l2" href="#the-short-answer">The short answer</a><a class="l2" href="#a-visit">A visit</a><a class="l2" href="#the-desk">The desk</a><a class="l2" href="#days-out">Days out</a><a class="l2" href="#dates">Dates</a><a class="l2" href="#sources">Sources</a></aside><main>
+<h1 id="life-in-town">Life in town</h1>
+<h2 id="the-short-answer">The short answer</h2>
+<p>The date at the top opens today's page. Tap a lead, walk to the marked spot and speak to her. The map shows her current quarter. Another part of the day can put her somewhere else.</p>
+<h2 id="a-visit">A visit</h2>
+<p>Life sets the time and the cast. The walk uses the same area and spot as her page. Tap her name to see what she's doing and a tell from the pack. Life checks the visit again when you spend it. Two visits fit before lunch and two after. Supper seats four. An invitation for the evening belongs to the two people involved.</p>
+<h2 id="the-desk">The desk</h2>
+<p>One matter per ordinary day. The same file stays on the desk until the day ends. Choose one of two ways to open a public project. Both carry the work forward. The result belongs to the street and never pays bond points. Walking past the site shows what is there, including on a later day. A new answer for a site replaces its last sign.</p>
+<h2 id="days-out">Days out</h2>
+<p>Life reads the year from <code>calendar/year</code>. Each named day can supply seven stalls and a dusk activity in <code>fair/&lt;id&gt;</code>. Take the day for a festival and Life keeps it through dusk. A friendly contest counts as a stop even when a throw goes wide. Finish the shared act and return to the evening. A missing authored scene uses the same piece from the stand-in layer.</p>
+<h2 id="dates">Dates</h2>
+<p>The pack selects the evening's kind and number. The shared controls play table, walk, contest, dance, quiet, hands and night out. Start on her shift to spend the second part together too. Life owns the invitation, her decision, the night and the next morning.</p>
+<h2 id="sources">Sources</h2>
+<ul><li>Canon in <code>pages/duality.md</code>, <code>games/farm/player.md</code> and <code>games/farm/hub.md</code>.</li><li><a href="world.html">The walk</a> and <a href="story.html">the opening</a>. Shared day rules in <code>docs/life/definition.md</code> and content contracts in <code>packages/stand-in-story/docs/pieces.md</code> in uma-platform.</li></ul>
+<p style="color:var(--muted);font-size:13px;margin-top:48px">Made from <a href="https://github.com/luismlorenzana/uma-farm/blob/main/docs/life.md">docs/life.md</a> by <code>scripts/docs-pages.mjs</code>. Edit the Markdown, then run <code>pnpm docs:update</code>.</p>
+</main></div></body></html>

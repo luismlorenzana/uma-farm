@@ -9,7 +9,7 @@ export function OnPaper({ design, title, people, doorName, busy, onTalk, onDoor 
 }) {
   return (
     <div className="cy-flat" role="group" aria-label={title} data-ready inert={busy || undefined}>
-      {people.filter((p) => !p.quiet).map((p) => <button key={p.id} type="button" className="cy-her" aria-label={`Talk to ${p.name}`} onClick={() => onTalk(p.id)}>{p.mark === '?' ? <i>?</i> : <i><Picture slot={{ kind: 'expression', subject: p.id }} /></i>}{p.name}</button>)}
+      {people.filter((p) => !p.quiet).map((p) => <button key={p.id} type="button" className="cy-her ul-person" data-new={p.mark === '?' || undefined} aria-label={`Talk to ${p.name}`} onClick={() => onTalk(p.id)}>{p.mark === '?' ? <i>?</i> : <i><Picture slot={{ kind: 'expression', subject: p.id }} /></i>}{p.name}</button>)}
       {design.doors.map((door) => <button key={door.id} type="button" aria-label={`Go to ${doorName(door)}`} onClick={() => onDoor(door)}><span aria-hidden>{ARROW[door.side]}</span>{doorName(door)}</button>)}
     </div>
   )
