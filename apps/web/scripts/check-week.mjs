@@ -42,13 +42,24 @@ export async function week({ home = false } = {}) {
     await p.tap(/^That[’']s me/)
     if (await p.until('.ue-scene', '.ue-cards button') === '.ue-cards button') await press('.ue-cards button')
     await read(home ? '.ul-day' : '.ul-page')
-    if (!home) await p.tap(/^Close$/)
     if (!home) {
+      await p.tap(/^Close$/)
       await p.until('.ul-week')
       await press('.ul-back')
       await p.until('.ul-day')
-      await p.go('/home')
-      await p.until('.ul-day')
+      // A real touch folds the list on pointer-down. The person must still be under it on release.
+      await p.until('.ul-today')
+      await p.until('.cy-flat .ul-person')
+      const [x, y] = await p.eval(`(() => {
+        const button = document.querySelector('.cy-flat .ul-person')
+        button.scrollIntoView({ block: 'nearest' })
+        const { left, top, width, height } = button.getBoundingClientRect()
+        return [left + width / 2, top + height / 2]
+      })()`)
+      await game.touch(x, y)
+      await p.until('.ul-visit .ul-ways button')
+      await press('.ul-visit .ul-back')
+      await p.until('.ul-day:not(:has(.ul-visit))')
     }
     if (home) {
       await together(p, read, press)

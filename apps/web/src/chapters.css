@@ -1,3 +1,4 @@
 .farm-rows { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(15em, 100%), 1fr)); gap: .6em; overflow: auto; padding: .35em; }
 .farm-rows button { min-height: 44px; white-space: normal; }
 .farm-read { position: absolute; top: calc(2.4em + env(safe-area-inset-top)); left: calc(1em + env(safe-area-inset-left)); min-height: 44px; }
+.fm-meet { position: absolute; bottom: max(.4em, var(--inset-bottom)); left: 50%; translate: -50%; min-height: 44px; z-index: 2; }

@@ -4,6 +4,8 @@
 
 The date at the top opens today's page. Tap a lead, walk to the marked spot and speak to her. The map shows her current quarter. Another part of the day can put her somewhere else.
 
+The first week can open before there is anyone to pin. Find her today returns to the street, with the first meeting in reach. The morning list folds on touch. The people and doors keep their positions while it closes so the same person is under your thumb when you lift it.
+
 ## A visit
 
 Life sets the time and the cast. The walk uses the same area and spot as her page. Tap her name to see what she's doing and a tell from the pack. Life checks the visit again when you spend it. Two visits fit before lunch and two after. Supper seats four. An invitation for the evening belongs to the two people involved.
