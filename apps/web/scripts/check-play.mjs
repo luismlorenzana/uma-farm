@@ -9,7 +9,7 @@
 // "The playthrough".
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { playRuns, findChrome, sayPlayed } from '@luismlorenzana/uma-kit/checks'
+import * as checks from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
 import { loadPlayers, playFight } from './fight.ts'
 import { openingPieces } from '../src/opening.ts'
@@ -17,6 +17,7 @@ import { openingPieces } from '../src/opening.ts'
 /** What this game can't do yet, and the packet that brings it. The day it can, the check says to take it out of here. */
 const NOT_YET = {}
 
+const { findChrome, sayPlayed } = checks
 const option = (name) => {
   const at = process.argv.indexOf(name)
   if (at < 0) return undefined
@@ -31,6 +32,7 @@ if (three && !findChrome()) throw new Error('Three timed runs require Chrome')
 if (three && (record || process.argv.includes('--tell'))) throw new Error('Use --three with --packs alone')
 const tell = process.argv.includes('--tell') ? console.log : undefined, only = three || process.argv.includes('--minutes') ? 'minutes' : undefined
 
+if (packs && !checks.playRuns) throw new Error('Packed runs require the Uma Kit release with pack verification')
 if (!findChrome() && !process.env.CI) console.log('Play: skipped, there’s no Chrome on this machine. CI has one.')
 else {
 
@@ -49,7 +51,9 @@ else {
     return end
   }
   let run = 0
-  for await (const played of playRuns({ dist, record, packs, tell, only, notYet: NOT_YET, fight, more: (page) => chapters(page, fight, !!packs) }, three)) {
+  const options = { dist, record, packs, tell, only, notYet: NOT_YET, fight, more: (page) => chapters(page, fight, !!packs) }
+  const runs = packs ? checks.playRuns(options, three) : [await checks.checkPlaythrough(options)]
+  for await (const played of runs) {
     if (three) console.log('Fresh save ' + (++run) + '/3')
     console.log(sayPlayed(played).join('\n'))
     if (played.faults.length) process.exitCode = 1
