@@ -11,7 +11,7 @@ import { NUMBERS as N } from './numbers'
 const heard: GameEvent[] = []
 const life: Module<null, { type: 'life/none' }> = { id: 'life', version: 1, start: () => null, apply: state => ({ state }), hear: (state, event) => { heard.push(event); return state }, bond: (_, her) => bond(her, 2) }
 const save = createRules('farm', [story, life, rpg])
-const begin = () => save.begin({ owner: 'me', player: { name: 'Rook', pronouns: 'they' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0001', seed: 1, at: 0 })
+const begin = () => save.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0001', seed: 1, at: 0 })
 type Save = ReturnType<typeof begin>
 const send = (now: Save, ...commands: RpgCommand[]) => commands.reduce((before, command) => save.send(before, command as never, 1), now)
 const mine = (now: Save) => now.state.rpg as RpgState
@@ -132,4 +132,14 @@ describe('what a story asks for', () => {
     expect(applyRpg(over(tried, 'won'), { type: 'rpg/leave' }).front!.won).toBe(2); expect(first.fought).toEqual(order('five').party)
     expect(applyRpg(over(begin(first, 'party/1/lost/road'), 'won'), { type: 'rpg/leave' }).front).toEqual({ id: 'party/1/lost/road', won: 1 })
   })
+})
+
+it('opens an older profile with the same name, day and game progress', () => {
+  const current = begin()
+  const saved = { ...current, player: { name: current.player.name, pronouns: 'they' } }
+  const opened = save.open(saved)
+  expect(opened.changed).toBe(true)
+  expect(opened.save).toEqual(current)
+  expect(opened.save.player).toStrictEqual({ name: current.player.name })
+  expect(save.open(opened.save).changed).toBe(false)
 })
