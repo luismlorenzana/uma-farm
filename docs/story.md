@@ -30,3 +30,12 @@ the supplied digest at the first fight. Keep the three verified digests and the 
 
 - Canon in `pages/bonds.md` and `games/farm/index.md`.
 - Shared rules in `docs/life/definition.md` and pack addresses in `packages/stand-in-story/docs/pieces.md` in uma-platform.
+
+## The two sides of the shared record
+
+See the canon, `pages/soul.md` (the six sides), and the Platform contract for the shared record. In the first release:
+
+- **Heart** follows the closest bond. Each earned tier adds one fifth. True Love with any one companion fills it. The player can choose whom to get close to.
+- **Deed** takes three different battle wins. Each distinct encounter in the win ledger counts once, for a third. A loss, a retreat and another win at the same address add nothing. Earlier saves contribute their existing wins.
+
+The shared shell keeps the best progress for the signed-in account. It waits for a free moment at home to offer a side scene. The true ending requires the ordinary ending here and both sides from all three games.
