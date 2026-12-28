@@ -29,7 +29,7 @@ export interface Lines {
 }
 
 const ANSWERS = { kind: 'kind', cheeky: 'cheeky', plain: 'practical' } as const
-/** Every line this fight could want. `say` fills in names and pronouns. */
+/** Every line this fight could want. `say` fills in names. */
 export async function readLines(library: Library, ids: readonly string[], slots: readonly string[], say: (line: string) => string): Promise<Lines> {
   const found = new Map<string, string[]>()
   /** `…/strike/1`, `…/strike/2`, until there are no more. */
