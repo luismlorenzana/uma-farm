@@ -22,7 +22,9 @@ The minute-five check asks for a pass. The opening in [HR31](rpg/definition.md#t
 
 Let the first page close onto the week once. Picking a face and a date pins a plan. Back takes you to the walk without spending a visit. A reload, a later chapter or a second visit to the page resumes normal play.
 
-Check three consecutive fresh profiles at 844 × 390 with `play --minutes`. Count the choice and response by minute two, a winnable and losable fight by five, her page by eight and a plan plus an action today by twenty. The word check and the first-use checks cover minute ten.
+Check three consecutive fresh profiles at 844 × 390 with `pnpm --filter web play --packs <folder> --three`. Count the choice and response by minute two, a winnable and losable fight by five, her page by eight and a plan plus an action today by twenty. The word check and the first-use checks cover minute ten.
+Use the golden pack built outside every repo. Each save, both completed scenes and the active opening must match
+the supplied digest at the first fight. Keep the three verified digests and the four times per run.
 
 ## Sources
 

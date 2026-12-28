@@ -11,8 +11,6 @@ export const WORDS: GameWords = {
   title: 'Uma Farm',
   tagline: 'A lamplit city that knows everybody',
   office: 'Mayor',
-  askName: 'What does the city call you?',
-  askHeroine: 'Who do you want to see?',
   begin: 'New game',
   tiers: { met: 'You two have met', friend: 'Friends', trusted: 'She trusts you', dating: 'You’re together', 'true-love': 'Married' },
 }
@@ -47,8 +45,8 @@ const days: Extension = {
 }
 const chapters: Extension = {
   id: 'chapters',
-  menu: [{ at: 'more', title: 'Home together', path: 'house' }],
+  menu: [{ at: 'record', title: 'Chapters', path: 'chapters' }, { at: 'more', title: 'Home together', path: 'house' }],
   screens: [{ path: 'house', title: 'Home together', menu: false, load: () => import('./days/House') },
-    { path: 'chapters', title: 'Chapters', load: () => import('./ChapterPages') }],
+    { path: 'chapters', title: 'Chapters', menu: false, load: () => import('./ChapterPages') }],
 }
 export const EXTENSIONS: readonly Extension[] = [days, chapters, city, ...Object.values(battle).map((file) => file.default), look, standIns]

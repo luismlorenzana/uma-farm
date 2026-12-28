@@ -2,13 +2,14 @@
 // page, a day on the calendar, then the app closed and opened, and a second game where the fight's lost. It fails when one of the first
 // ten minutes' promises comes too late, and when anything is gone afterwards. It runs with `build`, on the game as it goes live, with no
 // API and nobody signed in.
-//   pnpm --filter web play [--tell] [--minutes] [--packs <folder>] [--record <folder>]
+//   pnpm --filter web play [--tell] [--minutes | --three] [--packs <folder>] [--record <folder>]
+// For three fresh saves use --three --packs <folder>. Each first fight must prove the supplied digest.
 // `--tell` says every press and its minute. `--minutes` stops once the first ten are kept or missed. `--packs` plays real packs in
 // place of the invented opening (src/opening.ts). `--record` keeps a picture of every screen, for the atlas. What it all means: uma-platform's docs/ux.md,
 // "The playthrough".
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { checkPlaythrough, findChrome, sayPlayed } from '@luismlorenzana/uma-kit/checks'
+import * as checks from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
 import { loadPlayers, playFight } from './fight.ts'
 import { openingPieces } from '../src/opening.ts'
@@ -16,15 +17,27 @@ import { openingPieces } from '../src/opening.ts'
 /** What this game can't do yet, and the packet that brings it. The day it can, the check says to take it out of here. */
 const NOT_YET = {}
 
-const option = (name) => { const at = process.argv.indexOf(name); return at < 0 ? undefined : resolve(process.env.INIT_CWD ?? '.', process.argv[at + 1]) }
+const { findChrome, sayPlayed } = checks
+const option = (name) => {
+  const at = process.argv.indexOf(name)
+  if (at < 0) return undefined
+  const folder = process.argv[at + 1]
+  if (!folder || folder.startsWith('--')) throw new Error(name + ' needs a folder')
+  return resolve(process.env.INIT_CWD ?? '.', folder)
+}
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..'), dist = resolve(web, 'node_modules/.cache/play'), record = option('--record') ?? process.env.PLAY_RECORD, packs = option('--packs')
-const tell = process.argv.includes('--tell') ? console.log : undefined, only = process.argv.includes('--minutes') ? 'minutes' : undefined
+const three = process.argv.includes('--three')
+if (three && !packs) throw new Error('Three timed runs require --packs <folder>')
+if (three && !findChrome()) throw new Error('Three timed runs require Chrome')
+if (three && (record || process.argv.includes('--tell'))) throw new Error('Use --three with --packs alone')
+const tell = process.argv.includes('--tell') ? console.log : undefined, only = three || process.argv.includes('--minutes') ? 'minutes' : undefined
 
+if (packs && !checks.playRuns) throw new Error('Packed runs require the Uma Kit release with pack verification')
 if (!findChrome() && !process.env.CI) console.log('Play: skipped, there’s no Chrome on this machine. CI has one.')
 else {
-  // Nobody's settings: a real build won't start without some, and this one never signs anybody in.
-  Object.assign(process.env, { VITE_FIREBASE_API_KEY: 'check', VITE_FIREBASE_AUTH_DOMAIN: 'check.invalid', VITE_FIREBASE_PROJECT_ID: 'check', VITE_FIREBASE_APP_ID: 'check' })
-  await build({ root: web, logLevel: 'warn', build: { outDir: dist, emptyOutDir: true } })
+
+
+  await build({ root: web, mode: 'phone-check', logLevel: 'warn', build: { outDir: dist, emptyOutDir: true } })
   const players = await loadPlayers()
   /** One try each way. The simulated players are sure of it: whoever thinks always wins her opening, and whoever only strikes never does. */
   const fight = async (page, how) => {
@@ -37,10 +50,15 @@ else {
     await page.touch(end === 'won' ? `[data-do='done']` : `[data-do='later']`)
     return end
   }
-  const played = await checkPlaythrough({ dist, record, packs, tell, only, notYet: NOT_YET, fight, more: (page) => chapters(page, fight, !!packs) })
-  console.log(sayPlayed(played).join('\n'))
-  if (played.faults.length) process.exitCode = 1
-  else if (!only && !packs) {
+  let run = 0
+  const options = { dist, record, packs, tell, only, notYet: NOT_YET, fight, more: (page) => chapters(page, fight, !!packs) }
+  const runs = packs ? checks.playRuns(options, three) : [await checks.checkPlaythrough(options)]
+  for await (const played of runs) {
+    if (three) console.log('Fresh save ' + (++run) + '/3')
+    console.log(sayPlayed(played).join('\n'))
+    if (played.faults.length) process.exitCode = 1
+  }
+  if (!process.exitCode && !only && !packs) {
     const { week } = await import('./check-week.mjs')
     await week()
     await week({ home: true })

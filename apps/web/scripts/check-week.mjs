@@ -18,8 +18,8 @@ const married = {
 }
 export async function week({ home = false } = {}) {
   if (!findChrome() && !process.env.CI) throw new Error('The week needs Chrome')
-  Object.assign(process.env, { VITE_FIREBASE_API_KEY: 'check', VITE_FIREBASE_AUTH_DOMAIN: 'check.invalid', VITE_FIREBASE_PROJECT_ID: 'check', VITE_FIREBASE_APP_ID: 'check' })
-  await build({ root: web, logLevel: 'warn', plugins: [home ? married : fixture], build: { outDir: dist, emptyOutDir: true } })
+
+  await build({ root: web, mode: 'phone-check', logLevel: 'warn', plugins: [home ? married : fixture], build: { outDir: dist, emptyOutDir: true } })
   const game = await openGame({ dist, threeD: false, still: true }), p = game.page
   const press = async (what) => {
     await p.until(what)
