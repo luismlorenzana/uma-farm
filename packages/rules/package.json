@@ -15,11 +15,11 @@
     "simulate": "SHOW=1 vitest run sim"
   },
   "dependencies": {
-    "@luismlorenzana/uma-engine": "3.2.0",
+    "@luismlorenzana/uma-engine": "3.2.1",
     "@luismlorenzana/uma-stage": "1.1.0"
   },
   "devDependencies": {
-    "@luismlorenzana/uma-life": "5.2.0",
+    "@luismlorenzana/uma-life": "5.3.0",
     "@types/node": "^22.20.2",
     "typescript": "~5.9.3",
     "vitest": "^3.2.7"
