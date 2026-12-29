@@ -90,6 +90,10 @@ describe('what each of them keeps', () => {
     const done = (earned: string[], again = false) => rpg.hear!(startRpg(), { type: 'story/done', scene: 'heroine/gale/friend-1', heroine: 'gale', source: 'stand-in', earned, again } as GameEvent, undefined as never).tiers
     expect(done(['tier/friend'])).toEqual({ gale: 1 }); expect(done(['tier/met'])).toBeUndefined(); expect(done(['tier/friend'], true)).toBeUndefined()
   })
+  it('opens her trust petal only in her trust scene, as Life makes her Trusted only there', () => {
+    const done = (scene: string) => rpg.hear!(startRpg(), { type: 'story/done', scene: `heroine/gale/${scene}`, heroine: 'gale', source: 'stand-in', earned: ['tier/trusted'], again: false } as GameEvent, undefined as never).tiers
+    expect(done('friend-3')).toBeUndefined(); expect(done('trusted')).toEqual({ gale: 1 })
+  })
   it('turns one over at home, only once it\'s open', () => {
     const state: RpgState = { ...startRpg(), downs: { gale: 4 } }
     const turned = applyRpg(state, { type: 'rpg/petal', who: 'gale', petals: [1, 0] }); expect(petalsUp(turned, 'gale')).toEqual([1, 0]); expect(petalsUp({ ...turned, downs: { gale: 9 } }, 'gale')).toEqual([1, 0, 0])

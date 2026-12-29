@@ -217,10 +217,12 @@ export const rpg: Module<RpgState, RpgCommand> = {
     const next = playRpg(state, known(command, world), today), report = told(state, command), events: GameEvent[] = report ? [{ type: 'battle/done', report }] : []
     return { state: next, events }
   },
-  /** Her own story opens two of her petals. */
+  /** Her own story opens two of her petals: when she's your Friend, and when she trusts you. Only her trust scene makes her
+   * Trusted, in every game (uma-canon `pages/bonds.md`), so a `tier/trusted` anywhere else opens nothing, as Life gives nothing. */
   hear(state, event) {
     if (event.type !== 'story/done' || !event.heroine || event.again) return state
-    const opens = event.earned.filter(one => N.petals.tiers.some(tier => one === `tier/${tier}`)).length
+    const trust = event.scene === `heroine/${event.heroine}/trusted`
+    const opens = event.earned.filter(one => N.petals.tiers.some(tier => one === `tier/${tier}`) && (one !== 'tier/trusted' || trust)).length
     return opens ? { ...state, tiers: { ...state.tiers, [event.heroine]: Math.min(N.petals.tiers.length, (state.tiers?.[event.heroine] ?? 0) + opens) } } : state
   },
 }
