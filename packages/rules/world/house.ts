@@ -68,6 +68,8 @@ const yard: PlaceDesign = {
   doors: [
     { id: 'house', x: 11, z: 6, wide: 2, side: 'n', to: { place: 'house', door: 'yard' } },
     { id: 'gate', x: 11, z: 17, wide: 2, side: 's', to: { place: 'market', door: 'yard' } },
+    // The crossing: by night, the way down (docs/night.md).
+    { id: 'well', x: 12, z: 12, side: 'n', to: page('well') },
   ],
   spots: [{ id: 'about', x: 9, z: 13, faces: 'right' }, { id: 'about-2', x: 17, z: 11, faces: 'left' }],
   start: { x: 12, z: 14, faces: 'back' },

@@ -3,8 +3,9 @@ import { FIVE } from '../sim/five'
 import { careful, strikes } from '../sim/players'
 import { nights } from '../sim/run'
 import { prepare, step, wouldDazzle, type Fight } from './battle'
-import { applyRpg, startRpg, type RpgCommand, type RpgState } from './module'
-import { nightReport, type Meeting } from './night'
+import { cartsOn } from '../world/farms'
+import { applyRpg, playRpg, startRpg, type RpgCommand, type RpgState, type Today } from './module'
+import { CAMP, campKeepsake, nightReport, type Meeting } from './night'
 import { NIGHT, NUMBERS as N } from './numbers'
 import { tonight, WALL_GLASS } from './streets'
 
@@ -93,6 +94,35 @@ describe('a night out', () => {
     expect(() => go(meet(down()), { type: 'rpg/home' })).toThrow('not out')
     expect(() => go(down(), { type: 'rpg/night', order: down().night!.order })).toThrow('out already')
     expect(() => go(startRpg(), { type: 'rpg/home' })).toThrow('not out')
+  })
+})
+
+describe('camp (docs/night.md)', () => {
+  const lit = () => go(end(meet(end(meet(down()), 'won')), 'won'), { type: 'rpg/lamp', at: [43, 0] })
+  it('works a farm good into one charm at a lamp you\'ve mended, and she has its rule until you\'re home', () => {
+    const camped = go(lit(), { type: 'rpg/camp', who: 'gale', good: 'honey' })
+    expect(camped.night!.camp).toEqual({ who: 'gale', good: 'honey' }); expect(camped.night!.moments).toContainEqual({ kind: 'camp', by: 'gale' })
+    const { heroes } = meet(go(camped, { type: 'rpg/cross' })).fight!.order
+    expect(heroes.find(one => one.id === 'gale')!.keepsakes).toEqual(['clings'])
+    expect(heroes.filter(one => one.id !== 'gale').every(one => !one.keepsakes?.length)).toBe(true)
+    // The night's own order is untouched: it's only hers in the fights.
+    expect(camped.night!.order.heroes.find(one => one.id === 'gale')!.keepsakes).toBeUndefined()
+  })
+  it('gives each farm\'s goods the rule the canon gives them, and never doubles one she has', () => {
+    expect(CAMP).toEqual({ market: 'tinted', hill: 'kindled', river: 'breather', works: 'footing', shore: 'clings' })
+    expect(['fruit', 'tea', 'milk', 'thread', 'wool'].map(good => campKeepsake(good as never))).toEqual(['tinted', 'kindled', 'breather', 'footing', 'clings'])
+    const has = applyRpg(startRpg(), { type: 'rpg/night', order: { party: FIVE.map(one => one.id), bonds: [], seed: 1, heroes: FIVE.map(one => one.id === 'gale' ? { ...one, keepsakes: ['clings'] } : one), panes: ['dream'] } })
+    const again = go(end(meet(end(meet(has), 'won')), 'won'), { type: 'rpg/lamp', at: [43, 0] }, { type: 'rpg/camp', who: 'gale', good: 'honey' }, { type: 'rpg/cross' })
+    expect(meet(again).fight!.order.heroes.find(one => one.id === 'gale')!.keepsakes).toEqual(['clings'])
+  })
+  it('is once a night, by a lamp, for one of the five, with what came in this morning', () => {
+    expect(() => go(down(), { type: 'rpg/camp', who: 'gale', good: 'honey' })).toThrow('lamp')
+    expect(() => go(lit(), { type: 'rpg/camp', who: 'gale', good: 'honey' }, { type: 'rpg/camp', who: 'storm', good: 'milk' })).toThrow('already')
+    expect(() => go(lit(), { type: 'rpg/camp', who: 'nobody', good: 'honey' })).toThrow('one of them')
+    expect(() => go(lit(), { type: 'rpg/camp', who: 'gale', good: 'gold' as never })).toThrow('this morning')
+    const today: Today = { day: 4, seed: 7 }, carts = Object.values(cartsOn(today.seed, today.day)), other = (['honey', 'wool', 'asters'] as const).find(good => !carts.includes(good))!
+    expect(() => playRpg(lit(), { type: 'rpg/camp', who: 'gale', good: other }, today)).toThrow('this morning')
+    expect(playRpg(lit(), { type: 'rpg/camp', who: 'gale', good: carts[4]! }, today).night!.camp!.good).toBe(carts[4])
   })
 })
 

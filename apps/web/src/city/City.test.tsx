@@ -12,6 +12,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import Game from '../Game'
 import { cityKit } from './kit'
 import { WORDS } from './words'
+import { WORDS as NIGHT } from '../night/words'
 
 /** The shared invented scene, which has no fight in it: `playOpening` only knows how to read. The playthrough plays the real one. */
 vi.mock('../opening', async () => { const { samplePack } = await import('@luismlorenzana/uma-engine/sample'); return { openingPack: () => samplePack('farm') } })
@@ -58,7 +59,10 @@ it('is walked from the kitchen to every quarter, the station and whoever’s loo
   await playOpening({ open, settle, act: async (work) => { await act(async () => work()) } })
   await tap('Menu'); await tap(/^The city/); await vi.waitFor(() => expect(document.querySelector('.cy')?.getAttribute('data-at')).toBe('house'))
   // Out through the café by its doors, and home by the yard.
-  await tap(/^Go to .*caf/i); await at('cafe'); await tap(`Go to ${quarterName('market')}`); await at('market'); await tap(`Go to ${W.yard}`); await at('yard'); await tap(`Go to ${W.house}`); await at('house')
+  await tap(/^Go to .*caf/i); await at('cafe'); await tap(`Go to ${quarterName('market')}`); await at('market'); await tap(`Go to ${W.yard}`); await at('yard')
+  // The well in the yard is the way down by night, and it's only a well until a team has sat down together (docs/night.md).
+  await tap(`Go to ${WORDS.doors.well}`); await vi.waitFor(() => expect(document.querySelector('.nw-well [role=status]')?.textContent).toBe(NIGHT.well.shut)); expect(path).toBe('/night')
+  await tap(NIGHT.well.back); await at('yard'); await tap(`Go to ${W.house}`); await at('house')
 
   // There's a matter even on the first morning, and the pantry has what five carts brought in.
   await tap(`Go to ${WORDS.doors.desk}`); await vi.waitFor(() => expect(path).toBe('/life/desk')); await tap(/^Back/); await tap('Menu'); await tap(/^The city/); await vi.waitFor(() => expect(path).toBe('/city'))

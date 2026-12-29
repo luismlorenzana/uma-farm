@@ -1,0 +1,49 @@
+// The well in your yard: the crossing (docs/night.md, "Going down"). Shut until a team has had its party chat, only a well by day,
+// and one night an evening. Before you go down you choose who comes, how hard, and whether easy fights rush.
+import * as rpg from '@farm/rules/battle'
+import type { Party, StoryState } from '@luismlorenzana/uma-engine'
+import { useGame } from '@luismlorenzana/uma-engine/react'
+import type { LifeState } from '@luismlorenzana/uma-life'
+import { useEffect, useState } from 'react'
+import { readCast } from '../battle/cast'
+import { nightSeed, streetLine, teamsReady } from './team'
+import { WORDS as W } from './words'
+
+export default function Well() {
+  const { library, state, send, go, person } = useGame(), life = state<LifeState>('life'), story = state<StoryState>('story'), mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg()
+  const [teams, setTeams] = useState<Party[]>(), [team, setTeam] = useState<number>(), [line, setLine] = useState<string>(), [going, setGoing] = useState(false), [why, setWhy] = useState<string>()
+  useEffect(() => {
+    let live = true
+    void teamsReady(library, story).then((found) => { if (live) setTeams(found) }, () => { if (live) setTeams([]) })
+    return () => { live = false }
+  }, [library, story?.played.length])  // eslint-disable-line react-hooks/exhaustive-deps -- only a scene that ended opens the well
+  useEffect(() => { let live = true; if (life) void streetLine(library, life.day).then((found) => { if (live) setLine(found) }); return () => { live = false } }, [library, life?.day])  // eslint-disable-line react-hooks/exhaustive-deps -- once a day
+  const set = (change: Omit<Extract<rpg.RpgCommand, { type: 'rpg/setting' }>, 'type'>) => { const command: rpg.RpgCommand = { type: 'rpg/setting', ...change }; send(command) }
+  const chosen = teams?.find((one) => one.number === team) ?? teams?.[0], setting = mine.setting ?? {}, name = (id: string) => person(id)?.short ?? person(id)?.name.split(' ')[0] ?? ''
+
+  const down = async () => {
+    if (!chosen || !life || going) return
+    setGoing(true); setWhy(undefined)
+    try {
+      const five = chosen.members.slice(0, 5), cast = await readCast(library, five)
+      const command: rpg.RpgCommand = { type: 'rpg/night', order: { party: [...five], bonds: [], seed: nightSeed(life.seed, life.day), heroes: five.map((id) => rpg.readyFor(mine, id, cast.fighter(id).sheet)) } }, reply = send(command)
+      if (!reply.ok) setWhy(reply.reason)
+    } catch { setWhy(W.well.failed) }
+    setGoing(false)
+  }
+  const shut = !teams ? null : !teams.length ? W.well.shut : life?.part !== 'evening' ? W.well.day : mine.lastNight === life.day ? W.well.tomorrow : null
+  return <section className="ue-pick fm-paper nw-well">
+    <header><button type="button" className="ue-button" onClick={() => go('city/yard')}>{W.well.back}</button><h2>{W.well.title}</h2></header>
+    <article>
+      {!teams ? <div className="ue-wait" role="status"><i /></div> : shut ? <p role="status">{shut}</p> : <>
+        {line && <p className="nw-street-line">{line}</p>}
+        {teams.length > 1 && <fieldset className="nw-choose"><legend>{W.well.team}</legend>{teams.map((one) => <button key={one.number} type="button" className="ue-button" aria-pressed={one.number === chosen?.number} onClick={() => setTeam(one.number)}>{one.name ?? one.members.slice(0, 2).map(name).join(', ')}</button>)}</fieldset>}
+        {teams.length === 1 && chosen && <p className="nw-five">{chosen.members.slice(0, 5).map(name).join(' · ')}</p>}
+        <fieldset className="nw-choose"><legend>{W.well.how}</legend>{(['stroll', 'normal', 'hard'] as const).map((one) => <button key={one} type="button" className="ue-button" aria-pressed={(setting.difficulty ?? 'normal') === one} onClick={() => set({ difficulty: one })}>{W.difficulty[one]}</button>)}</fieldset>
+        {!!Object.keys(mine.downs ?? {}).length && <fieldset className="nw-choose"><legend>{W.well.rush}</legend>{([true, false] as const).map((on) => <button key={String(on)} type="button" className="ue-button" aria-pressed={!!setting.rush === on} onClick={() => set({ rush: on })}>{on ? W.well.on : W.well.off}</button>)}</fieldset>}
+        {why && <p role="alert">{why}</p>}
+        <button type="button" className="ue-button" data-main data-do="down" disabled={going} onClick={() => void down()}>{going ? W.well.reading : W.well.down}</button>
+      </>}
+    </article>
+  </section>
+}

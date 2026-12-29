@@ -1,0 +1,171 @@
+// A night out on the screen (docs/night.md): walked on a stage that stands in for the street, and listed on paper.
+import * as rpg from '@farm/rules/battle'
+import { act, createElement } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { TableProvider, type Table } from '../battle/host'
+import { NO_LINES } from '../battle/lines'
+import { SILENT } from '../battle/sound'
+import type { Arena } from '../battle/stage/arena'
+import { Flat } from '../battle/stage/flat'
+import type { RoamEvents } from '../battle/stage/roam'
+import type { FightStage } from '../battle/stage/stage'
+import { CAST, FIVE } from '../battle/testing'
+import { Out, type Talk } from './Streets'
+
+const GOODS = ['fruit', 'tea', 'milk', 'thread', 'honey'] as const
+const talk: Talk = async () => [{ who: 'ada', line: 'Mind the step.' }, { who: 'bel', line: 'What step?' }]
+let root: Root, box: HTMLElement, state: rpg.RpgState, events: RoamEvents, roam: ReturnType<typeof fakeRoam>, done: ReturnType<typeof vi.fn>, stage: FightStage
+const fakeRoam = (plan: rpg.StreetPlan, night: rpg.Night) => {
+  const list = (now: rpg.Night) => rpg.tonight(now.order.seed, now.street).out.filter(one => !now.clear.includes(now.street + ':' + one.id)).map(one => ({ id: one.id, mood: 'stroll' }))
+  const made = { plan, walker: { x: 12, z: 0.5 }, input: { x: 0, y: 0, raised: false }, paused: true, flashable: null, ids: list(night), flash: vi.fn(), beckon: vi.fn(), know: vi.fn(), resume: vi.fn((now: rpg.Night) => { made.ids = list(now) }) }
+  return made
+}
+/** The street, standing in for the 3D one: everything happens at once, and it tells the test what it was asked. */
+const walking = () => Object.assign(new Flat(document.createElement('canvas')), {
+  sendTram: vi.fn(), roam: null as unknown, resting: false, stand: vi.fn(), stroll: vi.fn(), keep: vi.fn(), lightLamp: vi.fn(), over: () => null,
+  openStreet: vi.fn((plan: rpg.StreetPlan, _what: unknown, night: rpg.Night, _team: unknown, on: RoamEvents) => { events = on; (stage as unknown as { roam: unknown }).roam = roam = fakeRoam(plan, night) }),
+})
+const arena = () => stage as unknown as ReturnType<typeof walking>
+const draw = async () => {
+  const render = () => root.render(createElement(TableProvider, { value: { state, still: true, sound: SILENT, cast: CAST, lines: NO_LINES, face: () => null,
+    send: command => { try { state = rpg.applyRpg(state, command) } catch (error) { return { ok: false, why: (error as Error).message } } render(); return { ok: true, state } } } satisfies Table },
+  state.night ? createElement(Out, { stage, night: state.night, goods: GOODS, talk, onDone: done as () => void }) : null))
+  await act(async () => render())
+}
+const says = (text: string) => { const found = [...box.querySelectorAll('button')].find(one => one.textContent!.includes(text)); if (!found) throw new Error('No button says ' + text); return found }
+const click = (text: string) => act(async () => { says(text).click() })
+const press = (selector: string) => act(async () => { box.querySelector<HTMLButtonElement>(selector)!.click() })
+/** Ends the fight as if it had been played, and reopens the game there. */
+const finish = async (over: 'won' | 'lost') => {
+  const now = structuredClone(state.fight!.now) as rpg.Fight; now.over = over; if (over === 'won') for (const foe of now.foes) foe.health = 0
+  state = { ...state, fight: { ...state.fight!, now, moves: [{ do: 'draw' }] } }
+  await act(async () => root.unmount()); root = createRoot(box); await draw()
+}
+/** Walks on to a street, as if the ones before it were done. */
+const onto = async (street: number) => { state = { ...state, night: { ...state.night!, street } }; await act(async () => root.unmount()); root = createRoot(box); await draw() }
+const start = async (on: FightStage, more: Partial<rpg.RpgState> = {}) => {
+  stage = on
+  state = rpg.applyRpg({ ...rpg.startRpg(), ...more }, { type: 'rpg/night', order: { party: [...FIVE], bonds: [], seed: 5, heroes: FIVE.map(id => rpg.fighterOf(id, CAST.fighter(id).sheet)), panes: ['dream', 'tide', 'thorn'] } })
+  await draw()
+}
+
+beforeEach(() => {
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null); Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  box = document.body.appendChild(document.createElement('div')); root = createRoot(box); done = vi.fn()
+})
+afterEach(async () => { await act(async () => root.unmount()); box.remove(); vi.useRealTimers() })
+
+describe('on foot', () => {
+  beforeEach(() => start(walking()))
+  it('opens the street, and nobody moves until it\'s there', () => {
+    expect(box.querySelector('h1')!.textContent).toBe('The first street')
+    expect(roam.paused).toBe(false); expect(box.querySelectorAll('[data-mark]')).toHaveLength(2)
+  })
+  it('raises the lantern', async () => {
+    await click('Raise'); expect(roam.input.raised).toBe(true)
+    await click('Lower'); expect(roam.input.raised).toBe(false)
+  })
+  it('fights where you met, and gives you the street back with one fewer on it', async () => {
+    const [first] = roam.ids
+    await act(async () => { events.met(first!.id, 'caught') })
+    expect(arena().stand).toHaveBeenCalled(); expect(state.fight!.order).toMatchObject({ start: 'caught' }); expect(state.night!.light.now).toBe(rpg.NIGHT.light - rpg.NIGHT.caught)
+    await finish('won'); await click('Carry on')
+    expect(state.fight).toBeUndefined(); expect(roam.resume).toHaveBeenLastCalledWith(state.night)
+    expect([...box.querySelectorAll<HTMLElement>('[data-mark]')].map(one => one.dataset['mark'])).not.toContain(first!.id)
+    expect(roam.paused).toBe(false)
+  })
+  it('gets over running into somebody who isn\'t there', async () => {
+    await act(async () => { events.met('nobody', 'met') })
+    expect(state.fight).toBeUndefined(); expect(box.querySelector('.nw-cry')).toBeNull(); expect(roam.paused).toBe(false)
+  })
+  it('mends the lamp once, with two of them talking, and leads to the next street', async () => {
+    await act(async () => { events.lamp(true) })
+    expect(box.textContent).toContain('+12 Light'); expect(arena().lightLamp).toHaveBeenCalledWith(true); expect(roam.paused).toBe(true)
+    expect([...box.querySelectorAll('.nw-talk')].map(one => one.textContent)).toEqual(['AdaMind the step.', 'BelWhat step?'])
+    await click('Look around'); expect(roam.paused).toBe(false)
+    await act(async () => { events.lamp(true) })
+    expect(box.textContent).toContain('Still lit'); expect(box.textContent).not.toContain('+12 Light')
+    // Standing by it, you can always ask for it again.
+    await click('Look around'); await click('The lamp'); expect(box.textContent).toContain('Still lit')
+    await click('Carry on'); expect(state.night!.street).toBe(1); expect(box.querySelector('h1')!.textContent).toBe('The second street')
+  })
+  it('chooses how hard, and rush, at the lamp', async () => {
+    await act(async () => { events.lamp(true) })
+    await click('Hard'); expect(state.night!.order.difficulty).toBe('hard')
+    await click('Easy fights rush'); expect(state.setting).toEqual({ difficulty: 'hard', rush: true })
+  })
+  it('makes camp once, at a lamp, with one of this morning\'s goods in one of their charms', async () => {
+    await act(async () => { events.lamp(true) }); await click('Make camp')
+    expect(says('Work it in').disabled).toBe(true)
+    await click('Cass'); await press('[data-good="honey"]')
+    expect(box.textContent).toContain('Once a fight, a blow that would put her out doesn’t')
+    await click('Honey, in Cass’s charm')
+    expect(state.night!.camp).toEqual({ who: 'cass', good: 'honey' }); expect(box.textContent).not.toContain('Make camp')
+    await click('Carry on'); await act(async () => { events.met(roam.ids[0]!.id, 'met') })
+    expect(state.fight!.order.heroes.find(one => one.id === 'cass')!.keepsakes).toContain('clings')
+  })
+  it('wakes you at the last lamp when you\'re beaten and don\'t want to try again', async () => {
+    await act(async () => { events.lamp(true) }); await click('Carry on')
+    await act(async () => { events.met(roam.ids[0]!.id, 'met') }); await finish('lost')
+    await click('Back to the lamp')
+    expect(state.night).toMatchObject({ street: 0, over: null }); expect(box.querySelector('h1')!.textContent).toBe('The first street')
+  })
+  it('goes home from anywhere, with what you found and who\'s carrying it', async () => {
+    await act(async () => { events.found('lost') })
+    expect(box.querySelector('.nw-found')!.textContent).toContain('house key')
+    await click('Go home'); expect(state.night!.over).toBeNull()
+    await click('Go home'); expect(state.night!.over).toBe('home')
+    expect(box.querySelector('.nw-homeward')!.textContent).toContain('Ada carries a house key home')
+    await click('Goodnight'); expect(done).toHaveBeenCalled()
+  })
+  it('coaxes the shy one out, and says how', async () => {
+    state = { ...state, night: { ...state.night!, light: { now: 60, most: 100 } } }
+    await act(async () => { events.shy('bright') }); expect(box.querySelector('.nw-aside')!.textContent).toContain('blinding it')
+    await act(async () => { events.shy('out') })
+    expect(state.night!.light.now).toBe(60 + rpg.NIGHT.shy); expect(box.querySelector('.nw-found')!.textContent).toContain('+8 Light'); expect(box.querySelector('.nw-aside')).toBeNull()
+  })
+  it('rings the tram away, and keeps it gone', async () => {
+    await onto(1)
+    await act(async () => { events.stop('tram') }); await click('Ring the bell')
+    expect(arena().sendTram.mock.calls[0]![0].props.some((prop: rpg.Prop) => prop.kind === 'tram')).toBe(false)
+    expect([...box.querySelectorAll('button')].some(one => one.textContent === 'Ring the bell')).toBe(false)
+    await onto(1); expect(arena().openStreet.mock.lastCall![0].props.some((prop: rpg.Prop) => prop.kind === 'tram')).toBe(false)
+  })
+  it('sits down with one of them, and gets up again', async () => {
+    await onto(2)
+    await act(async () => { events.stop('table') }); await click('Sit down'); expect(roam.paused).toBe(true)
+    await click('Dot')
+    expect(box.textContent).toContain('Ten minutes with Dot'); expect(roam.beckon).toHaveBeenCalledWith('dot'); expect(state.night!.team['dot']!.ring).toBe(100)
+    await click('Back to it'); expect(roam.paused).toBe(false)
+  })
+})
+
+describe('on paper', () => {
+  beforeEach(() => start(new Flat(document.createElement('canvas'))))
+  it('lists the street, and walks it from the first fight to the square and home', async () => {
+    expect(box.querySelector('h1')!.textContent).toBe('The first street')
+    const out = rpg.tonight(state.night!.order.seed, 0).out
+    expect(box.querySelectorAll('[data-paper^="meet-"]')).toHaveLength(out.length)
+    await press('[data-paper="find"]'); expect(state.night!.found).toEqual(['key'])
+    await press(`[data-paper="flash-${out[0]!.id}"]`); expect(state.fight!.order.start).toBe('flash')
+    await finish('won'); await click('Carry on'); expect(state.fight).toBeUndefined()
+    expect(box.querySelector(`[data-paper="meet-${out[0]!.id}"]`)).toBeNull()
+    await press('[data-paper="lamp"]'); expect(state.night!.lamps).toEqual([0])
+    await click('Carry on'); expect(state.night!.street).toBe(1)
+    await onto(3); await press('[data-paper="herald"]'); expect(state.fight!.order.encounter).toBe('masks')
+    await finish('won'); await click('Carry on')
+    expect(state.night!.over).toBe('freed'); expect(box.querySelector('.nw-homeward h2')!.textContent).toBe('Colour, everywhere')
+  })
+})
+
+describe('rush', () => {
+  it('plays an easy street fight by itself when it\'s on', async () => {
+    await start(new Flat(document.createElement('canvas')), { setting: { rush: true } })
+    const out = rpg.tonight(state.night!.order.seed, 0).out
+    await press(`[data-paper="flash-${out[0]!.id}"]`)
+    await act(async () => { await new Promise(done => setTimeout(done, 900)) })
+    expect(state.fight!.moves.length).toBeGreaterThan(0)
+    expect(state.fight!.moves.every(move => move.do === 'strike' || move.do === 'colour')).toBe(true)
+  })
+})

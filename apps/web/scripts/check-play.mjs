@@ -51,7 +51,9 @@ else {
     return end
   }
   let run = 0
-  const options = { dist, record, packs, tell, only, notYet: NOT_YET, fight, more: (page) => chapters(page, fight, !!packs) }
+  /** A night's fight: played well, and put away, won or lost. Only her opening has to show the extra turn. */
+  const street = async (page) => { const end = await playFight(page, 'well', players); await page.touch(end === 'won' ? `[data-do='done']` : `[data-do='later']`); return end }
+  const options = { dist, record, packs, tell, only, notYet: NOT_YET, fight, more: (page) => chapters(page, fight, !!packs, street) }
   const runs = packs ? checks.playRuns(options, three) : [await checks.checkPlaythrough(options)]
   for await (const played of runs) {
     if (three) console.log('Fresh save ' + (++run) + '/3')
@@ -66,7 +68,7 @@ else {
 }
 
 // docs/story.md. The offline fixture has one party. A released pack can introduce someone from any party.
-async function chapters(page, fight, released) {
+async function chapters(page, fight, released, street) {
   const pause = () => new Promise((done) => setTimeout(done, 180))
   const read = async (until) => {
     for (let i = 0; i < 500; i++) {
@@ -124,11 +126,78 @@ async function chapters(page, fight, released) {
     await page.until('.ue-journal button')
     const pieces = openingPieces()
     const titles = ['party/1/chat/scene', 'heroine/sample-heroine/gathering'].map((id) => pieces.find((piece) => piece.id === id).data.title)
-    for (let i = 0; i < 50; i++) {
+    let kept = false
+    for (let i = 0; i < 50 && !kept; i++) {
       const latest = await page.eval("[...document.querySelectorAll('.ue-journal button b')].slice(0, 2).map((b) => b.textContent)")
-      if (titles.every((title, at) => title === latest[at])) return
-      await pause()
+      kept = titles.every((title, at) => title === latest[at])
+      if (!kept) await pause()
     }
-    throw new Error('The last two scenes weren’t in the Journal')
+    if (!kept) throw new Error('The last two scenes weren’t in the Journal')
+    await night(page, street, pause)
   }
+}
+
+// docs/night.md. After the party chat the well opens: a night from the crossing through three streets and the square to the coven
+// woman and home, with a camp and a lost thing brought home, and the next day it's given back. It's walked on paper, as CI's Chrome
+// draws it; where the street is in 3D it says so and stops.
+async function night(page, fight, pause) {
+  // Life's own way through a day: on to the next part, past a visit's end, a door, or a scene that's playing.
+  const advance = '.ul-ticket, .ul-turn, .ul-done, .ul-door, .ul-after, .ul-stay, .ue-tap, .ue-choices button, .ue-earned, .ul-tier'
+  await page.go('/home')
+  await page.until('.ul-day, .ul-evening')
+  for (let i = 0; i < 80 && !await page.has('.ul-evening'); i++) if (!await page.press(advance)) await pause()
+  if (!await page.has('.ul-evening')) throw new Error('The day never got to the evening')
+  await page.go('/night')
+  await page.until('[data-do=down]')
+  await page.touch('.nw-well fieldset:first-of-type button:first-of-type')
+  await page.touch('[data-do=down]')
+  await page.until('.nw-out')
+  if (!await page.has('.nw-paper')) { console.log('Night: the street is in 3D here, and only its paper version is walked. Run with CI=1 to play it.'); return }
+  /** Plays whatever fight is on until it's won: a loss wakes you at the last lamp, so it's straight back in. */
+  const win = async (selector) => {
+    for (let tries = 0; tries < 6; tries++) {
+      await page.until(selector)
+      await page.touch(selector)
+      if (await fight(page) === 'won') return
+      await page.until('.nw-list')
+      if (await page.has('[data-paper=lamp]') && !await page.has(selector)) { await page.touch('[data-paper=lamp]'); await page.touch('[data-do=onward]') }
+    }
+    throw new Error('A night’s fight was never won')
+  }
+  for (let street = 0; street < 3; street++) {
+    await page.until('.nw-list')
+    if (await page.has('[data-paper=find]')) await page.touch('[data-paper=find]')
+    if (await page.has('[data-paper=glass]')) await page.touch('[data-paper=glass]')
+    while (await page.has('[data-paper^=meet-]')) await win('[data-paper^=meet-]')
+    await page.touch('[data-paper=lamp]')
+    await page.until('.nw-rest')
+    if (street === 0) {
+      await page.touch('[data-do=camp]')
+      await page.touch('.nw-camp .nw-seats button')
+      await page.touch('.nw-camp .nw-goods button')
+      await page.touch('[data-do=work]')
+      await page.until('[data-do=onward]')
+    }
+    await page.touch('[data-do=onward]')
+  }
+  await win('[data-paper=herald]')
+  await page.until('.nw-homeward')
+  if (!await page.eval("document.querySelector('.nw-homeward').textContent.includes('home')")) throw new Error('Nothing was carried home')
+  await page.touch('[data-do=goodnight]')
+  await page.until('.ul-day, .ul-evening')
+  // The next day, whoever carried it home gives it back. An early night gets there without anybody's evening.
+  for (let i = 0; i < 120 && !await page.has('.fm-given'); i++) if (!await page.press('.ul-early, ' + advance)) await pause()
+  if (!await page.has('.fm-given')) throw new Error('Nothing waited to be given back the next day')
+  // One at a time, each by whoever carried it.
+  for (let given = 0; given < 3 && await page.has('.fm-given'); given++) {
+    await page.touch('.fm-given')
+    await page.until('.nw-back [data-main]')
+    await page.touch('.nw-back [data-main]')
+    // Back to the day, whatever kind of day it is: an ordinary one or a festival.
+    for (let i = 0; i < 50 && await page.has('.nw-back'); i++) await pause()
+    if (await page.has('.nw-back')) throw new Error('It wasn’t given back')
+    for (let i = 0; i < 10 && !await page.has('.fm-given'); i++) await pause()
+  }
+  if (await page.has('.fm-given')) throw new Error('Something was never given back')
+  console.log('Night: the well, three streets, camp, the square, home, and given back the next day')
 }

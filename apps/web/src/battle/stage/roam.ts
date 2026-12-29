@@ -3,7 +3,7 @@
 import * as rpg from '@farm/rules/battle'
 import { AdditiveBlending, CircleGeometry, Group, Mesh, MeshBasicMaterial, PlaneGeometry, type Texture, Vector3 } from 'three'
 import { drawHeroine, drawThing, POSES, THING_POSES, type Pose, type ThingPose } from '../art/paper'
-import { herald, type Fighter } from '../cast'
+import { rivalLook, type Fighter } from '../cast'
 import { AMBER, DANGER, GLASS, PAPER } from '../theme'
 import { Figure } from './figure'
 
@@ -52,14 +52,14 @@ export class Roam {
     this.walker.set(night.at[0], 0, night.at[1])
     for (const out of tonight.out) {
       if (night.clear.includes(night.street + ':' + out.id)) continue
-      const first = rpg.encounter(out.fight, 'gale').foes.at(-1)!, thing = first.thing as 'umbrella', glass = GLASS[first.element]
+      const first = rpg.encounter(out.fight, { heroes: night.order.heroes, panes: night.panes }).foes.at(-1)!, thing = first.thing as 'umbrella', glass = GLASS[first.element]
       const figure = new Figure((g: CanvasRenderingContext2D, pose: ThingPose) => drawThing(g, thing, glass.hue, glass.shape, pose), [THING_POSES.ready, THING_POSES.ready], soft, 1.95, first.thing === 'suitcase' ? 1.15 : 0.95)
       const wide = Math.acos(N.cone), cone = new Mesh(new CircleGeometry(1, 28, -wide, wide * 2), new MeshBasicMaterial({ color: PAPER, transparent: true, opacity: 0, depthWrite: false }))
       cone.rotation.order = 'YXZ'; cone.rotation.x = -Math.PI / 2; cone.position.y = 0.05
       this.root.add(figure.root, cone); this.outs.push({ out, state: rpg.startBeat(out.beat), figure, cone, phase: Math.random() * 6 })
     }
     team.forEach(who => { const figure = new Figure((g: CanvasRenderingContext2D, pose: Pose) => drawHeroine(g, who.look, pose), [POSES.stand, POSES.stand], soft, 2.45, 0.86); this.root.add(figure.root); this.friends.push({ who, figure, stride: false }) })
-    this.boss = night.street === rpg.REGION.length - 1 && !night.over ? new Figure((g: CanvasRenderingContext2D, pose: Pose) => drawHeroine(g, herald('storm', 0), pose), [POSES.stand, POSES.stand], soft, 2.45, 1.16) : null
+    this.boss = night.street === rpg.REGION.length - 1 && !night.over ? new Figure((g: CanvasRenderingContext2D, pose: Pose) => drawHeroine(g, rivalLook(undefined, 'storm', 0, 3), pose), [POSES.stand, POSES.stand], soft, 2.45, 1.16) : null
     if (this.boss) { this.boss.card.scale.x = -1; this.boss.root.position.set(rpg.HERALD_AT[0], 0, rpg.HERALD_AT[1]); this.root.add(this.boss.root) }
     if (plan.stop?.kind === 'shy' && !(night.stops ?? []).includes('shy')) {
       const pane = GLASS.dream, figure = new Figure((g: CanvasRenderingContext2D, pose: ThingPose) => drawThing(g, 'umbrella', pane.hue, pane.shape, pose, 0.35), [SHY.hid, SHY.hid], soft, 1.95, 0.8)

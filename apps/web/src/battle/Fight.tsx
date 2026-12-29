@@ -121,6 +121,15 @@ export function Fight({ stage, more, onDone }: { stage: FightStage; more: boolea
     setPick(null); setAsking(false); setOpen(false); setLine(null); sound.play('turn.confirm')
     return show(reply.state.fight!.now, from)
   }
+  // Rush (docs/night.md): out on the streets, an easy fight plays its own plain moves, twice as fast, until something needs you.
+  const rushing = !!(state.setting?.rush && state.night)
+  useEffect(() => {
+    if (!rushing || busy || over) return
+    const move = rpg.rush(view)
+    if (!move) return
+    const timer = setTimeout(() => { stage.hurry = true; void act(move) }, 160)
+    return () => clearTimeout(timer)
+  }, [rushing, busy, over, view])  // eslint-disable-line react-hooks/exhaustive-deps -- each time it's your turn again
   /** Who a command is for. One answer needs no question. */
   const aim = (how: Pick) => (how === 'guard' ? 'friend' : how === 'strike' || how === 'duo' ? 'foe' : rpg.aimOf(hero, how))
   const lanternToo = (how: Pick) => how === 'guard' || (how === 'part' && hero.part === 'guard')

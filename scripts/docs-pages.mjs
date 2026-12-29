@@ -17,6 +17,7 @@ export const PAGES = [
   { doc: 'foes.md', page: 'foes.html', title: 'The foes' },
   { doc: 'look.md', page: 'look.html', title: 'The look and the words' },
   { doc: 'world.md', page: 'world.html', title: 'The city' },
+  { doc: 'night.md', page: 'night.html', title: 'The night and the road' },
 ]
 
 const REPO = 'https://github.com/luismlorenzana/uma-farm/blob/main/'

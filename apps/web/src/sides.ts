@@ -10,5 +10,5 @@ export default {
     const wins = Object.values(won).filter(count => count > 0).length
     return Math.min(1, wins / 3)
   },
-  free: ({ state }) => isFree(state.life as LifeState) && !(state.rpg as RpgState).fight,
+  free: ({ state }) => isFree(state.life as LifeState) && !(state.rpg as RpgState).fight && !(state.rpg as RpgState).night,
 } satisfies Sides

@@ -75,6 +75,7 @@ export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; m
     const page = pageOf(door)
     if (!page) { if (isPlace(door.to.place)) walkTo(door.to.place, door.to.door); return }
     if (page === 'desk' && life.part !== 'evening') { go('life/desk'); return }
+    if (page === 'well') { go('night'); return }
     setOpen({ page, door: door.id })
   }
   const doorName = (door: PlaceDoor): string => {

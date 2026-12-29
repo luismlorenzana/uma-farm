@@ -1,7 +1,9 @@
 // A night out: what you carry from fight to fight, and what the streets, the lamps and a loss do to it (HR3 to HR7). The
 // walking itself is in streets.ts. Only what happened is kept, never every step, so closing the game puts you back where
 // you last did something.
+import { GOODS, type Good } from '../world/farms'
 import { lineUp, result, type Carried, type Fight, type Order } from './battle'
+import type { Keepsake } from './elements'
 import type { Pane } from './glass'
 import { refuse, type Moment } from './contracts'
 import { DIFFICULTY, NIGHT as N, NUMBERS } from './numbers'
@@ -24,6 +26,8 @@ export interface Night {
   stops?: Stop[]
   /** Streets whose lamp you've lit. */
   lamps: number[]
+  /** The farm good worked into one of their charms at camp, once a night (docs/night.md, "Camp"). */
+  camp?: { who: string; good: Good }
   /** Who you've run into. The fight's in the save beside this. */
   meeting: { foe: string; how: Meeting } | null
   /** Where you'd wake: the last lamp, or the way in. */
@@ -47,6 +51,18 @@ export type NightCommand =
   | { type: 'rpg/stop'; at: Spot; with?: string }
   | { type: 'rpg/cross' }
   | { type: 'rpg/home' }
+  /** Camp, at a lamp you've lit: one of this morning's goods, worked into her charm until you're home. */
+  | { type: 'rpg/camp'; who: string; good: Good }
+
+/** What each farm's good does in a charm, as the keepsake whose rule is nearest (docs/night.md, "Camp"). By the quarter it's
+ * grown beyond. */
+export const CAMP = { market: 'tinted', hill: 'kindled', river: 'breather', works: 'footing', shore: 'clings' } as const satisfies Record<(typeof GOODS)[Good], Keepsake>
+export const campKeepsake = (good: Good): Keepsake => CAMP[GOODS[good]]
+/** Her, as she goes into a fight tonight: with whatever camp worked into her charm. Nothing doubles up. */
+const camped = (night: Night) => night.order.heroes.map(one => {
+  const extra = night.camp?.who === one.id ? campKeepsake(night.camp.good) : undefined
+  return extra && !one.keepsakes?.includes(extra) ? { ...one, keepsakes: [...(one.keepsakes ?? []), extra] } : one
+})
 
 const START: Spot = [1.4, 0.4]
 const lineOf = (order: NightOrder) => ({ ...order, encounter: 'masks' })
@@ -69,7 +85,7 @@ export function meet(night: Night, foe: string, how: Meeting, at: Spot): { night
   const now = night.light.now - (how === 'flash' ? N.flash : how === 'caught' ? N.caught : 0), light = { ...night.light, now: Math.max(1, now) }
   return {
     night: { ...night, at, light, meeting: { foe, how } },
-    order: { ...night.order, encounter: heart ? 'masks' : one!.fight, seed: heart ? night.order.seed : one!.seed, panes: night.panes, light, carried: night.team, ...(how !== 'met' && !heart && { start: how }) },
+    order: { ...night.order, heroes: camped(night), encounter: heart ? 'masks' : one!.fight, seed: heart ? night.order.seed : one!.seed, panes: night.panes, light, carried: night.team, ...(how !== 'met' && !heart && { start: how }) },
   }
 }
 /** After a fight, won or lost, back on the street. */
@@ -85,7 +101,8 @@ export function backOut(night: Night, fight: Fight): Night {
   const team = Object.fromEntries(fight.heroes.map(one => [one.id, { health: Math.max(one.health, Math.round(one.most.health * N.stands)), breath: one.breath, ring: one.ring }]))
   return { ...after, light: { ...fight.light }, team, ...(!fight.foes.some(foe => foe.masks) && { panes: fight.panes }), clear: [...night.clear, night.street + ':' + night.meeting!.foe], over: fight.foes.some(foe => foe.masks) ? 'freed' : null }
 }
-export function applyNight(night: Night, command: Exclude<NightCommand, { type: 'rpg/night' | 'rpg/meet' }>): Night {
+/** `goods` is what this morning's carts brought, when the game knows. */
+export function applyNight(night: Night, command: Exclude<NightCommand, { type: 'rpg/night' | 'rpg/meet' }>, goods?: readonly Good[]): Night {
   const plan = REGION[night.street]!, what = tonight(night.order.seed, night.street)
   switch (command.type) {
     case 'rpg/at': return { ...night, at: command.at }
@@ -118,6 +135,13 @@ export function applyNight(night: Night, command: Exclude<NightCommand, { type: 
       if (!night.lamps.includes(night.street)) return refuse('Light the lamp first.')
       return { ...night, street: night.street + 1, at: START }
     case 'rpg/home': return { ...night, over: 'home' }
+    case 'rpg/camp': {
+      if (night.camp) return refuse('You\'ve made camp tonight already.')
+      if (!night.lamps.includes(night.street)) return refuse('Camp by a lamp you\'ve mended.')
+      if (!night.order.party.includes(command.who)) return refuse('Sit down with one of them.')
+      if (!Object.hasOwn(GOODS, command.good) || (goods && !goods.includes(command.good))) return refuse('That didn\'t come in this morning.')
+      return { ...night, camp: { who: command.who, good: command.good }, moments: [...night.moments, { kind: 'camp', by: command.who }] }
+    }
   }
 }
 /** What you bring home, for the game around this one. */

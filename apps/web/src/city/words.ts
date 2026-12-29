@@ -6,7 +6,7 @@ export const WORDS = {
   places: { house: 'Home', cafe: 'The café', upstairs: 'Upstairs', yard: 'The yard', station: 'The station', radio: 'The radio' } as Readonly<Record<string, string>>,
   line: (n: number) => `Platform ${n}`,
   /** What a door that opens a page says. */
-  doors: { map: 'The tram', radio: 'The radio', desk: 'Your desk', pantry: 'The pantry' },
+  doors: { map: 'The tram', radio: 'The radio', desk: 'Your desk', pantry: 'The pantry', well: 'The well' },
   whole: 'The whole city', later: 'Another time of day', nobody: 'Nobody you know, just now', more: (n: number) => `and ${n} more`,
   brings: (good: string, farm: string) => `${good}, from ${farm}`,
   here: (names: readonly string[]) => `${names.join(', ')} ${names.length === 1 ? 'is' : 'are'} here`,

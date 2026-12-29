@@ -6,6 +6,7 @@ import { careful } from '../sim/players'
 import type { HeroSpec } from './battle'
 import { applyRpg, charmHolds, lanternPanes, petalsOpen, petalsUp, rankOf, readyFor, rpg, startRpg, toNext, type RpgCommand, type RpgState } from './module'
 import { NUMBERS as N } from './numbers'
+import { cartsOn } from '../world/farms'
 
 /** Life, as far as this needs it: everybody trusts you, and it writes down what it hears. */
 const heard: GameEvent[] = []
@@ -142,4 +143,51 @@ it('opens an older profile with the same name, day and game progress', () => {
   expect(opened.save).toEqual(current)
   expect(opened.save.player).toStrictEqual({ name: current.player.name })
   expect(save.open(opened.save).changed).toBe(false)
+})
+
+describe('the night and the day above it (docs/night.md)', () => {
+  /** Life, as far as the night needs it: a day that turns, and the save's seed for the carts. */
+  type Day = { day: number; seed: number }
+  const calendar: Module<Day, { type: 'life/turn' }> = { id: 'life', version: 1, start: () => ({ day: 1, seed: 7 }), apply: state => ({ state: { ...state, day: state.day + 1 } }), bond: (_, her) => bond(her, 0) }
+  const days = createRules('farm', [story, calendar, rpg])
+  const fresh = () => days.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0002', seed: 1, at: 0 })
+  type DaySave = ReturnType<typeof fresh>
+  const run = (now: DaySave, ...commands: (RpgCommand | { type: 'life/turn' })[]) => commands.reduce((before, command) => days.send(before, command as never, 1), now)
+  const ours = (now: DaySave) => now.state.rpg as RpgState
+  const turn = { type: 'life/turn' } as const
+  /** A night where you pick up the first street's thing and go straight home. */
+  const fetch = (now: DaySave) => run(now, night, { type: 'rpg/find', what: 'lost', at: [9, 3] }, { type: 'rpg/home' }, { type: 'rpg/leave' })
+
+  it('goes down once an evening', () => {
+    const home = fetch(fresh())
+    expect(ours(home).lastNight).toBe(1)
+    expect(() => run(home, night)).toThrow('Tomorrow night')
+    expect(ours(run(home, turn, night)).night!.order.party).toEqual(heroes.map(one => one.id))
+  })
+  it('brings what you found home, carried by the team\'s first, and gives it back the next day', () => {
+    const home = fetch(fresh())
+    expect(ours(home).back).toEqual([{ id: 'key', by: heroes[0]!.id, day: 1 }])
+    expect(() => run(home, { type: 'rpg/return', id: 'key' })).toThrow('Tomorrow')
+    expect(() => run(home, turn, { type: 'rpg/return', id: 'watch' })).toThrow('Nobody has that')
+    const given = run(home, turn, { type: 'rpg/return', id: 'key' })
+    expect(ours(given).back).toBeUndefined(); expect(days.replay(given)).toEqual(given.state)
+    // Another night's first find goes with the team's first again, and waits beside the other.
+    const two = run(home, turn, night, { type: 'rpg/find', what: 'lost', at: [9, 3] }, { type: 'rpg/home' }, { type: 'rpg/leave' })
+    expect(ours(two).back).toEqual([{ id: 'key', by: heroes[0]!.id, day: 1 }, { id: 'key', by: heroes[0]!.id, day: 2 }])
+  })
+  it('chooses how hard before you go down or at a lamp, and nowhere else', () => {
+    const set = run(fresh(), { type: 'rpg/setting', difficulty: 'hard', rush: true })
+    expect(ours(set).setting).toEqual({ difficulty: 'hard', rush: true })
+    const down = run(set, night)
+    expect(ours(down).night!.order.difficulty).toBe('hard'); expect(ours(down).night!.light.most).toBe(90)
+    expect(() => run(down, { type: 'rpg/setting', difficulty: 'stroll' })).toThrow('At a lamp')
+    const lamp = run(down, { type: 'rpg/lamp', at: [43, 0] }, { type: 'rpg/setting', difficulty: 'stroll', rush: false })
+    expect(ours(lamp).night!.order.difficulty).toBe('stroll'); expect(ours(lamp).setting).toEqual({ difficulty: 'stroll', rush: false })
+  })
+  it('camps only with this morning\'s goods', () => {
+    const lamp = run(fresh(), night, { type: 'rpg/lamp', at: [43, 0] }), carts = Object.values(cartsOn(7, 1))
+    expect(ours(run(lamp, { type: 'rpg/camp', who: 'sun', good: carts[0]! })).night!.camp).toEqual({ who: 'sun', good: carts[0] })
+    const other = (['fruit', 'herbs', 'beans'] as const).find(good => !carts.includes(good))!
+    expect(() => run(lamp, { type: 'rpg/camp', who: 'sun', good: other })).toThrow('this morning')
+  })
 })
