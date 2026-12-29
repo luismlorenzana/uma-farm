@@ -1,8 +1,10 @@
 // What a door opens on when it isn't another place: the radio, a farm's cart, the pantry, a train and your desk.
 import { cartsOn, goodsOf, quarterOf, QUARTERS, type Page, type PlaceId } from '@farm/rules/world'
 import { happenings, skyOf, STORY_DAYS, weatherOn } from '@luismlorenzana/uma-life'
+import type { StoryState } from '@luismlorenzana/uma-engine'
 import { emphasis, Sheet } from '@luismlorenzana/uma-engine/react'
 import { useEffect, useState } from 'react'
+import { lineRuns } from '../road/arc'
 import type { InTheCity } from './City'
 import { WORDS } from './words'
 
@@ -14,8 +16,19 @@ export function PageSheet({ it, page, door, at, onClose }: { it: InTheCity; page
     return <Sheet title={farm(here)} onClose={onClose}><p className="cy-good"><small>{WORDS.farm.came}</small><b>{WORDS.goods[today]}</b></p><p>{WORDS.farm.sends}: {goodsOf(here).filter((good) => good !== today).map((good) => WORDS.goods[good].toLowerCase()).join(', ')}.</p><p>{WORDS.farm.note}</p></Sheet>
   }
   if (page === 'pantry') return <Sheet title={WORDS.pantry.title} onClose={onClose}><ul className="cy-shelf">{QUARTERS.map((quarter) => <li key={quarter}><b>{WORDS.goods[carts[quarter]]}</b><small>{farm(quarter)}</small></li>)}</ul><p>{WORDS.pantry.note}</p></Sheet>
-  if (page === 'trains') return <Sheet title={WORDS.trains.title(line(door))} onClose={onClose}><p>{WORDS.trains.not}</p><button type="button" className="ue-button" data-main onClick={onClose}>{WORDS.trains.done}</button></Sheet>
+  if (page === 'trains') return <Platform it={it} door={door} onClose={onClose} />
   return <Sheet title={WORDS.desk.title} onClose={onClose}><p>{WORDS.desk.clear}</p></Sheet>
+}
+
+/** A platform: where its line goes, and a train once one of that city's teams is home with you (docs/night.md, "The road"). */
+function Platform({ it, door, onClose }: { it: InTheCity; door: string; onClose: () => void }) {
+  const { line, cityOn, library, state, go } = it, city = cityOn(door), story = state<StoryState>('story'), [runs, setRuns] = useState<boolean>()
+  useEffect(() => { let live = true; if (city) void lineRuns(library, story, city).then((yes) => { if (live) setRuns(yes) }, () => { if (live) setRuns(false) }); else setRuns(false); return () => { live = false } }, [library, story?.played.length, city])  // eslint-disable-line react-hooks/exhaustive-deps -- only a scene that ended opens a line
+  return <Sheet title={WORDS.trains.title(line(door))} onClose={onClose}>
+    <p>{runs ? WORDS.trains.runs : WORDS.trains.not}</p>
+    {runs && city ? <button type="button" className="ue-button" data-main data-do="train" onClick={() => go(`road/${city}`)}>{WORDS.trains.take}</button>
+      : <button type="button" className="ue-button" data-main onClick={onClose}>{WORDS.trains.done}</button>}
+  </Sheet>
 }
 
 interface Paper { title: string; days: readonly string[] }

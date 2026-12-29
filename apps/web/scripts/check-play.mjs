@@ -53,7 +53,9 @@ else {
   let run = 0
   /** A night's fight: played well, and put away, won or lost. Only her opening has to show the extra turn. */
   const street = async (page) => { const end = await playFight(page, 'well', players); await page.touch(end === 'won' ? `[data-do='done']` : `[data-do='later']`); return end }
-  const options = { dist, record, packs, tell, only, notYet: NOT_YET, fight, more: (page) => chapters(page, fight, !!packs, street) }
+  /** A chapter's fight on the road, played until it's won: a loss there starts it again. */
+  const story = async (page) => { for (let tries = 0; tries < 6; tries++) { if (await playFight(page, 'well', players, { tries }) === 'won') { await page.touch(`[data-do='done']`); return } await page.touch(`[data-do='again']`) } throw new Error('A fight on the road was never won') }
+  const options = { dist, record, packs, tell, only, notYet: NOT_YET, fight, more: (page) => chapters(page, fight, !!packs, street, story) }
   const runs = packs ? checks.playRuns(options, three) : [await checks.checkPlaythrough(options)]
   for await (const played of runs) {
     if (three) console.log('Fresh save ' + (++run) + '/3')
@@ -68,7 +70,7 @@ else {
 }
 
 // docs/story.md. The offline fixture has one party. A released pack can introduce someone from any party.
-async function chapters(page, fight, released, street) {
+async function chapters(page, fight, released, street, story) {
   const pause = () => new Promise((done) => setTimeout(done, 180))
   const read = async (until) => {
     for (let i = 0; i < 500; i++) {
@@ -133,7 +135,7 @@ async function chapters(page, fight, released, street) {
       if (!kept) await pause()
     }
     if (!kept) throw new Error('The last two scenes weren’t in the Journal')
-    await night(page, street, pause)
+    if (await night(page, street, pause)) await road(page, story, pause)
   }
 }
 
@@ -200,4 +202,43 @@ async function night(page, fight, pause) {
   }
   if (await page.has('.fm-given')) throw new Error('Something was never given back')
   console.log('Night: the well, three streets, camp, the square, home, and given back the next day')
+  return true
+}
+
+// docs/night.md, "The road". The team's line runs now its party chat's had: the train from the station, the town's whole arc with its
+// streets won by day and its op fought, the base fixed up, the team's evening there, and the train home. On paper, as for the night.
+async function road(page, story, pause) {
+  /** The mood a bout's in, and the answer it takes well: the Hollow's own table (`MOODS` in packages/rules/battle/elements.ts). */
+  const ANSWER = { proud: 'cheeky', shy: 'kind', cross: 'plain', wistful: 'kind' }
+  await page.go('/city/station')
+  await page.tap(/^Go to Down the line/)
+  await page.until('[data-do=train]')
+  await page.touch('[data-do=train]')
+  await page.until('.rd-arc')
+  let bouts = 0, fights = 0
+  for (let i = 0; i < 800; i++) {
+    if (await page.has('.rd-bout [data-do=done]')) { bouts++; await page.touch('.rd-bout [data-do=done]'); continue }
+    if (await page.has('.rd-bout [data-do=again]')) { await page.touch('.rd-bout [data-do=again]'); continue }
+    if (await page.has('.rd-bout [data-mood]')) {
+      const mood = await page.eval("document.querySelector('.rd-bout [data-mood]').dataset.mood")
+      if (!await page.has('.rd-answers')) await page.touch('.rd-five button:not(:disabled)')
+      await page.touch(`.rd-answers [data-answer=${ANSWER[mood]}]`)
+      continue
+    }
+    if (await page.has('.hw-fight')) { fights++; await story(page); continue }
+    if (await page.has('.rd-arc')) {
+      if (await page.press('.rd-trip [data-chapter]:not(:disabled)')) { await pause(); continue }
+      if (await page.press('.rd-trip [data-job]:not(:disabled)')) { await pause(); continue }
+      if (await page.has('.rd-base') && await page.has('.rd-evening i')) break
+    }
+    if (!await page.press('.ue-choices button, .ue-earned, .ul-tier, .ue-tap')) await pause()
+  }
+  const done = await page.eval("document.querySelectorAll('.rd-arc li[data-done]').length")
+  if (done !== 5) throw new Error(`The town’s arc stopped at ${done} of 5`)
+  if (bouts !== 4) throw new Error(`The streets were won in ${bouts} bouts, not 4`)
+  if (fights < 2) throw new Error('The op was never fought')
+  if (!await page.eval("document.querySelector('.rd-base p').textContent.includes('business')")) throw new Error('The base was never fixed up')
+  await page.touch('[data-do=station]')
+  await page.until('.cy')
+  console.log('Road: the train, arrive, two streets won by day, the op fought, the base fixed up, an evening there, and home')
 }

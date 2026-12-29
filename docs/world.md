@@ -24,7 +24,7 @@
 | `upstairs` | Your room, and one for whoever stays | Nothing to do yet |
 | `yard` | Out at the back | The well: by night, the way down ([the night](night.md)) |
 | `market`, `hill`, `river`, `works`, `shore` | The five quarters, one for each group of Heroines | Somewhere for each of Life's four spots, a tram and a farm's cart |
-| `station` | Its own hall, off the river | Five platforms, one for each city. No train runs before [#280](https://github.com/luismlorenzana/uma-farm/issues/280) |
+| `station` | Its own hall, off the river | Five platforms, one for each city, and the trains to them ([the road](night.md#the-road)) |
 
 - **Everywhere can be reached on foot.** The house opens on the café and the café on the market. The market has a way to the hill, the
   works and the river, and the river has one to the shore. The canon doesn't say which quarters touch, so that's this page's choice.
@@ -41,7 +41,7 @@
 | **Your desk** | Life's matter of the day. Two answers each day. Your choice marks its quarter on foot and on the map |
 | **The pantry** | What five carts brought in this morning |
 | **A farm's cart,** in every quarter | Its good today, and what else it sends |
-| **A platform** | Where the line goes, and that it isn't running yet |
+| **A platform** | Where the line goes, and its train once one of that city's teams has had its party chat ([the road](night.md#the-road)). Until then, that it isn't running yet |
 | **The well,** in the yard | [The night](night.md): only a well by day, and the way down by night once a team has had its party chat |
 
 ## Finding her

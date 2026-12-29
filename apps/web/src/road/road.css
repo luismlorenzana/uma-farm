@@ -1,0 +1,26 @@
+/* The road (docs/night.md): a trip's page and a bout by day, on the day's paper. Every class starts with rd-. */
+.rd-trip article, .rd-bout article { max-width: min(36em, 84%); text-align: left; }
+.rd-arc { display: grid; gap: .4em; margin: 0; padding: 0; list-style: none; }
+.rd-arc li { display: flex; align-items: center; justify-content: space-between; gap: .8em; padding: .35em .6em; border-radius: .5em; background: rgb(255 255 255 / .35); }
+.rd-arc li[data-done] { opacity: .7; }
+.rd-arc li span { display: grid; } .rd-arc li small { color: var(--ue-soft); }
+.rd-arc li i { font-style: normal; color: var(--ue-soft); }
+.rd-base { display: grid; gap: .5em; margin-top: .6em; }
+.rd-base h3 { margin: 0; }
+.rd-jobs { display: flex; flex-wrap: wrap; gap: .4em; }
+.rd-jobs button { display: grid; justify-items: start; } .rd-jobs small { font-size: .75em; }
+.rd-evening { display: flex; align-items: center; justify-content: space-between; gap: .8em; }
+.rd-bout header { display: flex; align-items: center; justify-content: space-between; gap: 1em; }
+.rd-bout h2 { margin: 0; }
+.rd-score { display: flex; gap: .3em; margin: 0; } .rd-score i { width: .8em; height: .8em; border-radius: 50%; border: .12em solid var(--ue-ink); }
+.rd-score i[data-right='true'] { background: var(--ue-accent); } .rd-score i[data-right='false'] { background: var(--ue-soft); opacity: .5; }
+.rd-mood { display: grid; gap: .2em; margin: 0; } .rd-mood b { font-size: 1.4em; } .rd-mood span { font-style: italic; }
+.rd-lean, .rd-last { margin: 0; color: var(--ue-soft); }
+.rd-five { display: grid; grid-template-columns: repeat(5, 1fr); gap: .3em; }
+.rd-five button { display: grid; justify-items: center; gap: .2em; min-height: 44px; padding: .3em; border: .12em solid transparent; border-radius: .5em; background: rgb(255 255 255 / .4); color: inherit; font: inherit; }
+.rd-five button[aria-pressed='true'] { border-color: var(--ue-accent); }
+.rd-five button:disabled { opacity: .45; }
+.rd-five .ue-picture { width: 2.6em; height: 2.6em; border-radius: 50%; overflow: hidden; }
+.rd-answers { display: flex; flex-wrap: wrap; gap: .4em; }
+.rd-answers button { display: grid; justify-items: start; } .rd-answers small { font-size: .75em; }
+.rd-answers [data-nod] { outline: .15em dashed var(--ue-accent); }

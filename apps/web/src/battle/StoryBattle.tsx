@@ -3,7 +3,8 @@
 import * as rpg from '@farm/rules/battle'
 import { fill, type Library, type Player } from '@luismlorenzana/uma-engine'
 import { Picture, useGame, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { isStreet } from '@farm/rules/road'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { readCast, type Cast } from './cast'
 import { TableProvider, type Table } from './host'
 import { readLines, type Lines } from './lines'
@@ -26,7 +27,13 @@ async function readStory(library: Library, encounter: string, heroine: string | 
   return { five: five.slice(0, 5), parts: rpg.meetingsOf(encounter, named), cast, lines: await readLines(library, five.slice(0, 5), foes, say) }
 }
 
-export default function StoryBattle({ encounter, heroine, onDone }: StoryBattleProps) {
+/** A city's street is won by day, by talking: a bout, never a fight (docs/night.md, "A bout by day"). */
+const Bout = lazy(() => import('../road/Bout'))
+export default function StoryBattle(props: StoryBattleProps) {
+  return isStreet(props.encounter) ? <Suspense fallback={<div className="ue-wait" role="status"><i /></div>}><Bout {...props} /></Suspense> : <InTheHollow {...props} />
+}
+
+function InTheHollow({ encounter, heroine, onDone }: StoryBattleProps) {
   const { library, session, state, settings, send, sound, config, go } = useGame(), [ready, setReady] = useState<Ready>(), [seed] = useState(() => 1 + Math.floor(Math.random() * 2 ** 30)), told = useRef(false), [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0)
   const mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg()
   // Everybody has an opening, and a chapter's fight already says whose it is.

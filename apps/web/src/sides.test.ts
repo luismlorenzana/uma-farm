@@ -13,6 +13,9 @@ describe('the two sides in docs/story.md', () => {
     expect(sides.free(save({}))).toBe(true)
     expect(sides.free(save({}, undefined, true))).toBe(false)
     expect(sides.free({ ...save({}), state: { life: { evening: {} }, rpg: {} } })).toBe(false)
+    // Out at night, or away on the road, isn't at home (docs/night.md).
+    expect(sides.free({ ...save({}), state: { life: { bonds: {} }, rpg: { night: {} } } } as never)).toBe(false)
+    expect(sides.free({ ...save({}), state: { life: { bonds: {} }, rpg: {}, road: { trip: 'a-city' } } } as never)).toBe(false)
   })
 
   it('counts distinct wins, stops at three and tolerates a restored save', () => {

@@ -7,6 +7,7 @@
   "description": "Uma Farm's own rules: pure, seeded and tested, with no React and no I/O.",
   "exports": {
     "./battle": "./battle/index.ts",
+    "./road": "./road/index.ts",
     "./world": "./world/index.ts"
   },
   "scripts": {

@@ -6,6 +6,7 @@ commands.
 | Folder | What | Spec |
 |---|---|---|
 | `battle/` | The Hollow's fight and the night around it, imported as `@farm/rules/battle` | [docs/rpg/definition.md](../../docs/rpg/definition.md), and [docs/foes.md](../../docs/foes.md) for the foes |
+| `road/` | The road: a bout by day in a city's street, the trip you're on, and the base's jobs, imported as `@farm/rules/road`. `road` is its uma-engine `Module` | [docs/night.md](../../docs/night.md), "The road" |
 | `world/` | The city's places as data, who stands where, and the farms' carts, imported as `@farm/rules/world` | [docs/world.md](../../docs/world.md) |
 | `sim/` | Simple players in code, and every table of odds on the spec page. Never shipped | The same |
 

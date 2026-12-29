@@ -15,6 +15,7 @@ import { PageSheet } from './Pages'
 import { about, farmId, packId } from './who'
 import { WORDS } from './words'
 import { streetSign } from '../days/projects'
+import { citiesOf } from '../road/arc'
 
 const YOU = 'you'
 /** A wet day isn't a sunny one. */
@@ -32,14 +33,16 @@ export function useCity() {
   const people = useMemo(() => (life ? about(life) : []), [life])
   const cities = useCities(game)
   /** Where a line goes, or its platform until the pack has five cities. */
-  const line = useCallback((id: string) => { const i = LINES.findIndex((one) => one === id); return cities[i] ?? WORDS.line(i + 1) }, [cities])
-  return { ...game, life, name, farm, line, her, people }
+  const line = useCallback((id: string) => { const i = LINES.findIndex((one) => one === id); return cities[i]?.name ?? WORDS.line(i + 1) }, [cities])
+  /** The city a line goes to, by the pack's id, once there is one (docs/night.md, "The road"). */
+  const cityOn = useCallback((id: string) => cities[LINES.findIndex((one) => one === id)]?.id, [cities])
+  return { ...game, life, name, farm, line, cityOn, her, people }
 }
 /** The cities the story goes to, from its own chapters: `home/<city>/…`. */
-function useCities({ library, place }: Pick<RunningGame, 'library' | 'place'>): readonly string[] {
+function useCities({ library, place }: Pick<RunningGame, 'library' | 'place'>): readonly { id: string; name: string }[] {
   const [ids, setIds] = useState<readonly string[]>([])
-  useEffect(() => { let live = true; void library.list('home').catch(() => []).then((rows) => { if (live) setIds([...new Set(rows.map((row) => row.id.split('/')[1]!))].sort()) }); return () => { live = false } }, [library])
-  return useMemo(() => ids.map((id) => place(id)?.name ?? plainName(id)), [ids, place])
+  useEffect(() => { let live = true; void citiesOf(library).then((found) => { if (live) setIds(found) }); return () => { live = false } }, [library])
+  return useMemo(() => ids.map((id) => ({ id, name: place(id)?.name ?? plainName(id) })), [ids, place])
 }
 export type InTheCity = Omit<ReturnType<typeof useCity>, 'life'> & { life: LifeState }
 
