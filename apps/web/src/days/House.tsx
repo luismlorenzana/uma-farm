@@ -7,7 +7,7 @@ import { freeDay, type Book, type Booking, type Town } from './projects'
 import './town.css'
 
 export function readyFor(life: LifeState, her: string) {
-  const next = nextWith(life, 'farm', her)
+  const next = nextWith({ bonds: life.bonds, cast: life.cast }, 'farm', her)
   return next?.ready && next.step === 'true-love' && bondOf(life, her).tier === 'dating'
 }
 
@@ -77,12 +77,13 @@ export default function House() {
     {residents.map(id => {
       const plan = life.weddings?.[id], married = life.bonds[id]?.tier === 'true-love'
       const ending = heroinePiece(id, 'ending'), index = story.played.findIndex(p => p.scene === ending)
-      const today = plan?.day === life.day
+      const today = plan?.day === life.day && nextWith(life, 'farm', id)?.ready && !life.promises?.[id]?.married
       return <article key={id}>
         <h2>{person(id)?.name}</h2>
         {married ? <>
           <p>Her keys · {plan ? 'Married on day ' + plan.day : 'At home'}</p>
-          {index < 0 ? <button className="ue-button fm-end" data-main disabled={busy} onClick={() => void play(id, ending)}>Her ending</button>
+          {index < 0 && life.cast[id]?.endingAfter && !life.milestones?.includes(life.cast[id]!.endingAfter!) ? <p role="status">Her ending is waiting for one event. Home visits are open.</p>
+            : index < 0 ? <button className="ue-button fm-end" data-main disabled={busy} onClick={() => void play(id, ending)}>Her ending</button>
             : <button className="ue-button" onClick={() => go('journal/' + index)}>Read again</button>}
           <button className="ue-button" onClick={() => go('life/her/' + id)}>Make plans</button>
         </> : <>
