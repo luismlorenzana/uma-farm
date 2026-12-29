@@ -30,7 +30,27 @@ describe('the Farm week', () => {
     const later = farmLife.apply(both, book('one', 4), world).state
     expect(later.weddings?.one?.day).toBe(4)
     expect(later.weddings?.two?.day).toBe(3)
+    const rejected = farmLife.apply(ready, { type: 'life/plan', plan: { day: 4, heroine: 'three', as: 'date' } }, world).state
+    expect(() => farmLife.apply(rejected, book('one', 4), world)).toThrow()
+    const resumed = JSON.parse(JSON.stringify(later)) as LifeState
+    expect(resumed.promises?.one).toMatchObject({ agreed: 1, day: 4 })
+    expect(resumed.promises?.two).toMatchObject({ agreed: 1, day: 3 })
+    expect(resumed.bonds['one']!.tier).toBe('dating')
+    expect(() => play(resumed, { type: 'life/plan', plan: { day: 4, heroine: 'two', as: 'date' } })).toThrow()
+    expect(() => farmLife.apply(later, book('one', 3), world)).toThrow()
     expect(later.bonds).toEqual(ready.bonds)
+    const wedding = (before: LifeState, her: string) => farmLife.hear!(before, {
+      type: 'story/done', scene: `heroine/${her}/true-love`, heroine: her, source: 'stand-in', earned: ['tier/true-love'], again: false,
+    }, world)
+    expect(wedding(later, 'one').bonds.one?.tier).toBe('dating')
+    const firstDay = play(later, { type: 'life/quiet-day' }, { type: 'life/quiet-day' })
+    const married = wedding(firstDay, 'two')
+    expect(married.bonds.two?.tier).toBe('true-love')
+    expect(married.bonds.one?.tier).toBe('dating')
+    expect(married.promises?.two?.married).toBe(3)
+    const last = wedding(play(married, { type: 'life/quiet-day' }), 'one')
+    expect(last.promises?.one?.married).toBe(4)
+    expect(last.bonds.two).toEqual(married.bonds.two)
     expect(() => farmLife.apply(both, book('one', 0), world)).toThrow()
   })
 

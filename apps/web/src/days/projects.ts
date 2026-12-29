@@ -24,6 +24,7 @@ export function streetSign(life: Town, quarter: Quarter) {
 
 export function freeDay(state: Town, day: number, her: string) {
   return Number.isSafeInteger(day) && day >= state.day && !festivalOn('farm', day, state.days) &&
+    !state.plans.some(p => p.day === day) &&
     !Object.entries(state.weddings ?? {}).some(([id, plan]) => id !== her && plan.day === day)
 }
 
@@ -33,10 +34,12 @@ export const farmLife: Module<Town, LifeCommand | Book> = {
   apply(state: Town, command, world) {
     if (command.type === 'life/book') {
       const { her, when } = command
-      const next = nextWith(state, 'farm', her)
-      if (next?.step !== 'true-love' || !next.ready || state.bonds[her]?.tier !== 'dating') return refuse('Give it time.')
+      const next = nextWith({ bonds: state.bonds, cast: state.cast }, 'farm', her)
+      if (next?.step !== 'true-love' || (!next.ready && !state.promises?.[her]) || state.bonds[her]?.tier !== 'dating') return refuse('Give it time.')
       if (!freeDay(state, when.day, her)) return refuse('Pick another day.')
-      return { state: { ...state, weddings: { ...state.weddings, [her]: when } } }
+      const free = state.promises?.[her] ? state : life.apply(state, { type: 'life/agree', heroine: her }, world).state
+      const booked = life.apply(free, { type: 'life/schedule', heroine: her, day: when.day }, world)
+      return { ...booked, state: { ...booked.state, weddings: { ...state.weddings, [her]: when } } }
     }
     // Life's own paper would otherwise report a different file the next day.
     const result = life.apply(state, command, world)

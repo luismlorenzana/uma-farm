@@ -1,5 +1,9 @@
 # Life in town
 
+## The shared calendar
+
+The household saves the original choice together with the agreement and day. Changing the day moves that one reservation. Another booking, a festival or a promised outing keeps its day. The ceremony grants the final tier once. Shared Life checks the actual invitation separately from the activity. See `apps/web/src/relationship.test.ts` and the shared contracts in Platform.
+
 ## The short answer
 
 The date at the top opens today's page. Tap a lead, walk to the marked spot and speak to her. The map shows her current quarter. Another part of the day can put her somewhere else.
