@@ -5,10 +5,16 @@ import { refuse, type BattleReport } from './contracts'
 import { lastMask, prepare, result, step, type Fight, type HeroSpec, type Move, type Order } from './battle'
 import { KEEPSAKES, OPPOSITE, PETAL_COUNT, type Element, type Keepsake, type Petals } from './elements'
 import { elementOf, herPane, holds, melt, type Pane } from './glass'
+import { cartsOn, type Good } from '../world/farms'
 import { applyNight, backOut, beginNight, meet, nightReport, type Night, type NightCommand } from './night'
-import { NUMBERS as N } from './numbers'
+import { NUMBERS as N, type Difficulty } from './numbers'
 import { fighterOf, type HeroineSheet } from './sheets'
-import { WALL_GLASS } from './streets'
+import { WALL_GLASS, type Lost } from './streets'
+
+/** A lost thing you brought home, who carried it, and the day it came up (docs/night.md, "Lost things, and the Lost"). */
+export interface Carrying { id: Lost; by: string; day: number }
+/** What the rules need to know about the day above, from Life: which day it is, and the save's seed for the carts. */
+export interface Today { day: number; seed: number }
 
 export interface RpgState {
   fight?: { order: Order; now: Fight; moves: Move[]; tries: number; /** The story's own name for it, when the story asked. */ of?: string }
@@ -36,6 +42,12 @@ export interface RpgState {
   /** The keepsakes you've found, and whose charm each is in. */
   keepsakes?: Keepsake[]
   charms?: Record<string, Keepsake[]>
+  /** What's waiting to be given back, the day after a night (docs/night.md). */
+  back?: Carrying[]
+  /** The day of the last night you went down: one an evening. */
+  lastNight?: number
+  /** How hard, and whether easy fights rush themselves. Chosen before you go down, or at a lamp. */
+  setting?: { difficulty?: Difficulty; rush?: boolean }
 }
 export type RpgCommand =
   | { type: 'rpg/begin'; order: Order; of?: string }
@@ -55,6 +67,10 @@ export type RpgCommand =
   | { type: 'rpg/keepsake'; id: Keepsake }
   /** Puts away a fight that's over, or a night that is. */
   | { type: 'rpg/leave' }
+  /** Somebody gives back what she carried home, the next day or after. */
+  | { type: 'rpg/return'; id: Lost }
+  /** How hard, and rush. At home, or at a lamp you've mended. */
+  | { type: 'rpg/setting'; difficulty?: Difficulty; rush?: boolean }
   | NightCommand
 
 export const startRpg = (): RpgState => ({ won: {}, glass: [] })
@@ -84,7 +100,13 @@ function glow(state: RpgState, more: number): RpgState {
   return { ...state, rank: { now, glow: now === N.rank.most ? 0 : glow } }
 }
 
-export function applyRpg(state: RpgState, command: RpgCommand): RpgState {
+/** Whoever carries each thing home: the team's first the first thing, and so on round. */
+const carried = (night: Night, day: number): Carrying[] => night.found.map((id, i) => ({ id, by: night.order.party[i % night.order.party.length]!, day }))
+
+/** The rules with no calendar above: nothing waits for tomorrow. */
+export const applyRpg = (state: RpgState, command: RpgCommand): RpgState => playRpg(state, command)
+/** `today` is Life's day, when there's a Life to ask. Without one, nothing waits on the calendar. */
+export function playRpg(state: RpgState, command: RpgCommand, today?: Today): RpgState {
   const { fight, night } = state, home = () => { if (fight || night) refuse('Do that at home, before you go down.') }
   switch (command.type) {
     case 'rpg/begin':
@@ -113,7 +135,8 @@ export function applyRpg(state: RpgState, command: RpgCommand): RpgState {
         // A night with you is what opens her petals, however it went.
         const downs = { ...state.downs }
         for (const one of Object.keys(night.team)) downs[one] = (downs[one] ?? 0) + 1
-        return glow({ ...rest, downs }, N.rank.gives.lost * night.found.length)
+        const back = [...(state.back ?? []), ...carried(night, today?.day ?? state.lastNight ?? 0)]
+        return glow({ ...rest, downs, ...(back.length && { back }) }, N.rank.gives.lost * night.found.length)
       }
       if (!fight?.now.over) return refuse('Finish the fight first.')
       const won = fight.now.over === 'won' ? N.rank.gives[fight.now.foes.some(foe => foe.masks) ? 'boss' : 'fight'] : 0
@@ -142,9 +165,25 @@ export function applyRpg(state: RpgState, command: RpgCommand): RpgState {
       const others = Object.entries(state.charms ?? {}).filter(([id]) => id !== who).map(([id, has]) => [id, has.filter(one => !keepsakes.includes(one))] as const)
       return { ...state, charms: Object.fromEntries([...others, [who, keepsakes] as const].filter(([, has]) => has.length)) }
     }
-    case 'rpg/night':
+    case 'rpg/night': {
       if (fight || (night && !night.over)) return refuse('You\'re out already.')
-      return { ...state, night: beginNight({ ...command.order, rank: command.order.rank ?? rankOf(state), panes: command.order.panes ?? lanternPanes(state, command.order) }) }
+      if (today && state.lastNight === today.day) return refuse('Tomorrow night.')
+      const difficulty = command.order.difficulty ?? state.setting?.difficulty
+      return { ...state, ...(today && { lastNight: today.day }), night: beginNight({ ...command.order, ...(difficulty && { difficulty }), rank: command.order.rank ?? rankOf(state), panes: command.order.panes ?? lanternPanes(state, command.order) }) }
+    }
+    case 'rpg/return': {
+      home()
+      const at = state.back?.findIndex(one => one.id === command.id) ?? -1, one = state.back?.[at]
+      if (!one) return refuse('Nobody has that.')
+      if (today && one.day >= today.day) return refuse('Tomorrow.')
+      const back = state.back!.filter((_, i) => i !== at), { back: _, ...rest } = state
+      return back.length ? { ...rest, back } : rest
+    }
+    case 'rpg/setting': {
+      if (fight || (night && !night.over && !night.lamps.includes(night.street))) return refuse('At a lamp, or before you go down.')
+      const setting = { ...state.setting, ...(command.difficulty && { difficulty: command.difficulty }), ...(command.rush !== undefined && { rush: command.rush }) }
+      return { ...state, setting, ...(night && !night.over && command.difficulty && { night: { ...night, order: { ...night.order, difficulty: command.difficulty } } }) }
+    }
     case 'rpg/meet': {
       if (!night || night.over || fight) return refuse('You\'re not out on the streets.')
       const met = meet(night, command.foe, command.how, command.at)
@@ -153,7 +192,8 @@ export function applyRpg(state: RpgState, command: RpgCommand): RpgState {
     default: {
       if (!night || night.over || fight) return refuse('You\'re not out on the streets.')
       const glass = command.type === 'rpg/find' && command.what === 'glass' && !state.glass.includes(WALL_GLASS) ? [...state.glass, WALL_GLASS] : state.glass
-      return { ...state, night: applyNight(night, command), glass }
+      const goods: Good[] | undefined = today && Object.values(cartsOn(today.seed, today.day))
+      return { ...state, night: applyNight(night, command, goods), glass }
     }
   }
 }
@@ -173,7 +213,8 @@ export const rpg: Module<RpgState, RpgCommand> = {
   version: 1,
   start: startRpg,
   apply(state, command, world) {
-    const next = applyRpg(state, known(command, world)), report = told(state, command), events: GameEvent[] = report ? [{ type: 'battle/done', report }] : []
+    const life = world.read<Partial<Today>>('life'), today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed } : undefined
+    const next = playRpg(state, known(command, world), today), report = told(state, command), events: GameEvent[] = report ? [{ type: 'battle/done', report }] : []
     return { state: next, events }
   },
   /** Her own story opens two of her petals. */

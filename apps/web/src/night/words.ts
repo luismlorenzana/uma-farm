@@ -1,0 +1,46 @@
+// The night's own words: the well, the streets, camp and giving things back (docs/night.md). Plain labels and plain lines the game
+// says itself. What people say comes from the pack: the lamps' talk, `street/<n>` and `back/<thing>/<n>`, which these stand in for.
+import type * as rpg from '@farm/rules/battle'
+import type { Good, Quarter } from '@farm/rules/world'
+
+export const WORDS = {
+  well: {
+    title: 'The well', day: 'It’s only a well by daylight. Come back after dark.', shut: 'Only a well, for now.',
+    tomorrow: 'You’ve been down tonight. The list is new tomorrow evening.', team: 'Who comes down', how: 'How hard', down: 'Go down', back: 'Back',
+    rush: 'Easy fights rush', on: 'On', off: 'Off', reading: 'Waking the street', failed: 'The well won’t open yet',
+  },
+  difficulty: { stroll: 'Stroll', normal: 'Normal', hard: 'Hard' } satisfies Record<rpg.Difficulty, string>,
+  places: { row: 'The first street', bend: 'The second street', steps: 'The third street', square: 'The square' } satisfies Record<rpg.StreetPlan['id'], string>,
+  list: 'Tonight’s list', found: 'found', lost: { key: 'A house key', watch: 'A pocket watch', letter: 'A letter, never sent' } satisfies Record<rpg.Lost, string>,
+  got: { key: 'A house key. Somebody can go home.', watch: 'A pocket watch. Still ticking.', letter: 'A letter, never sent. No peeking.' } satisfies Record<rpg.Lost, string>,
+  glass: (name: string) => `A pane of ${name}. It was in the wall all along.`, pane: (name: string) => `A pane of ${name}`, hers: (name: string) => `Her pane of ${name}, with thanks`,
+  shy: { bright: 'Put it down, Mayor. You’re blinding it.', moving: 'Shh. Stand still a minute.' },
+  shyOut: (light: number) => `It only wanted somebody to wait. +${light} Light`,
+  ring: 'Ring the bell', bell: 'Ding ding. Everybody looks round.',
+  sit: 'Sit down', table: 'Somebody’s laid it for six', notNow: 'Not now', up: 'Back to it', full: 'Rested, and in full colour', sat: (name: string) => `Ten minutes with ${name}`,
+  sitting: 'Ten minutes. If anybody asks, we were scouting.',
+  flash: 'Flash', gotThem: 'Got them!', gotYou: 'Behind you!', met: 'Here they come', her: 'Coven woman',
+  lamp: 'The lamp, mended', stillLit: 'Still lit', atLamp: 'The lamp', mended: 'and everybody gets her breath back', onward: 'Carry on', toHeart: 'To the square', look: 'Look around', home: 'Go home',
+  homeAsk: 'Call it a night?', homeNote: 'You keep everything you’ve found.', stay: 'Not yet',
+  homeTitle: 'Home', freed: 'Colour, everywhere', nothing: 'Nothing but sore feet', done: 'Goodnight',
+  sum: (sent: number, blooms: number, saves: number) => [`${sent} ${sent === 1 ? 'fight' : 'fights'} won`, blooms && `${blooms} Full ${blooms === 1 ? 'Bloom' : 'Blooms'}`, saves && `${saves} ${saves === 1 ? 'rescue' : 'rescues'}`].filter(Boolean).join(', '),
+  carried: (name: string, thing: string) => `${name} carries ${thing.toLowerCase()} home`,
+  walk: { move: 'Move', raise: 'Raise', lower: 'Lower' },
+  /** The street as a list, for a phone that can't draw it. */
+  paper: { meet: 'Walk up to it', creep: 'Creep up and flash it', look: 'Look about, lantern up', square: 'Walk up to her', gone: 'Sent home', out: (n: number) => `${n} on this street` },
+  camp: {
+    make: 'Make camp', title: 'Camp', who: 'Whose charm', what: 'This morning’s carts', work: 'Work it in', made: (good: string, name: string) => `${good}, in ${name}’s charm`,
+    has: 'She has that already', tonight: 'Until you’re home', done: 'Camp’s made for tonight',
+  },
+  back: {
+    title: 'Given back', button: (name: string, thing: string) => `${name} has ${thing.toLowerCase()}`, give: 'Give it back', later: 'Later',
+    /** What she says until the pack has her words: the thing, and that somebody's glad. */
+    says: { key: 'Somebody can get in their own front door again. They made me stay for tea.', watch: 'It’s ticking on the right wrist again. They keep checking it, just to see.', letter: 'They read it on the doorstep. I didn’t look. I did hear the laugh.' } satisfies Record<rpg.Lost, string>,
+  },
+  /** A farm good's name. The farm's own name is the pack's. */
+  goods: {
+    fruit: 'Orchard fruit', herbs: 'Herbs', beans: 'Beans', greens: 'Glasshouse greens', tea: 'Tea', dye: 'Flower dye', milk: 'Milk', cheese: 'Soft cheese', cress: 'Watercress', flax: 'Flax', oil: 'Lamp oil', thread: 'Good thread', honey: 'Honey', wool: 'Washed wool', asters: 'Sea asters',
+  } satisfies Record<Good, string>,
+  /** What each farm's good does in a charm, by the quarter it's grown beyond. */
+  charm: { market: 'Her first Strike carries her colour', hill: 'She starts each fight a third in colour', river: 'Whoever she guards gets 4 Breath', works: 'The first time she’d be knocked down, she isn’t', shore: 'Once a fight, a blow that would put her out doesn’t' } satisfies Record<Quarter, string>,
+} as const

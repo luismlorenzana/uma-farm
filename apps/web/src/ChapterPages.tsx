@@ -7,6 +7,9 @@ import { continueOpening, firstStop, nextPart, together } from './chapters'
 import './chapters.css'
 import { readyFor } from './days/House'
 import { Desk, Throw, LongDate } from './days/Town'
+import type { RpgState } from '@farm/rules/battle'
+import { waiting } from './night/team'
+import { WORDS as NIGHT } from './night/words'
 
 type Start = { scene: string; heroine: string }
 // Life also opens a page for someone whose contact scenes aren't in this release yet.
@@ -93,7 +96,7 @@ export default function Chapters() {
 
 /** Keep Life's own calendar, automatic page and day transitions. Finish the opening before mounting the day. */
 export function Day({ Home }: { Home: ComponentType }) {
-  const { library, path, story, life, session, go, start, busy, error, save } = useChapter()
+  const { library, path, story, life, session, go, start, busy, error, save, state, person } = useChapter()
   const [checked, setChecked] = useState<StoryState>(), [failed, setFailed] = useState(false)
   const saved = !!save
   const home = path === 'home' || path === 'life'
@@ -143,11 +146,14 @@ export function Day({ Home }: { Home: ComponentType }) {
   // Until the first visit there is nobody to pin. Give the empty week a way into today's walk.
   const meet = path === 'life/calendar' && life?.first && !life.bonds[life.first]?.tier && !life.evening && !life.fair
   const visitor = path.startsWith('life/visit/') && path.split('/')[2]
+  // Something a night brought home, to give back today (docs/night.md).
+  const given = waiting(state<RpgState>('rpg'), life?.day)[0]
   const question = visitor && life && !story?.run && !life.evening && !life.visited.includes(visitor) && readyFor(life, visitor) && visitor
   return <><Home />
     {meet && <button type="button" className="ue-button ul-main fm-meet" data-main onClick={() => go('home')}>Find her today</button>}
     {question && <button className="ue-button fm-offer" onClick={() => go('house/' + question)}>Her question</button>}
     {visitor && life?.cast[visitor] && !story?.run && !life.evening && <LongDate life={life} her={visitor} />}
+    {home && given && !story?.run && <button type="button" className="ue-button fm-given" onClick={() => go('night/back')}>{NIGHT.back.button(person(given.by)?.short ?? person(given.by)?.name.split(' ')[0] ?? '', NIGHT.lost[given.id])}</button>}
     {her && next && available === next && <button className="ue-button farm-read" data-main disabled={busy}
       onClick={() => void start({ scene: next, heroine: her })}>{error ? 'Try again' : 'Her chapter'}</button>}
   </>

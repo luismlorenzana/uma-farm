@@ -2,7 +2,7 @@
 
 > **Status: 26 December 2026. The battle spec of the new Uma Farm,** accepted by the owner on 25 December. Its rules are
 > numbered HR1–HR34. [What's built](#whats-built) says which of them already run: the rules are in `packages/rules/battle`,
-> the fight's screens in `apps/web/src/battle`, and the streets wait in `harvest/rpg/` for the packet that takes them. The odds
+> the fight's screens in `apps/web/src/battle`, and the night's in `apps/web/src/night` ([the night's page](../night.md)). The odds
 > come from simple players in code, playing the real rules, and a test holds this page to them
 > (`pnpm --filter @farm/rules simulate`). No person has tuned them yet.
 > **The game ships silent:** sound is parked ([uma-platform #253](https://github.com/luismlorenzana/uma-platform/issues/253)).
@@ -323,9 +323,8 @@ Nothing is marked for you in this one fight, or the game would be playing it. If
 she saw ("It winds up first. Get it *then*"), and the fight starts again in two seconds.
 
 **The scene does the finding and the lighting.** This page used to have you walk the grey street for twenty seconds first. Her
-opening as it's written already has you light the lantern for her, so walking up to do it again would tell it twice. The walk
-waits in `harvest/rpg/`, and whether it comes back is the first ten minutes' question
-([#284](https://github.com/luismlorenzana/uma-farm/issues/284)).
+opening as it's written already has you light the lantern for her, so walking up to do it again would tell it twice. The first
+ten minutes kept it that way ([#284](https://github.com/luismlorenzana/uma-farm/issues/284)), so the walk is gone.
 
 **HR32. One new idea a fight, and never a lesson.** No pop-ups, no locked screens, no arrows.
 
@@ -840,8 +839,8 @@ It's a real choice against a Full Bloom, on 150 nights each with no bonds:
 **How she fights, on her page.** Its Battle tab has her element, her way of fighting and her part, her flourish, what fills her
 Colour, and her petals, which you can turn over at home. It's empty until you've been down there with her.
 
-**A night out,** from the evening before to home. Its rules run, and its screens wait for
-[#280](https://github.com/luismlorenzana/uma-farm/issues/280). You walk three streets with all five behind you: the market row, the tram
+**A night out,** from the evening before to home. Its rules run, and so do its screens, from the well in your yard
+([the night's page](../night.md), [#280](https://github.com/luismlorenzana/uma-farm/issues/280)). You walk three streets with all five behind you: the market row, the tram
 bend and the café mile. Each has two lost things out on their beats, something from tonight's list lying about, and a lamp at
 the end, which you can't walk past. The Herald waits in the square after them.
 
@@ -902,9 +901,7 @@ a foe going home, a crowd, a jumping trouble. The second sides ask for more thou
 
 | What | Packet |
 |---|---|
-| Suppers, side doors, a lamp you mend by day, changing your five at a lamp, where keepsakes are found, camp and the farm goods, and coming back to the street you left | [#280](https://github.com/luismlorenzana/uma-farm/issues/280) |
-| Her opening as the game's first ten minutes, and whether it has a walk | [#284](https://github.com/luismlorenzana/uma-farm/issues/284) |
-| **Rush** for easy fights, and choosing Stroll, Normal or Hard, both at a lamp or before you go down | [#280](https://github.com/luismlorenzana/uma-farm/issues/280) |
+| Suppers, side doors, a lamp you mend by day, changing your five at a lamp, and where keepsakes are found | [#340](https://github.com/luismlorenzana/uma-farm/issues/340) |
 | Whether you noticed by day what a coven woman lost. Until Life says so, that answer to her offer isn't there | [#276](https://github.com/luismlorenzana/uma-farm/issues/276) |
 | The 200 sheets | The story lane, [#293](https://github.com/luismlorenzana/uma-farm/issues/293), for the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) |
 

@@ -2,3 +2,5 @@
 .farm-rows button { min-height: 44px; white-space: normal; }
 .farm-read { position: absolute; top: calc(2.4em + env(safe-area-inset-top)); left: calc(1em + env(safe-area-inset-left)); min-height: 44px; }
 .fm-meet { position: absolute; bottom: max(.4em, var(--inset-bottom)); left: 50%; translate: -50%; min-height: 44px; z-index: 2; }
+/* Something a night brought home, to give back today (docs/night.md). */
+.fm-given { position: absolute; z-index: 3; right: var(--edge-x, 16px); top: max(3.4em, calc(var(--inset-top) + 2.8em)); max-width: 34%; min-height: 44px; }

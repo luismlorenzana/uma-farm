@@ -52,10 +52,10 @@ export function Won({ view, won, more, onDone }: { view: rpg.Fight; won: readonl
 }
 /** The end, and straight back in: from the mask you'd reached, or from the start. Whoever saw it says what went wrong. */
 export function Lost({ view, onAgain }: { view: rpg.Fight; onAgain: (from: 'start' | 'mask') => void }) {
-  const { lines, leave } = useTable(), alone = view.heroes.length === 1, cracked = view.foes.some((foe) => foe.mask > 0), what = rpg.whatHappened(view)
+  const { lines, leave, state } = useTable(), alone = view.heroes.length === 1, cracked = view.foes.some((foe) => foe.mask > 0), what = rpg.whatHappened(view)
   const hint = useMemo(() => (alone && what === 'let-it-swing' ? lines.first(view.heroes[0]!.id, 'first-hint') : undefined) ?? lines.hint(what).replace('our colours', alone ? 'my colour' : 'our colours'), [lines, view.heroes, alone, what])
   return <section className="hw-card hw-card-lost"><h2>{view.light.now <= 0 ? WORDS.lost.out : alone ? WORDS.lost.alone : WORDS.lost.guttered}</h2><p>“<Said text={hint} />”</p>
     <div>{cracked && <button type="button" data-do="mask" className="hw-command hw-on" onClick={() => onAgain('mask')}><span>{WORDS.lost.mask}</span></button>}
       <button type="button" data-do="again" className={`hw-command${cracked ? '' : ' hw-on'}`} onClick={() => onAgain('start')}><span>{cracked ? WORDS.lost.start : WORDS.lost.again}</span></button>
-      {leave && <button type="button" data-do="later" className="hw-command hw-later" onClick={leave}><span>{WORDS.lost.later}</span></button>}</div></section>
+      {leave && <button type="button" data-do="later" className="hw-command hw-later" onClick={leave}><span>{state.night ? WORDS.lost.lamp : WORDS.lost.later}</span></button>}</div></section>
 }

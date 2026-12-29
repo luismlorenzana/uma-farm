@@ -18,9 +18,9 @@ a session takes one.
 | [Issues](https://github.com/luismlorenzana/uma-farm/issues) | **Start here:** the packets, wave by wave |
 | [apps/web/](apps/web/README.md) | **The new game:** the shared shell in the Farm's look, the city, and the Hollow's fight |
 | [apps/api/](apps/api/package.json) | Its API: uma-server, and the game's name. Not deployed yet |
-| [docs/](docs/README.md) | A spec page for each system: [the battle](docs/rpg/definition.md), [the city](docs/world.md), and [the look and the words](docs/look.md) |
+| [docs/](docs/README.md) | A spec page for each system: [the battle](docs/rpg/definition.md), [the city](docs/world.md), [the night and the road](docs/night.md), and [the look and the words](docs/look.md) |
 | [packages/rules/](packages/rules/README.md) | The new game's rules, pure and tested: the battle, and the city's places. Its screens are in [apps/web/](apps/web/README.md#the-fight) |
-| [harvest/](harvest/README.md) | What the old repo left for the new game, waiting for the packets that take it. Not built |
+| [harvest/](harvest/README.md) | What the old repo left for the new game. Every piece has been taken, and the folder goes at launch. Not built |
 | [infra/](infra/README.md) | How the game goes live, the API's cloud pieces, and what they cost |
 | [AGENTS.md](AGENTS.md), [CLAUDE.md](CLAUDE.md) | How to work here |
 

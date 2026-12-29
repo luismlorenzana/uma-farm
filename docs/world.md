@@ -22,7 +22,7 @@
 | `house` | Behind the café. You start here | The long table, your desk, the radio, the pantry, a workbench |
 | `cafe` | The front of the house, open to the street | People, at the counter and the tables |
 | `upstairs` | Your room, and one for whoever stays | Nothing to do yet |
-| `yard` | Out at the back | The way out that [#280](https://github.com/luismlorenzana/uma-farm/issues/280) opens |
+| `yard` | Out at the back | The well: by night, the way down ([the night](night.md)) |
 | `market`, `hill`, `river`, `works`, `shore` | The five quarters, one for each group of Heroines | Somewhere for each of Life's four spots, a tram and a farm's cart |
 | `station` | Its own hall, off the river | Five platforms, one for each city. No train runs before [#280](https://github.com/luismlorenzana/uma-farm/issues/280) |
 
@@ -42,6 +42,7 @@
 | **The pantry** | What five carts brought in this morning |
 | **A farm's cart,** in every quarter | Its good today, and what else it sends |
 | **A platform** | Where the line goes, and that it isn't running yet |
+| **The well,** in the yard | [The night](night.md): only a well by day, and the way down by night once a team has had its party chat |
 
 ## Finding her
 
@@ -57,8 +58,8 @@
 ## The farms' carts
 
 Fifteen goods, three to a farm. Each morning a farm sends one of its three, and sends all three before any comes round again. It's worked
-out from the save's seed and the day, so nothing is stored. `cartsOn(seed, day)` is what a night's camp will read
-([#280](https://github.com/luismlorenzana/uma-farm/issues/280)).
+out from the save's seed and the day, so nothing is stored. `cartsOn(seed, day)` is what a night's camp reads
+([the night](night.md), "Camp").
 
 ## What the city knows by day
 
