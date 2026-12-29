@@ -32,7 +32,7 @@ export async function openingPack() {
     scene(`${path}/opening-2`, 'Already together', [{ narrate: 'A new week.' }, { earn: 'tier/dating' }]),
     scene(`${path}/met`, 'Earlier', [{ narrate: 'Hello.' }, { earn: 'tier/met' }]),
     scene(`heroine/${her}/friend-1`, 'A friend', [{ narrate: 'Good company.' }, { earn: 'tier/friend' }]),
-    scene(`heroine/${her}/trusted`, 'Trust', [{ narrate: 'A secret.' }, { earn: 'tier/trusted' }]),
+    scene(`heroine/${her}/friend-3`, 'Trust', [{ narrate: 'A secret.' }, { earn: 'tier/trusted' }]),
     scene(`${path}/courtship`, 'Together', [{ narrate: 'Together.' }, { earn: 'tier/dating' }]),
     { id: `${path}/date/1`, kind: 'date', heroine: her, source: 'stand-in', data: { kind: 'table', place: 'here', title: 'A table', anyDay: true } },
     scene(`${path}/date/1/together`, 'A table', [{ narrate: 'Two cups.' }]),
@@ -43,7 +43,7 @@ export async function openingPack() {
   )
   for (const id of [her, 'sample-neighbour-1']) {
     const prefix = 'heroine/' + id
-    for (const [part, tier] of [['met','met'],['friend-1','friend'],['trusted','trusted'],['courtship','dating']] as const) {
+    for (const [part, tier] of [['met','met'],['friend-1','friend'],['friend-3','trusted'],['courtship','dating']] as const) {
       if (!pieces.some(p => p.id === prefix + '/' + part)) {
         pieces.push({ ...scene(prefix + '/' + part, part, [{ earn: `tier/${tier}` }]), heroine: id })
       }
