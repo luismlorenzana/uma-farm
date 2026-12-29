@@ -46,7 +46,7 @@ export async function openingPack() {
     const prefix = 'heroine/' + id
     for (const [part, tier] of [['met','met'],['friend-1','friend'],['friend-3','trusted'],['trusted',null],['courtship','dating']] as const) {
       if (!pieces.some(p => p.id === prefix + '/' + part)) {
-        pieces.push({ ...scene(prefix + '/' + part, part, [{ earn: `tier/${tier}` }]), heroine: id })
+        pieces.push({ ...scene(prefix + '/' + part, part, tier ? [{ earn: `tier/${tier}` }] : [{ narrate: 'We remember.' }]), heroine: id })
       }
     }
     pieces.push(
