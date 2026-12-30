@@ -34,14 +34,15 @@ The question and ceremony form one scene in the pack. Keep the day and choice in
 
 See `pages/bonds.md` and `pages/index.md`.
 
-## Planned for M4
+## The Farm's own
 
-From [the pillars review](pillars.md). Each packet sets its numbers here, in the same pull request as its code.
+From [the pillars review](pillars.md). Each packet sets its numbers here, in the same pull request as its code. Gathering them
+all on this page, with the test that holds each, is [#410](https://github.com/luismlorenzana/uma-farm/issues/410).
 
 ### The Farm's own Spark pace
 
 > **Built** in [#377](https://github.com/luismlorenzana/uma-farm/issues/377), with uma-life's `tuneLife` (5.5.0 and later; uma-platform
-> [#460](https://github.com/luismlorenzana/uma-platform/issues/460)): `FARM_TUNING` in `apps/web/src/days/projects.ts`, held by
+> [#460](https://github.com/luismlorenzana/uma-platform/issues/460)): `FARM_TUNING` in `packages/rules/world/spark.ts`, passed to `tuneLife` in `apps/web/src/days/projects.ts`, held by
 > `apps/web/src/days/spark.test.ts`. From the canon's `games/farm/power.md` ("Spark"), `games/farm/hub.md` (what's grown at home
 > carries real colour), `pages/duality.md` ("The romance bar") and the battle spec's HR28.
 
@@ -62,8 +63,8 @@ so a meal and a supper are worth more, and a festival is all colour:
   day's four visits on meals with them in turn and has supper with four of them, never sees any of them fall to 50, so Dating's
   lift stays lit. Somebody who goes down every night and never sees them by day finds their Spark under 25 by the fourth night;
   it never goes below her base (`pages/duality.md`). An evening together sets her back to full, whatever the nights took.
-- **What's left to others:** a meal the café made from what the city farm grew is [#367](https://github.com/luismlorenzana/uma-farm/issues/367)'s
-  to raise further. The festival contests cost no Spark ([the contests](contests.md)), and the office never fills it
+- **What's left to others:** a meal from the café's garden menu sends a supper more down with you that night, and a shift is
+  worked together ([gathering](city.md#gathering), [#367](https://github.com/luismlorenzana/uma-farm/issues/367)). The festival contests cost no Spark ([the contests](contests.md)), and the office never fills it
   ([running the city](city.md)).
 
 ## Sources

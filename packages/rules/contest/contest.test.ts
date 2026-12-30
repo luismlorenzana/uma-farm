@@ -1,9 +1,8 @@
 // The festival contests (docs/contests.md): what has to stay true, and the odds the page states.
 import { describe, expect, it } from 'vitest'
-import { PARTS, type Part } from '../battle/elements'
-import { CONTEST, contestOn, forecast, playContest, spiritsOf, type Contest, type Entry, type Result, type Spirits } from './index'
+import { best, byPart, contestOdds, team } from '../sim/bigger'
+import { CONTEST, contestOn, forecast, playContest, spiritsOf, type Contest, type Result } from './index'
 
-const team = (spirits: Spirits[] = ['even', 'even', 'even', 'even', 'even']): Entry[] => PARTS.map((part, i) => ({ who: `w${i}`, part, spirits: spirits[i]! }))
 
 describe('a contest', () => {
   it('is the same contest for the same festival, day and save, with one part leaning twice and one not at all', () => {
@@ -35,35 +34,9 @@ describe('a contest', () => {
   })
 })
 
-/** Every way to seat five and place your cheer, for the player who plans. */
-const orders = (items: Entry[]): Entry[][] => (items.length <= 1 ? [items] : items.flatMap((one, i) => orders(items.filter((_, j) => j !== i)).map(rest => [one, ...rest])))
-function best(contest: Contest, five: Entry[], city: number): Result {
-  let top: Result | undefined
-  const places = city >= 3 ? [0, 1, 2, 3, 4].flatMap(a => [0, 1, 2, 3, 4].filter(b => b > a).map(b => [a, b])) : [0, 1, 2, 3, 4].map(a => [a])
-  for (const seats of orders(five)) for (const cheer of places) {
-    const result = playContest(contest, seats, cheer, city) as Result
-    if (!top || result.wins > top.wins) top = result
-  }
-  return top!
-}
-/** Seats whoever matches each event's lean, in order, and cheers the first event: no forecast, no moods. */
-function byPart(contest: Contest, five: Entry[], city: number): Result {
-  const left = [...five], seats = contest.leans.map((lean: Part) => { const i = Math.max(0, left.findIndex(one => one.part === lean)); return left.splice(i, 1)[0]! })
-  return playContest(contest, seats, 0, city) as Result
-}
-const MOODS: Spirits[] = ['up', 'up', 'even', 'even', 'even', 'down']
-function odds(play: (contest: Contest, five: Entry[], city: number) => Result, city = 0, tries = 600): number {
-  let won = 0
-  for (let i = 0; i < tries; i++) {
-    const contest = contestOn(`fair-${i % 6}`, 10 + i, i * 7919), five = team(PARTS.map((_, j) => MOODS[(i * 5 + j * 3 + (i >> 2)) % MOODS.length]!))
-    if (play(contest, five, city).won) won++
-  }
-  return won / tries
-}
-
 describe('how hard it is (docs/contests.md)', () => {
-  const plain = odds(byPart), careful = odds(best), cheered = odds(best, 3)
-  if (process.env.SHOW) console.log(`CONTEST plain ${plain} careful ${careful} c1 ${odds(best, 1)} c2 ${odds(best, 2)} cheered ${cheered}`)
+  const plain = contestOdds(byPart), careful = contestOdds(best), cheered = contestOdds(best, 3)
+  if (process.env.SHOW) console.log(`CONTEST plain ${plain} careful ${careful} c1 ${contestOdds(best, 1)} c2 ${contestOdds(best, 2)} cheered ${cheered}`)
   it('is about a coin toss choosing by part alone, about two in three planning, and about nine in ten with the city cheering', () => {
     expect(plain).toBeGreaterThan(0.35); expect(plain).toBeLessThan(0.62)
     expect(careful).toBeGreaterThan(0.58); expect(careful).toBeLessThan(0.8)

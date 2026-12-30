@@ -1,14 +1,14 @@
 // docs/life.md and docs/city.md. The desk's answer and the city it changes are one command: Life's once-a-day check, then the
 // city's own step, with no second write and no bond points. Old saves start with no city, and get one at their next turn.
 import { refuse, type Module, type StoryState } from '@luismlorenzana/uma-engine'
-import { festivalOn, life, MAPS, MOMENTS_KEPT, moodOf, nextWith, placeOf, skyOf, tuneLife, type LifeState, type LifeCommand, type TuningOverrides } from '@luismlorenzana/uma-life'
-import { answer, cleared, CITY, council, cropOf, cut, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
+import { festivalOn, life, MAPS, MOMENTS_KEPT, moodOf, nextWith, placeOf, skyOf, tuneLife, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
+import { answer, cleared, CITY, council, cropOf, cut, FARM_TUNING, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
 import { contestOn, playContest, spiritsOf, type Contest, type Result } from '@farm/rules/contest'
 import type { Part } from '@farm/rules/battle'
 
 /** The Farm's own Spark (docs/life.md, "The Farm's own Spark pace"): food from the farms carries real colour, so a meal and a supper
  * give more than the shared table, and a festival is all colour. Everything else is Life's shared table. */
-export const FARM_TUNING = { bar: { eat: 25, supper: 30, festival: 30 } } as const satisfies TuningOverrides
+export { FARM_TUNING }
 tuneLife('farm', FARM_TUNING)
 
 /** The game's own words for each quarter's three public works, until the pack names them (`works/<quarter>/<n>`): the work, and
