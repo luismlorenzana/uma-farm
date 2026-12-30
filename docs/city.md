@@ -2,10 +2,10 @@
 
 > **Status: 30 December 2026. M4** ([the pillars, reviewed](pillars.md)): the place you run, made into a game. **Built:**
 > standing, projects (public works and hers), the four steps and the six effects, in
-> [#369](https://github.com/luismlorenzana/uma-farm/issues/369): the rules in `packages/rules/world/city.ts`, the save in
+> [#369](https://github.com/luismlorenzana/uma-farm/issues/369), and the council, in
+> [#370](https://github.com/luismlorenzana/uma-farm/issues/370): the rules in `packages/rules/world/city.ts`, the save in
 > `apps/web/src/days/projects.ts`, the desk in `apps/web/src/days/Town.tsx`, a ribbon in the street in `apps/web/src/city/City.tsx`,
 > and the effects on the night in `packages/rules/battle/module.ts` and `night.ts`. **Planned:**
-> [#370](https://github.com/luismlorenzana/uma-farm/issues/370) (the council),
 > [#373](https://github.com/luismlorenzana/uma-farm/issues/373) (the night and the road come home) and
 > [#376](https://github.com/luismlorenzana/uma-farm/issues/376) (your house), each setting its numbers here with its code. From the canon's `games/farm/player.md` (the chair, the council, the
 > city's projects and the house), `games/farm/hub.md` (the quarters and the year), `games/farm/homes.md` (the bases and what
@@ -38,8 +38,9 @@ it as five pips, half a pip a point. The street never shows a number.
 
 | What | Standing |
 |---|---|
-| **An answer at the desk** | +1 to the quarter it serves |
-| **A project finished** | +2 to its quarter |
+| **Siding with a quarter at the desk:** a small matter, or her project's "where it's needed" or "where she wants it" | +1 to the quarter you chose |
+| **Opening a public work's door** | Nothing yet: its quarter's glad when it's finished |
+| **A project finished** | +1 to its quarter |
 | **A street cleared by night** ([below](#the-night-and-the-road-come-home)) | +1 to the quarter it mirrors, once a week each. The quarter's glad and doesn't know why |
 | **Leaning on a seat** at the council | −2 to that seat's quarter |
 
@@ -72,16 +73,18 @@ it as five pips, half a pip a point. The street never shows a number.
    it.
 
 **Each project asks the council for a standing:** public works of the first rank 3, the second 5 and the third 7; her project 4.
+Opening a door pays no standing, because a door comes nearly every day and its quarter would be glad of you before anything stood
+there: with it, standing filled every quarter by the fourth week and the council never said no ([the council's pace](#the-councils-pace)).
 
 **It never costs a visit or a part of the day,** like the desk before it. It never pays bond points, and no tier waits on it.
 
 **The day's matter is settled when the day begins** (or, on a save's first day, when you first open the desk), so the same file
-stays on the desk all day, and the one you answered stays there afterwards. **Until the council sits with seats of its own**
-([#370](https://github.com/luismlorenzana/uma-farm/issues/370)), every budget line waiting passes on its day.
+stays on the desk all day, and the one you answered stays there afterwards.
 
 **The pace,** played by somebody who answers every day and cuts every ribbon the day it's ready, with every budget line passing
 (`city.test.ts`, "a season at the desk"): the first three public works open on day 10, all five first ranks by day 17, the first
-third rank on day 33, and all fifteen by day 47, about a season and a half. Her projects come on top, one at a time.
+third rank on day 33, and all fifteen by day 47, about a season and a half. The council holds some back a week
+([its pace](#the-councils-pace)). Her projects come on top, one at a time.
 
 ### Her project's kind
 
@@ -132,10 +135,31 @@ would like the chair empty again.
 | **Leaning on a seat** | Once a sitting, before the vote: turn one no into a yes. It costs that seat's quarter 2 standing, a favour owed |
 | **What it votes** | Every budget line waiting, the oldest first |
 
-- **It's a page from the desk on its day,** and the day's page says the council sits. It never costs a visit or a part of the
-  day.
+- **It's on the desk on its day,** and the day's page says the council sits, with a button to the desk. Each line shows how many
+  of its five seats are with it, and a line that's short offers each seat that's against it to lean on. **Hear the vote** sits
+  the council. It never costs a visit or a part of the day.
 - **If you never open it,** it sits without you at the day's end, and votes as the seats stand, with nobody leaned on.
+- **Leaning costs only when it counts:** the 2 standing are paid only if the seat you leaned on carried the line.
 - **Nothing is ever voted down for good.** A line waits, and a better week passes it.
+
+> **Built** in [#370](https://github.com/luismlorenzana/uma-farm/issues/370): `council`, `votesOn` and `contrary` in
+> `packages/rules/world/city.ts`, the sitting in `apps/web/src/days/projects.ts` (`life/council`, and the day's end), the desk's
+> panel in `apps/web/src/days/Town.tsx`, and the day page's button in `apps/web/src/ChapterPages.tsx`.
+
+### The council's pace
+
+Eight saves, played by somebody who answers every day and cuts every ribbon the day it's ready, half of them siding with the
+quarter that's furthest behind and half always taking the first answer (`city.test.ts`, "the council", holds the first two rows):
+
+| | When |
+|---|---|
+| **Every first rank** | Passes at its first sitting, on day 8 or 15 |
+| **A second rank** | Usually at its first sitting: one save in eight had one wait a week |
+| **A third rank** | The first comes to a vote on day 22; two saves in eight had one wait a week |
+| **All fifteen** | By day 36 or 43 |
+
+So the council says no now and then, to the bigger works, and leaning wins back the week for 2 standing. A player who skips the
+desk on some days, or never sides with a quarter that's behind, meets it more often.
 
 ## The night and the road come home
 
@@ -180,7 +204,7 @@ farm and the café's menu, the market, shifts, shops, and trade by train), both 
 | Standing: where it starts, its most, what the desk and a ribbon give | `CITY.standing` in `packages/rules/world/city.ts` |
 | Each project's ask and its days of work | `CITY.ask` and `CITY.work` |
 | How many public works are in hand | `CITY.hand` |
-| The council's day | `CITY.council` |
+| The council's day, how many yeses pass, and what the contrary two need | `CITY.council` |
 | What each level of an effect does | `CITY.boons`, read by `boonsOf`, which the night (`module.ts`, `night.ts`) and the bench use |
 | Which public work gives which effects, and her kind's | `WORK_EFFECTS` and `KIND_EFFECT` |
 | The works' plain words | `WORKS` in `apps/web/src/days/projects.ts` |

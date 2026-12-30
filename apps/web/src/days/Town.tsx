@@ -2,10 +2,10 @@
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import { placeOf, plainName, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { DatePicker, useLife } from '@luismlorenzana/uma-life/react'
-import { CITY, dealKind, QUARTERS, stepOf, WORK_EFFECTS, type Effect, type Matter, type Project, type Quarter } from '@farm/rules/world'
+import { carried, CITY, dealKind, isCouncilDay, QUARTERS, stepOf, votesOn, waiting, WORK_EFFECTS, type Effect, type Matter, type Project, type Quarter } from '@farm/rules/world'
 import { useRef, useState } from 'react'
 import { packId } from '../city/who'
-import { cityOf, deskMatter, KIND_WORDS, WORKS, type Ribbon, type Town } from './projects'
+import { cityOf, deskMatter, KIND_WORDS, WORKS, type Ribbon, type Sit, type Town } from './projects'
 import { earlyDates } from './early'
 import './town.css'
 
@@ -45,7 +45,28 @@ export function Desk({ life }: { life: LifeState }) {
         <span>{projectName(one, place, one.her && herName(one.her))}</span>
         {step === 'ribbon' ? <button type="button" className="ue-button" data-do="ribbon" onClick={() => cut(one.id)}>Cut the ribbon</button> : <small>{STEP_WORDS[step]}</small>}
       </li> })}</ul>}
+      {isCouncilDay(life.day) && city.sat !== life.day && <Council life={town} quarterName={quarterName} herName={herName} />}
     </aside>
+  </section>
+}
+
+/** The council sits today (docs/city.md, "The council"): each line waiting, how its five seats lean, and once a sitting a seat to
+ * lean on for a line that's short, at 2 of her quarter's standing. Unheard, it sits by itself at the day's end. */
+function Council({ life, quarterName, herName }: { life: Town; quarterName: (q: Quarter) => string; herName: (id: string) => string }) {
+  const { send, place } = useGame(), city = cityOf(life), lines = waiting(city, life.day), [lean, setLean] = useState<{ seat: Quarter; project: string }>()
+  const seatName = (seat: Quarter) => place(`council/${seat}`)?.name ?? quarterName(seat)
+  const sit = () => { const command: Sit = { type: 'life/council', ...(lean && { lean }) }; send(command) }
+  if (!lines.length) return null
+  return <section className="fm-council" aria-label="The council">
+    <h3>The council sits today</h3>
+    <ul>{lines.map((line) => {
+      const votes = votesOn(city, line, life.seed, lean?.project === line.id ? lean.seat : undefined), yes = votes.filter((one) => one.yes).length
+      return <li key={line.id}><span>{projectName(line, place, line.her && herName(line.her))}</span><b>{yes} of {votes.length}</b>
+        {!carried(votes) && !lean && <span className="fm-lean">{votes.filter((one) => !one.yes).map((one) =>
+          <button key={one.seat} type="button" className="ue-button" data-do="lean" onClick={() => setLean({ seat: one.seat, project: line.id })}>Lean on {seatName(one.seat)} · −{CITY.standing.lean}</button>)}</span>}
+      </li>
+    })}</ul>
+    <button type="button" className="ue-button" data-main data-do="sit" onClick={sit}>Hear the vote</button>
   </section>
 }
 

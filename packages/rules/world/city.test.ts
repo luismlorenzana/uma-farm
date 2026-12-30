@@ -1,16 +1,17 @@
 // Running the city (docs/city.md): what has to stay true of standing, the four steps and what a finished project changes.
 import { describe, expect, it } from 'vitest'
-import { answer, boonsOf, CITY, cut, dealKind, effectOf, isCouncilDay, KINDS, levels, matterOn, refill, signIn, sitting, startCity, stepOf, whoBrings, type City } from './city'
+import { answer, boonsOf, carried, CITY, contrary, council, cut, dealKind, effectOf, isCouncilDay, KINDS, levels, matterOn, refill, signIn, sitting, startCity, stepOf, votesOn, waiting, whoBrings, type City } from './city'
 import { QUARTERS } from './index'
 
 const fresh = (day = 1) => refill(startCity(), day)
 
 describe('standing', () => {
-  it('starts at 3 in every quarter, and an answer at the desk pleases the quarter it serves', () => {
+  it('starts at 3 in every quarter; a small matter pleases the quarter you side with, and a door pleases nobody until it opens', () => {
     expect(Object.values(startCity().standing)).toEqual([3, 3, 3, 3, 3])
-    const small = matterOn(fresh(), 1, 0)
-    if (small.kind !== 'door') throw new Error('the first matter is a public work')
-    expect(answer(fresh(), small, 0, 1).standing[small.project.quarter]).toBe(4)
+    const door = matterOn(fresh(), 1, 0)
+    if (door.kind !== 'door') throw new Error('the first matter is a public work')
+    expect(answer(fresh(), door, 0, 1).standing[door.project.quarter]).toBe(3 + CITY.standing.door)
+    expect(answer(startCity(), { kind: 'small', quarters: ['works', 'shore'] }, 1, 1).standing.shore).toBe(3 + CITY.standing.desk)
   })
   it('never goes past 10', () => {
     let city: City = { ...startCity(), standing: { ...startCity().standing, market: 10 } }
@@ -43,7 +44,7 @@ describe('the four steps', () => {
     expect(stepOf(project(), 9)).toBe('build'); expect(stepOf(project(), 10)).toBe('ribbon')
     expect(cut(city, id, 9)).toBe('There\'s no ribbon to cut.')
     const open = cut(city, id, 10) as City
-    expect(open.projects.find(one => one.id === id)!.step).toBe('open'); expect(open.standing.market).toBe(3 + CITY.standing.desk + CITY.standing.open)
+    expect(open.projects.find(one => one.id === id)!.step).toBe('open'); expect(open.standing.market).toBe(3 + CITY.standing.door + CITY.standing.open)
     expect(signIn(open, 'market')?.id).toBe(id); expect(effectOf(open.projects.find(one => one.id === id)!)).toBe('camp')
   })
   it('sits on the first day of each week from the second, and never votes a line sent the same day', () => {
@@ -97,6 +98,57 @@ describe('what a finished project changes', () => {
     expect(levels(city).suppers).toBe(3); expect(levels(city, ['lamps']).lamps).toBe(1)
     expect(boonsOf(levels(city))).toMatchObject({ suppers: 3, lampLight: 0, camps: 1, bench: 0 })
     expect(boonsOf({ suppers: 0, lamps: 3, ways: 2, bench: 1, camp: 3, cheer: 2 })).toEqual({ suppers: 0, lampLight: 12, ways: 2, bench: 1, camps: 3, campLight: 10, cheer: 2 })
+  })
+})
+
+describe('the council (docs/city.md, "The council")', () => {
+  const line = (quarter: (typeof QUARTERS)[number], rank: 1 | 2 | 3, since = 1) => ({ id: `works/${quarter}/${rank}`, quarter, rank, step: 'vote' as const, since, choice: 0 as const })
+  const at = (standing: Partial<City['standing']>, ...projects: ReturnType<typeof line>[]): City => ({ ...startCity(), standing: { ...startCity().standing, ...standing }, projects })
+  it('has two contrary seats, the same for a save every time', () => {
+    for (let seed = -20; seed < 60; seed++) { const [a, b] = contrary(seed); expect(a).not.toBe(b); expect(contrary(seed)).toEqual([a, b]) }
+  })
+  it('votes yes by standing against the ask, its own quarter always, and the contrary two need two more', () => {
+    const seed = 0, [x, y] = contrary(seed), city = at({ market: 5, hill: 5, river: 5, works: 5, shore: 5 }, line('market', 2))
+    const votes = votesOn(city, city.projects[0]!, seed)
+    expect(votes.filter(one => one.yes).map(one => one.seat).sort()).toEqual(QUARTERS.filter(one => one === 'market' || (one !== x && one !== y)).sort())
+    expect(votesOn(at({ [x]: 7 }, line('works', 2)), line('works', 2), seed).find(one => one.seat === x)!.yes).toBe(true)
+  })
+  it('passes a line with three yeses, and one that fails waits for the next sitting', () => {
+    const low = at({}, line('market', 2))
+    expect(council(low, 8, 0).projects[0]!.step).toBe('vote')
+    expect(council(at({ market: 5, hill: 5, river: 5, works: 5, shore: 5 }, line('market', 2)), 8, 0).projects[0]).toMatchObject({ step: 'build', since: 8 })
+  })
+  it('sits once a day, only on its day, and leaves a line sent that day for next week', () => {
+    const city = at({}, line('market', 1), line('hill', 1, 8))
+    const sat = council(city, 8, 0)
+    expect(sat.sat).toBe(8); expect(sat.projects.map(one => one.step)).toEqual(['build', 'vote'])
+    expect(council(sat, 8, 0)).toBe(sat); expect(council(city, 9, 0)).toBe(city)
+  })
+  it('lets you lean on one seat for one line, turning her no into a yes for 2 of her quarter\'s standing', () => {
+    const seed = 0, [x] = contrary(seed), others = QUARTERS.filter(one => !contrary(seed).includes(one))
+    // Two yeses (its own quarter and one more): one short.
+    const quarter = others[0]!, friend = others[1]!, city = at({ ...Object.fromEntries(QUARTERS.map(one => [one, 3])), [friend]: 5 }, line(quarter, 2))
+    expect(carried(votesOn(city, city.projects[0]!, seed))).toBe(false)
+    const leaned = council(city, 8, seed, { seat: x, project: city.projects[0]!.id })
+    expect(leaned.projects[0]!.step).toBe('build'); expect(leaned.standing[x]).toBe(1)
+    const wasted = council(city, 8, seed, { seat: quarter, project: city.projects[0]!.id })
+    expect(wasted.projects[0]!.step).toBe('vote'); expect(wasted.standing[quarter]).toBe(3)
+  })
+  it('waits on standing, so spreading the desk\'s answers passes every first rank at its first sitting and a third rank within the year\'s second season', () => {
+    let city = fresh(); const firstSitting: Record<string, boolean> = {}
+    let third: number | undefined
+    for (let day = 1; day <= 60 && third === undefined; day++) {
+      const before = waiting(city, day).map(one => one.id)
+      city = council(city, day, 3)
+      if (isCouncilDay(day)) for (const id of before) if (id.endsWith('/1') && !(id in firstSitting)) firstSitting[id] = city.projects.find(one => one.id === id)!.step === 'build'
+      if (city.projects.some(one => one.rank === 3 && one.step === 'build')) third = day
+      for (const one of city.projects) if (stepOf(one, day) === 'ribbon') city = cut(city, one.id, day) as City
+      const matter = matterOn(city, day, 3)
+      const spread: 0 | 1 = matter.kind === 'small' ? (city.standing[matter.quarters[0]] <= city.standing[matter.quarters[1]] ? 0 : 1) : 0
+      city = answer(city, matter, spread, day)
+    }
+    expect(Object.keys(firstSitting)).toHaveLength(5); expect(Object.values(firstSitting).every(Boolean)).toBe(true)
+    expect(third).toBeDefined(); expect(third!).toBeLessThanOrEqual(60)
   })
 })
 

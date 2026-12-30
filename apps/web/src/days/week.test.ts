@@ -2,6 +2,7 @@
 import { artKey, DATE_LOOKS, type Art, type World } from '@luismlorenzana/uma-engine'
 import { dateGroup, dateLook, datePicture, seasonalLook, calendarOf, dateOf, DATE_KINDS, datesWith, festivalOn, keepCalendar, MAPS, placeOf, STRANGER, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { describe, expect, it } from 'vitest'
+import { CITY } from '@farm/rules/world'
 import { earlyDates } from './early'
 import { cityOf, deskMatter, farmLife, streetSign, WORKS, type Town } from './projects'
 
@@ -95,7 +96,12 @@ describe('the Farm week', () => {
         if (state.morning) state = play(state, { type: 'life/morning-done' })
       }
       expect(state.day).toBe(8)
-      // The council's day passed the three lines sent on the first three days, and their work takes two more.
+      // The council sits on day 8: by itself at the day's end if you never open it, or when you hear its vote.
+      const unheard = play(state, turn, turn, stayUp, turn)
+      expect(cityOf(unheard as Town).projects.find(one => one.id === 'works/market/1')).toMatchObject({ step: 'build', since: 8 })
+      expect(cityOf(state as Town).projects.find(one => one.id === 'works/market/1')!.step).toBe('vote')
+      state = play(state, { type: 'life/council' } as never)
+      expect(() => play(state, { type: 'life/council' } as never)).toThrow()
       const first = cityOf(state as Town).projects.find(one => one.id === 'works/market/1')!
       expect(first).toMatchObject({ step: 'build', since: 8 })
       expect(() => play(state, { type: 'life/ribbon', project: first.id } as never)).toThrow()
@@ -104,7 +110,7 @@ describe('the Farm week', () => {
       const bonds = state.bonds, standing = cityOf(state as Town).standing.market
       state = play(state, { type: 'life/ribbon', project: first.id } as never)
       expect(state.bonds).toEqual(bonds); expect(streetSign(state as Town, 'market')).toBe(WORKS.market[0]![1 + first.choice!])
-      expect(cityOf(state as Town).standing.market).toBe(standing + 2)
+      expect(cityOf(state as Town).standing.market).toBe(standing + CITY.standing.open)
     } finally { keepCalendar('farm', plain) }
   })
   it('keeps distinct early activities across reload and refuses stale choices', () => {
