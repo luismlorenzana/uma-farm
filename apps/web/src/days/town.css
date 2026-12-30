@@ -1,4 +1,6 @@
-.fm-paper { justify-content: center; align-items: center; overflow: auto; }
+/* Centred while it fits; when it's taller than the screen it starts at the top and scrolls, never cut off above. */
+.fm-paper { justify-content: flex-start; align-items: center; overflow: auto; padding-top: calc(3.4em + var(--inset-top, 0px)); }
+.fm-paper > :is(article, aside) { margin-block: auto; }
 .fm-paper header { position: absolute; top: max(.6em, var(--inset-top)); left: var(--edge-x, 16px); }
 .fm-paper article { display: grid; gap: .7em; padding: 1.2em; background: var(--ue-panel); border: 1px solid var(--ue-panel-edge, var(--ue-line)); max-width: 70%; text-align: center; }
 .fm-pegs { display: flex; flex-wrap: wrap; justify-content: center; gap: .5em; }
