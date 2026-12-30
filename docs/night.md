@@ -243,7 +243,7 @@ of the five cities, in the pack's order of its `home/<city>/…` chapters.
 | | What it is |
 |---|---|
 | **When a line runs** | Once one of its city's teams has had its party chat. A team's city is its `home` in the pack |
-| **The trip** | A screen of its own (`road/<city>`): the city's arc, its base, and the way back to the station. It runs on adventure time: no part of the day goes by, however much you play |
+| **The trip** | A screen of its own (`road/<city>`): the city's arc, its base, and the way back to the station. It runs on adventure time: no part of the day goes by, however much you play. **Back to the station** takes the train home for good: the trip page no longer puts you back on it as it closes ([#382](https://github.com/luismlorenzana/uma-farm/issues/382)) |
 | **On the road** | From the train there to the train home you're on the trip, and the day's page sends you back to it. Nothing at home offers a scene of its own meanwhile. The save keeps which city (`road` in `packages/rules/road`) |
 | **Who's there** | Each chapter's own cast, from the pack, the first of them leading |
 
