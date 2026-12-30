@@ -15,10 +15,10 @@
 > canon wins. **Upkeep and gathering** (the city on power, lantern fuel and the budget, and a modern way of getting them) come
 > from uma-platform [#461](https://github.com/luismlorenzana/uma-platform/issues/461)'s research, as the Farm's packets
 > [#366](https://github.com/luismlorenzana/uma-farm/issues/366) and [#367](https://github.com/luismlorenzana/uma-farm/issues/367):
-> the upkeep is [below](#upkeep-power-lantern-fuel-and-the-budget), and so is [the gathering](#gathering). [Lantern night](#lantern-night) and
-> [the green belt's agreements](#the-green-belts-agreements) are built ([#407](https://github.com/luismlorenzana/uma-farm/issues/407),
-> [#408](https://github.com/luismlorenzana/uma-farm/issues/408)); **planned** in the review's second round:
-> [the radio's interview](#the-radios-interview).
+> the upkeep is [below](#upkeep-power-lantern-fuel-and-the-budget), and so is [the gathering](#gathering). From the review's second round,
+> [lantern night](#lantern-night), [the green belt's agreements](#the-green-belts-agreements) and
+> [the radio's interview](#the-radios-interview) are built ([#407](https://github.com/luismlorenzana/uma-farm/issues/407),
+> [#408](https://github.com/luismlorenzana/uma-farm/issues/408), [#409](https://github.com/luismlorenzana/uma-farm/issues/409)).
 
 ## The short answer
 
@@ -336,20 +336,24 @@ Five asks a season at 6 is 30 from the budget: the year's simulation gives every
 
 ## The radio's interview
 
-> **Planned** in [#409](https://github.com/luismlorenzana/uma-farm/issues/409), from the second round of
+> **Built** in [#409](https://github.com/luismlorenzana/uma-farm/issues/409), from the second round of
 > [the pillars](pillars.md). From the canon's `games/farm/player.md` ("The mayor's chair": the radio wants you in its interview
-> room every week). The numbers are to be `RADIO` in `packages/rules/world/city.ts`.
+> room every week). The numbers are `RADIO` in `packages/rules/world/city.ts` (with `isRadioDay`, `radioQuestion` and
+> `interview`); the save is `life/radio` in `apps/web/src/days/projects.ts`, and the room is on the radio's sheet
+> (`apps/web/src/city/Pages.tsx`). Held by `city.test.ts` and `radio.test.ts`. The host's own lines are
+> [#413](https://github.com/luismlorenzana/uma-farm/issues/413), a `lane:story` piece.
 
 | | The rule |
 |---|---|
-| **When** | Once a week, the day before the council sits ([the council](#the-council)), at the radio in your kitchen or the market |
+| **When** | Once a week, the day before the council sits ([the council](#the-council)), at the radio in your kitchen or the market. Once that day |
 | **The question** | About the line waiting for the council that has the fewest yeses; with none waiting, about the quarter with the lowest standing |
 | **Make the case for it** | Its quarter's standing +1, before tomorrow's vote |
 | **Talk about the whole city** | Every quarter at the lowest standing +1 |
 | **What it costs** | Nothing: no visit and no part of the day. Missed, the week goes on |
-| **The city hears it** | The next day's radio says which answer you gave, in the game's words. The host's lines are a `lane:story` piece |
+| **The city hears it** | The next day's radio says which answer you gave, in the game's words. The host's lines are a `lane:story` piece ([#413](https://github.com/luismlorenzana/uma-farm/issues/413)) |
 
-The council's pace must stay as [its table](#the-councils-pace) says, or the page says what changed.
+The council's pace in [its table](#the-councils-pace) is played without the interview: a week's +1 to the line's quarter is one
+fewer no now and then, never a passed vote by itself.
 
 ## Cheap to change
 
@@ -366,6 +370,7 @@ The council's pace must stay as [its table](#the-councils-pace) says, or the pag
 | The gardens, the shops and the trade runs | `UPKEEP.sources` and `UPKEEP.runs` |
 | Lantern night's Light and suppers | `LANTERN_NIGHT` in `packages/rules/world/city.ts` |
 | The green belt's season, its days, the crew's ask and what it gladdens | `BELT` |
+| What the radio's interview gladdens | `RADIO` |
 | The market, the garden menu, a shift, a rest day, what the Hollow gives back and each ribbon's cost | `GATHER` |
 
 `city.test.ts` holds what has to stay true: standing's bounds, the hand of three, the four steps, her project's rules (Friend or

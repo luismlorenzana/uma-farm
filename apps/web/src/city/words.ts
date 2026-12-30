@@ -14,6 +14,10 @@ export const WORDS = {
   radio: {
     forecast: { fair: 'Fair all day. Hang your washing out, everybody, and somebody else’s if they’re slow.', rain: 'Rain by the hour. Every café is full, and no, that isn’t your umbrella.', wind: 'Wind off the water. Hold on to your hat, and anybody else’s that comes past.', heat: 'Hot again. Ices are sold out by noon, and nobody is fooling anybody after three.', snow: 'Snow, and more to come. If you’ve been waiting for a reason to stay in, this is it.' },
     quiet: 'And that’s the news, because nobody’s done anything yet.', off: 'Back to the music',
+    /** The radio's interview (docs/city.md, "The radio's interview"): the game's own words; the host's lines are the story's. */
+    room: 'The interview room', line: (what: string) => `Tomorrow the council votes on ${what}, and it has the fewest friends.`, behind: (quarter: string) => `${quarter} feels furthest behind this week.`,
+    answers: ['Make the case for it', 'Talk about the whole city'] as const, given: 'You’ve given this week’s interview.',
+    heard: (said: 0 | 1, quarter: string) => (said === 0 ? `Yesterday the mayor made the case for ${quarter}.` : 'Yesterday the mayor talked about the whole city.'),
   },
   pantry: { title: 'In this morning', note: 'Somebody else grew it and somebody else drove it here. You have the shelf.' },
   farm: { came: 'On the cart today', sends: 'It also sends', note: 'Some of it’s for the cafés, and some of it’s for your own pantry.' },

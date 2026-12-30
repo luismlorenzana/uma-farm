@@ -86,6 +86,8 @@ export interface City {
   glad?: Partial<Record<Quarter, number>>
   /** The green belt's agreements (docs/city.md): the season each farm's crew was last given what they asked. */
   belt?: Partial<Record<Quarter, number>>
+  /** The radio's interview (docs/city.md): the last one you gave, its day, what it was about and your answer. */
+  radio?: { day: number; about: Quarter; choice: 0 | 1 }
 }
 /** The home crossing's three streets mirror real places round your house: the market row, the tram bend and the café mile. */
 export const MIRRORED = ['market', 'river', 'cafe'] as const
@@ -250,3 +252,22 @@ export const BASE_EFFECTS: readonly Effect[] = ['suppers', 'lamps', 'ways', 'ben
 export const baseEffects = (open: readonly string[]): Effect[] => open.slice(0, BASE_EFFECTS.length).map((_, i) => BASE_EFFECTS[i]!)
 /** Which of the five cities, in the pack's order, has its day today, if any. */
 export const cityDayOn = (day: number): number | undefined => { const of = ((day - 1) % 120) + 1, i = (CITY.days as readonly number[]).indexOf(of); return i < 0 ? undefined : i }
+
+/** The radio's interview (docs/city.md, "The radio's interview"): once a week, the day before the council sits. Either answer
+ * gladdens: make the case for one quarter's line, or talk about the whole city, which lifts every quarter at the lowest standing. */
+export const RADIO = { standing: 1 } as const
+/** The day before the council sits. */
+export const isRadioDay = (day: number): boolean => isCouncilDay(day + 1)
+/** What the interview asks about: the line waiting for tomorrow's sitting with the fewest yeses, or with none waiting, the quarter
+ * with the lowest standing. */
+export function radioQuestion(city: City, day: number, seed: number): { quarter: Quarter; project?: Project } {
+  const lines = waiting(city, day + 1).map(project => ({ project, yes: votesOn(city, project, seed).filter(one => one.yes).length }))
+  const hardest = lines.sort((a, b) => a.yes - b.yes)[0]?.project
+  return hardest ? { quarter: hardest.quarter, project: hardest } : { quarter: lowest(city) }
+}
+/** Your answer at the radio: 0 makes the case for its quarter, 1 talks about the whole city. */
+export function interview(city: City, day: number, seed: number, choice: 0 | 1): City {
+  const { quarter } = radioQuestion(city, day, seed), least = Math.min(...QUARTERS.map(one => city.standing[one]))
+  const glad = choice === 0 ? raise(city, quarter, RADIO.standing) : QUARTERS.filter(one => city.standing[one] === least).reduce((next, one) => raise(next, one, RADIO.standing), city)
+  return { ...glad, radio: { day, about: quarter, choice } }
+}
