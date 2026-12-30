@@ -43,6 +43,8 @@ const open = async () => {
   await page.until('.ue-title button')
 }
 const says = (words: RegExp) => [...document.querySelectorAll('button')].find((one) => !one.disabled && words.test(one.textContent ?? ''))!
+/** The same, once it's there: the title shows Continue only after the save is read, and every module's loaded. */
+const once = async (words: RegExp) => { for (let i = 0; i < 300; i++) { const button = says(words); if (button) return button; await settle(10) } throw new Error(`Nothing says ${words}`) }
 /** Presses whatever says this, once it can be pressed. */
 const tap = async (words: RegExp) => { for (let i = 0; i < 200; i++) { const button = says(words); if (button) { await act(async () => button.click()); await settle(); return } await settle(10) } throw new Error(`Nothing says ${words}`) }
 /** Presses something that changes the page, and waits for what comes. On React's own clock: inside `act`, a screen that's still
@@ -73,13 +75,13 @@ it('plays every kind of fight a story opens, and none is lost by closing the gam
   // Closed in the middle, it's still that fight, and still her turn.
   await page.press(`.hw-commands [data-do=strike]`); await page.press('.hw-tag button:not(:disabled)'); await page.until('.hw-fight[data-turn], .hw-card')
   const before = await readFight(page); await open()
-  await turn(says(/^Continue/), '.hw-fight[data-turn]')
+  await turn(await once(/^Continue/), '.hw-fight[data-turn]')
   expect(await readFight(page)).toEqual(before); expect($('.hw-bloom')).toBeNull()
   expect(await playFight(page, 'well', players)).toBe('won'); await page.press('[data-do=done]')
 
   // Lost and left for later, it's still there to come back to.
   await toFight(); expect(await playFight(page, 'badly', players)).toBe('lost'); await turn($('[data-do=later]')!, '.ue-title button')
-  await turn(says(/^Continue/), '.hw-card-lost'); await page.press('[data-do=again]')
+  await turn(await once(/^Continue/), '.hw-card-lost'); await page.press('[data-do=again]')
 
   // The next has a colour nobody has, and what each of them is for. Then a woman with a name.
   await toFight(); await page.until('.hw-commands [data-do=part]'); expect(await playFight(page, 'well', players)).toBe('won'); await page.press('[data-do=done]')
