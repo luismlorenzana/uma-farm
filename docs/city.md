@@ -1,0 +1,169 @@
+# Running the city
+
+> **Status: 30 December 2026. Planned for M4** ([the pillars, reviewed](pillars.md)): the place you run, made into a game.
+> Its packets are [#369](https://github.com/luismlorenzana/uma-farm/issues/369) (projects),
+> [#370](https://github.com/luismlorenzana/uma-farm/issues/370) (the council),
+> [#373](https://github.com/luismlorenzana/uma-farm/issues/373) (the night and the road come home) and
+> [#376](https://github.com/luismlorenzana/uma-farm/issues/376) (your house). Each one sets its numbers here, in the same pull
+> request as its code. **Built today:** the desk and its five public works ([the day](life.md#the-desk), `apps/web/src/days/projects.ts`)
+> and the house's rooms as places ([the city](world.md)). From the canon's `games/farm/player.md` (the chair, the council, the
+> city's projects and the house), `games/farm/hub.md` (the quarters and the year), `games/farm/homes.md` (the bases and what
+> comes home) and `games/farm/index.md` (the four pillars, and what feeds what). Where this page and the canon differ, the
+> canon wins. **Upkeep and gathering** (the city on power, lantern fuel and the budget, and a modern way of getting them) come
+> from uma-platform [#461](https://github.com/luismlorenzana/uma-platform/issues/461)'s research, as the Farm's packets
+> [#366](https://github.com/luismlorenzana/uma-farm/issues/366) and [#367](https://github.com/luismlorenzana/uma-farm/issues/367):
+> this page leaves them a seam ([below](#what-upkeep-adds)).
+
+## The short answer
+
+- **You're the mayor.** By day you run the city from your desk: one matter a day, with two good answers.
+- **Every answer opens a door for a project** and pleases a quarter. A project is what the city builds: each quarter's public
+  works, and **her project**, what one of the women wants to make or own.
+- **A project takes four steps:** a door you open at the desk, a budget line the council votes, a few days of work, and a ribbon
+  you cut.
+- **Every finished project changes something you use:** more suppers to carry down, lamps that give more Light, shortcuts by
+  night, keepsakes sooner, another camp, a cheer at the festival contests.
+- **The council sits once a week.** Each quarter has a seat, and a seat votes by how its quarter feels about your work.
+- **The night and the road come home:** a street cleared by night gets its colour back by day, each base's business sends
+  something home, and each city has a day when its people come to visit.
+- **Your house fills as you marry:** a room upstairs for each woman who moves in.
+- **Never a trade.** The office never fills a bond and never buys a yes. A project pays the city, never her heart
+  (`games/farm/player.md`, "The city's projects").
+
+## Standing
+
+Each quarter has a **standing**, from 0 to 10: how it feels about the mayor's work. It starts at 3. The desk and the council show
+it as five pips, half a pip a point. The street never shows a number.
+
+| What | Standing |
+|---|---|
+| **An answer at the desk** | +1 to the quarter it serves |
+| **A project finished** | +2 to its quarter |
+| **A street cleared by night** ([below](#the-night-and-the-road-come-home)) | +1 to the quarter it mirrors, once a week each. The quarter's glad and doesn't know why |
+| **Leaning on a seat** at the council | −2 to that seat's quarter |
+
+**It never falls by itself.** Being away costs nothing (`pages/duality.md`, "The shape of a day"), and no quarter sulks.
+
+## Projects
+
+| | Public works | Her project |
+|---|---|---|
+| **What** | What a quarter needs: three in each, one after another, so fifteen in all | What one of the women wants to make or own: a shop, a studio, a workshop, a show, a team (`games/farm/player.md`) |
+| **Who brings it** | The quarters, in turn: the lowest standing first, then the order of `QUARTERS` | She does, once she's your Friend or closer. One waits at a time: whoever's closest to you and hasn't brought hers yet |
+| **Its words** | The game's plain labels (`WORKS` today), or the pack's `works/<quarter>/<n>` | The pack's `heroine/<id>/project`: its kind and its title. Until she has one, a kind dealt from her id, the same every time, and plain words |
+| **How many at once** | Three at most that aren't open yet | Never turned away, and never counted in the three |
+| **Its sign** | At its quarter's site, as the desk's sign is today | At a site in her own quarter, with her name on it. Her name on the door, her work, her say |
+
+### The four steps
+
+1. **A door, at the desk.** The day's matter is the oldest project waiting for its door. Its two answers are two good ways to
+   open it, and either moves it on.
+   - **Public works:** the two ways decide what it changes once it's finished: each way gives its own effect
+     ([below](#what-a-finished-project-changes)). Both please its quarter.
+   - **Her project:** where she wants it, which pleases her quarter, or where it's needed, which pleases the quarter with the
+     lowest standing. It stands in her quarter either way.
+   - **Nothing waiting:** a small matter. Two quarters want the same thing, and you side with one (+1). Its words are the pack's
+     `desk/<n>`, and until it has one, the two quarters' names.
+2. **A budget line, at the council.** The next sitting votes it ([the council](#the-council)). It waits until it passes.
+3. **The work.** Public works of the first, second and third rank take 2, 3 and 4 days after the vote; her project takes 3.
+4. **The ribbon.** Its site then has a ribbon to cut, when you walk past it or from the desk. Cut it and the project's open: its
+   sign stands for good, its effect starts, and its quarter's standing goes up 2. **Her ribbon is cut with her:** her face, and
+   the pack's `heroine/<id>/project/ribbon`, or a plain line of the game's own.
+
+**Each project asks the council for a standing:** public works of the first rank 3, the second 5 and the third 7; her project 4.
+
+**It never costs a visit or a part of the day,** like the desk today. It never pays bond points, and no tier waits on it.
+
+### What a finished project changes
+
+Six effects, each with three levels. Each public work's two ways give a level of two different effects, and her project's kind
+gives a level of its own. A level past the third still puts up its sign and adds its standing, and changes nothing more.
+
+| Effect | Level 1 · 2 · 3 | Today | What it feeds |
+|---|---|---|---|
+| **Suppers** | Carry 4 · 5 · 6 down | 3 (`NIGHT.supper.carried`) | The night's Light (HR5) |
+| **Lamps** | A lamp gives 16 · 20 · 24 Light | 12 (`NIGHT.lamp.light`) | The night's Light (HR5) |
+| **Ways** | 1 · 2 · 3 of the home crossing's streets start each night with their side door found | None | HR29: a gate or a footbridge reopened by day, a shortcut by night |
+| **Bench** | A keepsake every 6 · 5 · 4 days | 7 (`NUMBERS.make`) | Keepsakes (HR26) |
+| **Camp** | Camp at 2 · 3 lamps a night · and the good goes into two of the five | 1 | Camp ([the night](night.md#camp)) |
+| **Cheer** | +1 · +2 · +3 to your team in each event of a festival contest | None | [The festival contests](contests.md) |
+
+**Each quarter's public works,** by rank, give one of two effects, as you choose at the desk:
+
+| Quarter | First rank | Second rank | Third rank |
+|---|---|---|---|
+| `market` | Suppers · Camp | Camp · Cheer | Suppers · Bench |
+| `hill` | Lamps · Ways | Ways · Cheer | Lamps · Camp |
+| `river` | Ways · Suppers | Suppers · Lamps | Ways · Cheer |
+| `works` | Bench · Lamps | Bench · Camp | Lamps · Ways |
+| `shore` | Cheer · Camp | Cheer · Suppers | Bench · Cheer |
+
+**Her project's kind** gives one level: a kitchen, suppers; a clinic, lamps; a garden, ways; a workshop, the bench; a shop, camp;
+a studio, a show or a team, the cheer.
+
+## The council
+
+The council sits in the market (`games/farm/player.md`, "The mayor's chair"). Some councillors are glad of you, and one or two
+would like the chair empty again.
+
+| | The rule |
+|---|---|
+| **When** | Every first day of the week from the second week on: days 8, 15, 22 and so on |
+| **The seats** | Five, one for each quarter. Its councillor's name is the pack's `council/<quarter>`; until it has one, the quarter's |
+| **A seat's vote** | Yes when its quarter's standing is at least the project's ask, or the project is in its own quarter |
+| **The contrary two** | Two seats, chosen from the save's seed for good, need two more than the ask. Their own quarter's still a yes |
+| **Passing** | Three yeses of five. A line that fails waits for the next sitting |
+| **Leaning on a seat** | Once a sitting, before the vote: turn one no into a yes. It costs that seat's quarter 2 standing, a favour owed |
+| **What it votes** | Every budget line waiting, the oldest first |
+
+- **It's a page from the desk on its day,** and the day's page says the council sits. It never costs a visit or a part of the
+  day.
+- **If you never open it,** it sits without you at the day's end, and votes as the seats stand, with nobody leaned on.
+- **Nothing is ever voted down for good.** A line waits, and a better week passes it.
+
+## The night and the road come home
+
+| | What comes home | The rule |
+|---|---|---|
+| **A street cleared by night** | In the home crossing's region, a street whose two lost things are sent home or freed, with its lamp lit, is cleared. Its real place has its colour back the next day: bunting, a lit front, a mural. The first street mirrors the market, the second the river, and the third the café, whose quarter is the market's | HR29; +1 standing, once a week a quarter |
+| **A base's business** | Once its three jobs are done ([the base](night.md#the-base)), its business sends something home for good: a level of one effect. The bases, in the pack's order of their cities, give suppers, lamps, ways, the bench and camp | `games/farm/homes.md`, "On the road with the teams" |
+| **Each city's day** | Once its base's business is open, its city has a day a year when its people come to visit (`games/farm/hub.md`, "The year"). The market has the base's stall, and the women you've freed in its mirror stand about the quarters with a line each, the pack's `foe/<slot>/visit/<n>`. They aren't Heroines: no visit and no bond | Days 10 of spring, 20 of summer, 16 of autumn, 10 and 27 of winter, for the five cities in the pack's order. None is a festival, and no plan has to move for one |
+
+## Your house
+
+The house is your home, your office and everybody's table (`games/farm/player.md`, "The house"). Upstairs has nothing to do yet
+([the city](world.md#the-places)).
+
+- **A room for each woman who moves in.** A married woman chooses which room is hers alone: the side with the early light, or the
+  side with the quiet afternoons. Her door upstairs has her name on it.
+- **Her room is where married life is.** Her later visits (`after/<n>`) and making plans open from her door, as they do from Home
+  together now. On her side of the day (the morning for the early light, the afternoon for the quiet side) she's in her room, and
+  that's where you find her. Where Life can't put her there yet, the packet asks uma-platform for it ("Both apps:").
+- **A guest room,** for whoever's train is too late: after a supper, one of the table may stay. She's at the café first thing
+  the next morning. It's nobody's obligation, and nothing else follows from it.
+- **The words** are the pack's (`place/city-upstairs/<id>` for her room's look), and plain ones until it has them.
+
+## What upkeep adds
+
+What the city spends to keep running is [#366](https://github.com/luismlorenzana/uma-farm/issues/366)'s (power, lantern fuel
+and the budget's services), and how it's gathered is [#367](https://github.com/luismlorenzana/uma-farm/issues/367)'s (the city
+farm and the café's menu, the market, shifts, shops, and trade by train), both on uma-platform's shared stores
+([#463](https://github.com/luismlorenzana/uma-platform/issues/463)). Where they meet this page:
+
+- **A budget line draws on the budget** once #366 has one. Until then the council's vote is the whole of it.
+- **Standing is not money.** It's the city's mood, and nothing spends it but leaning on a seat.
+- **Her project, once open, is a place** #367's shops can staff, with her say over it (`games/farm/player.md`: never your
+  employee).
+- **The six effects** are where gathering feeds in: a supper the café makes from what was gathered, a lamp that burns the fuel
+  #366 counts.
+
+## Cheap to change
+
+| To change | Where, once it's built |
+|---|---|
+| Standing: where it starts, what moves it | `CITY.standing` in `packages/rules/world` |
+| Each project's ask and its days of work | `CITY.ask` and `CITY.work` |
+| The council's day, its contrary two and leaning | `CITY.council` |
+| What each effect does at each level | `CITY.effects`, read by the night's and the contests' numbers |
+| Which public work gives which effects | `WORKS` |
+| Each city's day | `CITY.days` |

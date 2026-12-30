@@ -38,7 +38,7 @@ No fight seats more than five a side, and each front has its own five and its ow
 
 **Which team.** Of the city's teams whose party chat you've had, the one with the most women free of the first front holds
 the second, the pack's first on a tie. In the M3 game that's usually your first team, without its Leader, so four of them.
-Choosing between teams yourself waits until there's more than one to choose from. **With nobody free,** the op is the first
+Choosing between teams yourself comes with the canon's three teams on the second front ([planned](#the-second-front-held-by-three-teams)). **With nobody free,** the op is the first
 front alone: the Leaders and her, as any chapter's named fight.
 
 ## How they link
@@ -63,6 +63,38 @@ losing").
 
 To the chapter's scene, once she's freed: won, everybody on both fronts as having fought, and each one's Spark as for any
 fight (a boss's for the first front, an ordinary fight's for the second). Life hears it once, when the op is put away.
+
+## Planned for M4
+
+From [the pillars review](pillars.md). Each packet sets its numbers here, in the same pull request as its code.
+
+### Both fronts fight with their bonds lit
+
+> [#368](https://github.com/luismlorenzana/uma-farm/issues/368). Found by the review: the op's two fronts start with no bonds,
+> because the module fills a fight's bonds from Life for a lone fight and a night, never for an op (`known` in
+> `packages/rules/battle/module.ts`).
+
+Every one of the ten on both fronts fights with her bond from Life, as in any other fight (the battle spec, "Bonds in a fight"):
+her lit perks, a Friend's follow-up, a Trusted pass that counts twice, Dating's lift, and True Love's Duo Bloom with your lantern.
+The Leaders' Spark is spent as a boss fight's, and the second front's as an ordinary fight's, as now.
+
+### The second front, held by three teams
+
+> [#372](https://github.com/luismlorenzana/uma-farm/issues/372), from the canon's `games/farm/power.md` ("Five a side, and
+> fronts": "three more teams holding the second") and `games/farm/homes.md` (the op). Until it's built, one team holds it, as
+> above.
+
+| | The rule |
+|---|---|
+| **Who** | Up to three of the city's teams whose party chat you've had, each without anybody already on the first front. You choose which and in what order before the op, from the most free first. With one team, it's one wave, as now |
+| **Waves** | The second front is one wave of her hollowborn for each team: an ordinary fight of three, coloured for the team that meets it. Win a wave and the next team steps in against the next, with the lantern where it was |
+| **Sent home there, cracked here** | Each foe sent home takes `0.15 ÷ waves` of the first front's mask, so three waves of three take off about what one wave does today |
+| **The route** | Cut only while the wave you're on is lost. Winning it back, or the next team stepping in, opens it again. Once every team's wave is lost, the front is lost, as now |
+| **Won** | Every wave won. Its teams fought; each one's Spark is spent as for an ordinary fight |
+
+The model's starting point, for the packet's tests: with three teams, a careful player who holds the second front first still wins
+at least two ops in three, and choosing the order (the team whose colours answer her hollowborn first) moves it more than having
+more teams does.
 
 ## Cheap to change
 
