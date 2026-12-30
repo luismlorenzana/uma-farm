@@ -19,6 +19,9 @@ export const PAGES = [
   { doc: 'world.md', page: 'world.html', title: 'The city' },
   { doc: 'night.md', page: 'night.html', title: 'The night and the road' },
   { doc: 'op.md', page: 'op.html', title: 'A city’s op' },
+  { doc: 'pillars.md', page: 'pillars.html', title: 'The four pillars, reviewed' },
+  { doc: 'city.md', page: 'city.html', title: 'Running the city' },
+  { doc: 'contests.md', page: 'contests.html', title: 'The festival contests' },
 ]
 
 const REPO = 'https://github.com/luismlorenzana/uma-farm/blob/main/'

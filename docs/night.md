@@ -304,7 +304,8 @@ Once the `base` chapter is done, the trip's screen has the base: its name from t
   (`games/farm/homes.md`), so the pack can name each job (`place/<city>-base/<job>`), and until it does they have these plain
   names.
 - **When all three are done,** its business is open. What the business then brings home to the city (`games/farm/homes.md`)
-  is later work.
+  is [running the city's](city.md#the-night-and-the-road-come-home), planned in
+  [#373](https://github.com/luismlorenzana/uma-farm/issues/373).
 - **Each team's evening:** for every team from that city whose party chat you've had, its `party/<n>/evening` chapter plays
   from the base, once the `base` chapter is done, where the canon puts it in Act II (`games/farm/index.md`). It plays as a
   chapter: its scene, then back to the trip.
@@ -333,6 +334,41 @@ Five things that make a night your own: what you do by day for it, and what you 
   the Mayor's errands do on the desk.
 - **The words** are the game's plain labels. A keepsake's name is the pack's (HR26), and until it has one, the screen says what
   the keepsake does.
+
+## Planned for M4
+
+From [the pillars review](pillars.md). Each packet sets its numbers here, in the same pull request as its code.
+
+### What you noticed by day
+
+> [#374](https://github.com/luismlorenzana/uma-farm/issues/374), from the battle spec's HR29 ("You meet a coven woman in public
+> and notice what she misses → you can answer her offer") and HR30, and the canon's `games/farm/homes.md` (each street half is a
+> coven's public face). Found by the review: the rules have the answer (`know`, and `noticed` in a fight's order), and nothing in
+> play ever sets it, so it never shows.
+
+- **Where you notice:** a street chapter's `objective` bout is its coven's public face ([a bout by day](#a-bout-by-day)). The
+  first street's coven is the city's outer one, and the second's its inner, as in [the covens' halves](#the-covens-halves).
+- **How:** win that bout reading four of its five rounds right, and you've noticed what that coven's women miss. A plain win
+  carries the chapter on, as now, and notices nothing. The bout can be tried again until you've noticed or moved on.
+- **What it does:** in any fight against one of that coven's women (her op on the first front, or the heart of her city's mirror)
+  her offer has the third answer, *I know what you lost*, once a fight: she's dazzled, with a third of that mask left (HR30).
+- **It's kept** in the save, by coven, for good. The words are the pack's: `foe/<slot>/lost/<n>`, which the story already writes for
+  her offer, says what you noticed.
+
+### The well's square, and the run
+
+> [#375](https://github.com/luismlorenzana/uma-farm/issues/375), from the battle spec's HR4, HR6 and HR30, and the canon's
+> `games/farm/foes.md` (ten covens). Found by the review: every night at the well ends against the same coven woman, a Storm
+> Herald (`masks` in `packages/rules/battle/encounters.ts`), and HR6's run is written and not built.
+
+- **A different coven each night.** The home crossing's square holds the rules' own coven woman, as now, and tonight's coven is
+  one of the ten, dealt from the night's seed, never last night's. She has her coven's rule, her rank's masks and one twist (the
+  foes' page), and her pane is her coven's colour.
+- **Her rank grows with the lantern:** a Lieutenant, two masks, until the lantern's rank 10; a Herald, three masks, from there.
+- **The run** (HR6: staying is greed, never a trap). Each lamp you've lit tonight without going home makes what you find better:
+  a thing on tonight's list brings the lantern 5 rank points more for each lamp lit before you found it, so 5, 10, 15 or 20. Going
+  home keeps everything, and the next night's run starts again.
+- **The well's page** names tonight's coven by its colour, so you can bring the five who answer her.
 
 ## What the story lane writes
 
