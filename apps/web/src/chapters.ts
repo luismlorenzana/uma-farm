@@ -1,5 +1,6 @@
 // docs/story.md. The journal is the save for chapters, including a scene finished just before closing the app.
 import { hasPlayed, heroinePiece, partyPiece, type Library, type Party, type StoryState } from '@luismlorenzana/uma-engine'
+import { nextOnTheRoad } from './road/arc'
 
 export const FIRST_DAY = 'story/first-day/scene'
 
@@ -53,4 +54,6 @@ export async function continueOpening(library: Library, story: StoryState) {
     const party = (await library.find(partyPiece(Number(chat[1])), 'party'))?.data
     if (party) return together(library, story, party)
   }
+  // A chapter on the road plays its scenes one after another (docs/night.md, "A city's arc").
+  return nextOnTheRoad(library, story)
 }

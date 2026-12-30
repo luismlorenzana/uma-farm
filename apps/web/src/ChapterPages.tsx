@@ -8,6 +8,7 @@ import './chapters.css'
 import { readyFor } from './days/House'
 import { Desk, Throw, LongDate } from './days/Town'
 import type { RpgState } from '@farm/rules/battle'
+import type { RoadState } from '@farm/rules/road'
 import { waiting } from './night/team'
 import { WORDS as NIGHT } from './night/words'
 
@@ -122,6 +123,9 @@ export function Day({ Home }: { Home: ComponentType }) {
           const notice: LifeCommand = { type: 'life/taught', word: 'house/' + last.heroine }
           if (session.send(notice).ok) { go('house'); return }
         }
+        // On a trip you're on the road until you take the train home (docs/night.md, "The road").
+        const trip = (session.view().save?.state['road'] as RoadState | undefined)?.trip
+        if (trip) { go(`road/${trip}`); return }
         setChecked(story)
         return
       }

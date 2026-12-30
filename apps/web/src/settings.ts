@@ -3,6 +3,7 @@ import type { Extension, GameWords } from '@luismlorenzana/uma-engine/react'
 import { lifeWith } from '@luismlorenzana/uma-life/react'
 import city from './city/extension'
 import night from './night/extension'
+import road from './road/extension'
 import { createElement } from 'react'
 
 export const GAME = 'farm'
@@ -50,4 +51,4 @@ const chapters: Extension = {
   screens: [{ path: 'house', title: 'Home together', menu: false, load: () => import('./days/House') },
     { path: 'chapters', title: 'Chapters', menu: false, load: () => import('./ChapterPages') }],
 }
-export const EXTENSIONS: readonly Extension[] = [days, chapters, city, night, ...Object.values(battle).map((file) => file.default), look, standIns]
+export const EXTENSIONS: readonly Extension[] = [days, chapters, city, night, road,...Object.values(battle).map((file) => file.default), look, standIns]
