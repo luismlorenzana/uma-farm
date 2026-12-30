@@ -1,8 +1,8 @@
 // A city's op on two fronts (docs/op.md): one lantern, one Light, and what falls on one front shows on the other.
 import { describe, expect, it } from 'vitest'
-import { FIVE, order } from '../sim/five'
+import { bond, FIVE, order } from '../sim/five'
 import { careful } from '../sim/players'
-import type { Fight } from './battle'
+import { canDuo, type Fight } from './battle'
 import { applyRpg, rpg, startRpg, type RpgCommand, type RpgState } from './module'
 import { NUMBERS } from './numbers'
 import { link } from './op'
@@ -106,5 +106,22 @@ describe('what Life hears', () => {
     const report = (heard[0] as Extract<GameEvent, { type: 'battle/done' }>).report
     expect(report.fought).toEqual(expect.arrayContaining([...FIVE.map(one => one.id), ...second.map(one => one.id)]))
     expect(report.barSpent['gale-2']).toBe(NUMBERS.spark.fight); expect(report.barSpent['gale']).toBeGreaterThanOrEqual(NUMBERS.spark.boss)
+  })
+  it('lights both fronts from Life: a friend follows up on each, and a True Love can strike with your lantern on each', () => {
+    // docs/op.md, "Both fronts fight with their bonds lit". Whatever the command says, the bonds are Life's.
+    const life: Module<null, { type: 'life/none' }> = { id: 'life', version: 1, start: () => null, apply: state => ({ state }), bond: (_, her) => bond(her, 4) }
+    const rules = createRules('farm', [story, life, rpg]), send = (now: ReturnType<typeof rules.begin>, command: RpgCommand) => rules.send(now, command as never, 1)
+    let save = rules.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0004', seed: 1, at: 0 })
+    const second = FIVE.map(one => ({ ...one, id: `${one.id}-2` }))
+    save = send(save, { type: 'rpg/op', of: OF, first: order('masks'), second: order(N.second, { heroes: second, party: second.map(one => one.id) }) })
+    const mine = () => save.state.rpg as RpgState, lit = (fight: Fight) => fight.heroes.every(one => one.perks.friend && one.perks.trueLove)
+    expect(lit(mine().fight!.now)).toBe(true); expect(lit(mine().op!.away.now)).toBe(true)
+    const finish = () => { while (!mine().fight!.now.over) save = send(save, { type: 'rpg/move', move: careful()(mine().fight!.now) }); return mine().fight!.now.moments.map(one => one.kind) }
+    save = send(save, { type: 'rpg/carry' })
+    // Three hollowborn fall before anybody's Colour fills, so here it's enough that a full one could go with you.
+    expect(mine().fight!.now.heroes.every(one => canDuo({ ...one, ring: 100 }))).toBe(true)
+    const theirs = finish(); save = send(save, { type: 'rpg/leave' })
+    const leaders = finish()
+    expect(theirs).toContain('followed-up'); expect(leaders).toEqual(expect.arrayContaining(['followed-up', 'duo-bloom']))
   })
 })

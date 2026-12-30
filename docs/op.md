@@ -70,13 +70,15 @@ From [the pillars review](pillars.md). Each packet sets its numbers here, in the
 
 ### Both fronts fight with their bonds lit
 
-> [#368](https://github.com/luismlorenzana/uma-farm/issues/368). Found by the review: the op's two fronts start with no bonds,
-> because the module fills a fight's bonds from Life for a lone fight and a night, never for an op (`known` in
-> `packages/rules/battle/module.ts`).
+> **Built** in [#368](https://github.com/luismlorenzana/uma-farm/issues/368). The review found the op's two fronts started with
+> no bonds: the module filled a fight's bonds from Life for a lone fight and a night, never for an op. Now `known` in
+> `packages/rules/battle/module.ts` fills both fronts' too.
 
 Every one of the ten on both fronts fights with her bond from Life, as in any other fight (the battle spec, "Bonds in a fight"):
 her lit perks, a Friend's follow-up, a Trusted pass that counts twice, Dating's lift, and True Love's Duo Bloom with your lantern.
-The Leaders' Spark is spent as a boss fight's, and the second front's as an ordinary fight's, as now.
+The Leaders' Spark is spent as a boss fight's, and the second front's as an ordinary fight's, as before. `op.test.ts` plays an op
+with everybody at True Love: a friend follows up on both fronts, the Leaders strike a Duo Bloom, and a full Colour on the second
+front could too.
 
 ### The second front, held by three teams
 
