@@ -2,6 +2,7 @@
 // button that isn't there until it's useful.
 import { afterEach, expect, it } from 'vitest'
 import { NO_LINES } from './lines'
+import { WORDS } from './words'
 import { bond, table, type Who } from './testing'
 
 let at: ReturnType<typeof table>
@@ -70,6 +71,15 @@ it('talks one of them round, and takes its glass home', async () => {
   await at.click(at.find('.hw-deal [data-do=kind]')); expect(at.find('.hw-thanks').textContent).toContain('All right, then')
   const { element } = at.now().foes.find((foe) => foe.id === 'big')!
   await at.click(at.find('.hw-deal [data-do=glass]')); expect(at.now().panes).toContain(element); expect(at.now().foes.find((foe) => foe.id === 'big')!.health).toBe(0); expect(at.has('.hw-deal')).toBe(false)
+})
+it('calls a region\'s lost thing by its kind, says what it does, and talks in its kind\'s own words (docs/foes.md, "The kinds")', async () => {
+  const lines = { ...NO_LINES, named: (kind: string) => `The ${kind}s`, asks: (_mood: string, _thing: string, kind?: string) => `Spoken by a ${kind}.` }
+  at = table('chain', { region: 'tide-dream', seed: 2 }, { blooms: 3, lines: lines as typeof NO_LINES })
+  at.moment('ada', (fight) => { Object.assign(fight, { offer: true, again: true, line: ['bel'] }); for (const foe of fight.foes) foe.dazzled = true }); await at.draw()
+  const foe = at.now().foes[0]!, tag = at.find(`.hw-tag [data-foe="${foe.id}"]`)
+  expect(foe.kind).toBeTruthy(); expect(tag.getAttribute('aria-label')).toContain(`The ${foe.kind}s`); expect(tag.dataset['about']).toContain(WORDS.habits[foe.kind!])
+  await at.click(at.find('[data-do=ask]')); await at.click(at.foe(foe.id))
+  expect(at.find('.hw-deal').textContent).toContain(`Spoken by a ${foe.kind}.`)
 })
 it('startles them if you say the wrong thing, and shows you what it was like', async () => {
   await cornered('cross'); await at.click(at.find('[data-do=ask]')); await at.click(at.foe('small')); await at.click(at.find('.hw-deal [data-do=kind]'))

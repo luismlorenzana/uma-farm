@@ -123,6 +123,15 @@ export const WORDS = {
     },
   },
   thing: { umbrella: 'Lost umbrella', suitcase: 'Lost suitcase', clock: 'Lost clock', herald: 'Coven woman' },
+  /** What each kind of lost thing does, when you hold a finger on it (docs/foes.md, "The kinds"). Its name is the pack's. */
+  habits: {
+    blocker: 'It stands in front of whichever of them is weakest.', relay: 'It hands its turn on: the next of them moves sooner.', tempo: 'It hits harder every move it keeps its feet. Knock it down to break its time.',
+    flanker: 'It looks past whoever’s in front, at somebody nobody’s covering.', sapper: 'It hits softly, and takes Breath.', drainer: 'Every move it takes a little of the lantern’s Light.',
+    mender: 'It mends whichever of them is most hurt.', slower: 'Whoever it hits moves later.', swinger: 'It winds up at the lantern, then lands it.', pair: 'They come in twos. Knock one down and the other gets brighter.',
+    marker: 'It picks one of you and keeps on at her. Stand in front of her.', breaker: 'Whoever stands in front of its blow takes more after.', sweeper: 'Its hit catches two of you, softer.',
+    dimmer: 'Whoever it hits hits softer.', stalker: 'It goes for whoever last held the light.', leech: 'It takes Breath, and a little of the lantern’s Light.',
+  } satisfies Record<rpg.KindId, string>,
+  kinds: { called: 'Called' },
   /** A city's op on two fronts (docs/op.md). */
   op: { title: 'Two fronts', leaders: 'The Leaders', team: 'Your team', here: 'The lantern', held: 'Held', fallen: 'Fallen back', cut: 'The way between is cut', carry: 'Carry the lantern' },
   root: 'Root',

@@ -31,7 +31,8 @@ pnpm --filter @farm/rules figure      # draws docs/pages/regions.svg, the map of
 | `glass.ts` | The forty panes, the ninety a freed woman can give you, how many the lantern holds, and melting (HR18) |
 | `encounters.ts` | Which foes are in which fight, coloured by who's meant to answer them (HR31, HR33) |
 | `meetings.ts` | Which fight a story means by its name, and in how many parts |
-| `regions.ts` | The Hollow's seven regions, each three streets and a heart with its own rank, and what's in a street tonight (HR1, HR4) |
+| `regions.ts` | The Hollow's seven regions, each three streets and a heart with its own rank and its kinds of lost thing, and what's in a street tonight (HR1, HR4) |
+| `kinds.ts` | The sixteen kinds of lost thing: each one's plan, habit, mood and stand-in picture (docs/foes.md, "The kinds") |
 | `streets.ts` | What can stand in a street, and how a lost thing notices, chases and gives up (HR2, HR3) |
 | `night.ts` | What carries from fight to fight, the lamps, camp, and going home (HR3–HR7, [docs/night.md](../../docs/night.md)) |
 | `op.ts` | A city's op on two fronts: one lantern carried between them, one Light, and the links ([docs/op.md](../../docs/op.md)) |

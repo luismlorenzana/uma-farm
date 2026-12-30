@@ -34,7 +34,8 @@ describe('how a fight starts', () => {
   it('lets them go first when they catch you, and the lantern feels it', () => {
     const { night, fight } = meet(down(), 'caught')
     expect(night!.light.now).toBe(NIGHT.light - NIGHT.caught)
-    const acted = fight!.now.events.filter(event => 'by' in event).map(event => (event as { by: string }).by)
+    // A kind that shelters says so with who it is, not by whom.
+    const acted = fight!.now.events.flatMap(event => ('by' in event ? [(event as { by: string }).by] : event.is === 'shelter' ? [event.who] : []))
     expect(new Set(acted).size).toBe(fight!.now.foes.length)
   })
 })

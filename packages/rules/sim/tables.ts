@@ -3,6 +3,7 @@
 import { costOf, standing, wouldDazzle, type Fight, type HeroSpec, type Move, type Order } from '../battle/battle'
 import { RANKS, type Rank } from '../battle/covens'
 import { ELEMENTS, FLOURISHES, PARTS, PETALS, type Element, type Petal } from '../battle/elements'
+import { REGION_IDS, type RegionId } from '../battle/regions'
 import { fighterOf } from '../battle/sheets'
 import { bond, cast, FIVE, order, panesFor, seeded } from './five'
 import { careful, colours, strikes, type Player } from './players'
@@ -102,6 +103,14 @@ export function flourishes(runs: number): Record<string, number> {
   return Object.fromEntries(PARTS.flatMap(part => FLOURISHES[part].map(flourish => [flourish, across(one => (one.part === part ? { ...one, flourish } : plainly(one)), runs)[1] - base] as const)))
 }
 
-export const TABLES = { first, five, evenings, talking, night, hers, teams, covens, beside } satisfies Record<string, (runs: number) => Table>
+/** Each region's own kinds, a whole night through at its rank (docs/foes.md, "The kinds"): reaching its heart by care, the Light
+ * that's left, and reaching it on the five's own colours alone. */
+export const REGION_NAMES: Record<RegionId, string> = { well: 'The home crossing’s', 'storm-steel': 'Storm and Steel’s city', 'tide-dream': 'Tide and Dream’s city', 'flame-radiance': 'Flame and Radiance’s city', 'shade-frost': 'Shade and Frost’s city', 'gale-thorn': 'Gale and Thorn’s city', deep: 'The deep' }
+const regions = (runs: number): Table => Object.fromEntries(REGION_IDS.map(region => {
+  const kept = nights(careful(), runs, undefined, {}, region), own = nights(colours(), runs, undefined, {}, region)
+  return [REGION_NAMES[region], [pct(kept.reach), kept.light, pct(own.reach)]]
+}))
+
+export const TABLES = { first, five, evenings, talking, night, hers, teams, covens, beside, regions } satisfies Record<string, (runs: number) => Table>
 /** How many times the page says each was tried. */
-export const RUNS: Record<keyof typeof TABLES, number> = { first: 2000, five: 400, evenings: 250, talking: 150, night: 150, hers: 20, teams: 40, covens: 20, beside: 10 }
+export const RUNS: Record<keyof typeof TABLES, number> = { first: 2000, five: 400, evenings: 250, talking: 150, night: 150, hers: 20, teams: 40, covens: 20, beside: 10, regions: 100 }

@@ -6,6 +6,7 @@ import type { Lead } from './covens'
 import type { FoeSpec } from './encounters'
 import { elementOf, type Pane } from './glass'
 import { NUMBERS as N, type Difficulty } from './numbers'
+import type { RegionId } from './regions'
 
 export interface HeroSpec { id: string; element: Element; style: Style; part: Part; habit: Habit; health: number; power: number; pace: number; breath: number; flourish?: Flourish; petals?: Petal[]; keepsakes?: Keepsake[] }
 /** The lifts and drops on somebody, and how many of her own turns each has left. */
@@ -59,6 +60,8 @@ export interface Foe extends FoeSpec {
   footing: boolean
   /** Whether she'll look past whoever's in front, once. */
   sly: boolean
+  /** Who a lost thing that calls has called, and keeps on at. */
+  called?: string | null
   /** Who a shelter stands in front of. */
   covers: string | null
   states: States
@@ -158,6 +161,9 @@ export type FightEvent =
   | { is: 'floored'; who: string }
   | { is: 'foe-again'; who: string }
   | { is: 'dark'; amount: number; left: number }
+  /** A lost thing's habit (docs/foes.md, "The kinds"): it took Light from the lantern, or it called one of them. */
+  | { is: 'drain'; by: string; amount: number; left: number }
+  | { is: 'called'; who: string; at: string }
   | { is: 'guttered'; who: string }
   | { is: 'won' }
   | { is: 'lost'; why: 'lantern' | 'guttered' }
@@ -225,6 +231,8 @@ export interface Order extends BattleOrder {
   leads?: Lead[]
   /** Your lantern's rank, and the rank of the place you're in. Left out, they're the same. */
   rank?: number; depth?: number
+  /** The region of the Hollow it's in, whose kinds of lost thing walk its streets. Left out, the home crossing's. */
+  region?: RegionId
   /** How it started, out on the street: you startled them, or they caught you from behind (HR3). Otherwise pace decides. */
   start?: 'flash' | 'caught'
   /** The lantern's Light and everybody's health, when the night began before this fight. */

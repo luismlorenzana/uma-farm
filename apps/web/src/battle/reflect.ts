@@ -101,6 +101,8 @@ export function reflect(view: Fight, event: rpg.FightEvent, now: Fight): Fight {
     case 'footing': return foe(event.who, { footing: false })
     case 'sly': return foe(event.who, { aim: event.at })
     case 'shelter': return moved(event.who, foe(event.who, { covers: event.whom }))
+    case 'drain': return light(event.left)
+    case 'called': return foe(event.who, { called: event.at, aim: event.at })
     case 'flourish': return event.which === 'hums' || event.which === 'pickpocket' ? brighter(rpg.NUMBERS.flourish[event.which], breath()) : breath()
     case 'keepsake': return event.which === 'lamplight' ? brighter(rpg.NUMBERS.keepsake.lamplight) : breath()
     case 'again': return { ...view, again: true }

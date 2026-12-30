@@ -26,7 +26,9 @@ const wanders = (random: () => number): Player => (fight) => {
 }
 
 describe('the picture', () => {
-  const fights: [string, Partial<rpg.Order>][] = [['five', {}], ['chain', {}], ['hunt', {}], ...rpg.ELEMENTS.flatMap((coven): [string, Partial<rpg.Order>][] => (['lieutenant', 'herald'] as const).map((rank, i) => [`${coven} ${rank}`, { leads: [{ slot: 'x', coven, rank, twist: rpg.TWISTS[(rpg.ELEMENTS.indexOf(coven) + i) % rpg.TWISTS.length]! }] }]))]
+  // Each region's street fights, with its own kinds of lost thing (docs/foes.md, "The kinds").
+  const regions = rpg.REGION_IDS.flatMap((region): [string, Partial<rpg.Order>][] => (['chain', 'glass'] as const).map((id) => [`${region} ${id}`, { encounter: id, region }]))
+  const fights: [string, Partial<rpg.Order>][] = [['five', {}], ['chain', {}], ['hunt', {}], ...regions, ...rpg.ELEMENTS.flatMap((coven): [string, Partial<rpg.Order>][] => (['lieutenant', 'herald'] as const).map((rank, i) => [`${coven} ${rank}`, { leads: [{ slot: 'x', coven, rank, twist: rpg.TWISTS[(rpg.ELEMENTS.indexOf(coven) + i) % rpg.TWISTS.length]! }] }]))]
   it.each(fights)('ends each step where the rules do: %s', (name, more) => {
     const seen = new Set<string>()
     for (let run = 0; run < 14; run++) {

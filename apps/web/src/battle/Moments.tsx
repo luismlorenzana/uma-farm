@@ -22,7 +22,7 @@ export const Offer = ({ canAsk, says, onMove, onAsk }: { canAsk: boolean; says: 
 export function Asking({ view, onMove }: { view: rpg.Fight; onMove: Go }) {
   const { lines, face } = useTable(), names = useNames(), foe = view.foes.find((one) => one.id === view.asking!.foe)!, { step } = view.asking!, hint = rpg.whisper(view), thing = foe.thing === 'herald' ? 'umbrella' : foe.thing
   // What it said stays said while you're choosing.
-  const says = useMemo(() => lines.asks(foe.mood, thing), [lines, foe.mood, thing]), answers = useMemo(() => lines.answers(foe.mood), [lines, foe.mood]), well = useMemo(() => lines.takes(foe.mood, true), [lines, foe.mood])
+  const says = useMemo(() => lines.asks(foe.mood, thing, foe.kind), [lines, foe.mood, thing, foe.kind]), answers = useMemo(() => lines.answers(foe.mood, foe.kind), [lines, foe.mood, foe.kind]), well = useMemo(() => lines.takes(foe.mood, true, foe.kind), [lines, foe.mood, foe.kind])
   if (step === 'thanks') return <section className="hw-deal hw-thanks"><p><b>{WORDS.thing[foe.thing]}</b>{well}</p>
     {rpg.hasGlass(view) && <button type="button" data-do="glass" onClick={() => onMove({ do: 'thanks', pick: 'glass' })}><b>{paneName(foe.element)}</b><i style={hue(foe.element)}><Mark element={foe.element} /></i></button>}
     <button type="button" data-do="light" onClick={() => onMove({ do: 'thanks', pick: 'light' })}><b>{W.herLight}</b><span>+{rpg.NUMBERS.ask.light} {W.light}</span></button>
