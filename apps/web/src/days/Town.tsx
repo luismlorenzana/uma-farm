@@ -1,9 +1,10 @@
 // docs/life.md. The day and its overlays share Life's one clock.
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import { placeOf, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
-import { useState } from 'react'
+import { DatePicker, useLife } from '@luismlorenzana/uma-life/react'
+import { useRef, useState } from 'react'
 import { matterFor, streetSign, WORKS } from './projects'
-import { earlyDates, startEarly } from './early'
+import { earlyDates } from './early'
 import './town.css'
 
 export function Desk({ life }: { life: LifeState }) {
@@ -30,20 +31,25 @@ export function Desk({ life }: { life: LifeState }) {
 
 /** On her shift, a date can start right where you found her. A day off takes the same two parts. */
 export function LongDate({ life, her }: { life: LifeState; her: string }) {
-  const { send, go, place } = useGame()
-  const options = earlyDates(life, her)
-  const first = options[0]
-  if (!first) return null
+  const { go, place } = useGame()
+  const [open, setOpen] = useState(false)
+  const picker = useRef<HTMLDialogElement>(null)
+  if (!earlyDates(life, her).length) return null
   const where = placeOf(life, 'farm', her)
-  const work = where.doing === 'work'
-  const date = (work && options.find((d) => d.kind === 'hands')) || first
-  const begin = () => {
-    const command = startEarly(life, her, date.n)
-    if (command && send(command).ok) go('home')
-  }
-  return <button type="button" className="ue-button fm-shift" onClick={begin}>
-    {work ? 'Work date' : 'Start early'} · {place(where.spot)?.name ?? 'Here'}
-  </button>
+  return <>
+    <button type="button" className="ue-button fm-shift" aria-haspopup="dialog" onClick={() => { setOpen(true); picker.current?.showModal() }}>
+      {where.doing === 'work' ? 'Work date' : 'Start early'} · {place(where.spot)?.name ?? 'Here'}
+    </button>
+    <dialog ref={picker} className="fm-early" aria-label="Start early" onClose={() => setOpen(false)}>
+      <button className="ue-button" type="button" onClick={() => picker.current?.close()}>Back</button>
+      {open && <EarlyPicker key={her} her={her} onBegin={() => go('home')} />}
+    </dialog>
+  </>
+}
+
+function EarlyPicker({ her, onBegin }: { her: string; onBegin: () => void }) {
+  const it = useLife()
+  return <div className="ul-card"><DatePicker it={it} her={her} early onBegin={onBegin} /></div>
 }
 
 /** The first stop is a friendly throw. Any score takes the same stop. Life handles the stalls and shared dusk. */

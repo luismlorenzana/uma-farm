@@ -1,5 +1,5 @@
 // Only the offline phone walk imports this pack. A week in an established relationship is possible from day one here.
-import { buildPack, memoryFiles, type Piece, type Step } from '@luismlorenzana/uma-engine'
+import { DATE_LOOKS, buildPack, memoryFiles, type ArtLayer, type Piece, type Step } from '@luismlorenzana/uma-engine'
 import { farmLife } from '../src/days/projects.ts'
 import { STRANGER } from '@luismlorenzana/uma-life'
 import { openingPieces } from '../src/opening.ts'
@@ -17,6 +17,12 @@ export const household = {
 }
 
 const her = 'sample-heroine', path = `heroine/${her}`
+// A transparent test pixel with a different URL fragment for each synthetic choice.
+export const dateLayer: ArtLayer = {
+  source: 'authored',
+  find: (_, slot) => slot.kind === 'splash' && slot.subject === her && DATE_LOOKS.some(group => group === slot.look)
+    ? { width: 1, height: 1, url: 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=#' + slot.look } : undefined,
+}
 function scene(id: string, title: string, steps: Step[]): Piece {
   return { id, kind: 'scene', source: 'stand-in', heroine: her, data: { title, place: 'here', cast: [her], steps } }
 }
@@ -60,6 +66,19 @@ export async function openingPack() {
       ]), heroine: id },
       { ...scene(prefix + '/ending', 'One more key', [{ narrate: 'We share a drawer.' }, { earn: 'ending' }]), heroine: id },
     )
+  }
+  // Numeric selectors run backwards here. Every look has the same activity kind.
+  const firstDate = path + '/date/1'
+  const sample = pieces.filter(p => p.id === firstDate || p.id.startsWith(firstDate + '/'))
+  for (const [i, dateLook] of DATE_LOOKS.entries()) {
+    const n = DATE_LOOKS.length - i
+    for (const piece of sample) {
+      const id = piece.id.replace(firstDate, path + '/date/' + n)
+      if (n === 1) {
+        if (piece.kind === 'date') piece.data = { ...piece.data, dateLook }
+      } else if (piece.kind === 'date') pieces.push({ ...piece, id, data: { ...piece.data, dateLook } })
+      else pieces.push({ ...piece, id })
+    }
   }
   const { ref, files } = await buildPack({ game: 'farm', source: 'stand-in', release: 'sample-week', pieces })
   return { ref, files, read: memoryFiles(files) }

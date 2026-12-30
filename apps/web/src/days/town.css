@@ -3,6 +3,13 @@
 .fm-paper article { display: grid; gap: .7em; padding: 1.2em; background: var(--ue-panel); border: 1px solid var(--ue-panel-edge, var(--ue-line)); max-width: 70%; text-align: center; }
 .fm-pegs { display: flex; flex-wrap: wrap; justify-content: center; gap: .5em; }
 .fm-paper button, .ue-root .fm-shift { min-height: 44px; }
+.fm-early { position: absolute; inset: 0; margin: auto; width: min(52em, 100%); height: 100%; max-width: 100%; max-height: 100%; border: 0; padding: 0; background: var(--ue-panel); color: var(--ue-ink); }
+.fm-early::backdrop { background: #171010a8; }
+.fm-early > button { position: absolute; top: max(.4em, var(--inset-top)); left: var(--edge-x, 16px); min-height: 44px; }
+.fm-early .ul-card { inset: calc(max(.4em, var(--inset-top)) + 48px) var(--edge-x, 16px) var(--edge-y, 12px); width: auto; flex-direction: row; }
+.fm-early .ul-card .ul-card-art { width: 42%; height: 100%; }
+.fm-early .ul-card > div:last-child { flex: 1; min-width: 0; overflow: auto; }
+.fm-early .ul-kinds button { min-height: 44px; overflow-wrap: anywhere; }
 .fm-shift { position: absolute; z-index: 3; left: var(--edge-x, 16px); bottom: var(--edge-y, 12px); max-width: 32%; }
 .cy[data-daywalk] .cy-tools { left: 31%; right: 27%; justify-content: center; }
 .ue-root .cy[data-daywalk] .cy-tools button { padding-inline: .74em; min-width: 44px; }

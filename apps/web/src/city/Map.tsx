@@ -1,6 +1,6 @@
 // The whole city on one sheet of paper: five quarters, your house and the station, one tap from any of them to any other. Each says who
 // you know there at this time of day, and what its farm sent in.
-import { calendarOf } from '@luismlorenzana/uma-life'
+import { calendarOf, seasonalLook } from '@luismlorenzana/uma-life'
 import { cartsOn, QUARTERS, quarterOf, type PlaceId } from '@farm/rules/world'
 import { Picture, useLayer } from '@luismlorenzana/uma-engine/react'
 import type { InTheCity } from './City'
@@ -22,7 +22,7 @@ export function CityMap({ it, at, onGo, onClose }: { it: InTheCity; at: PlaceId;
           <button key={quarter} type="button" className="cy-quarter" data-of={quarter} data-here={quarterOf(at) === quarter || undefined} data-later={later || undefined} autoFocus={quarterOf(at) === quarter} onClick={() => onGo(quarter)}
             aria-label={`${name(quarter)}. ${known.length ? WORDS.here(known) : WORDS.nobody}`}>
             <b>{name(quarter)}</b>
-            <span className="cy-faces">{there.slice(0, FACES).map((p) => (p.known ? <i key={p.heroine} data-wants={p.wants || undefined}><Picture slot={{ kind: 'expression', subject: p.heroine }} /></i> : <i key={p.heroine} data-new>?</i>))}{there.length > FACES && <small>+{there.length - FACES}</small>}{!there.length && <small>{WORDS.nobody}</small>}</span>
+            <span className="cy-faces">{there.slice(0, FACES).map((p) => (p.known ? <i key={p.heroine} data-wants={p.wants || undefined}><Picture slot={{ kind: 'expression', subject: p.heroine, look: seasonalLook(life, p.heroine) }} /></i> : <i key={p.heroine} data-new>?</i>))}{there.length > FACES && <small>+{there.length - FACES}</small>}{!there.length && <small>{WORDS.nobody}</small>}</span>
             <small>{streetSign(life, quarter) ?? (later && there.length ? WORDS.later : WORDS.brings(WORDS.goods[carts[quarter]], farm(quarter)))}</small>
           </button>
         )
