@@ -86,7 +86,7 @@ export function openingPieces(): Piece[] {
     ...sample.filter((one) => one.id !== MET).map((one) => one.id === `person/${HER}`
       ? piece(one.id, 'person', { ...(one.data as object), element: 'radiance', party: 1 }) : one),
     ...neighboursOf(met),
-    piece('calendar/year', 'calendar', { ...calendarOf('farm'), festivals: [{ id: 'sample-fair', name: 'Ticket fair', season: 0, day: 6 }] }),
+    piece('calendar/year', 'calendar', { ...calendarOf('farm'), festivals: [{ id: 'sample-fair', name: 'Ticket fair', season: 0, day: 6 }, { id: 'sample-cup', name: 'Ribbon cup', season: 0, day: 14 }] }),
     piece('story/first-day/scene', 'scene', { ...met, title: 'First day', steps: met.steps.slice(0, 1) }),
     piece(`heroine/${HER}/opening-1`, 'scene', { ...met, steps: met.steps.slice(1, at) }, HER),
     piece(`heroine/${HER}/opening-2`, 'scene', { ...met, title: 'The bell', steps: [...FIGHT, ...met.steps.slice(at)] }, HER),
