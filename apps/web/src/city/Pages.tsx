@@ -38,6 +38,8 @@ function Rooms({ it, onClose }: { it: InTheCity; onClose: () => void }) {
       const side = town.rooms?.[id], home = side && life.part === homePart(side)
       return <li key={id}><b>{her(id)}</b>
         {side ? <><small>{WORDS.rooms[side]} · {home ? WORDS.rooms.in : WORDS.rooms.out}</small>
+          {/* In her room on her side of the day, Life has her there, so a visit is an ordinary one (docs/city.md, "Your house"). */}
+          {home && town.homes?.[id] && <button type="button" className="ue-button" data-do="visit" onClick={() => go(`life/visit/${id}`)}>{WORDS.rooms.visit}</button>}
           <button type="button" className="ue-button" data-do="plans" onClick={() => go(`life/her/${id}`)}>{WORDS.rooms.plans}</button></>
           : <><small>{WORDS.rooms.choose}</small>{SIDES.map((one) => <button key={one} type="button" className="ue-button" data-side={one} onClick={() => choose(id, one)}>{WORDS.rooms[one]}</button>)}</>}
       </li>

@@ -6,7 +6,7 @@ import { BELT, carried, CITY, cropOf, dealKind, DIALS, dimmed, GATHER, isCouncil
 import { ready, type StoresConfig, type StoresState } from '@luismlorenzana/uma-life'
 import { useRef, useState } from 'react'
 import { farmId, packId } from '../city/who'
-import { cityOf, deskMatter, KIND_WORDS, WORKS, type Ribbon, type Sit, type Town } from './projects'
+import { AT_HOME, cityOf, deskMatter, KIND_WORDS, WORKS, type Ribbon, type Sit, type Town } from './projects'
 import { earlyDates } from './early'
 import './town.css'
 
@@ -138,6 +138,21 @@ function matterWords(matter: Matter, quarterName: (q: Quarter) => string, herNam
   }
   const [a, b] = matter.quarters
   return { title: 'Two quarters, one request', ask: 'Who gets it?', answers: [{ label: quarterName(a), note: '' }, { label: quarterName(b), note: '' }], see: (choice: 0 | 1) => matter.quarters[choice] }
+}
+
+/** After supper, the guest room for whoever's train is too late (docs/city.md, "Your house"): one of the table stays, and she's at the
+ * café first thing in the morning. Nobody's obligation, and nothing else follows from it. */
+export function GuestRoom({ life }: { life: LifeState }) {
+  const { send, person } = useGame(), [why, setWhy] = useState<string>()
+  const night = life.evening, stayed = (life as Town).stayed
+  if (night?.as !== 'supper' || life.part !== 'evening') return null
+  const table = [...night.with, ...(night.guest ? [night.guest] : [])], name = (id: string) => person(id)?.short ?? person(id)?.name ?? ''
+  if (stayed?.day === life.day + 1) return <p className="ue-button fm-guest" role="status">{name(stayed.heroine)} has the guest room tonight</p>
+  const offer = (heroine: string) => { const command: LifeCommand = { type: 'life/stayed', heroine, ...AT_HOME }, reply = send(command); setWhy(reply.ok ? undefined : reply.reason) }
+  return <div className="fm-guest" role="group" aria-label="The guest room">
+    {table.map((id) => <button key={id} type="button" className="ue-button" data-do="guest" onClick={() => offer(id)}>Offer {name(id)} the guest room</button>)}
+    {why && <p role="alert">{why}</p>}
+  </div>
 }
 
 /** On her shift, a date can start right where you found her. A day off takes the same two parts. */

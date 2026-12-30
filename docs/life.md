@@ -58,8 +58,9 @@ See `pages/bonds.md` and `pages/index.md`.
 
 `bonds.test.ts` holds this table's numbers to the code.
 
-**Not yet:** a married woman at home on her side of the day, and a supper guest who stays the night
-([#392](https://github.com/luismlorenzana/uma-farm/issues/392)), now that Life places them (uma-life 5.9).
+**At home:** a married woman is in her room on her side of the day, found there for an ordinary visit, and after supper one of
+the table can take the guest room ([#392](https://github.com/luismlorenzana/uma-farm/issues/392), on uma-life 5.9's placement;
+[your house](city.md#your-house)). Held by `home.test.ts`.
 
 ## The Farm's own
 
