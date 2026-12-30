@@ -178,7 +178,7 @@ How each region's kinds play, a whole night through at the region's own rank, 10
 | **The deep**: `leech`, `marker`, `drainer`, `stalker` | Always | 66 | 26% |
 
 A lantern at a region's rank carries more glass and her fourth skill as it climbs, so these aren't a ladder. How the ranks climb
-over a whole campaign is [#351](https://github.com/luismlorenzana/uma-farm/issues/351)'s.
+over a whole campaign is on [the battle spec, "Growing"](rpg/definition.md#growing).
 
 ### What asking gets you
 

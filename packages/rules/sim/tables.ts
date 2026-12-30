@@ -3,7 +3,9 @@
 import { costOf, standing, wouldDazzle, type Fight, type HeroSpec, type Move, type Order } from '../battle/battle'
 import { RANKS, type Rank } from '../battle/covens'
 import { ELEMENTS, FLOURISHES, PARTS, PETALS, type Element, type Petal } from '../battle/elements'
-import { REGION_IDS, type RegionId } from '../battle/regions'
+import { NUMBERS as N } from '../battle/numbers'
+import { REGION_IDS, REGIONS, type RegionId } from '../battle/regions'
+import { campaign } from './campaign'
 import { fighterOf } from '../battle/sheets'
 import { bond, cast, FIVE, order, panesFor, seeded } from './five'
 import { careful, colours, strikes, type Player } from './players'
@@ -111,6 +113,20 @@ const regions = (runs: number): Table => Object.fromEntries(REGION_IDS.map(regio
   return [REGION_NAMES[region], [pct(kept.reach), kept.light, pct(own.reach)]]
 }))
 
-export const TABLES = { first, five, evenings, talking, night, hers, teams, covens, beside, regions } satisfies Record<string, (runs: number) => Table>
+/** One save through a whole campaign (the battle spec, "Growing"): each region's rank, the night you first go down there, and
+ * your lantern's rank as you do. */
+const campaigns = (runs: number) => Array.from({ length: runs }, (_, seed) => campaign(seed + 1))
+const campaignTable = (runs: number): Table => {
+  const all = campaigns(runs)
+  return Object.fromEntries(REGION_IDS.map(region => [REGION_NAMES[region], [REGIONS[region].rank, mean(all.map(one => one.arrive[region].night)), mean(all.map(one => one.arrive[region].rank))]]))
+}
+/** What each rank opens (HR24), and the night the same save gets there. Never, within the campaign, is left empty. */
+export const GROWING: Record<string, number> = { 'A fourth pane, and everybody’s fourth skill': N.rank.other, 'The third keepsake': N.rank.charm, 'A fifth pane': N.rank.panes[4]!, 'A sixth pane': N.rank.panes[5]!, 'The top of the lantern': N.rank.most }
+const growing = (runs: number): Table => {
+  const all = campaigns(runs)
+  return Object.fromEntries(Object.entries(GROWING).map(([row, rank]) => { const nights = all.map(one => one.reached[rank]).filter((night): night is number => night !== undefined); return [row, [rank, nights.length === all.length ? mean(nights) : null]] }))
+}
+
+export const TABLES = { first, five, evenings, talking, night, hers, teams, covens, beside, regions, campaign: campaignTable, growing } satisfies Record<string, (runs: number) => Table>
 /** How many times the page says each was tried. */
-export const RUNS: Record<keyof typeof TABLES, number> = { first: 2000, five: 400, evenings: 250, talking: 150, night: 150, hers: 20, teams: 40, covens: 20, beside: 10, regions: 100 }
+export const RUNS: Record<keyof typeof TABLES, number> = { first: 2000, five: 400, evenings: 250, talking: 150, night: 150, hers: 20, teams: 40, covens: 20, beside: 10, regions: 100, campaign: 6, growing: 6 }

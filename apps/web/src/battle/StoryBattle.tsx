@@ -77,10 +77,11 @@ function InTheHollow({ encounter, heroine, onDone }: StoryBattleProps) {
     const { state: now } = table
     if (now.fight?.of === of) return
     const first = part.encounter === 'first', heroes = ready.five.map((id) => { const { sheet } = ready.cast.fighter(id); return first ? rpg.aloneOf(id, sheet) : rpg.readyFor(now, id, sheet) })
-    // In a city's mirror, the place's rank against your lantern's is what changes the fight (HR24).
-    const depth = ready.region && rpg.REGIONS[ready.region].rank
+    // In a city's mirror its lost things are that region's kinds. A story's own fight is at your lantern's own rank, though: the
+    // story says when you get there, and no rank should wall it off (docs/night.md, "The regions").
+    const region = ready.region
     const order: rpg.Order = {
-      party: [...ready.five], bonds: [], encounter: part.encounter, seed: seed + done, rank: rpg.rankOf(now), heroes, ...(depth && { depth }),
+      party: [...ready.five], bonds: [], encounter: part.encounter, seed: seed + done, rank: rpg.rankOf(now), heroes, ...(region && { region }),
       panes: rpg.lanternPanes(now, { heroes, meeting: (part.leads ?? []).map((lead) => lead.coven) }),
       ...(part.leads && { leads: part.leads }), ...(part.light && { light: { now: part.light, most: part.light } }),
     }
@@ -88,7 +89,7 @@ function InTheHollow({ encounter, heroine, onDone }: StoryBattleProps) {
     // A city's op: the Leaders against her, and your team against her hollowborn (docs/op.md). With no named foe in the pack, it's
     // the rules' own coven woman.
     const second = ready.second.map((id) => rpg.readyFor(now, id, ready.cast.fighter(id).sheet))
-    table.send({ type: 'rpg/op', of, first: { ...order, ...(!part.leads && { encounter: 'masks' }) }, second: { party: [...ready.second], bonds: [], encounter: rpg.NUMBERS.op.second, seed: seed + done + 1, rank: rpg.rankOf(now), ...(depth && { depth }), heroes: second, panes: order.panes ?? [] } })
+    table.send({ type: 'rpg/op', of, first: { ...order, ...(!part.leads && { encounter: 'masks' }) }, second: { party: [...ready.second], bonds: [], encounter: rpg.NUMBERS.op.second, seed: seed + done + 1, rank: rpg.rankOf(now), ...(region && { region }), heroes: second, panes: order.panes ?? [] } })
   }, [ready, part, table, of, seed, done])
   // Every part was won, and the game closed before the scene heard.
   const won = !!ready && done >= ready.parts.length && mine.fight?.of !== of, tell = (report: rpg.BattleReport) => { if (!told.current) { told.current = true; onDone(report) } }

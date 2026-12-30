@@ -103,6 +103,27 @@ async function chapters(page, fight, released, street, story) {
     await page.tap('Chapters')
     await page.until('.farm-rows button')
   }
+  // A real pack plays on until one of its released teams has had its party chat, so a line runs and a city's mirror can be
+  // played (docs/night.md, "The regions"): the team furthest on, asked around for, each chapter read, then its gathering and
+  // its party chat from the Chapters book (docs/story.md).
+  const chatted = async () => { await page.go('/night'); await page.until('.nw-well article'); for (let i = 0; i < 20 && await page.has('.nw-well .ue-wait'); i++) await pause(); return page.has('.nw-day') }
+  const team = async () => {
+    for (let turn = 0; turn < 24 && !await chatted(); turn++) {
+      await book()
+      const furthest = await page.eval("(() => { const done = [...document.querySelectorAll('.farm-rows button')].map((b) => Number(/(\\d+) of/.exec(b.textContent)?.[1] ?? 0)); return done.indexOf(Math.max(...done)) + 1 })()")
+      await page.touch(`.farm-rows button:nth-of-type(${furthest})`)
+      await page.until('.farm-rows [data-ask], .farm-rows [data-unread], .farm-rows [data-main], .farm-rows button:disabled')
+      if (await page.press('.farm-rows [data-main]:not(:disabled)')) { await read('.ul-day, .ul-page'); continue }
+      if (await page.press('.farm-rows [data-unread]')) {
+        await page.until('.ue-scene'); await read('.ue-fight')
+        if (await fight(page, 'well') !== 'won') throw new Error('A chapter was lost')
+        await read('.ul-day, .ul-page'); continue
+      }
+      // Ask around for whoever's not met yet, and she comes by the next day. Or, with everybody asked for, a day goes by.
+      await page.press('.farm-rows [data-ask]:not(:disabled)')
+      await meet()
+    }
+  }
   for (let count = 2; count <= (released ? 2 : 5); count++) {
     await meet()
     await book()
@@ -136,7 +157,109 @@ async function chapters(page, fight, released, street, story) {
     }
     if (!kept) throw new Error('The last two scenes weren’t in the Journal')
     if (await night(page, street, pause)) await road(page, story, pause)
+  } else {
+    await team()
+    if (!await chatted()) throw new Error('No team had its party chat, so no line ran')
+    if (await atTheWell(page, street, pause, 3)) await mirror(page, street, pause, 3)
+    else console.log('Mirror: the street is in 3D here, and only its paper version is walked. Run with CI=1 to play it.')
   }
+}
+
+// docs/night.md, "The regions", on a real pack: the train to the city of the team that's had its party chat, and one night in that
+// city's own mirror from its trip, through its three streets to whoever holds its square. On paper, as CI's Chrome draws it.
+async function mirror(page, street, pause, nights) {
+  // One night a day, wherever you go down: the well's was tonight, so the train's tomorrow.
+  const advance = '.ul-ticket, .ul-turn, .ul-done, .ul-door, .ul-after, .ul-stay, .ue-tap, .ue-choices button, .ue-earned, .ul-tier'
+  // The well says so until the evening's over.
+  const downTonight = async () => {
+    await page.go('/night'); await page.until('.nw-well article')
+    for (let i = 0; i < 20 && await page.has('.nw-well .ue-wait'); i++) await pause()
+    return page.eval("document.querySelector('.nw-well article').textContent.includes('You’ve been down tonight')")
+  }
+  for (let day = 0; day < 6 && await downTonight(); day++) {
+    await page.go('/home')
+    await page.until('.ul-day, .ul-evening')
+    for (let i = 0; i < 40; i++) if (!await page.press('.ul-early, ' + advance)) await pause()
+  }
+  if (await downTonight()) throw new Error('The evening never ended')
+  await page.go('/city/station')
+  await page.until('.cy [data-door]')
+  // The platforms, one a city (`LINES` in packages/rules/world/house.ts): whichever has a train.
+  const lines = await page.eval("[...document.querySelectorAll('[data-door^=line-]')].map((b) => b.dataset.door)")
+  let found = false
+  for (const line of lines) {
+    await page.touch(`[data-door="${line}"]`)
+    // The sheet says there's no train until it's read whether the line runs.
+    for (let i = 0; i < 15 && !await page.has('[data-do=train]'); i++) await pause()
+    if (await page.has('[data-do=train]')) { await page.touch('[data-do=train]'); found = true; break }
+    await page.touch('.ue-sheet [data-main]')
+  }
+  if (!found) throw new Error('No line ran from the station')
+  await page.until('.rd-arc')
+  for (let i = 0; i < 40 && !await page.has('.rd-night [data-do=mirror]'); i++) await pause()
+  if (!await page.has('.rd-night [data-do=mirror]')) throw new Error(`The trip had no way down by night: ${await page.has('.rd-night') ? await page.eval("document.querySelector('.rd-night').textContent") : 'no By night at all'}`)
+  const city = await page.eval("location.pathname.split('/').pop()")
+  await page.touch('.rd-night [data-do=mirror]')
+  await page.until('.nw-out .nw-place')
+  const region = await page.eval("document.querySelector('.nw-place').dataset.region")
+  if (!region || region === 'well') throw new Error(`${city}'s mirror was the home crossing's`)
+  if (!await page.has('.nw-paper')) { console.log('Mirror: the street is in 3D here, and only its paper version is walked. Run with CI=1 to play it.'); return }
+  // Every name on the way is the pack's: none of them is the game's plain one.
+  const named = await page.eval("document.querySelector('.nw-place h1').textContent")
+  if (named === 'The first street') throw new Error(`${region}'s first street has no name from the pack`)
+  await walk(page, street, region)
+  await page.until('.rd-arc')
+  console.log(`Mirror: a team's party chat on the pack, ${nights} nights at the well, the train, and a night in its city's own mirror (${region}) through three named streets to its square, and back on the trip`)
+}
+
+/** A night that's begun, on paper: every street's fights won, its lamp lit, on to the square, whoever holds it, and home. */
+async function walk(page, street, region) {
+  /** Plays a fight until it's won: a loss wakes you at the last lamp, so it's straight back in. */
+  const win = async (selector) => {
+    for (let tries = 0; tries < 8; tries++) {
+      await page.until(selector)
+      await page.touch(selector)
+      if (await street(page) === 'won') return
+      await page.until('.nw-list')
+      if (await page.has('[data-paper=lamp]') && !await page.has(selector)) { await page.touch('[data-paper=lamp]'); await page.touch('[data-do=onward]') }
+    }
+    throw new Error(`A fight in ${region} was never won`)
+  }
+  for (let at = 0; at < 3; at++) {
+    await page.until('.nw-list')
+    while (await page.has('[data-paper^=meet-]')) await win('[data-paper^=meet-]')
+    await page.touch('[data-paper=lamp]')
+    await page.until('.nw-rest')
+    await page.touch('[data-do=onward]')
+  }
+  await page.until('.nw-list')
+  if (!await page.has('[data-paper=herald]')) throw new Error(`Nobody held ${region}'s square`)
+  await win('[data-paper=herald]')
+  await page.until('.nw-homeward')
+  await page.touch('[data-do=goodnight]')
+}
+
+/** Nights at the well before a city's mirror, as somebody sensible spends a first week (the battle spec, "Growing"): a lantern
+ * that hurries into a mirror far above it finds it much harder (HR24). On Stroll, which anybody may choose at the well. */
+async function atTheWell(page, street, pause, nights) {
+  const advance = '.ul-ticket, .ul-turn, .ul-done, .ul-door, .ul-after, .ul-stay, .ue-tap, .ue-choices button, .ue-earned, .ul-tier'
+  for (let n = 0; n < nights; n++) {
+    await page.go('/home')
+    await page.until('.ul-day, .ul-evening')
+    // Tomorrow evening: out of this one first, if it's evening now.
+    for (let i = 0; i < 120 && await page.has('.ul-evening'); i++) if (!await page.press('.ul-early, ' + advance)) await pause()
+    for (let i = 0; i < 160 && !await page.has('.ul-evening'); i++) if (!await page.press(advance)) await pause()
+    if (!await page.has('.ul-evening')) throw new Error('The day never got to the evening')
+    await page.go('/night')
+    await page.until('[data-do=down]')
+    await page.touch('[data-how=stroll]')
+    await page.touch('[data-do=down]')
+    await page.until('.nw-out')
+    if (!await page.has('.nw-paper')) return false
+    await walk(page, street, 'well')
+    await page.until('.ul-day, .ul-evening')
+  }
+  return true
 }
 
 // docs/night.md. After the party chat the well opens: a night from the crossing through three streets and the square to the coven
