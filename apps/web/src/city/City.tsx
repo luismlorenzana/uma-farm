@@ -17,7 +17,8 @@ import { about, farmId, packId } from './who'
 import { WORDS } from './words'
 import { streetSign, type Ribbon, type Town } from '../days/projects'
 import { projectName } from '../days/Town'
-import { stepOf } from '@farm/rules/world'
+import { cityDayOn, colourBack, stepOf } from '@farm/rules/world'
+import { openBases as rpgOpenBases } from '@farm/rules/battle'
 import { citiesOf } from '../road/arc'
 
 const YOU = 'you'
@@ -87,6 +88,12 @@ export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; m
   const back = () => setOpen(undefined)
   /** A project here that's finished its work: its ribbon is yours to cut as you walk past (docs/city.md, "The four steps"). */
   const ready = (life as Town).city?.projects.find((one) => one.quarter === quarterOf(at) && stepOf(one, life.day) === 'ribbon')
+  // What's on show here today (docs/city.md, "The night and the road come home"): a project's sign, a place whose colour came back
+  // after last night, and in the market, a city's day once its base's business is open.
+  const visiting = cityDayOn(life.day), visitor = visiting !== undefined ? it.cityOn(LINES[visiting]!) : undefined
+  const opened = rpgOpenBases(it.state<{ jobs?: Record<string, string[]> }>('road')?.jobs)
+  const signs = [streetSign(life, quarterOf(at)), colourBack((life as Town).city, at, life.day) ? WORDS.colour : undefined,
+    at === 'market' && visitor && opened.includes(visitor) ? WORDS.cityDay(line(LINES[visiting!]!)) : undefined].filter((one): one is string => !!one)
   const talk = (id: string) => {
     const person = people.find((p) => p.heroine === id)
     if (person?.may && !walk?.busy) {
@@ -100,7 +107,7 @@ export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; m
         onTalk={talk} onDoor={onDoor} />}
       <Signs stage={stage} design={design} name={name} hidden={!!open} />
       <header className="cy-where"><b>{name(at)}</b><span>{walk ? knownTime : WORDS.parts[life.part]}, {WORDS.sky[weather]}</span></header>
-      {streetSign(life, quarterOf(at)) && <p className="fm-sign">{streetSign(life, quarterOf(at))}</p>}
+      {signs.length > 0 && <p className="fm-sign">{signs.join(' · ')}</p>}
       {ready && !open && !walk?.busy && <button type="button" className="ue-button fm-ribbon" data-do="ribbon" onClick={() => { const command: Ribbon = { type: 'life/ribbon', project: ready.id }; it.send(command) }}>{WORDS.ribbon(projectName(ready, it.place, ready.her && her(ready.her)))}</button>}
       {walk && !open && !walk.busy && canDraw3D() && <nav className="fm-near" aria-label="At this spot">
         {here.map(({ id }) => {

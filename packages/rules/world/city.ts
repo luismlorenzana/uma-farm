@@ -32,6 +32,10 @@ export const CITY = {
   levels: 3,
   /** What each level of an effect does (docs/city.md). */
   boons: { suppers: 1, lamps: 4, ways: 1, bench: 1, camp: 1, campLight: 10, cheer: 1 },
+  /** A street cleared by night gladdens the quarter it mirrors once in this many days (docs/city.md, "The night and the road come home"). */
+  glad: 7,
+  /** Each city's day, as a day of the 120-day year, for the five cities in the pack's order. */
+  days: [10, 50, 76, 100, 117],
   /** A woman brings her project once she's this close. */
   bringsAt: ['friend', 'trusted', 'dating', 'true-love'] as readonly string[],
 } as const
@@ -59,7 +63,15 @@ export interface City {
   brought: string[]
   /** The last day the council sat. */
   sat?: number
+  /** Where a cleared street's colour came back, and the day you cleared it: `market`, `river` or `cafe`. */
+  colour?: Partial<Record<Mirrored, number>>
+  /** The last day a cleared street gladdened each quarter. */
+  glad?: Partial<Record<Quarter, number>>
 }
+/** The home crossing's three streets mirror real places round your house: the market row, the tram bend and the café mile. */
+export const MIRRORED = ['market', 'river', 'cafe'] as const
+export type Mirrored = (typeof MIRRORED)[number]
+const quarterOfPlace = (place: Mirrored): Quarter => (place === 'cafe' ? 'market' : place)
 
 export const startCity = (): City => ({ standing: Object.fromEntries(QUARTERS.map(quarter => [quarter, CITY.standing.start])) as Record<Quarter, number>, projects: [], brought: [] })
 const clamp = (n: number) => Math.max(0, Math.min(CITY.standing.most, n))
@@ -193,3 +205,24 @@ export function boonsOf(level: Readonly<Record<Effect, number>>): Boons {
 }
 /** The sign a quarter shows: its latest open project's. */
 export const signIn = (city: City | undefined, quarter: Quarter): Project | undefined => city?.projects.filter(one => one.quarter === quarter && one.step === 'open').at(-1)
+
+/** What the night brings home (docs/city.md, "The night and the road come home"): each street cleared tonight colours its real place
+ * for the next day, and gladdens its quarter, once a week each. The city doesn't know why. */
+export function cleared(city: City, streets: readonly number[], day: number): City {
+  let next = city
+  for (const street of streets) {
+    const place = MIRRORED[street]
+    if (!place) continue
+    const quarter = quarterOfPlace(place), last = next.glad?.[quarter]
+    next = { ...next, colour: { ...next.colour, [place]: day } }
+    if (last === undefined || day - last >= CITY.glad) next = { ...raise(next, quarter, 1), glad: { ...next.glad, [quarter]: day } }
+  }
+  return next
+}
+/** Whether a place has its colour back today: cleared the night before. */
+export const colourBack = (city: City | undefined, place: string, day: number): boolean => (city?.colour as Record<string, number> | undefined)?.[place] === day - 1
+/** What each base's business sends home, in the order its base was first worked on: a level of one effect each. */
+export const BASE_EFFECTS: readonly Effect[] = ['suppers', 'lamps', 'ways', 'bench', 'camp']
+export const baseEffects = (open: readonly string[]): Effect[] => open.slice(0, BASE_EFFECTS.length).map((_, i) => BASE_EFFECTS[i]!)
+/** Which of the five cities, in the pack's order, has its day today, if any. */
+export const cityDayOn = (day: number): number | undefined => { const of = ((day - 1) % 120) + 1, i = (CITY.days as readonly number[]).indexOf(of); return i < 0 ? undefined : i }

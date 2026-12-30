@@ -6,7 +6,7 @@ import { lastMask, prepare, result, step, type Fight, type HeroSpec, type Move, 
 import { KEEPSAKES, OPPOSITE, PETAL_COUNT, type Element, type Keepsake, type Petals } from './elements'
 import { elementOf, herPane, holds, melt, type Pane } from './glass'
 import { cartsOn, type Good } from '../world/farms'
-import { boonsOf, levels, type Boons, type City } from '../world/city'
+import { baseEffects, boonsOf, levels, type Boons, type City } from '../world/city'
 import { applyNight, backOut, beginNight, farBelow, meet, nightReport, wallGlass, type Night, type NightCommand } from './night'
 import { beginOp, carry, link, mayCarry, opLost, opTold, opWon, stepIn, type Op } from './op'
 import { NIGHT, NUMBERS as N, type Difficulty } from './numbers'
@@ -307,6 +307,8 @@ function told(before: RpgState, command: RpgCommand): BattleReport | null {
   if (before.fight) return before.night ? null : result(before.fight.now)
   return before.night?.over ? nightReport(before.night) : null
 }
+/** The bases whose business is open, in the order each was first worked on: all three jobs done (docs/night.md, "The base"). */
+export const openBases = (jobs: Record<string, string[]> | undefined): string[] => Object.entries(jobs ?? {}).filter(([, done]) => ['weather', 'home', 'business'].every(job => done.includes(job))).map(([city]) => city)
 /** Who's going down is the player's choice. What she is to you isn't: that comes from Life, through the world. An op's two fronts
  * are fights like any other, so both read it (docs/op.md, "Both fronts fight with their bonds lit"). */
 const known = (command: RpgCommand, world: World): RpgCommand => {
@@ -321,7 +323,8 @@ export const rpg: Module<RpgState, RpgCommand> = {
   version: 1,
   start: startRpg,
   apply(state, command, world) {
-    const life = world.read<Partial<Today> & { city?: City; contests?: Record<number, { won: boolean }> }>('life'), today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...(life.city && { boons: boonsOf(levels(life.city)) }), ...(life.contests?.[life.day]?.won && { contestWon: true }) } : undefined
+    const life = world.read<Partial<Today> & { city?: City; contests?: Record<number, { won: boolean }> }>('life'), bases = openBases(world.read<{ jobs?: Record<string, string[]> }>('road')?.jobs)
+    const today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...((life.city || bases.length) && { boons: boonsOf(levels(life.city, baseEffects(bases))) }), ...(life.contests?.[life.day]?.won && { contestWon: true }) } : undefined
     const next = playRpg(state, known(command, world), today), report = told(state, command), events: GameEvent[] = report ? [{ type: 'battle/done', report }] : []
     return { state: next, events }
   },

@@ -5,7 +5,7 @@ import { nights } from '../sim/run'
 import { prepare, step, wouldDazzle, type Fight } from './battle'
 import { cartsOn } from '../world/farms'
 import { applyRpg, playRpg, startRpg, type RpgCommand, type RpgState, type Today } from './module'
-import { applyNight, CAMP, campKeepsake, nightReport, type Meeting } from './night'
+import { applyNight, CAMP, campKeepsake, clearedStreets, nightReport, type Meeting } from './night'
 import { NIGHT, NUMBERS, NUMBERS as N } from './numbers'
 import { REGION, REGION_IDS, REGIONS, squareTonight, tonight, WALL_GLASS, type RegionId } from './regions'
 import { KEEPSAKES, TWISTS } from './elements'
@@ -288,5 +288,17 @@ describe('a city\'s mirror held by its own two covens, by night (docs/foes.md, "
     expect(found.finds).toEqual({ [found.found[0]!]: 2 })
     const home = applyRpg({ ...startRpg(), night: { ...found, over: 'home' } }, { type: 'rpg/leave' })
     expect(home.rank!.glow).toBe(NUMBERS.rank.gives.lost + 2 * NIGHT.run)
+  })
+})
+
+describe('streets cleared by night (docs/city.md, "The night and the road come home")', () => {
+  const down = () => applyRpg(startRpg(), { type: 'rpg/night', order: { party: [...FIVE].map(one => one.id), bonds: [], seed: 3, heroes: [...FIVE] } }).night!
+  it('clears a street when both its lost things are sent home and its lamp is lit, and only the home crossing\'s tells the city', () => {
+    const night = down(), out = tonight(night.order.seed, 0, night.region).out.map(one => `0:${one.id}`)
+    expect(clearedStreets({ ...night, clear: out, lamps: [0] })).toEqual([0])
+    expect(clearedStreets({ ...night, clear: out.slice(0, 1), lamps: [0] })).toEqual([])
+    expect(clearedStreets({ ...night, clear: out, lamps: [] })).toEqual([])
+    expect(nightReport({ ...night, clear: out, lamps: [0], over: 'home' }).cleared).toEqual([0])
+    expect('cleared' in nightReport({ ...night, region: 'storm-steel', over: 'home' })).toBe(false)
   })
 })

@@ -5,9 +5,9 @@
 > [#369](https://github.com/luismlorenzana/uma-farm/issues/369), and the council, in
 > [#370](https://github.com/luismlorenzana/uma-farm/issues/370): the rules in `packages/rules/world/city.ts`, the save in
 > `apps/web/src/days/projects.ts`, the desk in `apps/web/src/days/Town.tsx`, a ribbon in the street in `apps/web/src/city/City.tsx`,
-> and the effects on the night in `packages/rules/battle/module.ts` and `night.ts`. **Planned:**
-> [#373](https://github.com/luismlorenzana/uma-farm/issues/373) (the night and the road come home) and
-> [#376](https://github.com/luismlorenzana/uma-farm/issues/376) (your house), each setting its numbers here with its code. From the canon's `games/farm/player.md` (the chair, the council, the
+> and the effects on the night in `packages/rules/battle/module.ts` and `night.ts`; and what the night and the road bring home, in
+> [#373](https://github.com/luismlorenzana/uma-farm/issues/373). **Planned:**
+> [#376](https://github.com/luismlorenzana/uma-farm/issues/376) (your house), setting its numbers here with its code. From the canon's `games/farm/player.md` (the chair, the council, the
 > city's projects and the house), `games/farm/hub.md` (the quarters and the year), `games/farm/homes.md` (the bases and what
 > comes home) and `games/farm/index.md` (the four pillars, and what feeds what). Where this page and the canon differ, the
 > canon wins. **Upkeep and gathering** (the city on power, lantern fuel and the budget, and a modern way of getting them) come
@@ -163,11 +163,19 @@ desk on some days, or never sides with a quarter that's behind, meets it more of
 
 ## The night and the road come home
 
+> **Built** in [#373](https://github.com/luismlorenzana/uma-farm/issues/373): `cleared`, `colourBack`, `baseEffects` and
+> `cityDayOn` in `packages/rules/world/city.ts`; `clearedStreets` in the night's report (`packages/rules/battle/night.ts`), heard
+> by the save in `apps/web/src/days/projects.ts`; the bases' effects in `module.ts` (`openBases`); and the signs in
+> `apps/web/src/city/City.tsx`.
+
 | | What comes home | The rule |
 |---|---|---|
-| **A street cleared by night** | In the home crossing's region, a street whose two lost things are sent home or freed, with its lamp lit, is cleared. Its real place has its colour back the next day: bunting, a lit front, a mural. The first street mirrors the market, the second the river, and the third the café, whose quarter is the market's | HR29; +1 standing, once a week a quarter |
-| **A base's business** | Once its three jobs are done ([the base](night.md#the-base)), its business sends something home for good: a level of one effect. The bases, in the pack's order of their cities, give suppers, lamps, ways, the bench and camp | `games/farm/homes.md`, "On the road with the teams" |
-| **Each city's day** | Once its base's business is open, its city has a day a year when its people come to visit (`games/farm/hub.md`, "The year"). The market has the base's stall, and the women you've freed in its mirror stand about the quarters with a line each, the pack's `foe/<slot>/visit/<n>`. They aren't Heroines: no visit and no bond | Days 10 of spring, 20 of summer, 16 of autumn, 10 and 27 of winter, for the five cities in the pack's order. None is a festival, and no plan has to move for one |
+| **A street cleared by night** | In the home crossing's region, a street whose two lost things are sent home or freed, with its lamp lit, is cleared. Its real place has its colour back the next day, said on its sign: bunting, and music from somewhere. The first street mirrors the market, the second the river, and the third the café, whose quarter is the market's | HR29; +1 standing to that quarter, once a week a quarter (`CITY.glad`). The city doesn't know why |
+| **A base's business** | Once its three jobs are done (the night's page, "The base"), its business sends something home for good: a level of one effect. The bases, in the order each was first worked on, give suppers, lamps, ways, the bench and camp (`BASE_EFFECTS`) | `games/farm/homes.md`, "On the road with the teams" |
+| **Each city's day** | Once its base's business is open, its city has a day a year when its people come to visit (`games/farm/hub.md`, "The year"). The market's sign says so, and that the base has a stall there | Days 10 of spring, 20 of summer, 16 of autumn, 10 and 27 of winter (`CITY.days`, as days of the 120-day year), for the five cities in the pack's order. None is a festival, and no plan has to move for one |
+
+- **The women you've freed visiting on their city's day** come with their names, which are the story's (slice 3, M5): until
+  then the city's day is its people and its base's stall.
 
 ## Your house
 
