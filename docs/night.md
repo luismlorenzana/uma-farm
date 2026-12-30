@@ -306,8 +306,8 @@ Once the `base` chapter is done, the trip's screen has the base: its name from t
   (`games/farm/homes.md`), so the pack can name each job (`place/<city>-base/<job>`), and until it does they have these plain
   names.
 - **When all three are done,** its business is open. What the business then brings home to the city (`games/farm/homes.md`)
-  is [running the city's](city.md#the-night-and-the-road-come-home), planned in
-  [#373](https://github.com/luismlorenzana/uma-farm/issues/373).
+  is [running the city's](city.md#the-night-and-the-road-come-home), built in
+  [#373](https://github.com/luismlorenzana/uma-farm/issues/373): a level of one of the city's effects for good, and its city's day.
 - **Each team's evening:** for every team from that city whose party chat you've had, its `party/<n>/evening` chapter plays
   from the base, once the `base` chapter is done, where the canon puts it in Act II (`games/farm/index.md`). It plays as a
   chapter: its scene, then back to the trip.

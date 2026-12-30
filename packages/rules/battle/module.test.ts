@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { bond, FIVE, order } from '../sim/five'
 import { careful } from '../sim/players'
 import type { HeroSpec } from './battle'
-import { applyRpg, benchDays, charmHolds, lanternPanes, petalsOpen, petalsUp, rankOf, readyFor, rpg, startRpg, toNext, type RpgCommand, type RpgState } from './module'
+import { applyRpg, benchDays, charmHolds, openBases, lanternPanes, petalsOpen, petalsUp, rankOf, readyFor, rpg, startRpg, toNext, type RpgCommand, type RpgState } from './module'
 import { applyNight, campsOf } from './night'
 import { NIGHT, NUMBERS, NUMBERS as N } from './numbers'
 import { cartsOn } from '../world/farms'
@@ -257,6 +257,15 @@ describe('what the city\'s projects give the night (docs/city.md)', () => {
     expect(() => send(made, { type: 'rpg/prize' })).toThrow('today\'s prize')
     expect(() => send(made, turn, { type: 'rpg/prize' })).toThrow('no prize today')
     expect(() => send(fresh(), { type: 'rpg/prize' })).toThrow('no prize today')
+  })
+  it('counts each open base\'s business among the effects (docs/city.md, "The night and the road come home")', () => {
+    type Plain = { day: number; seed: number }
+    const plain: Module<Plain, { type: 'life/turn' }> = { id: 'life', version: 1, start: () => ({ day: 1, seed: 7 }), apply: state => ({ state }), bond: (_, her) => bond(her, 0) }
+    const road: Module<{ jobs: Record<string, string[]> }, { type: 'road/none' }> = { id: 'road', version: 1, start: () => ({ jobs: { 'a-city': ['weather', 'home', 'business'], 'b-city': ['weather'] } }), apply: state => ({ state }) }
+    expect(openBases({ 'a-city': ['weather', 'home', 'business'], 'b-city': ['weather'] })).toEqual(['a-city'])
+    const rules = createRules('farm', [story, plain, road, rpg]), now = rules.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0008', seed: 1, at: 0 })
+    const down = [{ type: 'rpg/pack' }, night].reduce((before, command) => rules.send(before, command as never, 1), now).state.rpg as RpgState
+    expect(down.night!.suppers).toBe(NIGHT.supper.carried + 1)
   })
   it('makes keepsakes sooner at the bench', () => {
     expect(benchDays({ boons: boonsOf(levels(city)) })).toBe(NUMBERS.make - 3)

@@ -204,3 +204,15 @@ describe('the Farm week', () => {
     }
   })
 })
+
+describe('what the night brings home (docs/city.md)', () => {
+  it('colours a cleared street\'s place, gladdens its quarter, and touches no bond', () => {
+    const state = start() as Town, report = { encounter: 'night', won: true, fought: [], barSpent: {}, moments: [], cleared: [0, 1] }
+    const heard = farmLife.hear!(state, { type: 'battle/done', report } as never, world) as Town
+    expect(cityOf(heard).colour).toEqual({ market: state.day, river: state.day })
+    expect(cityOf(heard).standing.market).toBe(cityOf(state).standing.market + 1)
+    expect(heard.bonds).toEqual(state.bonds)
+    const plain = farmLife.hear!(state, { type: 'battle/done', report: { ...report, cleared: [] } } as never, world) as Town
+    expect(plain.city).toBeUndefined()
+  })
+})

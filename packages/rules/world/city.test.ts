@@ -1,6 +1,6 @@
 // Running the city (docs/city.md): what has to stay true of standing, the four steps and what a finished project changes.
 import { describe, expect, it } from 'vitest'
-import { answer, boonsOf, carried, CITY, contrary, council, cut, dealKind, effectOf, isCouncilDay, KINDS, levels, matterOn, refill, signIn, sitting, startCity, stepOf, votesOn, waiting, whoBrings, type City } from './city'
+import { answer, baseEffects, boonsOf, carried, CITY, cityDayOn, cleared, colourBack, contrary, council, cut, dealKind, effectOf, isCouncilDay, KINDS, levels, matterOn, refill, signIn, sitting, startCity, stepOf, votesOn, waiting, whoBrings, type City } from './city'
 import { QUARTERS } from './index'
 
 const fresh = (day = 1) => refill(startCity(), day)
@@ -168,5 +168,25 @@ describe('a season at the desk', () => {
     expect(open.filter(one => one.rank === 1)).toHaveLength(5)
     expect(open.some(one => one.rank === 3)).toBe(false)
     expect(open.length).toBeGreaterThanOrEqual(8)
+  })
+})
+
+describe('the night and the road come home (docs/city.md)', () => {
+  it('colours a cleared street\'s real place the next day, and gladdens its quarter once a week', () => {
+    let city = cleared(startCity(), [0, 1, 2], 4)
+    expect(city.colour).toEqual({ market: 4, river: 4, cafe: 4 })
+    expect(city.standing.market).toBe(4); expect(city.standing.river).toBe(4)
+    expect(colourBack(city, 'market', 5)).toBe(true); expect(colourBack(city, 'market', 4)).toBe(false); expect(colourBack(city, 'hill', 5)).toBe(false)
+    city = cleared(city, [0], 8); expect(city.standing.market).toBe(4)
+    city = cleared(city, [0], 11); expect(city.standing.market).toBe(5)
+    expect(cleared(startCity(), [3], 1)).toEqual(startCity())
+  })
+  it('gives a level of one effect for each base whose business is open, in the order they were first worked on', () => {
+    expect(baseEffects(['a', 'b'])).toEqual(['suppers', 'lamps'])
+    expect(levels(startCity(), baseEffects(['a', 'b', 'c', 'd', 'e', 'f']))).toMatchObject({ suppers: 1, lamps: 1, ways: 1, bench: 1, camp: 1, cheer: 0 })
+  })
+  it('has a day a year for each of the five cities, on no festival', () => {
+    expect(CITY.days.map(cityDayOn)).toEqual([0, 1, 2, 3, 4]); expect(cityDayOn(130)).toBe(0); expect(cityDayOn(11)).toBeUndefined()
+    for (const day of CITY.days) expect([22, 43, 56, 68, 84, 109]).not.toContain(day)
   })
 })

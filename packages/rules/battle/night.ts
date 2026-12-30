@@ -254,4 +254,9 @@ export function applyNight(night: Night, command: Exclude<NightCommand, { type: 
 export const nightReport = (night: Night) => ({
   encounter: 'night', won: night.over === 'freed', fought: Object.keys(night.team), barSpent: night.spent, moments: night.moments,
   found: [...night.found, ...(night.panes.includes(wallGlass(night)) && !(night.order.panes ?? []).includes(wallGlass(night)) ? ['glass:' + wallGlass(night)] : [])].map(id => ({ id, count: 1 })),
+  // The home crossing's streets cleared tonight: their real places get their colour back by day (docs/city.md).
+  ...(!night.region && { cleared: clearedStreets(night) }),
 })
+/** The streets you cleared tonight: both of its lost things sent home or freed, and its lamp lit (HR29). */
+export const clearedStreets = (night: Pick<Night, 'order' | 'region' | 'clear' | 'lamps'>): number[] =>
+  streetsOf(night).flatMap((_, street) => (night.lamps.includes(street) && tonight(night.order.seed, street, night.region).out.every(one => night.clear.includes(`${street}:${one.id}`)) ? [street] : []))

@@ -2,7 +2,7 @@
 // city's own step, with no second write and no bond points. Old saves start with no city, and get one at their next turn.
 import { refuse, type Module, type StoryState } from '@luismlorenzana/uma-engine'
 import { festivalOn, life, MAPS, MOMENTS_KEPT, moodOf, nextWith, skyOf, tuneLife, type LifeState, type LifeCommand, type TuningOverrides } from '@luismlorenzana/uma-life'
-import { answer, council, cut, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, signIn, startCity, whoBrings, type City, type Matter, type Quarter } from '@farm/rules/world'
+import { answer, cleared, council, cut, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, signIn, startCity, whoBrings, type City, type Matter, type Quarter } from '@farm/rules/world'
 import { contestOn, playContest, spiritsOf, type Contest, type Result } from '@farm/rules/contest'
 import type { Part } from '@farm/rules/battle'
 
@@ -133,5 +133,10 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter> =
     const city = cityOf(state), matter = deskMatter(state)
     // The answered file stays on the desk until the day ends.
     return { ...result, state: { ...result.state, city: { ...refill(answer(city, matter, command.choice, state.day), state.day), deskOn: { day: state.day, matter } } } }
+  },
+  /** Life hears the night as ever; the city hears which of the home crossing's streets were cleared (docs/city.md). */
+  hear(state: Town, event, world) {
+    const next = life.hear!(state, event, world) as Town, streets = event.type === 'battle/done' ? (event.report as { cleared?: number[] }).cleared : undefined
+    return streets?.length ? { ...next, city: { ...cityOf(next), ...cleared(cityOf(next), streets, next.day) } } : next
   },
 }
