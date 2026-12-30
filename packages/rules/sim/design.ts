@@ -32,8 +32,8 @@ export interface DesignExport {
   game: 'farm'
   builtAt: string
   charts: Chart[]
-  /** Life's tuning as this game plays it (the shared table, with whatever it passes to `tuneLife` over it), for Life's
-   * simulator in uma-platform. */
+  /** Life's tuning as this game plays it (the shared table, with whatever it passes to `tuneLife` over it): uma-platform draws
+   * what time together fills, her road's pace and Life's simulator from it. */
   life: { tuning: Tuning; spec: { path: string; label: string } }
   /** The game's stores, once it has them (uma-life's `stores()`); null until then. */
   stores: null
@@ -84,20 +84,10 @@ function growth(seeds: number): Chart[] {
   ]
 }
 
-const BAR_WORD: Record<keyof Tuning['bar'], string> = {
-  talk: 'A talk', hand: 'A hand', eat: 'A meal', outing: 'An outing', introduce: 'An introduction', road: 'The road', lands: 'A way that lands',
-  supper: 'Supper', out: 'A night out', festival: 'A festival', birthday: 'Her birthday', notTonight: 'Not tonight',
-}
-/** Bonds: what time together fills, the pace of her road, and what the night spends. */
-function bonds(tuning: Tuning): Chart[] {
-  const bar = Object.entries(tuning.bar) as [keyof Tuning['bar'], number][]
-  const steps = Object.entries(tuning.pace).filter(([step]) => step !== 'met' && step !== 'ending')
+/** Bonds, from the fight's side: what a night spends of her Spark. What fills it is Life's, and uma-platform draws that from the
+ * tuning below. */
+function bonds(): Chart[] {
   return [
-    { id: 'bonds.fill', pillar: 'bonds', title: 'What time together fills her bar with', kind: 'bar', spec: { path: 'docs/life.md', label: 'The Farm’s own Spark pace' },
-      x: { label: 'Time together', values: bar.map(([k]) => BAR_WORD[k]) }, y: { label: 'Points' }, series: [{ id: 'points', label: 'Points', values: bar.map(([, n]) => n) }] },
-    { id: 'bonds.pace', pillar: 'bonds', title: 'Her road: time together before each step', kind: 'bar', spec: { path: 'docs/life.md', label: 'The shared calendar' },
-      x: { label: 'Step', values: steps.map(([step]) => step) }, y: { label: 'Times together' },
-      series: [{ id: 'together', label: 'Times together', values: steps.map(([, p]) => p.together) }, { id: 'dates', label: 'Dates', values: steps.map(([, p]) => p.dates ?? 0) }] },
     { id: 'bonds.spend', pillar: 'bonds', title: 'What a night spends of her Spark', kind: 'bar', spec: { path: SPEC, label: 'HR28' },
       x: { label: 'In the Hollow', values: ['A fight', 'A boss', 'A Duo Bloom'] }, y: { label: 'Spark' },
       series: [{ id: 'spark', label: 'Spark', values: [N.spark.fight, N.spark.boss, N.spark.duo] }] },
@@ -109,7 +99,7 @@ export function designExport({ runs = 200, seeds = 5, builtAt = new Date().toISO
   const tuning = TUNINGS.farm
   return {
     schema: 1, game: 'farm', builtAt,
-    charts: [...fight(runs), ...growth(seeds), ...bonds(tuning)],
+    charts: [...fight(runs), ...growth(seeds), ...bonds()],
     life: { tuning, spec: { path: 'docs/life.md', label: 'The Farm’s own Spark pace' } },
     stores: null,
   }
