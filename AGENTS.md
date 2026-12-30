@@ -10,7 +10,7 @@ site serves the new game as far as the milestones have taken it, and the rest is
    (`docs/ecosystem/dispatch.md` there): what's being built, in what order, and how to claim a packet. Every task is an
    issue in this repo.
 2. The creative canon (local only), in the private sibling workspace `../uma-canon`: the shared pages in `pages/` and
-   this game's own canon in `games/farm/`. `content/story-authoring/CANON.md` (a link into the Farm book) says how to
+   this game's own canon in `games/farm/`. `../uma-story/books/farm/CANON.md`, in the Farm book, says how to
    read it. Never commit or copy from either. Where a packet and the canon differ, the canon wins.
 3. The specs in `docs/`: `docs/rpg/definition.md` is the battle's, and `docs/look.md` the look's and the words'.
 4. `packages/rules/README.md` and `harvest/README.md`: the rules that already run, and the pieces waiting for their
