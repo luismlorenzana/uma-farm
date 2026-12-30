@@ -194,6 +194,8 @@ async function together(game, p, read, press) {
   await p.tap(/^Continue/)
   await checkLook('.ul-play .ul-place', DATE_LOOKS[1])
   await p.tap('Watch it instead')
+  await read('.ue-choices button:nth-child(2)')
+  await p.tap('Another day')
   await read('.ul-day, .ul-ask')
   for (let day = 2; day < 6; day++) {
     await date(day)
