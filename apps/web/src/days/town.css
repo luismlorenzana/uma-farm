@@ -49,7 +49,9 @@
 .fm-standing li, .fm-hand li { display: flex; justify-content: space-between; gap: .6em; align-items: center; }
 .fm-standing b { letter-spacing: .1em; white-space: nowrap; }
 .fm-hand small { opacity: .8; text-align: end; }
-.fm-ribbon { position: absolute; left: 50%; translate: -50%; bottom: calc(3.4em + var(--inset-bottom)); z-index: 3; min-height: 44px; }
+.fm-street { position: absolute; left: 50%; translate: -50%; bottom: calc(3.4em + var(--inset-bottom)); z-index: 3; display: grid; gap: .4em; justify-items: center; }
+.fm-street > .ue-button { min-height: 44px; }
+.fm-street > p { margin: 0; padding: .45em .8em; border-radius: .5em; background: var(--ue-panel); }
 .fm-council { display: grid; gap: .4em; border-top: 1px solid var(--ue-line); padding-top: .5em; }
 .fm-council h3 { margin: 0; font-size: 1em; }
 .fm-council li { display: grid; grid-template-columns: 1fr auto; gap: .3em .6em; align-items: center; }
@@ -76,4 +78,11 @@
 .fm-upkeep small { opacity: .8; white-space: nowrap; }
 .fm-dials { display: flex; flex-wrap: wrap; gap: .3em; }
 .fm-dials button { min-height: 44px; display: grid; justify-items: start; } .fm-dials button small { font-size: .7em; }
-.fm-dark { margin: 0; }
+.fm-dark, .fm-menu { margin: 0; }
+.fm-gather { display: flex; flex-wrap: wrap; gap: .3em; align-items: center; }
+.fm-gather button { min-height: 44px; display: grid; justify-items: start; } .fm-gather button small { font-size: .7em; }
+.fm-gather > small { flex-basis: 100%; white-space: normal; }
+.fm-market { border-collapse: collapse; font-size: .85em; width: 100%; }
+.fm-market :is(th, td) { padding: .15em .3em; text-align: center; } .fm-market th[scope=row] { text-align: start; font-weight: normal; }
+.fm-market td[data-low] { font-weight: bold; }
+.fm-market button { min-height: 44px; white-space: nowrap; } .fm-market button small { font-size: .8em; }

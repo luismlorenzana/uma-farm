@@ -7,14 +7,15 @@
 > `apps/web/src/days/projects.ts`, the desk in `apps/web/src/days/Town.tsx`, a ribbon in the street in `apps/web/src/city/City.tsx`,
 > and the effects on the night in `packages/rules/battle/module.ts` and `night.ts`; what the night and the road bring home, in
 > [#373](https://github.com/luismlorenzana/uma-farm/issues/373); and your house's rooms, in
-> [#376](https://github.com/luismlorenzana/uma-farm/issues/376); and the city's upkeep, in
-> [#366](https://github.com/luismlorenzana/uma-farm/issues/366). From the canon's `games/farm/player.md` (the chair, the council, the
+> [#376](https://github.com/luismlorenzana/uma-farm/issues/376); the city's upkeep, in
+> [#366](https://github.com/luismlorenzana/uma-farm/issues/366); and its gathering, in
+> [#367](https://github.com/luismlorenzana/uma-farm/issues/367). From the canon's `games/farm/player.md` (the chair, the council, the
 > city's projects and the house), `games/farm/hub.md` (the quarters and the year), `games/farm/homes.md` (the bases and what
 > comes home) and `games/farm/index.md` (the four pillars, and what feeds what). Where this page and the canon differ, the
 > canon wins. **Upkeep and gathering** (the city on power, lantern fuel and the budget, and a modern way of getting them) come
 > from uma-platform [#461](https://github.com/luismlorenzana/uma-platform/issues/461)'s research, as the Farm's packets
 > [#366](https://github.com/luismlorenzana/uma-farm/issues/366) and [#367](https://github.com/luismlorenzana/uma-farm/issues/367):
-> the upkeep is [below](#upkeep-power-lantern-fuel-and-the-budget), and the gathering is #367's.
+> the upkeep is [below](#upkeep-power-lantern-fuel-and-the-budget), and so is [the gathering](#gathering).
 
 ## The short answer
 
@@ -29,6 +30,9 @@
 - **The night and the road come home:** a street cleared by night gets its colour back by day, each base's business sends
   something home, and each city has a day when its people come to visit.
 - **Your house fills as you marry:** a room upstairs for each woman who moves in.
+- **The city runs on power, lamp fuel and the budget,** settled each day by a dial on your desk, and gathered the modern way:
+  rooftop gardens for the café's menu, the women's shops, a market you can read a week ahead, trade runs by train, an evening's
+  shift, and what the Hollow gives back.
 - **Never a trade.** The office never fills a bond and never buys a yes. A project pays the city, never her heart
   (`games/farm/player.md`, "The city's projects").
 
@@ -71,7 +75,8 @@ it as five pips, half a pip a point. The street never shows a number.
 3. **The work.** Public works of the first, second and third rank take 2, 3 and 4 days after the vote; her project takes 3.
 4. **The ribbon.** Its quarter then has a ribbon to cut, when you walk through it or from the desk. Cut it and the project's
    open: its sign stands for good, its effect starts, and its quarter's standing goes up 2. Her project's sign has her name on
-   it.
+   it. **The ribbon draws on the budget:** public works of the first, second and third rank 8, 16 and 24, her project 12
+   ([gathering](#gathering)). Short of that, it waits until the budget can pay.
 
 **Each project asks the council for a standing:** public works of the first rank 3, the second 5 and the third 7; her project 4.
 Opening a door pays no standing, because a door comes nearly every day and its quarter would be glad of you before anything stood
@@ -203,7 +208,7 @@ The house is your home, your office and everybody's table (`games/farm/player.md
 > uma-platform [#463](https://github.com/luismlorenzana/uma-platform/issues/463)) and uma-platform's research
 > (`docs/ecosystem/place.md`, "The Farm"). The numbers are `UPKEEP` and `SHORT` in `packages/rules/world/upkeep.ts`; the module is
 > `apps/web/src/days/upkeep.ts`; the dial and the stores are on the desk (`Upkeep` in `apps/web/src/days/Town.tsx`). How they're
-> gathered, beyond the dial, is [#367](https://github.com/luismlorenzana/uma-farm/issues/367)'s.
+> gathered, beyond the dial, is [below](#gathering).
 
 The city asks for three things to keep running, and each one has a use by day and a use by night, as the research asks:
 
@@ -218,8 +223,8 @@ visit or a part of the day, and nothing moves while the game is closed:
 
 | Dial | Power | Lamp fuel | Budget | When |
 |---|---|---|---|---|
-| **Steady** (where a game starts) | −1 | −1 | +3 | The city as it runs |
-| **Save** | −2 | −2 | +6 | Putting money by while the grid and the lamps run down |
+| **Steady** (where a game starts) | −1 | −1 | +2 | The city as it runs |
+| **Save** | −2 | −2 | +5 | Putting money by while the grid and the lamps run down |
 | **Stock up** | +2 | +2 | −4 | Buying power and fuel before an op, or after a shortfall |
 
 **A shortfall, a step at a time** (the engine counts the days a store came up short; paid again, it's gone, and it never ends
@@ -237,8 +242,51 @@ rather than 80 ([the op](op.md)).
 
 | Who | What happens |
 |---|---|
-| **Turns the dial once a week by what's low** (stock up under 8 power or fuel, save under 12 budget, else steady) | Never short of anything; the lowest power reaches is 15, fuel 7 and the budget 17; the budget sits at its cap 9 days of 120 |
+| **Turns the dial once a week by what's low** (stock up under 8 power or fuel, save under 12 budget, else steady), and gathers nothing | Never short of anything; the lowest power reaches is 15, fuel 7 and the budget 12; nothing sits at its cap |
 | **Never touches the dial** | Short of lamp fuel from the thirteenth day and of power from the twenty-first, a step at a time; the budget only grows. The city goes on, dimmer |
+
+## Gathering
+
+> **Built** in [#367](https://github.com/luismlorenzana/uma-farm/issues/367), on the same shared stores engine, from uma-platform's
+> research (`docs/ecosystem/place.md`, "The Farm") and the canon's `games/farm/index.md` (the place you run). The numbers are
+> `UPKEEP.sources`, `UPKEEP.runs` and `GATHER` in `packages/rules/world/upkeep.ts`; `farmStores` there puts the Farm's own
+> gathering on the engine. The desk gathers, sets the gardens up and keeps the market; a platform sends a trade run; a quarter
+> offers an evening's shift (`apps/web/src/city/City.tsx`).
+
+**What the city's other rules pay or bring** reaches the stores in the same command, as one event (`farm/stores`): the rule that
+sends it checks first, so nothing is ever paid twice or half.
+
+| Way | What you do | What it brings | Its rule |
+|---|---|---|---|
+| **Rooftop gardens and the city farm** | Set them up once at the desk, for 12 from the budget | 1 harvest a day, to 3 waiting, gathered at the desk | The harvest (most 8) stocks the café: a meal with her (a meal visit or a supper evening, Life's own, with its bond) takes 2 and sends **a supper more down with you that night**, packed or not. Once a day |
+| **The women's shops** | Open with the first of their projects, when you cut its ribbon | 3 for the budget a day, to 9 waiting | Each keeper works six days and rests one, a day of her own in the week (`restDay`). On a day every keeper rests, the shops take nothing. The desk says who's resting |
+| **The market** | Buy a lot of 4 power or 4 lamp fuel at the desk | The lot, at today's price | A unit costs 1 to 3 from the budget, moving day to day, the same for a save every time; the board shows the week ahead, today's cheapest marked |
+| **A trade run by train** | Send one from a platform whose line runs | 4 power and 2 for the budget, back after 4 days | Never fails. One to each city at a time; gathered at the desk once it's back |
+| **An evening's shift** | In a quarter, an evening with nothing planned | 6 for the budget, and 1 of that quarter's standing | It is the evening: nothing else is planned that night |
+| **What the Hollow gives back** | Give a lost thing back the next day, as ever ([the night](night.md)) | 1 lamp fuel | Its light, burning bright for the city |
+
+**What the budget pays for,** beside the dial: each ribbon ([the four steps](#the-four-steps)), the gardens once, and the market.
+
+**Never a chore.** Nothing builds past its cap and nothing spoils: a week away from the desk loses only what wouldn't fit. No way
+costs a visit or a part of the day but the shift, which is an evening.
+
+**Not yet:** a keeper's rest day is the Farm's own; where Life places her that day waits on Life knowing her shop
+([#392](https://github.com/luismlorenzana/uma-farm/issues/392), on uma-platform
+[#477](https://github.com/luismlorenzana/uma-platform/issues/477)).
+
+**The pace** (`upkeep.test.ts`, "neither starves nor floods over a year as somebody plays it"): four nights a week with two lost
+things given back after each, three meals a week from the garden menu, a shift a week, the gardens, the shops and a trade run
+gathered every four days, a ribbon every four days while the works go up (16 each) and every five after (12 each), the market
+bought on its cheapest day when power or fuel is under 8, and the dial turned weekly by what's low.
+
+| Store | Lowest | Days at its cap, of 120 |
+|---|---|---|
+| Power | 3 | 0 |
+| Lamp fuel | 11 | 17 |
+| The budget | 4 | 20 |
+| The harvest | 0 | 0 |
+
+Never short of anything, and nothing floods: what's gathered is spent on ribbons, the market and the café's menu.
 
 ## Cheap to change
 
@@ -252,6 +300,8 @@ rather than 80 ([the op](op.md)).
 | Which public work gives which effects, and her kind's | `WORK_EFFECTS` and `KIND_EFFECT` |
 | The works' plain words | `WORKS` in `apps/web/src/days/projects.ts` |
 | The stores, the dials, what a shortfall does and what an op asks | `UPKEEP` and `SHORT` in `packages/rules/world/upkeep.ts` |
+| The gardens, the shops and the trade runs | `UPKEEP.sources` and `UPKEEP.runs` |
+| The market, the garden menu, a shift, a rest day, what the Hollow gives back and each ribbon's cost | `GATHER` |
 
 `city.test.ts` holds what has to stay true: standing's bounds, the hand of three, the four steps, her project's rules (Friend or
 closer, one at a time, never twice, never a bond), the effects' levels, and the season's pace. `module.test.ts` holds that the

@@ -15,9 +15,9 @@ import { OnPaper } from './OnPaper'
 import { PageSheet } from './Pages'
 import { about, farmId, packId } from './who'
 import { WORDS } from './words'
-import { streetSign, type Ribbon, type Town } from '../days/projects'
+import { streetSign, type Ribbon, type Shift, type Town } from '../days/projects'
 import { projectName } from '../days/Town'
-import { cityDayOn, colourBack, stepOf } from '@farm/rules/world'
+import { cityDayOn, colourBack, GATHER, ribbonCost, stepOf } from '@farm/rules/world'
 import { openBases as rpgOpenBases } from '@farm/rules/battle'
 import { citiesOf } from '../road/arc'
 
@@ -56,7 +56,7 @@ export default function City() {
 
 export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; move: (to: PlaceId) => void; visit: (id: string) => void; busy: boolean; find?: { label: string; follow: () => void } } }) {
   const { life, name, farm, line, her, people, path, go, settings, art, files } = it, said = path.split('/')[1] ?? '', at: PlaceId = walk?.here ?? (isPlace(said) ? said : HOME), by = useRef<string>(undefined)
-  const [open, setOpen] = useState<{ page: Page; door: string }>(), [stage, setStage] = useState<PlaceStage | null>(null)
+  const [open, setOpen] = useState<{ page: Page; door: string }>(), [stage, setStage] = useState<PlaceStage | null>(null), [why, setWhy] = useState<string>()
   const knownTime = calendarOf('farm').parts[life.part]
   const weather = weatherOn({ game: 'farm', seed: life.seed }, life.day), dull = weather === 'rain' || weather === 'snow'
   const design = useMemo((): PlaceDesign => { const it: PlaceDesign = PLACES[at]; return dull && it.around ? { ...it, light: DULL } : it }, [at, dull])
@@ -88,6 +88,8 @@ export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; m
   const back = () => setOpen(undefined)
   /** A project here that's finished its work: its ribbon is yours to cut as you walk past (docs/city.md, "The four steps"). */
   const ready = (life as Town).city?.projects.find((one) => one.quarter === quarterOf(at) && stepOf(one, life.day) === 'ribbon')
+  /** An evening with nothing planned: a part-time shift in this quarter, for the budget and its standing (docs/city.md, "Gathering"). */
+  const shift = life.part === 'evening' && !life.evening && !life.fair && (life as Town).shift !== life.day
   // What's on show here today (docs/city.md, "The night and the road come home"): a project's sign, a place whose colour came back
   // after last night, and in the market, a city's day once its base's business is open.
   const visiting = cityDayOn(life.day), visitor = visiting !== undefined ? it.cityOn(LINES[visiting]!) : undefined
@@ -108,7 +110,11 @@ export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; m
       <Signs stage={stage} design={design} name={name} hidden={!!open} />
       <header className="cy-where"><b>{name(at)}</b><span>{walk ? knownTime : WORDS.parts[life.part]}, {WORDS.sky[weather]}</span></header>
       {signs.length > 0 && <p className="fm-sign">{signs.join(' · ')}</p>}
-      {ready && !open && !walk?.busy && <button type="button" className="ue-button fm-ribbon" data-do="ribbon" onClick={() => { const command: Ribbon = { type: 'life/ribbon', project: ready.id }; it.send(command) }}>{WORDS.ribbon(projectName(ready, it.place, ready.her && her(ready.her)))}</button>}
+      {(ready || shift || why) && !open && !walk?.busy && <div className="fm-street">
+        {ready && <button type="button" className="ue-button" data-do="ribbon" onClick={() => { const command: Ribbon = { type: 'life/ribbon', project: ready.id }, reply = it.send(command); setWhy(reply.ok ? undefined : reply.reason) }}>{WORDS.ribbon(projectName(ready, it.place, ready.her && her(ready.her)))}<small> · −{ribbonCost(ready)} {WORDS.stores.budget}</small></button>}
+        {shift && <button type="button" className="ue-button" data-do="shift" onClick={() => { const command: Shift = { type: 'life/shift', quarter: quarterOf(at) }, reply = it.send(command); setWhy(reply.ok ? undefined : reply.reason) }}>{WORDS.shift(name(quarterOf(at)))}<small> · {WORDS.shiftNote(GATHER.shift.budget)}</small></button>}
+        {why && <p role="alert">{why}</p>}
+      </div>}
       {walk && !open && !walk.busy && canDraw3D() && <nav className="fm-near" aria-label="At this spot">
         {here.map(({ id }) => {
           const one = people.find((p) => p.heroine === id)

@@ -7,7 +7,7 @@ import { KEEPSAKES, OPPOSITE, PETAL_COUNT, type Element, type Keepsake, type Pet
 import { elementOf, herPane, holds, melt, type Pane } from './glass'
 import { cartsOn, type Good } from '../world/farms'
 import { baseEffects, boonsOf, levels, type Boons, type City } from '../world/city'
-import { shortfallOf, type Shortfall, type StoresView } from '../world/upkeep'
+import { GATHER, shortfallOf, type Shortfall, type StoresView } from '../world/upkeep'
 import { applyNight, backOut, beginNight, farBelow, meet, nightReport, wallGlass, type Night, type NightCommand } from './night'
 import { beginOp, carry, link, mayCarry, opLost, opTold, opWon, stepIn, type Op } from './op'
 import { NIGHT, NUMBERS as N, type Difficulty } from './numbers'
@@ -18,7 +18,7 @@ import type { Lost } from './streets'
 /** A lost thing you brought home, who carried it, and the day it came up (docs/night.md, "Lost things, and the Lost"). */
 export interface Carrying { id: Lost; by: string; day: number }
 /** What the rules need to know about the day above, from Life: which day it is, and the save's seed for the carts. */
-export interface Today { day: number; seed: number; /** What the city's finished projects give (docs/city.md). */ boons?: Boons; /** Which of the city's stores are short (docs/city.md, "Upkeep"). */ short?: Shortfall; /** Today's festival contest was won (docs/contests.md). */ contestWon?: boolean; /** The covens you noticed by day. */ noticed?: readonly Element[] }
+export interface Today { day: number; seed: number; /** What the city's finished projects give (docs/city.md). */ boons?: Boons; /** Which of the city's stores are short (docs/city.md, "Upkeep"). */ short?: Shortfall; /** Today's festival contest was won (docs/contests.md). */ contestWon?: boolean; /** You ate from the garden menu with her today (docs/city.md, "Gathering"). */ menu?: boolean; /** The covens you noticed by day. */ noticed?: readonly Element[] }
 /** Days between keepsakes at your bench: a week, less what the city's workshops give (docs/city.md, "Bench"). */
 export const benchDays = (today?: Pick<Today, 'boons'>): number => N.make - (today?.boons?.bench ?? 0)
 
@@ -243,7 +243,7 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       // Short of power, the lamps mended by day don't light as you come in; short of fuel, a lamp gives half and there's no camp fire.
       const short = today?.short
       if (command.from !== undefined && short?.power) return refuse('The grid can\'t keep that lamp lit. Go in by the well.')
-      const boons = today?.boons, suppers = state.packed !== undefined && (!today || state.packed === today.day) ? NIGHT.supper.carried + (boons?.suppers ?? 0) : 0
+      const boons = today?.boons, suppers = (state.packed !== undefined && (!today || state.packed === today.day) ? NIGHT.supper.carried + (boons?.suppers ?? 0) : 0) + (today?.menu ? GATHER.menu.suppers : 0)
       // The place's own rank against your lantern's is what changes its fights (HR24).
       const order = { ...command.order, ...(difficulty && { difficulty }), rank: command.order.rank ?? rankOf(state), depth: command.order.depth ?? REGIONS[region].rank, panes: command.order.panes ?? lanternPanes(state, command.order) }
       // Whoever holds its heart tonight: the next of its city's coven women you haven't freed.
@@ -335,9 +335,11 @@ export const rpg: Module<RpgState, RpgCommand> = {
   version: 1,
   start: startRpg,
   apply(state, command, world) {
-    const life = world.read<Partial<Today> & { city?: City; contests?: Record<number, { won: boolean }> }>('life'), bases = openBases(world.read<{ jobs?: Record<string, string[]> }>('road')?.jobs)
-    const today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...((life.city || bases.length) && { boons: boonsOf(levels(life.city, baseEffects(bases))) }), ...(life.contests?.[life.day]?.won && { contestWon: true }), noticed: noticedOf(world), short: shortfallOf(world.read<StoresView>('stores')) } : undefined
+    const life = world.read<Partial<Today> & { city?: City; contests?: Record<number, { won: boolean }>; menu?: number }>('life'), bases = openBases(world.read<{ jobs?: Record<string, string[]> }>('road')?.jobs)
+    const today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...((life.city || bases.length) && { boons: boonsOf(levels(life.city, baseEffects(bases))) }), ...(life.contests?.[life.day]?.won && { contestWon: true }), ...(life.menu === life.day && { menu: true }), noticed: noticedOf(world), short: shortfallOf(world.read<StoresView>('stores')) } : undefined
     const next = playRpg(state, known(command, world), today), report = told(state, command), events: GameEvent[] = report ? [{ type: 'battle/done', report }] : []
+    // What the Hollow gives back, burning bright: a lost thing returned brings the city lamp fuel (docs/city.md, "Gathering").
+    if (command.type === 'rpg/return') events.push({ type: 'farm/stores', add: { fuel: GATHER.back.fuel } })
     return { state: next, events }
   },
   /** Her own story opens two of her petals: when she's your Friend, and when she trusts you. Only her trust scene makes her
