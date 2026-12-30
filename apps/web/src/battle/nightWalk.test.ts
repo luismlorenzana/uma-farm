@@ -1,10 +1,10 @@
 // docs/night.md. A lamp returns the same street and the same fight. Use real rules for both attempts.
 import { expect, it } from 'vitest'
-import { applyRpg, startRpg, tonightHere, type RpgState } from '@farm/rules/battle'
+import { applyRpg, fighterOf, startRpg, tonightHere, type RpgState } from '@farm/rules/battle'
 import { FIVE, PANES } from '../../../../packages/rules/sim/five'
-import { careful } from '../../../../packages/rules/sim/players'
+import * as players from '../../../../packages/rules/sim/players'
 import { play } from '../../../../packages/rules/sim/run'
-import { approach, winOnPaper } from '../../scripts/fight'
+import { nightApproach, winOnPaper } from '../../scripts/fight'
 
 it('wins on the second approach after waking one street back', async () => {
   const heroes = [...FIVE]
@@ -12,7 +12,7 @@ it('wins on the second approach after waking one street back', async () => {
   let state: RpgState = applyRpg(startRpg(), { type: 'rpg/night', order })
   const fight = (foe: string, tries: number) => {
     state = applyRpg(state, { type: 'rpg/meet', foe, how: 'met', at: [12, 0] })
-    const now = play(approach(careful, tries), state.fight!.order)
+    const now = play(nightApproach(players, tries), state.fight!.order)
     state = applyRpg({ ...state, fight: { ...state.fight!, now } }, { type: 'rpg/leave' })
     return now.over!
   }
@@ -53,4 +53,13 @@ it('fails the walk when every available attempt loses', async () => {
     return 'lost'
   }, 6, 'No win')).rejects.toThrow('No win')
   expect(attempts).toEqual([0, 1, 2, 3, 4, 5])
+})
+
+it('covers the lantern after three attacks fail at the last lamp', () => {
+  const heroes = FIVE.map(({ id }) => fighterOf(id, { element: 'radiance', style: 'blade', part: 'striker', habit: 'held', flourish: 'finisher' }))
+  const carried = Object.fromEntries(heroes.map(({ id }, index) => [id, { health: index < 2 ? 26 : 52, breath: 26, ring: 0 }]))
+  const results = Array.from({ length: 4 }, (_, attempt) => play(nightApproach(players, attempt), {
+    encounter: 'masks', party: heroes.map(h => h.id), heroes, carried, bonds: [], seed: 1, rank: 2, difficulty: 'stroll', light: { now: 45, most: 100 },
+  }))
+  expect(results.map(fight => fight.over)).toEqual(['lost', 'lost', 'lost', 'won'])
 })

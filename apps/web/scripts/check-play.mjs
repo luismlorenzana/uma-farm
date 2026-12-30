@@ -11,7 +11,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as checks from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
-import { loadPlayers, playFight, winOnPaper } from './fight.ts'
+import { loadPlayers, nightApproach, playFight, winOnPaper } from './fight.ts'
 import { openingPieces } from '../src/opening.ts'
 
 /** What this game can't do yet, and the packet that brings it. The day it can, the check says to take it out of here. */
@@ -52,7 +52,7 @@ else {
   }
   let run = 0
   /** A night's fight: played well, and put away, won or lost. Only her opening has to show the extra turn. */
-  const street = async (page, tries) => { const end = await playFight(page, 'well', players, { tries }); await page.touch(end === 'won' ? `[data-do='done']` : `[data-do='later']`); return end }
+  const street = async (page, tries) => { const end = await playFight(page, 'well', players, { player: nightApproach(players, tries) }); await page.touch(end === 'won' ? `[data-do='done']` : `[data-do='later']`); return end }
   /** A chapter's fight on the road, played until it's won: a loss there starts it again. */
   const story = async (page) => { for (let tries = 0; tries < 6; tries++) { if (await playFight(page, 'well', players, { tries }) === 'won') { await page.touch(`[data-do='done']`); return } await page.touch(`[data-do='again']`) } throw new Error('A fight on the road was never won') }
   const options = { dist, record, packs, tell, only, notYet: NOT_YET, fight, more: (page) => chapters(page, fight, !!packs, street, story) }
