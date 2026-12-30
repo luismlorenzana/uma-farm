@@ -343,17 +343,20 @@ From [the pillars review](pillars.md). Each packet sets its numbers here, in the
 
 ### What you noticed by day
 
-> [#374](https://github.com/luismlorenzana/uma-farm/issues/374), from the battle spec's HR29 ("You meet a coven woman in public
-> and notice what she misses → you can answer her offer") and HR30, and the canon's `games/farm/homes.md` (each street half is a
-> coven's public face). Found by the review: the rules have the answer (`know`, and `noticed` in a fight's order), and nothing in
-> play ever sets it, so it never shows.
+> **Built** in [#374](https://github.com/luismlorenzana/uma-farm/issues/374), from the battle spec's HR29 ("You meet a coven woman
+> in public and notice what she misses → you can answer her offer") and HR30, and the canon's `games/farm/homes.md` (each street
+> half is a coven's public face). The review found the rules had the answer (`know`, and `noticed` in a fight's order) and nothing
+> in play ever set it. Now `noticedIn` and `road/notice` in `packages/rules/road` keep it, `known` and the night in
+> `packages/rules/battle/module.ts` read it, and the bout says so (`apps/web/src/road/Bout.tsx`).
 
 - **Where you notice:** a street chapter's `objective` bout is its coven's public face ([a bout by day](#a-bout-by-day)). The
   first street's coven is the city's outer one, and the second's its inner, as in [the covens' halves](#the-covens-halves).
-- **How:** win that bout reading four of its five rounds right, and you've noticed what that coven's women miss. A plain win
-  carries the chapter on, as now, and notices nothing. The bout can be tried again until you've noticed or moved on.
-- **What it does:** in any fight against one of that coven's women (her op on the first front, or the heart of her city's mirror)
-  her offer has the third answer, *I know what you lost*, once a fight: she's dazzled, with a third of that mask left (HR30).
+- **How:** win that bout without a wrong answer (it's won at its third right answer, so every answer you gave was right), and
+  you've noticed what that coven's women miss: the bout says so. A win with a slip carries the chapter on, as before, and notices
+  nothing.
+- **What it does:** in any fight against one of that coven's women (a chapter's named fight, her op on the first front, the heart
+  of her city's mirror, or the well's square on a night it's her coven) her offer has the third answer, *I know what you lost*,
+  once a fight: she's dazzled, with a third of that mask left (HR30).
 - **It's kept** in the save, by coven, for good. The words are the pack's: `foe/<slot>/lost/<n>`, which the story already writes for
   her offer, says what you noticed.
 

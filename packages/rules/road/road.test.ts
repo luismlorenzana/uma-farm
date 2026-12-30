@@ -1,7 +1,7 @@
 // The road (docs/night.md, "The road"): a bout by day, and the base.
 import { describe, expect, it } from 'vitest'
 import { MOODS } from '../battle/elements'
-import { again, answer, applyRoad, bout, BOUTS, facing, fixed, isStreet, kindOf, KINDS, LEANS, over, whisper, won, type Bout } from './index'
+import { again, answer, applyRoad, bout, BOUTS, facing, fixed, isStreet, kindOf, KINDS, LEANS, noticedIn, over, streetOf, whisper, won, type Bout } from './index'
 
 const street = 'home/sample-town/street-1'
 /** Answers every round the way it wants, or every round wrong. */
@@ -39,6 +39,28 @@ describe('a bout by day', () => {
   it('starts again at once when it\'s lost, in other moods', () => {
     const lost = play(bout(`${street}/objective`, 4), false), next = again(lost)
     expect(next.said).toEqual([]); expect(next.id).toBe(lost.id); expect(next.moods).not.toEqual(lost.moods)
+  })
+})
+
+describe('what you notice by day (docs/night.md, "What you noticed by day")', () => {
+  /** Answers every round right, or gets the first wrong, with whoever's next. */
+  const play = (id: string, wrongFirst = false): Bout => {
+    let now = bout(id, 4), n = 0
+    while (!over(now)) { const mood = facing(now)!; now = answer(now, `w${n}`, wrongFirst && n === 0 ? (MOODS[mood] === 'kind' ? 'plain' : 'kind') : MOODS[mood]); n++ }
+    return now
+  }
+  it('notices only a street\'s public face won without a wrong answer', () => {
+    expect(noticedIn(play('home/a-city/street-1/objective'))).toBe(true)
+    const slipped = play('home/a-city/street-1/objective', true)
+    expect(noticedIn(slipped)).toBe(false)
+    expect(noticedIn(play('home/a-city/street-1/road'))).toBe(false)
+    expect([streetOf('home/a-city/street-1/objective'), streetOf('home/a-city/street-2/road'), streetOf('home/a-city/op/objective')]).toEqual([1, 2, undefined])
+  })
+  it('keeps a coven noticed for good, once, and only on a trip', () => {
+    expect(() => applyRoad({}, { type: 'road/notice', coven: 'storm' })).toThrow('trip')
+    const once = applyRoad({ trip: 'a-city' }, { type: 'road/notice', coven: 'storm' })
+    expect(once.noticed).toEqual(['storm']); expect(applyRoad(once, { type: 'road/notice', coven: 'storm' })).toBe(once)
+    expect(() => applyRoad({ trip: 'a-city' }, { type: 'road/notice', coven: 'nobody' as never })).toThrow()
   })
 })
 

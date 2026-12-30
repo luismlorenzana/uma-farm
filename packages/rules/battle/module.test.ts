@@ -151,6 +151,27 @@ it('opens an older profile with the same name, day and game progress', () => {
   expect(save.open(opened.save).changed).toBe(false)
 })
 
+describe('what you noticed by day reaches her offer (docs/night.md, "What you noticed by day")', () => {
+  type Day = { day: number; seed: number }
+  const calendar: Module<Day, { type: 'life/turn' }> = { id: 'life', version: 1, start: () => ({ day: 1, seed: 7 }), apply: state => ({ state }), bond: (_, her) => bond(her, 0) }
+  const roads = (noticed: string[]): Module<{ noticed: string[] }, { type: 'road/none' }> => ({ id: 'road', version: 1, start: () => ({ noticed }), apply: state => ({ state }) })
+  const save = (noticed: string[]) => { const rules = createRules('farm', [story, calendar, roads(noticed), rpg]); return { rules, now: rules.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0007', seed: 1, at: 0 }) } }
+  const lead = (coven: 'storm' | 'tide') => ({ slot: 'a-slot', coven, rank: 'lieutenant' as const })
+  it('lets a story\'s fight against one of a noticed coven\'s women, and an op\'s first front, offer the third answer', () => {
+    const { rules, now } = save(['storm'])
+    const fought = (coven: 'storm' | 'tide') => (rules.send(now, { type: 'rpg/begin', order: order('masks', { leads: [lead(coven)] }) } as never, 1).state.rpg as RpgState).fight!.now.noticed
+    expect(fought('storm')).toBe(true); expect(fought('tide')).toBe(false)
+    const op = rules.send(now, { type: 'rpg/op', of: 'home/a-city/op/objective', first: order('masks', { leads: [lead('storm')] }), second: order('five') } as never, 1).state.rpg as RpgState
+    expect(op.fight!.now.noticed).toBe(true)
+  })
+  it('lets the heart of her city\'s mirror offer it too', () => {
+    const { rules, now } = save(['storm']), down = rules.send(now, { ...night, region: 'storm-steel' } as never, 1).state.rpg as RpgState
+    expect(down.night!.holder!.coven).toBe('storm'); expect(down.night!.order.noticed).toBe(true)
+    const other = save(['tide']), there = other.rules.send(other.now, { ...night, region: 'storm-steel' } as never, 1).state.rpg as RpgState
+    expect(there.night!.order.noticed).toBeFalsy()
+  })
+})
+
 describe('the night and the day above it (docs/night.md)', () => {
   /** Life, as far as the night needs it: a day that turns, and the save's seed for the carts. */
   type Day = { day: number; seed: number }

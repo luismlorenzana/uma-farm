@@ -21,5 +21,5 @@ export const WORDS = {
   nods: (name: string) => `${name} nods`,
   right: (name: string) => `${name} read that right.`, wrong: (name: string) => `${name} misjudged that one.`,
   score: (won: number, need: number) => `${won} of ${need} won`,
-  won: 'The street’s yours.', lost: 'Not this time. Nothing’s lost: go again.', onward: 'Carry on',
+  won: 'The street’s yours.', lost: 'Not this time. Nothing’s lost: go again.', onward: 'Carry on', noticed: 'Every answer right. You noticed what she’s missing.',
 } as const

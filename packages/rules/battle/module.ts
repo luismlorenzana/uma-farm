@@ -17,7 +17,7 @@ import type { Lost } from './streets'
 /** A lost thing you brought home, who carried it, and the day it came up (docs/night.md, "Lost things, and the Lost"). */
 export interface Carrying { id: Lost; by: string; day: number }
 /** What the rules need to know about the day above, from Life: which day it is, and the save's seed for the carts. */
-export interface Today { day: number; seed: number; /** What the city's finished projects give (docs/city.md). */ boons?: Boons; /** Today's festival contest was won (docs/contests.md). */ contestWon?: boolean }
+export interface Today { day: number; seed: number; /** What the city's finished projects give (docs/city.md). */ boons?: Boons; /** Today's festival contest was won (docs/contests.md). */ contestWon?: boolean; /** The covens you noticed by day. */ noticed?: readonly Element[] }
 /** Days between keepsakes at your bench: a week, less what the city's workshops give (docs/city.md, "Bench"). */
 export const benchDays = (today?: Pick<Today, 'boons'>): number => N.make - (today?.boons?.bench ?? 0)
 
@@ -244,6 +244,8 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       const order = { ...command.order, ...(difficulty && { difficulty }), rank: command.order.rank ?? rankOf(state), depth: command.order.depth ?? REGIONS[region].rank, panes: command.order.panes ?? lanternPanes(state, command.order) }
       // Whoever holds its heart tonight: the next of its city's coven women you haven't freed.
       const holder = region === 'well' ? squareTonight(order.seed, rankOf(state), state.lastSquare) : holderOf(region, state.mirrors?.[region] ?? 0, command.op)
+      // Whoever holds its heart: if you noticed by day what her coven misses, her offer has the third answer.
+      if (holder && today?.noticed?.includes(holder.coven)) order.noticed = true
       return { ...state, ...(today && { lastNight: today.day }), ...(region === 'well' && holder && { lastSquare: holder.coven }), night: beginNight(order, { ...(state.mended && { mended: state.mended }), suppers, ...(command.from !== undefined && { from: command.from }), ...(boons && { ways: boons.ways, boons: { ...(boons.lampLight && { lampLight: boons.lampLight }), ...(boons.camps > 1 && { camps: boons.camps }), ...(boons.campLight && { campLight: boons.campLight }) } }) }, region, holder) }
     }
     case 'rpg/mend': {
@@ -309,12 +311,17 @@ function told(before: RpgState, command: RpgCommand): BattleReport | null {
 }
 /** The bases whose business is open, in the order each was first worked on: all three jobs done (docs/night.md, "The base"). */
 export const openBases = (jobs: Record<string, string[]> | undefined): string[] => Object.entries(jobs ?? {}).filter(([, done]) => ['weather', 'home', 'business'].every(job => done.includes(job))).map(([city]) => city)
+/** The covens whose women you noticed missing something, by day (the road's part of the save). */
+const noticedOf = (world: World): readonly Element[] => world.read<{ noticed?: Element[] }>('road')?.noticed ?? []
 /** Who's going down is the player's choice. What she is to you isn't: that comes from Life, through the world. An op's two fronts
  * are fights like any other, so both read it (docs/op.md, "Both fronts fight with their bonds lit"). */
 const known = (command: RpgCommand, world: World): RpgCommand => {
   const lit = <O extends Pick<Order, 'party' | 'bonds'>>(order: O): O => ({ ...order, bonds: order.party.map(world.bond) })
-  if (command.type === 'rpg/begin' || command.type === 'rpg/night') return { ...command, order: lit(command.order) } as RpgCommand
-  if (command.type === 'rpg/op') return { ...command, first: lit(command.first), second: lit(command.second), ...(command.more && { more: command.more.map(lit) }) }
+  // What you noticed by day is the save's, never the screen's say (docs/night.md, "What you noticed by day").
+  const seen = noticedOf(world), noticed = <O extends Order>(order: O): O => ({ ...order, noticed: !!order.leads?.some(lead => seen.includes(lead.coven)) })
+  if (command.type === 'rpg/begin') return { ...command, order: noticed(lit(command.order)) }
+  if (command.type === 'rpg/night') return { ...command, order: lit(command.order) }
+  if (command.type === 'rpg/op') return { ...command, first: noticed(lit(command.first)), second: lit(command.second), ...(command.more && { more: command.more.map(lit) }) }
   return command.type === 'rpg/five' ? { ...command, bonds: command.party.map(world.bond) } : command
 }
 
@@ -324,7 +331,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
   start: startRpg,
   apply(state, command, world) {
     const life = world.read<Partial<Today> & { city?: City; contests?: Record<number, { won: boolean }> }>('life'), bases = openBases(world.read<{ jobs?: Record<string, string[]> }>('road')?.jobs)
-    const today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...((life.city || bases.length) && { boons: boonsOf(levels(life.city, baseEffects(bases))) }), ...(life.contests?.[life.day]?.won && { contestWon: true }) } : undefined
+    const today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...((life.city || bases.length) && { boons: boonsOf(levels(life.city, baseEffects(bases))) }), ...(life.contests?.[life.day]?.won && { contestWon: true }), noticed: noticedOf(world) } : undefined
     const next = playRpg(state, known(command, world), today), report = told(state, command), events: GameEvent[] = report ? [{ type: 'battle/done', report }] : []
     return { state: next, events }
   },

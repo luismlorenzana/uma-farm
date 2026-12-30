@@ -63,5 +63,10 @@ export function answer(now: Bout, who: string, how: Answer): Bout {
   if (now.said.some((one) => one.who === who)) return refuse('She’s had her say. Somebody else.')
   return { ...now, said: [...now.said, { who, answer: how, right: MOODS[mood] === how }] }
 }
+/** Whether this bout noticed what its coven's women miss (docs/night.md, "What you noticed by day"): a street's public face, won
+ * without a wrong answer. */
+export const noticedIn = (now: Bout): boolean => now.kind !== null && over(now) === 'won' && now.said.every((one) => one.right)
+/** Which street of its city a bout is: 1 is the outer coven's half, 2 the inner's. */
+export const streetOf = (id: string): number | undefined => { const n = /\/street-(\d+)\//.exec(id)?.[1]; return n ? Number(n) : undefined }
 /** Lost: straight back in, with the room in other moods. Nothing's taken away. */
 export const again = (now: Bout): Bout => bout(now.id, now.seed + 1)
