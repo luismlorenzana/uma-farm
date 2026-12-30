@@ -114,6 +114,10 @@ export const NIGHT = {
   stands: 0.25,
   /** Beaten, you wake at the last lamp with at least this much Light. */
   wake: 45,
+  /** The well's square (docs/night.md, "The well's square, and the run"): she's a Herald from this lantern rank, a Lieutenant before. */
+  square: { herald: 10 },
+  /** The run (HR6): a thing on tonight's list brings the lantern this many more rank points for each lamp lit before it was found. */
+  run: 5,
 } as const
 
 /** What each setting does to the foes and to the lantern. */

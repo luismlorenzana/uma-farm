@@ -5,10 +5,10 @@ import { nights } from '../sim/run'
 import { prepare, step, wouldDazzle, type Fight } from './battle'
 import { cartsOn } from '../world/farms'
 import { applyRpg, playRpg, startRpg, type RpgCommand, type RpgState, type Today } from './module'
-import { CAMP, campKeepsake, nightReport, type Meeting } from './night'
-import { NIGHT, NUMBERS as N } from './numbers'
-import { REGION, REGION_IDS, REGIONS, tonight, WALL_GLASS, type RegionId } from './regions'
-import { KEEPSAKES } from './elements'
+import { applyNight, CAMP, campKeepsake, nightReport, type Meeting } from './night'
+import { NIGHT, NUMBERS, NUMBERS as N } from './numbers'
+import { REGION, REGION_IDS, REGIONS, squareTonight, tonight, WALL_GLASS, type RegionId } from './regions'
+import { KEEPSAKES, TWISTS } from './elements'
 
 const down = (seed = 1): RpgState => applyRpg(startRpg(), { type: 'rpg/night', order: { party: FIVE.map(one => one.id), bonds: [], seed, heroes: [...FIVE], panes: ['dream', 'tide', 'thorn'] } })
 const go = (state: RpgState, ...commands: RpgCommand[]) => commands.reduce(applyRpg, state)
@@ -263,11 +263,30 @@ describe('a city\'s mirror held by its own two covens, by night (docs/foes.md, "
     expect(won.night!.over).toBe('freed'); expect(nightReport(won.night!).won).toBe(true)
     expect(meet(at).fight!.now.foes.every(foe => !foe.slot)).toBe(true)
   })
-  it('keeps the home crossing\'s gentle start, and the deep\'s, with the rules\' own coven woman', () => {
-    for (const region of ['well', 'deep'] as const) {
-      const at = toHeart(startRpg(), region), fight = meet(at).fight!
-      expect(at.night!.holder, region).toBeUndefined(); expect(fight.order.leads, region).toBeUndefined(); expect(fight.now.foes[0]!.masks![0]!.rule).toBe('storm')
-      expect(free(at).mirrors, region).toBeUndefined()
+  it('keeps the deep\'s rules\' own coven woman, and the well\'s square a different coven each night (docs/night.md)', () => {
+    const deep = toHeart(startRpg(), 'deep'), fight = meet(deep).fight!
+    expect(deep.night!.holder).toBeUndefined(); expect(fight.order.leads).toBeUndefined(); expect(fight.now.foes[0]!.masks![0]!.rule).toBe('storm')
+    expect(free(deep).mirrors).toBeUndefined()
+    const well = toHeart(startRpg(), 'well'), square = well.night!.holder!
+    expect(square).toMatchObject({ slot: '', rank: 'lieutenant' }); expect(meet(well).fight!.order.leads).toEqual([square])
+    expect(free(well).mirrors).toBeUndefined()
+  })
+  it('deals the well\'s square from the night\'s seed, never last night\'s coven, and a Herald from the lantern\'s tenth rank', () => {
+    for (let seed = 1; seed < 60; seed++) {
+      const tonight = squareTonight(seed, 1)
+      expect(squareTonight(seed, 1, tonight.coven).coven).not.toBe(tonight.coven)
+      expect(TWISTS).toContain(tonight.twist)
     }
+    expect(new Set(Array.from({ length: 60 }, (_, seed) => squareTonight(seed, 1).coven)).size).toBeGreaterThanOrEqual(8)
+    expect(squareTonight(3, NIGHT.square.herald - 1).rank).toBe('lieutenant'); expect(squareTonight(3, NIGHT.square.herald).rank).toBe('herald')
+    const first = applyRpg(startRpg(), { type: 'rpg/night', order: { party: [...FIVE].map(one => one.id), bonds: [], seed: 5, heroes: [...FIVE] } })
+    expect(first.lastSquare).toBe(first.night!.holder!.coven)
+  })
+  it('makes a thing on tonight\'s list worth more for each lamp lit before it\'s found (HR6, the run)', () => {
+    const night = applyRpg(startRpg(), { type: 'rpg/night', order: { party: [...FIVE].map(one => one.id), bonds: [], seed: 1, heroes: [...FIVE] } }).night!
+    const found = applyNight({ ...night, lamps: [0, 1] }, { type: 'rpg/find', what: 'lost', at: [9, 3] })
+    expect(found.finds).toEqual({ [found.found[0]!]: 2 })
+    const home = applyRpg({ ...startRpg(), night: { ...found, over: 'home' } }, { type: 'rpg/leave' })
+    expect(home.rank!.glow).toBe(NUMBERS.rank.gives.lost + 2 * NIGHT.run)
   })
 })

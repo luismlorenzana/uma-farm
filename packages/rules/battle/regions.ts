@@ -3,7 +3,8 @@
 // their names are the pack's (`place/hollow-<region>/<part>`), never the code's. Nor is a city named here. A city's mirror is the
 // one its own two covens hold, so the game finds it from the coven women the city's chapters name in the pack.
 import type { Lead } from './covens'
-import type { Element } from './elements'
+import { ELEMENTS, TWISTS, type Element } from './elements'
+import { NIGHT } from './numbers'
 import type { Pane } from './glass'
 import type { KindId } from './kinds'
 import { LOST, type Beat, type Lost, type Prop, type PropKind, type Spot, type StreetPlan } from './streets'
@@ -62,7 +63,7 @@ const WELL: Region = {
 
 /** The first city's mirror: strongboxes along the street, and a vault door in the heart. */
 const STORM_STEEL: Region = {
-  id: 'storm-steel', covens: ['storm', 'steel'], rank: 16, landmark: 'vault', holder: HOLDER, glass: 'dream', kinds: ['relay', 'tempo', 'blocker'],
+  id: 'storm-steel', covens: ['storm', 'steel'], rank: 18, landmark: 'vault', holder: HOLDER, glass: 'dream', kinds: ['relay', 'tempo', 'blocker'],
   streets: [
     { id: 'storm-steel-1', length: 48, out: 2, fights: ['chain', 'quick'],
       props: [at('postbox', 6, 2.6), at('strongbox', 10, -1.8), at('tram', 19, 0.4), at('crates', 27, 2.6), at('strongbox', 30.5, -1.9), at('table', 34.5, 1.6), at('postbox', 38, -2.2), at('crates', 42, 2.4)],
@@ -82,7 +83,7 @@ const STORM_STEEL: Region = {
 
 /** The second: bollards along the edge, and a stage in the heart. */
 const TIDE_DREAM: Region = {
-  id: 'tide-dream', covens: ['tide', 'dream'], rank: 22, landmark: 'stage', holder: HOLDER, glass: 'steel', kinds: ['sweeper', 'dimmer', 'stalker'],
+  id: 'tide-dream', covens: ['tide', 'dream'], rank: 24, landmark: 'stage', holder: HOLDER, glass: 'steel', kinds: ['sweeper', 'dimmer', 'stalker'],
   streets: [
     { id: 'tide-dream-1', length: 50, out: 2, fights: ['chain', 'quick'],
       props: [at('bollard', 6.5, 2.6), at('crates', 10.5, -1.8), at('table', 15, 1.8), at('bollard', 19.5, -2.4), at('table', 23, 2.2), at('crates', 27.5, -1.8), at('bollard', 31, 2.6), at('table', 35.5, -1.6), at('bollard', 40, 1.4), at('crates', 44, -2)],
@@ -102,7 +103,7 @@ const TIDE_DREAM: Region = {
 
 /** The third: machines nobody plays, and a chimney in the heart. */
 const FLAME_RADIANCE: Region = {
-  id: 'flame-radiance', covens: ['flame', 'radiance'], rank: 27, landmark: 'flue', holder: HOLDER, glass: 'shade', kinds: ['drainer', 'mender', 'slower'],
+  id: 'flame-radiance', covens: ['flame', 'radiance'], rank: 29, landmark: 'flue', holder: HOLDER, glass: 'shade', kinds: ['drainer', 'mender', 'slower'],
   streets: [
     { id: 'flame-radiance-1', length: 46, out: 2, fights: ['chain', 'quick'],
       props: [at('machine', 6.5, 2.4), at('crates', 11, -1.8), at('table', 15.5, 2), at('machine', 20, -2.2), at('machine', 22, -2.2), at('table', 26, 1.4), at('crates', 31, -1.6), at('machine', 35, 2.6), at('table', 39.5, -1.4)],
@@ -122,7 +123,7 @@ const FLAME_RADIANCE: Region = {
 
 /** The fourth: snow banked against everything, and a stair in the heart. */
 const SHADE_FROST: Region = {
-  id: 'shade-frost', covens: ['shade', 'frost'], rank: 31, landmark: 'stair', holder: HOLDER, glass: 'radiance', kinds: ['marker', 'breaker', 'flanker'],
+  id: 'shade-frost', covens: ['shade', 'frost'], rank: 33, landmark: 'stair', holder: HOLDER, glass: 'radiance', kinds: ['marker', 'breaker', 'flanker'],
   streets: [
     { id: 'shade-frost-1', length: 48, out: 2, fights: ['chain', 'quick'],
       props: [at('drift', 6, -2.4), at('postbox', 9.5, 2.6), at('tram', 17.5, 0.4), at('drift', 25, 2.6), at('crates', 28.5, -1.8), at('table', 33, 2), at('drift', 37, -2.2), at('postbox', 41, 2.4)],
@@ -142,7 +143,7 @@ const SHADE_FROST: Region = {
 
 /** The fifth: hedges in flower, and a rotunda in the heart. */
 const GALE_THORN: Region = {
-  id: 'gale-thorn', covens: ['gale', 'thorn'], rank: 35, landmark: 'rotunda', holder: HOLDER, glass: 'gale', kinds: ['swinger', 'pair', 'tempo'],
+  id: 'gale-thorn', covens: ['gale', 'thorn'], rank: 37, landmark: 'rotunda', holder: HOLDER, glass: 'gale', kinds: ['swinger', 'pair', 'tempo'],
   streets: [
     { id: 'gale-thorn-1', length: 48, out: 2, fights: ['chain', 'quick'],
       props: [at('planter', 6, 2.6), at('hedge', 11, -2.2), at('table', 16, 1.8), at('planter', 20, -1.8), at('stall', 24.5, 2.2), at('hedge', 30, -2.2), at('table', 35, 1.6), at('planter', 39, -2), at('hedge', 43, 2.6)],
@@ -162,7 +163,7 @@ const GALE_THORN: Region = {
 
 /** The deep, under them all: shelves of boxes, and a bell in the heart. It opens where the story says (slice 3). */
 const DEEP: Region = {
-  id: 'deep', rank: 38, landmark: 'bell', holder: HOLDER, glass: 'tide', kinds: ['leech', 'marker', 'drainer', 'stalker'],
+  id: 'deep', rank: 41, landmark: 'bell', holder: HOLDER, glass: 'tide', kinds: ['leech', 'marker', 'drainer', 'stalker'],
   streets: [
     { id: 'deep-1', length: 46, out: 2, fights: ['chain', 'quick'],
       props: [at('shelf', 7, 2.6), at('crates', 11, -1.8), at('table', 15.5, 2), at('shelf', 20, -2.2), at('postbox', 24, 2.4), at('crates', 28, -1.6), at('table', 32.5, 2.2), at('shelf', 37, -2), at('table', 41, 1.6)],
@@ -218,4 +219,13 @@ export function tonight(seed: number, street: number, region: RegionId = 'well')
     glass: plan.glass ?? null,
     door: plan.doors?.length ? plan.doors[Math.floor(roll(50) * plan.doors.length)]! : null,
   }
+}
+
+/** The home crossing's square tonight (docs/night.md, "The well's square, and the run"): the rules' own coven woman, unnamed, of a
+ * coven dealt from the night's seed and never last night's, a Lieutenant until the lantern's rank reaches NIGHT.square.herald and a
+ * Herald from there, with one twist of her own. */
+export function squareTonight(seed: number, rank: number, last?: Element): Lead {
+  const n = (Math.imul(Math.abs(Math.trunc(seed)) ^ 0x5bd1e995, 2654435761) >>> 0) % 997
+  const first = ELEMENTS[n % ELEMENTS.length]!, coven = first === last ? ELEMENTS[(n + 1) % ELEMENTS.length]! : first
+  return { slot: '', coven, rank: rank >= NIGHT.square.herald ? 'herald' : 'lieutenant', twist: TWISTS[Math.floor(n / ELEMENTS.length) % TWISTS.length]! }
 }
