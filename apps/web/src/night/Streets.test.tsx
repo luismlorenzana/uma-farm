@@ -18,12 +18,13 @@ const talk: Talk = async () => [{ who: 'ada', line: 'Mind the step.' }, { who: '
 let root: Root, box: HTMLElement, state: rpg.RpgState, events: RoamEvents, roam: ReturnType<typeof fakeRoam>, done: ReturnType<typeof vi.fn>, stage: FightStage
 const fakeRoam = (plan: rpg.StreetPlan, night: rpg.Night) => {
   const list = (now: rpg.Night) => rpg.tonight(now.order.seed, now.street).out.filter(one => !now.clear.includes(now.street + ':' + one.id)).map(one => ({ id: one.id, mood: 'stroll' }))
-  const made = { plan, walker: { x: 12, z: 0.5 }, input: { x: 0, y: 0, raised: false }, paused: true, flashable: null, ids: list(night), flash: vi.fn(), beckon: vi.fn(), know: vi.fn(), resume: vi.fn((now: rpg.Night) => { made.ids = list(now) }) }
+  const made = { plan, walker: { x: 12, z: 0.5 }, input: { x: 0, y: 0, raised: false }, paused: true, flashable: null, ids: list(night), flash: vi.fn(), beckon: vi.fn(), know: vi.fn(), resume: vi.fn((now: rpg.Night) => { made.ids = list(now) }),
+    half: rpg.halfOf(night), tide: false, isReflection: (id: string) => id.includes('~reflection'), vanish: vi.fn() }
   return made
 }
 /** The street, standing in for the 3D one: everything happens at once, and it tells the test what it was asked. */
 const walking = () => Object.assign(new Flat(document.createElement('canvas')), {
-  sendTram: vi.fn(), roam: null as unknown, resting: false, stand: vi.fn(), stroll: vi.fn(), keep: vi.fn(), lightLamp: vi.fn(), over: () => null,
+  sendTram: vi.fn(), roam: null as unknown, resting: false, stand: vi.fn(), stroll: vi.fn(), keep: vi.fn(), lightLamp: vi.fn(), over: () => null, wither: vi.fn(),
   openStreet: vi.fn((plan: rpg.StreetPlan, _what: unknown, night: rpg.Night, _team: unknown, on: RoamEvents) => { events = on; (stage as unknown as { roam: unknown }).roam = roam = fakeRoam(plan, night) }),
 })
 const arena = () => stage as unknown as ReturnType<typeof walking>
@@ -225,6 +226,35 @@ describe('a city\'s mirror (docs/night.md, "The regions")', () => {
     await start(walking(), {}, 'gale-thorn')
     const [plan, what] = arena().openStreet.mock.calls[0]! as unknown as [rpg.StreetPlan, { region: rpg.RegionId }]
     expect(plan.id).toBe(rpg.REGIONS['gale-thorn'].streets[0]!.id); expect(what.region).toBe('gale-thorn')
+  })
+})
+
+describe('each coven\'s half of its city\'s mirror (docs/night.md, "The covens\' halves")', () => {
+  it('marks whose half a street is, and makes Steel\'s finds cost Light, on paper', async () => {
+    await start(new Flat(document.createElement('canvas')), {}, 'storm-steel')
+    expect(box.querySelector('.nw-half')!.getAttribute('data-coven')).toBe('storm')
+    await onto(1); expect(box.querySelector('.nw-half')!.getAttribute('data-coven')).toBe('steel')
+    const before = state.night!.light.now
+    await press('[data-paper="find"]'); expect(state.night!.light.now).toBe(before - rpg.HALVES.steel.price)
+    expect(box.querySelector('.nw-found')!.textContent).toContain('price')
+    await onto(3); expect(box.querySelector('.nw-half')).toBeNull()
+  })
+  it('closes the side door in Thorn\'s half', async () => {
+    await start(new Flat(document.createElement('canvas')), {}, 'gale-thorn'); await onto(1)
+    expect(rpg.halfOf(state.night!)).toBe('thorn'); expect(box.querySelector('[data-paper="door-find"]')).toBeNull()
+  })
+  it('takes what the walk reports: Storm\'s lightning, a root withered, and a flash wasted on a reflection', async () => {
+    await start(walking(), {}, 'storm-steel')
+    const light = state.night!.light.now
+    await act(async () => { events.struck(); events.half('storm') })
+    expect(state.night!.light.now).toBe(light - rpg.HALVES.storm.light); expect(box.querySelector('.nw-aside')!.textContent).toContain('Lightning')
+    await start(walking(), {}, 'gale-thorn'); await onto(1)
+    await act(async () => { events.withered(0) })
+    expect(state.night!.withered).toEqual(['1:0']); expect(arena().wither).toHaveBeenCalled()
+    await start(walking(), {}, 'tide-dream'); await onto(1)
+    const before = state.night!.light.now
+    await act(async () => { events.met('a~reflection-1', 'flash') })
+    expect(state.night!.light.now).toBe(before - rpg.NIGHT.flash); expect(state.fight).toBeUndefined(); expect(roam.vanish).toHaveBeenCalledWith('a~reflection-1')
   })
 })
 

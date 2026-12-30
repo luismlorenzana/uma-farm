@@ -134,11 +134,44 @@ what's in them changing from night to night. Every night before this was the hom
   fight: the story says when you get there, so no rank walls it off. The region's rank is for its nights.
 - **Who holds a heart:** in a city's mirror, one of its own two covens' women, the Lieutenants first and the Heralds once its op
   is won, each freed for good ([the foes' page](foes.md#who-meets-whom), [#350](https://github.com/luismlorenzana/uma-farm/issues/350)).
-  With them all freed, the heart is clear. The home crossing's and the deep keep the rules' own coven woman. Each coven's half
-  of its mirror, with its rule in the streets (HR4), is [#356](https://github.com/luismlorenzana/uma-farm/issues/356)'s.
+  With them all freed, the heart is clear. The home crossing's and the deep keep the rules' own coven woman. Each coven has its
+  own half of the mirror's streets ([below](#the-covens-halves)).
 - **Its lost things** are its own kinds, three or four to a region, on the four shapes of street fight
   ([the foes' page](foes.md#the-kinds), [#349](https://github.com/luismlorenzana/uma-farm/issues/349)).
 - **The deep** is built and tested, and nothing opens it yet: the story does, in slice 3.
+
+### The covens' halves
+
+> Built in [#356](https://github.com/luismlorenzana/uma-farm/issues/356), from the battle spec's HR4. The rules are in
+> `packages/rules/battle/halves.ts`, each number one knob in `HALVES` in `numbers.ts`, and the walk plays them in
+> `apps/web/src/battle/stage/roam.ts`.
+
+Each city is two covens' home turf, so its mirror has two halves, each with its coven's rule, and the rule also changes the
+streets. Each street rule is its coven's fight rule carried over to walking, the way HR4's two are. These are the defaults the
+owner can change at the phone play (uma-platform#439).
+
+- **Whose half:** the first street is the outer coven's, the second the inner's, and the third belongs to whoever holds the
+  heart tonight, so the last street leads into her own ground (the inner coven's, when nobody does). The heart has no half.
+- **On the screen:** the half's coven colour as a pane in the street's corner, by its name, and what the rule does, said once
+  the first time it does it to you (HR32: one new idea at a time, never a lesson).
+
+| Coven | Its rule in a fight | Its rule in the street | Knob |
+|---|---|---|---|
+| **Storm** | Lightning on whoever last held the light | Hold the lantern up 6 seconds and lightning strikes: 5 Light, and every lost thing in earshot turns to look | `storm` |
+| **Shade** | Puts out the turn line | The lantern only reaches half as far: you see less, and find less | `shade` |
+| **Steel** | Buys a skill, and it's locked | Everything has a price: a find (the list's thing, the pane, the side door) or a lamp costs 5 Light | `steel` |
+| **Tide** | The turn line runs forwards, then backwards | Every 20 seconds the tide turns, and every lost thing's beat runs the other way. Its mark turns over at low tide | `tide` |
+| **Dream** | Three of her, one real | Two of every three walking a beat are reflections. A raised lantern greys them; a flash on one is wasted (2 Light), and it's gone | `dream` |
+| **Flame** | Heats up each turn | The street heats: every 15 seconds the lost things notice you from a step further. A lamp cools it | `flame` |
+| **Radiance** | A spotlight on one Heroine | A spotlight sweeps the street there and back. Step into it and every lost thing that can see you notices you | `radiance` |
+| **Frost** | The same thing twice running freezes | Stand still 3 seconds and you're frozen for 2: no walking, no flash. Keep moving | `frost` |
+| **Gale** | Every pass gives her a step up the line | Every 4 seconds a gust pushes you a step on, and walking back into the wind is half as quick | `gale` |
+| **Thorn** | Roots grow and heal her | Roots close the side door and grow across each lost thing's lane. A raised lantern beside one withers it | `thorn` |
+
+- **On a phone that draws the street on paper**, the night is a list, with no walking and no clock, so only what isn't walking
+  holds there: Steel's price and Thorn's closed door, with the half's mark. The rest are the street's.
+- **What it costs:** the Light the rules say (Storm's lightning, Steel's price, Dream's wasted flash), never the last of it, and
+  never a fight of its own.
 
 ### Places' names
 

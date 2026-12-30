@@ -176,6 +176,17 @@ export const LEADS = {
 export const HERS = { storm: 0.8, flame: 1.4, radiance: 1.5, thorn: 6, footing: 8, hungry: 3, company: 3 } as const
 /** What a lost thing does besides hitting: Breath a sapper takes and how softly it hits, and what a mender gives. */
 export const PLANS = { sap: { breath: 5, hit: 0.6 }, mend: 16, shelter: 0.5 } as const
+/** Each coven's rule in its half of its city's mirror (docs/night.md, "The covens' halves"), one knob each, in seconds, steps of
+ * about a metre and Light. Storm: how long a raised lantern may stay up, and what the lightning costs. Shade: how far the
+ * lantern reaches. Steel: the price of a find or a lamp. Tide: how often it turns. Dream: reflections for each walker. Flame:
+ * how often the street heats, and how much further they notice you each time. Radiance: how long the spotlight takes to cross,
+ * and how wide it is. Frost: how long you may stand still, and how long you're frozen. Gale: how often a gust comes, how far it
+ * pushes, and how slow walking into it is. Thorn: how near a raised lantern withers a root. */
+export const HALVES = {
+  storm: { hold: 6, light: 5 }, shade: { reach: 0.5 }, steel: { price: 5 }, tide: { every: 20 }, dream: { reflections: 2 },
+  flame: { every: 15, step: 1 }, radiance: { sweep: 12, wide: 2.2 }, frost: { still: 3, frozen: 2 }, gale: { every: 4, push: 1, against: 0.5 },
+  thorn: { wither: 1.6 },
+} as const
 /** What a kind's habit does, for the ones with a number (docs/foes.md, "The kinds"): how much harder each move in time, for at
  * most how many; the Light a drain takes each move; how much harder on whoever it's called; each half of a hit that spreads;
  * and how long what it leaves on somebody lasts. */

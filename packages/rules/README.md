@@ -32,6 +32,7 @@ pnpm --filter @farm/rules figure      # draws docs/pages/regions.svg, the map of
 | `encounters.ts` | Which foes are in which fight, coloured by who's meant to answer them (HR31, HR33) |
 | `meetings.ts` | Which fight a story means by its name, and in how many parts |
 | `regions.ts` | The Hollow's seven regions, each three streets and a heart with its own rank and its kinds of lost thing, and what's in a street tonight (HR1, HR4) |
+| `halves.ts` | Each coven's half of its city's mirror: whose half a street is, and each coven's rule there (HR4) |
 | `kinds.ts` | The sixteen kinds of lost thing: each one's plan, habit, mood and stand-in picture (docs/foes.md, "The kinds") |
 | `streets.ts` | What can stand in a street, and how a lost thing notices, chases and gives up (HR2, HR3) |
 | `night.ts` | What carries from fight to fight, the lamps, camp, and going home (HR3–HR7, [docs/night.md](../../docs/night.md)) |

@@ -21,6 +21,9 @@
 .nw-place { position: absolute; left: var(--left); top: var(--top); pointer-events: none; }
 .nw-place h1 { margin: 0; width: max-content; font: italic 800 1.4em/1 var(--big); padding: .32em 1.05em .36em .8em; background: var(--ink); clip-path: var(--slant); animation: hw-in .3s both; }
 .nw-place ul { display: flex; gap: .22em; margin: .33em 0 0 .22em; padding: 0; list-style: none; }
+/* Whose half this street is: the coven's colour as a pane in the corner, and Tide's high or low (docs/night.md, "The covens' halves"). */
+.nw-half { display: block; width: 1.4em; height: 1.4em; margin: .33em 0 0 .22em; border-radius: .3em; background: var(--hue); box-shadow: 0 0 0 .14em var(--ink); }
+.nw-half[data-tide='low'] { transform: rotate(180deg); }
 .nw-place li { width: 1.8em; height: 1.8em; padding: .28em; background: rgb(23 22 26 / .62); clip-path: polygon(.33em 0, 100% 0, calc(100% - .33em) 100%, 0 100%); }
 .nw-place li svg { display: block; fill: #77747b; }
 .nw-place li[data-found] { background: var(--amber); } .nw-place li[data-found] svg { fill: var(--ink); }

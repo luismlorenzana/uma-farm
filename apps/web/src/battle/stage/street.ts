@@ -159,6 +159,8 @@ export interface Street {
   clear(x: number | null): void
   /** Sends the tram on its way, 0 to 1. */
   leave(k: number): void
+  /** Takes away whatever stands here: one of Thorn's roots, withered. */
+  drop(at: rpg.Spot): void
   /** Lights the lamp at the end. */
   light(on: boolean): void
   /** What only a raised lantern finds, 0 hidden to 1 shown: the thing on the ground and the glass in the wall. */
@@ -284,6 +286,12 @@ export function buildStreet(reveal: Reveal, plan?: rpg.StreetPlan, tonight?: Ton
     for (let n = 0; n < 6; n++) { const a = n * Math.PI / 3; add(new CylinderGeometry(0.16, 0.18, 3.2, 8), cream, Math.cos(a) * 2.1, 1.6, Math.sin(a) * 2.1) }
     add(new CylinderGeometry(0.2, 2.6, 1.3, 12), leaf, 0, 3.85, 0); add(new CylinderGeometry(2.3, 2.3, 0.14, 18), stone, 0, 0.07, 0)
   })
+  /** Thorn's roots across a lane: a low tangle of dark canes. */
+  const bramble = (px: number, pz: number) => prop(px, pz, () => {
+    const cane = solid('#3f5a2f')
+    for (let n = 0; n < 5; n++) { const one = add(new CylinderGeometry(0.06, 0.09, 1.7, 5), cane, 0, 0.45, 0, n * 0.7); one.rotation.z = 1.1 + (n % 2) * 0.5 }
+    add(new IcosahedronGeometry(0.45, 0), cane, 0, 0.3, 0)
+  })
   const bell = (px: number, pz: number) => prop(px, pz, () => { add(new CylinderGeometry(1.1, 2.3, 3.4, 20), brass, 0, 2.1, 0); add(new CylinderGeometry(0.3, 0.3, 0.6, 10), iron, 0, 4.1, 0); add(new CylinderGeometry(2.35, 2.35, 0.2, 20), stone, 0, 0.3, 0) })
   const post = (lx: number) => {
     add(new CylinderGeometry(0.06, 0.09, 4.1, 6), iron, lx, 2.05, -4.5); add(new BoxGeometry(0.5, 0.1, 0.5), iron, lx, 4.75, -4.5)
@@ -299,7 +307,7 @@ export function buildStreet(reveal: Reveal, plan?: rpg.StreetPlan, tonight?: Ton
   } else {
     plan.props.forEach(({ kind, at: [px, pz] }, i) => {
       if (kind === 'crates') { crate(px - 0.35, pz + 0.2, i % 3); crate(px + 0.45, pz - 0.45, (i + 1) % 3) }
-      else ({ planter, stall, table, postbox, tram, fountain, strongbox, bollard, machine, drift, hedge, shelf, vault, stage, flue, stair, rotunda, bell })[kind](px, pz, i % 3)
+      else ({ planter, stall, table, postbox, tram, fountain, strongbox, bollard, machine, drift, hedge, shelf, vault, stage, flue, stair, rotunda, bell, bramble })[kind](px, pz, i % 3)
     })
     if (plan.stop?.kind === 'table') { const [sx, sz] = plan.stop.at, near = plan.props.filter(one => one.kind === 'table').sort((a, b) => Math.hypot(a.at[0] - sx, a.at[1] - sz) - Math.hypot(b.at[0] - sx, b.at[1] - sz))[0]!; laid(...near.at) }
     for (let lx = -11; lx < plan.length + 14; lx += 7.6) if (!plan.lamp || Math.abs(lx - plan.lamp[0]) > 2) post(lx)
@@ -361,8 +369,9 @@ export function buildStreet(reveal: Reveal, plan?: rpg.StreetPlan, tonight?: Ton
       skyline.position.x = middle + Math.sin(t * 0.05) * 0.4
       for (const one of glints) one.position.y = 0.66 + Math.sin(t * 2.4) * 0.08
     },
-    clear(fight) { for (const { group, x } of props) group.visible = fight === null || Math.abs(x - fight) > 8.4 || group.position.z < -3.4 },
+    clear(fight) { for (const { group, x } of props) group.visible = !group.userData['gone'] && (fight === null || Math.abs(x - fight) > 8.4 || group.position.z < -3.4) },
     leave(k) { if (car) { car.group.position.x = car.from - k * k * 44; car.group.visible = k < 1 } },
+    drop([dx, dz]) { const near = props.find(({ group }) => Math.hypot(group.position.x - dx, group.position.z - dz) < 0.3); if (near) { near.group.visible = false; near.group.userData['gone'] = true } },
     show(lost, glass, door = 0) { foundMaterial.opacity = lost; glassMaterial.opacity = glass; doorMaterial.opacity = door; sparkle.opacity = Math.max(lost, glass) * 0.55 },
     dispose() { for (const one of [...made, ...textures]) one.dispose(); root.traverse(one => { if (one instanceof InstancedMesh) one.dispose() }) },
   }

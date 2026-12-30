@@ -11,6 +11,8 @@ export const SOLID = {
   tram: [[-3, 0, 1.35], [-1, 0, 1.35], [1, 0, 1.35], [3, 0, 1.35]], fountain: [[0, 0, 2.5]],
   strongbox: [[0, 0, 0.9]], bollard: [[0, 0, 0.55]], machine: [[0, 0, 0.75]], drift: [[-0.5, 0, 0.9], [0.5, 0, 0.9]], hedge: [[-1, 0, 0.8], [0, 0, 0.8], [1, 0, 0.8]], shelf: [[-0.8, 0, 0.7], [0.8, 0, 0.7]],
   vault: [[0, 0, 2.4]], stage: [[-1.5, 0, 1.8], [1.5, 0, 1.8]], flue: [[0, 0, 1.6]], stair: [[0, 0, 2.2]], rotunda: [[0, 0, 2.6]], bell: [[0, 0, 2.4]],
+  /** Thorn's roots, across a lane in its half (docs/night.md, "The covens' halves"). */
+  bramble: [[0, 0, 0.75]],
 } as const satisfies Record<string, readonly (readonly [number, number, number])[]>
 export type PropKind = keyof typeof SOLID
 export interface Prop { kind: PropKind; at: Spot }
@@ -67,13 +69,14 @@ export function hidden(plan: StreetPlan, a: Spot, b: Spot): boolean {
 }
 /** How far off it would notice you, the way you're standing now. Behind its back, only if you're almost on top of it. */
 export const noticeFrom = (raised: boolean) => (raised ? N.notice.raised : N.notice.lowered)
-export function sees(plan: StreetPlan, one: Prowler, you: Walker): boolean {
+/** `more` is how much further than usual they notice you: Flame's street heating up (docs/night.md, "The covens' halves"). */
+export function sees(plan: StreetPlan, one: Prowler, you: Walker, more = 0): boolean {
   const x = you.x - one.x, z = you.z - one.z, away = Math.hypot(x, z)
-  if (away > noticeFrom(you.raised)) return false
+  if (away > noticeFrom(you.raised) + more) return false
   return (away < 0.01 || (x * one.dx + z * one.dz) / away > N.cone) && !hidden(plan, [one.x, one.z], [you.x, you.z])
 }
 /** One moment of a lost thing's walk. */
-export function prowl(plan: StreetPlan, { from, to }: Beat, one: Prowler, you: Walker, dt: number): Prowler {
+export function prowl(plan: StreetPlan, { from, to }: Beat, one: Prowler, you: Walker, dt: number, more = 0): Prowler {
   const next = { ...one, t: one.t + dt }, away = Math.hypot(you.x - one.x, you.z - one.z)
   const go = (x: number, z: number, speed: number) => {
     const size = Math.hypot(x - one.x, z - one.z), step = Math.min(size, speed * dt)
@@ -82,7 +85,7 @@ export function prowl(plan: StreetPlan, { from, to }: Beat, one: Prowler, you: W
   }
   const turn = (mood: Prowler['mood']) => { next.mood = mood; next.t = 0 }
   if (one.mood === 'stroll' || one.mood === 'look') {
-    if (sees(plan, one, you)) { turn('alert'); return next }
+    if (sees(plan, one, you, more)) { turn('alert'); return next }
     if (one.mood === 'look') { if (next.t > N.rest) { next.leg = one.leg ? 0 : 1; turn('stroll') } return next }
     if (go(...(one.leg ? to : from), N.stroll) < 0.15 || one.t > 12) turn('look')
   } else if (one.mood === 'alert') {

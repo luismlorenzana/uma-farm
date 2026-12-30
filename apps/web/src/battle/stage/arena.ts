@@ -551,6 +551,8 @@ export class Arena implements FightStage {
   private dressed: rpg.RegionId = 'well'
 
   // ── a night out (docs/night.md) ──
+  /** One of Thorn's roots has withered: it's gone from the street, and from the way. */
+  wither(at: rpg.Spot, plan: rpg.StreetPlan) { this.street.drop(at); if (this.roam) this.roam.plan = plan }
   /** Builds a street and puts you in it. */
   openStreet(plan: rpg.StreetPlan, tonight: Tonight, night: rpg.Night, team: readonly Fighter[], on: RoamEvents) {
     this.clear(); this.roam?.dispose(); this.street.root.removeFromParent(); this.street.dispose()
@@ -592,7 +594,8 @@ export class Arena implements FightStage {
   private follow() {
     const roam = this.roam!, { lost, glass, door } = roam.shown()
     this.walker.copy(roam.walker); this.light.position.x = this.walker.x + 0.5; this.light.position.z = this.walker.z + 0.2
-    this.reach = roam.input.raised ? rpg.NUMBERS.streets.reach.raised : rpg.NUMBERS.streets.reach.lowered
+    // In Shade's half the lantern only reaches half as far (docs/night.md, "The covens' halves").
+    this.reach = rpg.reachHere(roam.half, roam.input.raised ? rpg.NUMBERS.streets.reach.raised : rpg.NUMBERS.streets.reach.lowered)
     this.look(); this.key(roam.walker.x); this.street.show(lost, glass, door)
   }
   /** Where a mark over somebody in the street goes on the screen, in CSS px. */
