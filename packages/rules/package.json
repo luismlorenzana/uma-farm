@@ -17,11 +17,11 @@
     "figure": "FIGURE=1 vitest run sim/regions"
   },
   "dependencies": {
-    "@luismlorenzana/uma-engine": "3.2.1",
+    "@luismlorenzana/uma-engine": "3.3.1",
     "@luismlorenzana/uma-stage": "1.1.0"
   },
   "devDependencies": {
-    "@luismlorenzana/uma-life": "5.3.0",
+    "@luismlorenzana/uma-life": "5.4.1",
     "@types/node": "^22.20.2",
     "typescript": "~5.9.3",
     "vitest": "^3.2.7"
