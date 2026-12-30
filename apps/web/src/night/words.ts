@@ -33,6 +33,8 @@ export const WORDS = {
   door: { look: 'Look for a way round', found: 'A door in the wall, and light through it.', go: 'Through the side door' },
   five: { change: 'Change your five', title: 'Who’s with you', pick: (n: number) => `${n} of 5`, these: 'These ones', reading: 'Calling them over' },
   keepsake: (about: string) => `Something for a charm: ${about.toLowerCase()}`,
+  /** Lantern night at the courtyard well (docs/city.md, "Lantern night"). The game's words only: a light lowered needs no story. */
+  lantern: { title: 'Lantern night', lower: 'Lower a light', note: 'The city lowers its lights for the lost tonight.', lowered: 'Your light’s lowered. Every lamp below is lit.', beside: (names: string) => `Lowered beside yours: ${names}.` },
   day: {
     title: 'Before tonight', lamps: 'The street lamps', lamp: (n: number) => `Mend the ${['first', 'second', 'third'][n]} street’s`, mended: 'Mended', oneADay: 'One a day',
     supper: 'Ask the café to make up supper', packed: 'Supper’s ready: three to carry tonight', ride: 'Where to start', well: 'At the well', at: (n: number) => `At the ${['first', 'second', 'third'][n]} street’s lamp`,

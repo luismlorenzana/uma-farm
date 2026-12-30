@@ -7,6 +7,7 @@ import type { LifeState } from '@luismlorenzana/uma-life'
 import { useEffect, useState } from 'react'
 import { readCast } from '../battle/cast'
 import { GLASS } from '../battle/theme'
+import { isLanternNight, type Lower, type Town } from '../days/projects'
 import { nightSeed, streetLine, teamsReady } from './team'
 import { WORDS as W } from './words'
 
@@ -37,6 +38,15 @@ export default function Well() {
   // The day's errands for tonight (docs/night.md, "The night's extras"): a street lamp mended, one a day, and supper packed.
   const errand = (command: rpg.RpgCommand) => { const reply = send(command); if (!reply.ok) setWhy(reply.reason) }
   const today = life?.day, mended = mine.mended ?? [], packed = mine.packed !== undefined && mine.packed === today
+  // Lantern night (docs/city.md): after dusk, your light lowered into the well, beside whoever went to the festival with you.
+  const town = life as Town | undefined, lantern = !!town && isLanternNight(town) && town.part === 'evening' && !town.fair, lowered = town?.lantern?.lowered === today
+  const beside = lowered ? town!.lantern!.with.map(name).filter(Boolean).join(', ') : ''
+  const lower = () => { const command: Lower = { type: 'life/lower' }, reply = send(command); if (!reply.ok) setWhy(reply.reason) }
+  const lanternNight = lantern && <section className="nw-day nw-lantern" aria-label={W.lantern.title}>
+    <h3>{W.lantern.title}</h3>
+    {lowered ? <p role="status">{W.lantern.lowered}{beside && ` ${W.lantern.beside(beside)}`}</p> : <><p>{W.lantern.note}</p>
+      <button type="button" className="ue-button" data-do="lower" onClick={lower}>{W.lantern.lower}</button></>}
+  </section>
   const errands = !!teams?.length && <section className="nw-day" aria-label={W.day.title}>
     <h3>{W.day.lamps}</h3>
     <div className="nw-choose">{[0, 1, 2].map((street) => <button key={street} type="button" className="ue-button" data-mend={street} disabled={mended.includes(street) || mine.mendedOn === today} onClick={() => errand({ type: 'rpg/mend', street })}>{mended.includes(street) ? `${W.day.lamp(street)} · ${W.day.mended}` : W.day.lamp(street)}</button>)}</div>
@@ -45,6 +55,7 @@ export default function Well() {
   return <section className="ue-pick fm-paper nw-well">
     <header><button type="button" className="ue-button" onClick={() => go('city/yard')}>{W.well.back}</button><h2>{W.well.title}</h2></header>
     <article>
+      {lanternNight}
       {!teams ? <div className="ue-wait" role="status"><i /></div> : shut ? <><p role="status">{shut}</p>{errands}{why && <p role="alert">{why}</p>}</> : <>
         {line && <p className="nw-street-line">{line}</p>}
         {/* Who waits in the square tonight, by her colour, so you can bring the five who answer her (docs/night.md). */}

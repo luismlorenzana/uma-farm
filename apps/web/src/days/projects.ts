@@ -1,7 +1,7 @@
 // docs/life.md and docs/city.md. The desk's answer and the city it changes are one command: Life's once-a-day check, then the
 // city's own step, with no second write and no bond points. Old saves start with no city, and get one at their next turn.
 import { refuse, type Module, type StoryState } from '@luismlorenzana/uma-engine'
-import { festivalOn, life, MAPS, MOMENTS_KEPT, moodOf, nextWith, placeOf, skyOf, tuneLife, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
+import { festivalOn, FULL_BAR, life, MAPS, MOMENTS_KEPT, moodOf, nextWith, placeOf, skyOf, tuneLife, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
 import { answer, cleared, CITY, council, cropOf, cut, FARM_TUNING, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
 import { contestOn, playContest, spiritsOf, type Contest, type Result } from '@farm/rules/contest'
 import type { Part } from '@farm/rules/battle'
@@ -42,7 +42,13 @@ export type Room = { type: 'life/room'; her: string; side: Side }
 export type CityToday = City & { deskOn?: { day: number; matter: Matter } }
 export type Town = LifeState & { weddings?: Record<string, Booking>; sites?: Partial<Record<Quarter, Site>>; city?: CityToday; contests?: Record<number, Entered>; rooms?: Record<string, Side>
   /** The day you last ate from the garden menu with her (docs/city.md, "Gathering"), and the last evening you worked a shift. */
-  menu?: number; shift?: number }
+  menu?: number; shift?: number
+  /** Lantern night (docs/city.md, "Lantern night"): its day, who went to the festival with you, and the day your light was lowered. */
+  lantern?: { day: number; with: string[]; lowered?: number } }
+/** Lowers your light into the courtyard well on lantern night's evening, beside whoever went to the festival with you. */
+export type Lower = { type: 'life/lower' }
+/** The winter festival is lantern night (`games/farm/hub.md`): the city lowers its lights into the wells for the lost. */
+export const isLanternNight = (state: Pick<LifeState, 'day' | 'days'>): boolean => festivalOn('farm', state.day, state.days)?.season === 3
 /** An evening's part-time shift with her in a quarter, and supper after: an evening together (docs/city.md, "Gathering"). */
 export type Shift = { type: 'life/shift'; quarter: Quarter; with: string }
 
@@ -100,7 +106,7 @@ function newDay(state: Town, before: Town): CityToday {
   return { ...city, deskOn: { day: state.day, matter: matterOn(city, state.day, state.seed, brings(state, city)) } }
 }
 
-export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | Room | Shift> = {
+export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | Room | Shift | Lower> = {
   ...life,
   apply(state: Town, command, world) {
     if (command.type === 'life/book') {
@@ -119,6 +125,12 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
       const after = cut(cityOf(state), command.project, state.day)
       if (typeof after === 'string') return refuse(after)
       return { state: { ...state, city: { ...cityOf(state), ...after } }, ...(project && kept && { events: [{ type: 'farm/stores' as const, spend: { budget: ribbonCost(project) }, ...(project.her && !kept.open?.shops && { open: 'shops' }) }] }) }
+    }
+    if (command.type === 'life/lower') {
+      if (!isLanternNight(state)) return refuse('It isn\'t lantern night.')
+      if (state.part !== 'evening' || state.fair) return refuse('The lights go down after dusk.')
+      if (state.lantern?.lowered === state.day) return refuse('Your light\'s lowered already.')
+      return { state: { ...state, lantern: { day: state.day, with: state.lantern?.day === state.day ? state.lantern.with : [], lowered: state.day } } }
     }
     if (command.type === 'life/shift') {
       if (!isQuarter(command.quarter)) return refuse('There\'s no such quarter.')
@@ -156,7 +168,15 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
       if (command.with.some(id => dark.includes(quarterNow(state, id)!))) return refuse('The lights are down there this afternoon.')
     }
     if (command.type === 'life/evening' && state.shift === state.day) return refuse('You\'re on shift tonight.')
-    const result = life.apply(state, command, world)
+    let result = life.apply(state, command, world)
+    // Lantern night: whoever goes to the festival with you lowers a light beside yours that evening; and an evening with her that
+    // night fills her Spark as her Ember night does (docs/city.md, "Lantern night").
+    if (command.type === 'life/festival' && isLanternNight(state)) return { ...result, state: { ...result.state, lantern: { day: state.day, with: [...command.with] } } }
+    if (command.type === 'life/evening' && (command.as === 'out' || command.as === 'date' || command.as === 'supper') && isLanternNight(state)) {
+      const bonds = { ...result.state.bonds }
+      for (const id of command.with) if (bonds[id]) bonds[id] = { ...bonds[id]!, bar: FULL_BAR }
+      result = { ...result, state: { ...result.state, bonds } }
+    }
     // A meal with her when the gardens have stocked the café: the garden menu, and a supper more down with you tonight (docs/city.md,
     // "Gathering"). Life's own meal gives the bond.
     if ((command.type === 'life/visit' && command.as === 'eat') || (command.type === 'life/evening' && command.as === 'supper')) {
