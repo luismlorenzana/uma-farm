@@ -79,7 +79,7 @@ this page says, and a careful player who holds the second front first wins at le
 
 ## On the screen
 
-- **A bar at the top** names the two fronts, marks the one the lantern's at, says which is held or has fallen back, and
+- **A bar at the top right,** clear of the turn line, names the two fronts, marks the one the lantern's at, says which is held or has fallen back, and
   whether the way between is cut. Its **Carry the lantern** button works at any of your moves.
 - **Each front is the fight you know,** with its own five and foes. Carrying the lantern opens the other exactly as you left
   it.

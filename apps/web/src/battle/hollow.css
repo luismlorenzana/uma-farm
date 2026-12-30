@@ -225,7 +225,7 @@ button.hw-lantern[data-usable] > svg { filter: drop-shadow(0 0 1em rgb(255 200 1
 @keyframes hw-stay { 0%, 82% { opacity: 1; } 100% { opacity: 0; } }
 
 /* ── a city's op: two fronts, and where the lantern is (docs/op.md) ── */
-.hw-fronts { position: absolute; left: 50%; top: var(--top); translate: -50% 0; z-index: 5; display: flex; align-items: center; gap: .3em; }
+.hw-fronts { position: absolute; right: var(--right); top: var(--top); z-index: 5; display: flex; align-items: center; gap: .3em; max-width: 60%; }
 .hw-fronts > span { display: grid; padding: .2em .9em .25em .8em; background: var(--pane); clip-path: var(--slant); opacity: .7; }
 .hw-fronts > span[data-here] { background: var(--amber); color: var(--ink); opacity: 1; }
 .hw-fronts b { font: italic 800 .95em/1 var(--big); } .hw-fronts small { font-size: .7em; }
