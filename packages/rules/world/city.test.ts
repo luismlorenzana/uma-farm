@@ -1,6 +1,6 @@
 // Running the city (docs/city.md): what has to stay true of standing, the four steps and what a finished project changes.
 import { describe, expect, it } from 'vitest'
-import { answer, baseEffects, BELT, beltOn, boonsOf, carried, CITY, cityDayOn, cleared, colourBack, contrary, council, cut, dealKind, effectOf, givenOn, isCouncilDay, KINDS, levels, matterOn, refill, signIn, sitting, startCity, stepOf, votesOn, waiting, whoBrings, type City } from './city'
+import { answer, baseEffects, BELT, beltOn, boonsOf, carried, CITY, cityDayOn, cleared, colourBack, contrary, council, cut, dealKind, effectOf, givenOn, interview, isCouncilDay, isRadioDay, KINDS, levels, matterOn, RADIO, radioQuestion, refill, signIn, sitting, startCity, stepOf, votesOn, waiting, whoBrings, type City } from './city'
 import { GOODS, goodsOn, QUARTERS } from './index'
 
 const fresh = (day = 1) => refill(startCity(), day)
@@ -187,6 +187,25 @@ describe('the green belt\'s agreements (docs/city.md, "The green belt\'s agreeme
     const two = goodsOn(5, 40, givenOn(given, 40)), one = goodsOn(5, 40)
     expect(two).toHaveLength(one.length + 1); expect(two.slice(0, one.length)).toEqual(one)
     expect(GOODS[two.at(-1)!]).toBe(QUARTERS[0]); expect(one).not.toContain(two.at(-1))
+  })
+})
+
+describe('the radio\'s interview (docs/city.md, "The radio\'s interview")', () => {
+  it('is the day before the council sits', () => {
+    expect(isRadioDay(CITY.council.from - 1)).toBe(true); expect(isRadioDay(CITY.council.from)).toBe(false); expect(isRadioDay(CITY.council.from + CITY.council.every - 1)).toBe(true)
+  })
+  it('asks about the line with the fewest yeses tomorrow, or with none, the quarter furthest behind', () => {
+    const behind = { ...fresh(7), standing: { ...fresh(7).standing, shore: 1 } }
+    expect(radioQuestion(behind, 7, 3)).toEqual({ quarter: 'shore' })
+    const lines = answer(answer(fresh(1), matterOn(fresh(1), 1, 3), 0, 1), matterOn(answer(fresh(1), matterOn(fresh(1), 1, 3), 0, 1), 2, 3), 0, 2)
+    const asked = radioQuestion(lines, 7, 3), yes = (p: (typeof lines.projects)[number]) => votesOn(lines, p, 3).filter(one => one.yes).length
+    expect(asked.project).toBeDefined(); expect(Math.min(...waiting(lines, 8).map(yes))).toBe(yes(asked.project!))
+  })
+  it('makes the case for its quarter, or lifts every quarter at the lowest standing, and remembers which', () => {
+    const city = { ...fresh(7), standing: { market: 2, hill: 2, river: 4, works: 5, shore: 3 } }
+    const theCase = interview(city, 7, 3, 0), whole = interview(city, 7, 3, 1), about = radioQuestion(city, 7, 3).quarter
+    expect(theCase.standing[about]).toBe(city.standing[about] + RADIO.standing); expect(theCase.radio).toEqual({ day: 7, about, choice: 0 })
+    expect(whole.standing).toEqual({ ...city.standing, market: 3, hill: 3 })
   })
 })
 

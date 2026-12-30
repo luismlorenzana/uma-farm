@@ -2,7 +2,7 @@
 // city's own step, with no second write and no bond points. Old saves start with no city, and get one at their next turn.
 import { refuse, type Module, type StoryState } from '@luismlorenzana/uma-engine'
 import { festivalOn, FULL_BAR, life, MAPS, MOMENTS_KEPT, moodOf, nextWith, placeOf, skyOf, tuneLife, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
-import { answer, BELT, cleared, CITY, council, cropOf, cut, FARM_TUNING, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
+import { answer, BELT, cleared, CITY, council, interview, isRadioDay, cropOf, cut, FARM_TUNING, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
 import { contestOn, playContest, spiritsOf, type Contest, type Result } from '@farm/rules/contest'
 import type { Part } from '@farm/rules/battle'
 
@@ -45,6 +45,8 @@ export type Town = LifeState & { weddings?: Record<string, Booking>; sites?: Par
   menu?: number; shift?: number
   /** Lantern night (docs/city.md, "Lantern night"): its day, who went to the festival with you, and the day your light was lowered. */
   lantern?: { day: number; with: string[]; lowered?: number } }
+/** Your answer in the radio's interview room, the day before the council sits (docs/city.md, "The radio's interview"). */
+export type Interview = { type: 'life/radio'; choice: 0 | 1 }
 /** Lowers your light into the courtyard well on lantern night's evening, beside whoever went to the festival with you. */
 export type Lower = { type: 'life/lower' }
 /** The winter festival is lantern night (`games/farm/hub.md`): the city lowers its lights into the wells for the lost. */
@@ -106,7 +108,7 @@ function newDay(state: Town, before: Town): CityToday {
   return { ...city, deskOn: { day: state.day, matter: matterOn(city, state.day, state.seed, brings(state, city)) } }
 }
 
-export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | Room | Shift | Lower> = {
+export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | Room | Shift | Lower | Interview> = {
   ...life,
   apply(state: Town, command, world) {
     if (command.type === 'life/book') {
@@ -125,6 +127,13 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
       const after = cut(cityOf(state), command.project, state.day)
       if (typeof after === 'string') return refuse(after)
       return { state: { ...state, city: { ...cityOf(state), ...after } }, ...(project && kept && { events: [{ type: 'farm/stores' as const, spend: { budget: ribbonCost(project) }, ...(project.her && !kept.open?.shops && { open: 'shops' }) }] }) }
+    }
+    if (command.type === 'life/radio') {
+      const city = cityOf(state)
+      if (!isRadioDay(state.day)) return refuse('The radio\'s interview is the day before the council sits.')
+      if (city.radio?.day === state.day) return refuse('You\'ve given this week\'s interview.')
+      if (command.choice !== 0 && command.choice !== 1) return refuse('There\'s no such answer.')
+      return { state: { ...state, city: { ...city, ...interview(city, state.day, state.seed, command.choice) } } }
     }
     if (command.type === 'life/lower') {
       if (!isLanternNight(state)) return refuse('It isn\'t lantern night.')

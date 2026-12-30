@@ -1,5 +1,5 @@
 // What a door opens on when it isn't another place: the radio, a farm's cart, the pantry, a train and your desk.
-import { baseEffects, boonsOf, cartsOn, givenOn, goodsOf, homePart, levels, quarterOf, QUARTERS, SIDES, UPKEEP, type Page, type PlaceId, type Side, type StoresView } from '@farm/rules/world'
+import { baseEffects, boonsOf, cartsOn, givenOn, goodsOf, homePart, isRadioDay, radioQuestion, levels, quarterOf, QUARTERS, SIDES, UPKEEP, type Page, type PlaceId, type Side, type StoresView } from '@farm/rules/world'
 import { happenings, skyOf, STORY_DAYS, weatherOn } from '@luismlorenzana/uma-life'
 import * as rpg from '@farm/rules/battle'
 import type { StoryState } from '@luismlorenzana/uma-engine'
@@ -7,7 +7,8 @@ import { emphasis, Sheet } from '@luismlorenzana/uma-engine/react'
 import { useEffect, useState } from 'react'
 import { WORDS as BATTLE } from '../battle/words'
 import { lineRuns } from '../road/arc'
-import type { Room, Town } from '../days/projects'
+import type { Interview as InterviewCommand, Room, Town } from '../days/projects'
+import { projectName } from '../days/Town'
 import type { InTheCity } from './City'
 import { WORDS } from './words'
 
@@ -78,6 +79,22 @@ function Platform({ it, door, onClose }: { it: InTheCity; door: string; onClose:
 
 const amountsWords = (amounts: Readonly<Record<string, number>>) => Object.entries(amounts).map(([store, n]) => `+${n} ${WORDS.stores[store as keyof typeof WORDS.stores] ?? store}`).join(', ')
 
+/** The radio's interview room, the day before the council sits, and what the city heard the day after (docs/city.md). */
+function Interview({ it }: { it: InTheCity }) {
+  const { life, send, name, place, her } = it, city = (life as Town).city, [why, setWhy] = useState<string>()
+  if (city?.radio?.day === life.day - 1) return <p className="cy-heard">{WORDS.radio.heard(city.radio.choice, name(city.radio.about))}</p>
+  if (!isRadioDay(life.day) || !city) return null
+  if (city.radio?.day === life.day) return <p role="status">{WORDS.radio.given}</p>
+  const question = radioQuestion(city, life.day, life.seed)
+  const answer = (choice: 0 | 1) => { const command: InterviewCommand = { type: 'life/radio', choice }, reply = send(command); setWhy(reply.ok ? undefined : reply.reason) }
+  return <section className="cy-interview" aria-label={WORDS.radio.room}>
+    <h3>{WORDS.radio.room}</h3>
+    <p>{question.project ? WORDS.radio.line(projectName(question.project, place, question.project.her && her(question.project.her))) : WORDS.radio.behind(name(question.quarter))}</p>
+    {WORDS.radio.answers.map((label, i) => <button key={label} type="button" className="ue-button" data-do={`radio-${i}`} onClick={() => answer(i as 0 | 1)}>{label}</button>)}
+    {why && <p role="alert">{why}</p>}
+  </section>
+}
+
 interface Paper { title: string; days: readonly string[] }
 /** The city's news: the weather, and what's going on between women you may not have met yet. A story runs four days, a line a day. */
 function Radio({ it, onClose }: { it: InTheCity; onClose: () => void }) {
@@ -97,6 +114,7 @@ function Radio({ it, onClose }: { it: InTheCity; onClose: () => void }) {
       <p>{WORDS.radio.forecast[weatherOn({ game: 'farm', seed: life.seed }, life.day)]}</p>
       <ul className="cy-news">{news.map((h) => { const { title, days } = papers![h.story]!; return <li key={`${h.a}${h.story}`}><b>{title}</b><p>{emphasis(days[h.stage]!.replaceAll('{a}', her(h.a)).replaceAll('{b}', her(h.b))).map((run, i) => (run.lean ? <em key={i}>{run.text}</em> : run.text))}</p></li> })}</ul>
       {papers && !news.length && <p>{WORDS.radio.quiet}</p>}
+      <Interview it={it} />
       <button type="button" className="ue-button" data-main onClick={onClose}>{WORDS.radio.off}</button>
     </Sheet>
   )

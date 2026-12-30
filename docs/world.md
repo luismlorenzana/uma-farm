@@ -37,7 +37,7 @@
 | Door | Page |
 |---|---|
 | **The tram,** in every quarter | The map. The button in the corner opens it too |
-| **The radio,** in the market and in your kitchen | The weather, then Life's small stories about other women, a line a day |
+| **The radio,** in the market and in your kitchen | The weather, then Life's small stories about other women, a line a day; and the day before the council sits, its interview room ([running the city](city.md#the-radios-interview)) |
 | **Your desk** | Life's matter of the day. Two answers each day. Your choice marks its quarter on foot and on the map |
 | **The pantry** | What five carts brought in this morning |
 | **A farm's cart,** in every quarter | Its good today, and what else it sends |
