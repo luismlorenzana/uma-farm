@@ -58,7 +58,7 @@ function fight(runs: number): Chart[] {
       note: `She starts a fight with ${N.hero.breath} Breath.` },
     { id: 'fight.winrate', pillar: 'fight', title: 'How often a five wins at the well, by how it plays', kind: 'bar', spec: { path: SPEC, label: 'The simulator’s odds' },
       x: { label: 'How it plays', values: five.map(([word]) => word) }, y: { label: 'Fights won', unit: '%' },
-      series: [{ id: 'won', label: 'Won', values: tallies.map(t => round(t.won * 100)) }, { id: 'rounds', label: 'Rounds to win', values: tallies.map(t => round(t.rounds)) }], facet: true,
+      series: [{ id: 'won', label: 'Won', values: tallies.map(t => round(t.won * 100)) }, { id: 'rounds', label: 'Rounds to win', values: tallies.map(t => (t.won ? round(t.rounds) : null)) }], facet: true,
       note: `${runs} seeded fights each, played with the real rules.` },
   ]
 }
