@@ -95,7 +95,9 @@ button.hw-lantern[data-target] { outline: 3px solid var(--paper); outline-offset
 .hw-lantern[data-drawn] > svg { filter: brightness(.68); }
 button.hw-lantern[data-usable] > svg { filter: drop-shadow(0 0 1em rgb(255 200 112)); }
 .hw-up { position: absolute; right: -.5em; top: -.3em; width: 1.7em; height: 1.7em; padding: .3em; border-radius: 50%; background: var(--hue); color: var(--ink); outline: 2px solid var(--ink); } .hw-up svg { display: block; } .hw-up[data-ward] { border-radius: .3em; }
-.hw-acts { position: absolute; left: var(--left); right: calc(var(--right) + 15em); bottom: calc(var(--foot) + 6.4em); display: grid; gap: .3em; justify-items: start; z-index: 3; animation: hw-in .14s both; }
+/* The lantern's panel sits just above the lantern, and never runs off the top: with many panes it scrolls in the space it has. */
+.hw-acts { position: absolute; left: var(--left); right: calc(var(--right) + 15em); top: max(.6em, var(--inset-top, 0px)); bottom: calc(var(--foot) + 6.4em); display: grid; gap: .3em; justify-items: start; align-content: end; overflow-y: auto; overscroll-behavior: contain; pointer-events: none; z-index: 3; animation: hw-in .14s both; }
+.hw-acts > * { pointer-events: auto; }
 .hw-acts > div { display: flex; flex-wrap: wrap; row-gap: .3em; }
 .hw-glass { position: relative; min-width: 5.4em; height: 3.9em; margin-right: -.45em !important; padding: 0 1em !important; display: grid !important; justify-items: center; align-content: center; gap: .15em; color: var(--ink) !important; isolation: isolate; }
 .hw-glass::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--hue); box-shadow: inset 0 0 0 3px var(--ink); clip-path: var(--slant); }
