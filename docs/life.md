@@ -40,26 +40,30 @@ From [the pillars review](pillars.md). Each packet sets its numbers here, in the
 
 ### The Farm's own Spark pace
 
-> [#377](https://github.com/luismlorenzana/uma-farm/issues/377), once uma-platform
-> [#460](https://github.com/luismlorenzana/uma-platform/issues/460) lets a game pass its own bond tuning. From the canon's
-> `games/farm/power.md` ("Spark"), `pages/duality.md` ("The romance bar") and the battle spec's HR28.
+> **Built** in [#377](https://github.com/luismlorenzana/uma-farm/issues/377), with uma-life 5.6.0's `tuneLife` (uma-platform
+> [#460](https://github.com/luismlorenzana/uma-platform/issues/460)): `FARM_TUNING` in `apps/web/src/days/projects.ts`, held by
+> `apps/web/src/days/spark.test.ts`. From the canon's `games/farm/power.md` ("Spark"), `games/farm/hub.md` (what's grown at home
+> carries real colour), `pages/duality.md` ("The romance bar") and the battle spec's HR28.
 
-Today Spark fills by Life's one table, the same in all three games (`TUNINGS` in uma-life). The night spends it: 2 a fight, 10 a
-boss, 20 a Duo Bloom, so about 22 a night with a boss (HR28). The Farm's own table says what a day with her gives back:
+Spark used to fill by Life's one table, the same in all three games. The night spends it: 2 a fight, 10 a boss, 20 a Duo Bloom, so
+22 a night with a boss (HR28). The Farm's own table says what a day with her gives back. Food from the farms carries real colour,
+so a meal and a supper are worth more, and a festival is all colour:
 
-| | Today, every game | The Farm |
+| | Life's shared table | The Farm |
 |---|---|---|
 | **Her Ember night** | To full | To full |
 | **A talk** | 10 | 10 |
-| **A meal** | 20 | 20, and a meal the café made from the morning's carts is [#367](https://github.com/luismlorenzana/uma-farm/issues/367)'s to raise: what's grown at home carries real colour (`games/farm/hub.md`) |
-| **A festival** | 25 | 30: a festival is all colour (`games/farm/power.md`, "Spark") |
-| **Supper at the long table** | 25 | 25 |
+| **A meal** | 20 | **25** |
+| **Supper at the long table** | 25 | **30** |
+| **A festival** | 25 | **30** |
 | **An evening out** | 25 | 25 |
 
-- **The pace it's for:** a player who goes down one night a day with the same five and sees each of them once by day keeps their
-  Spark above 50, so Dating's lift stays lit. One who goes down every night and never sees them by day finds it under 25 within a
-  week, and their perks dim: never below her base (`pages/duality.md`). The packet's simulator checks both.
-- **The festival contests** cost no Spark ([the contests](contests.md)), and the office never fills it
+- **The pace it makes,** two weeks of nights with the same five (`spark.test.ts`): somebody who goes down every night, spends the
+  day's four visits on meals with them in turn and has supper with four of them, never sees any of them fall to 50, so Dating's
+  lift stays lit. Somebody who goes down every night and never sees them by day finds their Spark under 25 by the fourth night;
+  it never goes below her base (`pages/duality.md`). An evening together sets her back to full, whatever the nights took.
+- **What's left to others:** a meal the café made from what the city farm grew is [#367](https://github.com/luismlorenzana/uma-farm/issues/367)'s
+  to raise further. The festival contests cost no Spark ([the contests](contests.md)), and the office never fills it
   ([running the city](city.md)).
 
 ## Sources
