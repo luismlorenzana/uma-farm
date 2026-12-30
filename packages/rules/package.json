@@ -15,7 +15,8 @@
     "lint": "tsc --noEmit",
     "test": "vitest run",
     "simulate": "SHOW=1 vitest run sim",
-    "figure": "FIGURE=1 vitest run sim/regions"
+    "figure": "FIGURE=1 vitest run sim/regions",
+    "design": "DESIGN_EXPORT=1 vitest run sim/design"
   },
   "dependencies": {
     "@luismlorenzana/uma-engine": "3.3.4",
