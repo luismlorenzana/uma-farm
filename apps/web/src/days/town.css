@@ -50,3 +50,8 @@
 .fm-standing b { letter-spacing: .1em; white-space: nowrap; }
 .fm-hand small { opacity: .8; text-align: end; }
 .fm-ribbon { position: absolute; left: 50%; translate: -50%; bottom: calc(3.4em + var(--inset-bottom)); z-index: 3; min-height: 44px; }
+.fm-council { display: grid; gap: .4em; border-top: 1px solid var(--ue-line); padding-top: .5em; }
+.fm-council h3 { margin: 0; font-size: 1em; }
+.fm-council li { display: grid; grid-template-columns: 1fr auto; gap: .3em .6em; align-items: center; }
+.fm-lean { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .3em; }
+.fm-council button { min-height: 44px; }

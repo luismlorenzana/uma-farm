@@ -2,7 +2,7 @@
 // city's own step, with no second write and no bond points. Old saves start with no city, and get one at their next turn.
 import { refuse, type Module } from '@luismlorenzana/uma-engine'
 import { festivalOn, life, MAPS, nextWith, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
-import { answer, cut, isQuarter, matterOn, QUARTERS, refill, signIn, sitting, startCity, whoBrings, type City, type Matter, type Quarter } from '@farm/rules/world'
+import { answer, council, cut, isCouncilDay, isQuarter, matterOn, QUARTERS, refill, signIn, startCity, whoBrings, type City, type Matter, type Quarter } from '@farm/rules/world'
 
 /** The game's own words for each quarter's three public works, until the pack names them (`works/<quarter>/<n>`): the work, and
  * its two ways. The first rank is what the desk asked before there were ranks. */
@@ -23,6 +23,8 @@ export type Booking = { day: number; answer: string; choice: string; at: number 
 export type Book = { type: 'life/book'; her: string; when: Booking }
 /** Cuts a finished project's ribbon (docs/city.md, "The four steps"). */
 export type Ribbon = { type: 'life/ribbon'; project: string }
+/** Hears the council's vote today, leaning on one seat for one line if you choose (docs/city.md, "The council"). */
+export type Sit = { type: 'life/council'; lean?: { seat: Quarter; project: string } }
 /** The city, and the day's matter fixed when the day began, so the same file stays on the desk all day. */
 export type CityToday = City & { deskOn?: { day: number; matter: Matter } }
 export type Town = LifeState & { weddings?: Record<string, Booking>; sites?: Partial<Record<Quarter, Site>>; city?: CityToday }
@@ -57,13 +59,14 @@ export function freeDay(state: Town, day: number, her: string) {
     !Object.entries(state.weddings ?? {}).some(([id, plan]) => id !== her && plan.day === day)
 }
 
-/** A new day for the city: the council's day passes what's waiting, and the desk's matter is settled for the day. */
-function newDay(state: Town): CityToday {
-  const city = refill(sitting(cityOf(state), state.day), state.day)
+/** A new day for the city: a council day you didn't open sits without you at its end, and the desk's matter is settled for the
+ * day just begun. `before` is the day that's ending. */
+function newDay(state: Town, before: Town): CityToday {
+  const ended = council(cityOf(before), before.day, before.seed), city = refill(ended, state.day)
   return { ...city, deskOn: { day: state.day, matter: matterOn(city, state.day, state.seed, brings(state, city)) } }
 }
 
-export const farmLife: Module<Town, LifeCommand | Book | Ribbon> = {
+export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit> = {
   ...life,
   apply(state: Town, command, world) {
     if (command.type === 'life/book') {
@@ -80,11 +83,17 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon> = {
       if (typeof after === 'string') return refuse(after)
       return { state: { ...state, city: { ...cityOf(state), ...after } } }
     }
+    if (command.type === 'life/council') {
+      const city = cityOf(state)
+      if (!isCouncilDay(state.day)) return refuse('The council sits on the first day of the week.')
+      if (city.sat === state.day) return refuse('The council has sat today.')
+      return { state: { ...state, city: { ...city, ...council(city, state.day, state.seed, command.lean) } } }
+    }
     const result = life.apply(state, command, world)
     if (command.type === 'life/turn' && result.state.day > state.day) {
       // Life's own paper would otherwise report a different file the next day.
       const { desk: _, ...rest } = result.state as Town
-      return { ...result, state: { ...rest, city: newDay(rest) } }
+      return { ...result, state: { ...rest, city: newDay(rest, state) } }
     }
     if (command.type !== 'life/desk') return result
     const city = cityOf(state), matter = deskMatter(state)

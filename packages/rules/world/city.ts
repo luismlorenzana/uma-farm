@@ -20,14 +20,15 @@ export const WORK_EFFECTS: Readonly<Record<Quarter, readonly (readonly [Effect, 
 
 /** Every number the page names, so tuning is an edit (docs/city.md, "Cheap to change"). */
 export const CITY = {
-  standing: { start: 3, most: 10, desk: 1, open: 2, lean: 2 },
+  standing: { start: 3, most: 10, desk: 1, door: 0, open: 1, lean: 2 },
   /** What each project asks of a seat, and the days of work after its vote. Public works by rank. */
   ask: { works: [3, 5, 7], hers: 4 },
   work: { works: [2, 3, 4], hers: 3 },
   /** Public works in hand that aren't open yet. */
   hand: 3,
-  /** The council sits on the first day of each week from the second: days 8, 15, 22 and so on. */
-  council: { from: 8, every: 7 },
+  /** The council sits on the first day of each week from the second: days 8, 15, 22 and so on. Five seats, three yeses pass a line,
+   * and the contrary two need two more than its ask. */
+  council: { from: 8, every: 7, pass: 3, contrary: 2 },
   levels: 3,
   /** What each level of an effect does (docs/city.md). */
   boons: { suppers: 1, lamps: 4, ways: 1, bench: 1, camp: 1, campLight: 10, cheer: 1 },
@@ -56,6 +57,8 @@ export interface City {
   projects: Project[]
   /** Who's brought her project, so nobody brings two. */
   brought: string[]
+  /** The last day the council sat. */
+  sat?: number
 }
 
 export const startCity = (): City => ({ standing: Object.fromEntries(QUARTERS.map(quarter => [quarter, CITY.standing.start])) as Record<Quarter, number>, projects: [], brought: [] })
@@ -124,16 +127,48 @@ export function answer(city: City, matter: Matter, choice: 0 | 1, day: number, k
   if (matter.kind === 'small') return raise(city, matter.quarters[choice], CITY.standing.desk)
   if (matter.kind === 'door') {
     const projects = city.projects.map(one => (one.id === matter.project.id ? { ...one, step: 'vote' as const, since: day, choice } : one))
-    return raise({ ...city, projects }, matter.project.quarter, CITY.standing.desk)
+    return raise({ ...city, projects }, matter.project.quarter, CITY.standing.door)
   }
   const project: Project = { id: `hers/${matter.her}`, quarter: matter.quarter, her: matter.her, kind: kind && (KINDS as readonly string[]).includes(kind) ? kind : dealKind(matter.her), step: 'vote', since: day }
   return raise({ ...city, projects: [...city.projects, project], brought: [...city.brought, matter.her] }, choice === 0 ? matter.quarter : matter.lowest, CITY.standing.desk)
 }
 
-/** What the council does on its day. Until it sits with seats of its own, every budget line waiting passes. */
+/** Passes every line `passes` says yes to, on the council's day: a line sent that same day waits for the next sitting. */
 export function sitting(city: City, day: number, passes: (project: Project) => boolean = () => true): City {
   if (!isCouncilDay(day)) return city
   return { ...city, projects: city.projects.map(one => (one.step === 'vote' && one.since < day && passes(one) ? { ...one, step: 'build' as const, since: day } : one)) }
+}
+
+/** The two seats that would like the chair empty again: chosen from the save's seed, for good (docs/city.md, "The council"). */
+export function contrary(seed: number): readonly [Quarter, Quarter] {
+  const n = Math.abs(Math.trunc(seed)), a = n % QUARTERS.length, b = (a + 1 + (Math.floor(n / QUARTERS.length) % (QUARTERS.length - 1))) % QUARTERS.length
+  return [QUARTERS[a]!, QUARTERS[b]!]
+}
+export interface Vote { seat: Quarter; yes: boolean; /** Yes only because you leaned on her. */ leaned?: boolean }
+/** The lines the council votes at its next sitting, the oldest first. */
+export const waiting = (city: City, day: number): Project[] => city.projects.filter(one => one.step === 'vote' && one.since < day).sort((a, b) => a.since - b.since)
+/** How each seat votes on a line: yes when her quarter's standing is at least its ask (two more for the contrary two), or it's in
+ * her own quarter. `lean` turns that seat's no into a yes. */
+export function votesOn(city: City, project: Project, seed: number, lean?: Quarter): Vote[] {
+  const against = contrary(seed)
+  return QUARTERS.map(seat => {
+    const yes = seat === project.quarter || city.standing[seat] >= askOf(project) + (against.includes(seat) ? CITY.council.contrary : 0)
+    return yes ? { seat, yes } : seat === lean ? { seat, yes: true, leaned: true } : { seat, yes }
+  })
+}
+export const carried = (votes: readonly Vote[]): boolean => votes.filter(one => one.yes).length >= CITY.council.pass
+/** The council sits: every line waiting is voted. Once a sitting you may lean on one seat for one line, turning her no into a
+ * yes for 2 of her quarter's standing. A line that fails waits for the next sitting. */
+export function council(city: City, day: number, seed: number, lean?: { seat: Quarter; project: string }): City {
+  if (!isCouncilDay(day) || city.sat === day) return city
+  let next: City = city
+  for (const line of waiting(city, day)) {
+    const votes = votesOn(next, line, seed, lean?.project === line.id ? lean.seat : undefined)
+    if (!carried(votes)) continue
+    next = { ...next, projects: next.projects.map(one => (one.id === line.id ? { ...one, step: 'build' as const, since: day } : one)) }
+    if (votes.some(one => one.leaned)) next = raise(next, lean!.seat, -CITY.standing.lean)
+  }
+  return { ...next, sat: day }
 }
 
 /** Cuts a project's ribbon: it's open, its effect starts, and its quarter's glad. */
