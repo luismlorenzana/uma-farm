@@ -4,10 +4,11 @@ import { HOME, isPlace, isQuarter, LINES, pageOf, PLACES, quarterOf, standing, t
 import { bondOf, calendarOf, knowsHer, plainName, weatherOn, type LifeState } from '@luismlorenzana/uma-life'
 import { useGame, type RunningGame } from '@luismlorenzana/uma-engine/react'
 import type { PlaceDesign, PlaceDoor } from '@luismlorenzana/uma-stage/formats'
-import { cardFigure, PLACE_LIGHTS, PlaceView, sheetFigure, type PlaceFigure, type PlaceLight, type PlaceStage, type PlaceViewPerson } from '@luismlorenzana/uma-stage/place'
+import { PLACE_LIGHTS, PlaceView, type PlaceFigure, type PlaceLight, type PlaceStage, type PlaceViewPerson } from '@luismlorenzana/uma-stage/place'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { canDraw3D } from '../look/draws'
 import './city.css'
+import { streetFigure } from './streetFigure'
 import { cityKit, yourLantern } from './kit'
 import { CityMap } from './Map'
 import { OnPaper } from './OnPaper'
@@ -23,8 +24,6 @@ const LIGHTS: Record<string, PlaceLight> = { grey: { ...PLACE_LIGHTS.day, key: {
 const DULL = { first: 'grey', second: 'grey', evening: 'dusk' }
 /** Whoever's only passing through: nobody you'd stop, and never the same two all day. */
 const PASSING = ['cook', 'docker', 'constable', 'steward', 'chandler', 'teacher']
-
-const load = async (url: string): Promise<HTMLImageElement> => { const image = new Image(); image.src = url; await image.decode(); return image }
 
 /** Everything a page of the city needs: the day, the names, and who's about. */
 export function useCity() {
@@ -68,10 +67,8 @@ export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; m
 
   const figures = useCallback(async (id: string): Promise<PlaceFigure> => {
     if (id === YOU) return yourLantern()
-    const picture = async (kind: 'sprite' | 'expression') => { const found = art.resolve({ kind, subject: id.replace('passing/', '') }); return { found, image: await load(found.signed ? await files.picture(found.url) : found.url) } }
-    const { found, image } = await picture('sprite')
-    return found.sheet ? sheetFigure(image, found.sheet) : cardFigure((await picture('expression')).image)
-  }, [art, files])
+    return streetFigure(id, life.day, art, files)
+  }, [art, files, life.day])
 
   const walkTo = useCallback((place: PlaceId, door?: string) => { by.current = door; setOpen(undefined); if (walk) walk.move(place); else go(`city/${place}`) }, [go, walk])
   const onDoor = (door: PlaceDoor) => {
@@ -95,7 +92,7 @@ export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; m
   }
   return (
     <section className="cy" data-at={at} data-daywalk={!!walk || undefined} data-calling={walk?.busy || undefined}>
-      {!canDraw3D() ? <OnPaper design={design} title={name(at)} people={crowd} bonds={life.bonds} doorName={doorName} busy={!!open || !!walk?.busy} onTalk={talk} onDoor={onDoor} /> : <PlaceView place={design} title={name(at)} part={life.part} walker={YOU} people={crowd} kits={cityKit} figures={figures} lights={LIGHTS} doorName={doorName} {...(by.current && { through: by.current })} still={settings.still} busy={!!open || !!walk?.busy} stage={setStage}
+      {!canDraw3D() ? <OnPaper design={design} title={name(at)} people={crowd} life={life} doorName={doorName} busy={!!open || !!walk?.busy} onTalk={talk} onDoor={onDoor} /> : <PlaceView place={design} title={name(at)} part={life.part} walker={YOU} people={crowd} kits={cityKit} figures={figures} lights={LIGHTS} doorName={doorName} {...(by.current && { through: by.current })} still={settings.still} busy={!!open || !!walk?.busy} stage={setStage}
         onTalk={talk} onDoor={onDoor} />}
       <Signs stage={stage} design={design} name={name} hidden={!!open} />
       <header className="cy-where"><b>{name(at)}</b><span>{walk ? knownTime : WORDS.parts[life.part]}, {WORDS.sky[weather]}</span></header>

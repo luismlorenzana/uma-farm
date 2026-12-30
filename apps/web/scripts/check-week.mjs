@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { findChrome, openGame } from '@luismlorenzana/uma-kit/checks'
+import { DATE_LOOKS } from '@luismlorenzana/uma-engine'
 import { build } from 'vite'
 
 const web = resolve(dirname(fileURLToPath(import.meta.url)), '..'), dist = resolve(web, 'node_modules/.cache/week')
@@ -13,7 +14,9 @@ const fixture = {
 const married = {
   ...fixture, name: 'the-house',
   transform(code, id) {
-    if (id.endsWith('/src/settings.ts')) return code.replace("import('./days/projects').then((m) => m.farmLife)", "import('../scripts/week-pack').then((m) => m.household)")
+    if (!id.endsWith('/src/settings.ts')) return
+    return code.replace("import('./days/projects').then((m) => m.farmLife)", "import('../scripts/week-pack').then((m) => m.household)")
+      .replace('art: [createStandIns', "art: [(await import('../scripts/week-pack')).dateLayer, createStandIns")
   },
 }
 export async function week({ home = false } = {}) {
@@ -63,7 +66,7 @@ export async function week({ home = false } = {}) {
       await p.until('.ul-day:not(:has(.ul-visit))')
     }
     if (home) {
-      await together(p, read, press)
+      await together(game, p, read, press)
       if (game.trouble.length) throw new Error('Browser errors at home')
       return
     }
@@ -102,7 +105,7 @@ export async function week({ home = false } = {}) {
         await press('.ul-day[data-part=second] .ul-ticket')
         if (day === 2) await press('.ul-many .ul-main')
         else if (day === 4) {
-          await press('.ul-kinds button')
+          await press('.ul-kinds button:enabled')
           await press('.ul-card:not(.ul-many) .ul-main')
           await read('.ul-play')
           await p.tap('Watch it instead')
@@ -126,15 +129,44 @@ export async function week({ home = false } = {}) {
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) await week({ home: process.argv.includes('--home') })
 
-async function together(p, read, press) {
-  const date = async () => {
+async function together(game, p, read, press) {
+  const checkLook = async (selector, look) => {
+    await p.until(selector + ' img:not([data-old])')
+    const shown = await p.eval(`document.querySelector('${selector} img:not([data-old])').src.split('#').pop()`)
+    if (shown !== look) throw new Error('The date changed its picture')
+  }
+  const checkPicker = async (panel) => {
+    const group = panel + ' .ul-looks'
+    await p.until(group)
+    for (const size of ['small', 'phone']) {
+      await game.size(size)
+      for (let i = 1; i <= DATE_LOOKS.length; i++) {
+        const option = group + ' button:nth-child(' + i + ')'
+        await press(option)
+        await p.until(option + '[aria-pressed=true]')
+        await checkLook(panel + ' .date-splash', DATE_LOOKS[i - 1])
+        if (!await p.eval(`(() => {
+          const button = document.querySelector('${option}'), box = button.getBoundingClientRect()
+          return box.width >= 44 && box.height >= 44 && button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+        })()`)) throw new Error('Date option out of reach on ' + size)
+      }
+    }
+    await game.size('small')
+  }
+  const date = async (day) => {
     await read('.ul-day')
     await press('.ul-day[data-part=first] .ul-ticket')
     await press('.ul-day[data-part=second] .ul-ticket')
     await p.until('.ul-card:not(.ul-many) .ul-main')
-    if (await p.has('.ul-kinds button')) await press('.ul-kinds button')
+    if (day === 3) {
+      await checkPicker('.ul-evening')
+      await press('.ul-evening .ul-legacy')
+      await p.until('.ul-evening .ul-legacy[aria-pressed=true]')
+      await p.until('.ul-evening .ul-card-art:not(.date-splash) img')
+    } else if (await p.has('.ul-kinds button:enabled')) await press('.ul-kinds button:enabled')
     await press('.ul-card:not(.ul-many) .ul-main')
     await read('.ul-play')
+    if (day === 3) await p.until('.ul-play .ul-her img')
     await p.tap('Watch it instead')
     await read('.ul-day, .ul-ask')
   }
@@ -150,8 +182,28 @@ async function together(p, read, press) {
     await press('.fm-end')
     await read('.ul-day')
   }
-  for (let day = 1; day < 6; day++) {
-    await date()
+  await read('.ul-day')
+  await press('.ul-day[data-part=first] .ul-ticket')
+  await p.go('/life/visit/sample-heroine')
+  await press('.fm-shift')
+  const group = '.fm-early[open] .ul-looks'
+  await checkPicker('.fm-early[open]')
+  await press('.fm-early > button')
+  await p.until('.ul-visit')
+  await press('.fm-shift')
+  await press(group + ' button:nth-child(2)')
+  await press('.fm-early .ul-main')
+  await read('.ul-play')
+  await checkLook('.ul-play .ul-place', DATE_LOOKS[1])
+  await p.go('/')
+  await p.tap(/^Continue/)
+  await checkLook('.ul-play .ul-place', DATE_LOOKS[1])
+  await p.tap('Watch it instead')
+  await read('.ue-choices button:nth-child(2)')
+  await p.tap('Another day')
+  await read('.ul-day, .ul-ask')
+  for (let day = 2; day < 6; day++) {
+    await date(day)
     console.log('Date', day)
   }
   await press('.ul-ask .ul-main')

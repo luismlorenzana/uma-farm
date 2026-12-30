@@ -1,7 +1,8 @@
 // docs/life.md. Play a week through the shipped Life command handlers with an invented cast.
-import type { World } from '@luismlorenzana/uma-engine'
-import { calendarOf, DATE_KINDS, datesWith, festivalOn, keepCalendar, MAPS, placeOf, STRANGER, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
+import { artKey, DATE_LOOKS, type Art, type World } from '@luismlorenzana/uma-engine'
+import { dateGroup, dateLook, datePicture, seasonalLook, calendarOf, dateOf, DATE_KINDS, datesWith, festivalOn, keepCalendar, MAPS, placeOf, STRANGER, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { describe, expect, it } from 'vitest'
+import { earlyDates } from './early'
 import { farmLife, matterFor, streetSign, WORKS } from './projects'
 
 const world = { game: 'farm', random: () => () => .32, read: () => undefined } as unknown as World
@@ -96,6 +97,72 @@ describe('the Farm week', () => {
       }
       expect(state.day).toBe(8)
     } finally { keepCalendar('farm', plain) }
+  })
+  it('keeps distinct early activities across reload and refuses stale choices', () => {
+    const day = play(start(), turn)
+    expect(earlyDates(start(), 'one')).toEqual([])
+    expect(earlyDates({ ...day, bonds: { ...day.bonds, one: STRANGER } }, 'one')).toEqual([])
+    const available = DATE_LOOKS.map((dateLook, i) => ({ n: 12 - i, kind: 'walk' as const, dateLook }))
+    const offers = [
+      ...available,
+      { n: 4, kind: 'walk' as const, seasons: [(dateOf('farm', day.day).season + 1) % 4] },
+    ]
+    const life = { ...day, cast: { ...day.cast, one: { ...day.cast.one!, dates: offers } } }
+    expect(earlyDates(life, 'one').map(d => d.n).sort((a, b) => b - a)).toEqual(available.map(d => d.n))
+    expect(earlyDates({ ...life, visited: ['one'] }, 'one')).toEqual([])
+    expect(earlyDates({ ...life, plans: [{ day: day.day, heroine: 'two', as: 'date' }] }, 'one')).toEqual([])
+    expect(earlyDates({ ...life, visitsLeft: 0 }, 'one')).toEqual([])
+    const command = (date: number): LifeCommand => ({ type: 'life/evening', as: 'date', with: ['one'], date, early: true })
+    const pristine = JSON.stringify(life)
+    expect(() => play(life, command(4))).toThrow()
+    expect(JSON.stringify(life)).toBe(pristine)
+    expect(() => play(day, command(9))).toThrow()
+    const prior = play(day, command(1))
+    const legacy: LifeState = JSON.parse(JSON.stringify(prior))
+    expect(legacy.evening?.date).toBe(1)
+    expect(legacy.evening?.dateLook).toBeUndefined()
+    expect(seasonalLook(legacy, 'one')).toBe(dateLook(dates[0]))
+    for (const offer of available) {
+      const saved: LifeState = JSON.parse(JSON.stringify(play(life, command(offer.n))))
+      expect(saved.evening).toMatchObject({ date: offer.n, dateLook: offer.dateLook, early: true })
+      expect(saved.cast.one?.dates?.find(d => d.n === saved.evening?.date)).toMatchObject({ dateLook: offer.dateLook })
+      const normal = play(play(life, turn), { type: 'life/evening', as: 'date', with: ['one'], date: offer.n })
+      expect(normal.evening).toMatchObject({ date: offer.n, dateLook: offer.dateLook, with: ['one'] })
+      expect(normal.evening?.early).toBeUndefined()
+      expect(normal.bonds.one?.dates).toBe(0)
+      const invitation = play(saved, { type: 'life/played' }, { type: 'life/played' })
+      expect(invitation.evening?.stage).toBe('invite')
+      expect(invitation.bonds.one?.dates).toBe(0)
+      expect(() => play(invitation, turn)).toThrow()
+      const skipped = play(invitation, { type: 'life/no-invite' }, turn)
+      expect(skipped.bonds.one?.dates).toBe(0)
+      expect(skipped.morning).toBeUndefined()
+      const mutual = play(invitation, { type: 'life/answer', answer: 'stay' })
+      expect(mutual.bonds.one?.dates).toBe(1)
+      expect(play(mutual, turn).morning).toEqual({ heroine: 'one', date: offer.n })
+      expect(() => play(mutual, { type: 'life/answer', answer: 'stay' })).toThrow()
+      const declined = play(invitation, { type: 'life/answer', answer: 'not-tonight' })
+      expect(declined.bonds.one?.night).toBeUndefined()
+      expect(declined.bonds.one?.dates).toBe(1)
+      expect(play(declined, turn).morning).toBeUndefined()
+      const preview = dateLook(offer)
+      expect(seasonalLook(saved, 'one')).toBe(preview)
+      expect(seasonalLook(saved, 'two')).toBe(seasonalLook(day, 'two'))
+      const stale = { ...saved, cast: day.cast }
+      expect(seasonalLook(stale, 'one')).toBe(preview)
+      expect(earlyDates(saved, 'one')).toEqual([])
+    }
+  })
+  it('uses an exact approved splash or the shared portrait fallback', () => {
+    const group = DATE_LOOKS[0]
+    const slot = { kind: 'splash', subject: 'one', look: group } as const
+    const art = { key: artKey(slot), source: 'authored' as const, width: 1, height: 1, url: 'test' }
+    const preview = (image: Art) => datePicture({ resolve: () => image, wanted: () => [] }, 'one', group, 'outing')
+    expect(preview(art)).toEqual(slot)
+    expect(preview({ ...art, key: 'missing' }).kind).toBe('portrait')
+    expect(preview({ ...art, source: 'stand-in' }).kind).toBe('portrait')
+    expect(preview({ ...art, hold: true }).kind).toBe('portrait')
+    expect(dateGroup({ n: 4, kind: 'walk' })).toBeUndefined()
   })
   it('offers each kind in season and honours either answer', () => {
     const day = play(start(), turn)

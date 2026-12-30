@@ -3,7 +3,7 @@
 import * as rpg from '@farm/rules/battle'
 import { fill, type Library } from '@luismlorenzana/uma-engine'
 import { Picture, useGame } from '@luismlorenzana/uma-engine/react'
-import type { LifeState } from '@luismlorenzana/uma-life'
+import { seasonalLook, type LifeState } from '@luismlorenzana/uma-life'
 import { useEffect, useState } from 'react'
 import { LostMark } from './marks'
 import { waiting } from './team'
@@ -36,7 +36,7 @@ export default function Back() {
   return <section className="ue-pick fm-paper nw-back">
     <header><button type="button" className="ue-button" onClick={() => go('home')}>{W.back.later}</button><h2>{W.back.title}</h2></header>
     <article>
-      <div className="nw-back-who"><Picture slot={{ kind: 'expression', subject: one.by, mood: 'happy' }} /><b>{name}</b><span className="nw-back-thing"><LostMark one={one.id} />{W.lost[one.id]}</span></div>
+      <div className="nw-back-who"><Picture slot={{ kind: 'expression', subject: one.by, look: seasonalLook(life, one.by), mood: 'happy' }} /><b>{name}</b><span className="nw-back-thing"><LostMark one={one.id} />{W.lost[one.id]}</span></div>
       {lines ? lines.map((one, i) => <p key={i} className={one.say ? 'nw-back-says' : 'nw-back-told'}>{say(one.line)}</p>) : <div className="ue-wait" role="status"><i /></div>}
       {why && <p role="alert">{why}</p>}
       <button type="button" className="ue-button" data-main onClick={give}>{W.back.give}</button>

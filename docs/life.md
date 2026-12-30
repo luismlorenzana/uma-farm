@@ -24,7 +24,7 @@ The calendar header uses the count and label from `calendar/year` (`games/farm/h
 
 ## Dates
 
-The pack selects the evening's kind and number. The shared controls play table, walk, contest, dance, quiet, hands and night out. Start on her shift to spend the second part together too. Life owns the invitation, her decision, the night and the next morning.
+Keep the selected activity number through confirmation, save and reload. The activity's optional `dateLook` selects its picture independently of its kind. Never infer it from a number, a job or a position in the list. Start early opens the same picker as the evening. Back leaves the visit open. If confirmation fails, keep the visit open and show the reason. Only an explicit answer counts the date. Either answer counts once. Only a mutual stay carries the same participant and activity into the morning. Life checks the chosen number again before spending the rest of the day. A missing exact splash uses the shared portrait fallback. Other people in the scene keep their seasonal look. The street requests the seasonal walk sheet before loading an expression. The shared controls play table, walk, contest, dance, quiet, hands and night out. Start on her shift to spend the second part together too. Life owns the invitation, her decision, the night and the next morning.
 
 ## A home together
 

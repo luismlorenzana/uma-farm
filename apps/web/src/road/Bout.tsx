@@ -3,7 +3,7 @@
 import * as road from '@farm/rules/road'
 import { fill, type Library } from '@luismlorenzana/uma-engine'
 import { Picture, useGame, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
-import { bondOf, type LifeState } from '@luismlorenzana/uma-life'
+import { bondOf, seasonalLook, type LifeState } from '@luismlorenzana/uma-life'
 import { useEffect, useState } from 'react'
 import './road.css'
 import { WORDS as W } from './words'
@@ -47,7 +47,7 @@ export default function Bout({ encounter, onDone }: StoryBattleProps) {
             {last && <p className="rd-last" role="status">{last.right ? W.right(name(last.who)) : W.wrong(name(last.who))}</p>}
             <p className="rd-mood" data-mood={mood!}><b>{W.moods[mood!]}</b>{said && <span>{said}</span>}</p>
             {now.kind && <p className="rd-lean">{W.leans(W.moods[road.LEANS[now.kind][0]], W.moods[road.LEANS[now.kind][1]])}</p>}
-            <div className="rd-five" role="group" aria-label={W.who}>{five.map((id) => <button key={id} type="button" aria-pressed={who === id} data-who={id} disabled={now.said.some((one) => one.who === id)} onClick={() => setWho(id)}><Picture slot={{ kind: 'expression', subject: id }} /><span>{name(id)}</span></button>)}</div>
+            <div className="rd-five" role="group" aria-label={W.who}>{five.map((id) => <button key={id} type="button" aria-pressed={who === id} data-who={id} disabled={now.said.some((one) => one.who === id)} onClick={() => setWho(id)}><Picture slot={{ kind: 'expression', subject: id, look: seasonalLook(life, id) }} /><span>{name(id)}</span></button>)}</div>
             {who && <div className="rd-answers" role="group" aria-label={W.how}>{ANSWERS.map((how) => <button key={how} type="button" className="ue-button" data-answer={how} data-nod={(close(who) && road.whisper(mood!) === how) || undefined} onClick={() => answer(how)}>{W.answers[how]}{close(who) && road.whisper(mood!) === how && <small>{W.nods(name(who))}</small>}</button>)}</div>}
           </>}
     </article>
