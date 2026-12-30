@@ -118,10 +118,11 @@ seconds.
 | **They catch you:** one touches you from behind | They act first, and the lantern loses 10 Light |
 | **You flash a foe far below your lantern's rank** | She's freed on the spot. No battle, and a small reward |
 
-**HR4. Ten regions, then the Court below.** Five are mirrors of Lanternwell's quarters and five are mirrors of the road
-cities. Each city has two covens, so its region has two halves, one with each coven's rule. That rule also changes the
-streets: lightning strikes whoever holds a raised lantern too long in Storm's half, and in Shade's half your lantern only
-reaches half as far.
+**HR4. Seven regions, and the deep below them all.** They're the canon's (`games/farm/battle.md`, "The regions"): the home
+crossing's, under the well, the gentlest; a mirror for each of the five road cities, each held by that city's two covens; and
+the deep, under them all. Each has its own streets and its own rank ([the night's page](../night.md#the-regions)). Each city
+has two covens, so its region has two halves, one with each coven's rule. That rule also changes the streets: lightning
+strikes whoever holds a raised lantern too long in Storm's half, and in Shade's half your lantern only reaches half as far.
 
 ### When to turn back
 
@@ -840,7 +841,9 @@ It's a real choice against a Full Bloom, on 150 nights each with no bonds:
 Colour, and her petals, which you can turn over at home. It's empty until you've been down there with her.
 
 **A night out,** from the evening before to home. Its rules run, and so do its screens, from the well in your yard
-([the night's page](../night.md), [#280](https://github.com/luismlorenzana/uma-farm/issues/280)). You walk three streets with all five behind you: the market row, the tram
+([the night's page](../night.md), [#280](https://github.com/luismlorenzana/uma-farm/issues/280)). It's in any of the seven regions (HR4,
+[#348](https://github.com/luismlorenzana/uma-farm/issues/348)): the well's, or a city's mirror from that city's trip. In the
+well's you walk three streets with all five behind you: the market row, the tram
 bend and the café mile. Each has two lost things out on their beats, something from tonight's list lying about, and a lamp at
 the end, which you can't walk past. The Herald waits in the square after them.
 
@@ -903,13 +906,17 @@ a foe going home, a crowd, a jumping trouble. The second sides ask for more thou
 |---|---|
 | Whether you noticed by day what a coven woman lost. Until Life says so, that answer to her offer isn't there | [#276](https://github.com/luismlorenzana/uma-farm/issues/276) |
 | The 200 sheets | The story lane, [#293](https://github.com/luismlorenzana/uma-farm/issues/293), for the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) |
+| Each region's own kinds of lost thing | [#349](https://github.com/luismlorenzana/uma-farm/issues/349) |
+| Each city's mirror held by its own two covens, and each coven's half with its rule in the streets (HR4) | [#350](https://github.com/luismlorenzana/uma-farm/issues/350) |
+| The lantern's rank across the regions, tuned over a whole campaign | [#351](https://github.com/luismlorenzana/uma-farm/issues/351) |
+| The foes' art in a fight | [#352](https://github.com/luismlorenzana/uma-farm/issues/352) |
 
 | To change | Where |
 |---|---|
 | **How hard it is** | `packages/rules/battle/numbers.ts`: every number, and what Stroll, Normal and Hard do. The tests say what has to stay true |
 | **What a flourish, a petal or a keepsake does** | Its number in `numbers.ts`, and its name in `elements.ts`. `hers.test.ts` tries every one |
 | **The odds on this page** | Run `pnpm --filter @farm/rules simulate`, and write what it prints. A test fails when the page and the rules disagree |
-| **The streets** | `packages/rules/battle/streets.ts`: what stands where, and each beat. The tests check you can walk everywhere |
+| **The streets** | `packages/rules/battle/regions.ts`: every region's streets, what stands where, and each beat, and its rank. The tests check you can walk everywhere in every region. How a lost thing walks is `streets.ts` |
 | **A night's Light** | `NIGHT` and `STREET_FIGHTS` in `numbers.ts`, and how lost things notice you in `NUMBERS.streets` |
 | **The bonds** | `bonds` and `ring` in `numbers.ts`. Who has which light comes from Life |
 | **The glass** | `packages/rules/battle/glass.ts`, and `shine` in `battle.ts`. Give a fight no panes and it plays without |

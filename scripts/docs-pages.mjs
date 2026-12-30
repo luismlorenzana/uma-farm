@@ -46,6 +46,7 @@ export function inline(text, fromDoc = 'x.md') {
   const codes = []
   let s = text.replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`)
   s = escape(s)
+  s = s.replace(/!\[([^\]]*)\]\(([^)\s]+)\)/g, (_, alt, href) => `<img src="${escape(linkTarget(href.replace(/&amp;/g, '&'), fromDoc))}" alt="${alt}" style="max-width:100%">`)
   s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, label, href) => `<a href="${escape(linkTarget(href.replace(/&amp;/g, '&'), fromDoc))}">${label}</a>`)
   s = s.replace(/\*\*((?:[^*]|\*[^*\s][^*]*\*)+)\*\*/g, '<strong>$1</strong>')
   s = s.replace(/(^|[^\w*])\*([^*\s][^*]*)\*(?!\w)/g, '$1<em>$2</em>')

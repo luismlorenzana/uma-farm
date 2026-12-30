@@ -13,7 +13,8 @@
   "scripts": {
     "lint": "tsc --noEmit",
     "test": "vitest run",
-    "simulate": "SHOW=1 vitest run sim"
+    "simulate": "SHOW=1 vitest run sim",
+    "figure": "FIGURE=1 vitest run sim/regions"
   },
   "dependencies": {
     "@luismlorenzana/uma-engine": "3.2.1",

@@ -46,9 +46,11 @@ export class Roam {
   private shy: { figure: Figure<ThingPose>; ring: Mesh<CircleGeometry, MeshBasicMaterial>; out: number; look: 'hid' | 'peek' | 'out'; gone: number } | null = null
   private beside: rpg.Stop | null = null
   private hint: 'bright' | 'moving' | null = null
+  /** Where whoever holds the heart waits. */
+  private readonly holder: rpg.Spot
 
   constructor(public plan: rpg.StreetPlan, private night: rpg.Night, team: readonly Fighter[], soft: Texture, glow: Texture, private readonly on: RoamEvents) {
-    const tonight = rpg.tonight(night.order.seed, night.street)
+    const tonight = rpg.tonightHere(night), region = rpg.regionOf(night)
     this.walker.set(night.at[0], 0, night.at[1])
     for (const out of tonight.out) {
       if (night.clear.includes(night.street + ':' + out.id)) continue
@@ -59,8 +61,9 @@ export class Roam {
       this.root.add(figure.root, cone); this.outs.push({ out, state: rpg.startBeat(out.beat), figure, cone, phase: Math.random() * 6 })
     }
     team.forEach(who => { const figure = new Figure((g: CanvasRenderingContext2D, pose: Pose) => drawHeroine(g, who.look, pose), [POSES.stand, POSES.stand], soft, 2.45, 0.86); this.root.add(figure.root); this.friends.push({ who, figure, stride: false }) })
-    this.boss = night.street === rpg.REGION.length - 1 && !night.over ? new Figure((g: CanvasRenderingContext2D, pose: Pose) => drawHeroine(g, rivalLook(undefined, 'storm', 0, 3), pose), [POSES.stand, POSES.stand], soft, 2.45, 1.16) : null
-    if (this.boss) { this.boss.card.scale.x = -1; this.boss.root.position.set(rpg.HERALD_AT[0], 0, rpg.HERALD_AT[1]); this.root.add(this.boss.root) }
+    this.holder = region.holder
+    this.boss = night.street === region.streets.length - 1 && !night.over ? new Figure((g: CanvasRenderingContext2D, pose: Pose) => drawHeroine(g, rivalLook(undefined, 'storm', 0, 3), pose), [POSES.stand, POSES.stand], soft, 2.45, 1.16) : null
+    if (this.boss) { this.boss.card.scale.x = -1; this.boss.root.position.set(region.holder[0], 0, region.holder[1]); this.root.add(this.boss.root) }
     if (plan.stop?.kind === 'shy' && !(night.stops ?? []).includes('shy')) {
       const pane = GLASS.dream, figure = new Figure((g: CanvasRenderingContext2D, pose: ThingPose) => drawThing(g, 'umbrella', pane.hue, pane.shape, pose, 0.35), [SHY.hid, SHY.hid], soft, 1.95, 0.8)
       const ring = new Mesh(new CircleGeometry(1, 28), new MeshBasicMaterial({ color: AMBER, transparent: true, opacity: 0, depthWrite: false }))
@@ -86,9 +89,9 @@ export class Roam {
   /** Whether you can still find something here, and how clearly it shows: only by a raised lantern. */
   private seen(at: rpg.Spot | null, gone: boolean) { return !at || gone || !this.input.raised ? 0 : Math.min(1, Math.max(0, (N.reach.raised - Math.hypot(at[0] - this.walker.x, (at[1] - this.walker.z) * 0.8)) / 1.2)) }
   shown() {
-    const { find, glass, door } = rpg.tonight(this.night.order.seed, this.night.street), known = !!this.night.doors?.includes(this.night.street)
+    const { find, glass, door } = rpg.tonightHere(this.night), known = !!this.night.doors?.includes(this.night.street)
     // A side door you've found stays where you can see it.
-    return { lost: this.seen(find?.at ?? null, !!find && this.night.found.includes(find.id)), glass: this.seen(glass, this.night.panes.includes(rpg.WALL_GLASS)), door: known ? 1 : this.seen(door, false) }
+    return { lost: this.seen(find?.at ?? null, !!find && this.night.found.includes(find.id)), glass: this.seen(glass, this.night.panes.includes(rpg.wallGlass(this.night))), door: known ? 1 : this.seen(door, false) }
   }
   /** What you've picked up since. */
   know(night: rpg.Night) { this.night = night }
@@ -119,9 +122,9 @@ export class Roam {
       const last = this.path[0]!
       if (Math.hypot(px - last.x, pz - last.z) > 0.2) { this.path.unshift({ x: px, z: pz }); this.path.length = Math.min(this.path.length, 48) }
     }
-    const { you } = this, { find, glass, door } = rpg.tonight(this.night.order.seed, this.night.street), by = (at: rpg.Spot, room: number) => Math.hypot(at[0] - walker.x, at[1] - walker.z) < room
+    const { you } = this, { find, glass, door } = rpg.tonightHere(this.night), by = (at: rpg.Spot, room: number) => Math.hypot(at[0] - walker.x, at[1] - walker.z) < room
     if (this.input.raised && find && !this.night.found.includes(find.id) && by(find.at, N.pick)) this.on.found('lost')
-    if (this.input.raised && glass && !this.night.panes.includes(rpg.WALL_GLASS) && by(glass, N.pick + 0.3)) this.on.found('glass')
+    if (this.input.raised && glass && !this.night.panes.includes(rpg.wallGlass(this.night)) && by(glass, N.pick + 0.3)) this.on.found('glass')
     if (this.input.raised && door && !this.night.doors?.includes(this.night.street) && by(door, N.pick + 0.3)) this.on.found('door')
     const near = rpg.atLamp(this.plan, walker.x, walker.z)
     if (near !== this.near) { this.near = near; this.on.lamp(near) }
@@ -133,7 +136,7 @@ export class Roam {
       if (hint && hint !== this.hint) { this.hint = hint; this.on.shy(hint) }
       if (this.shy.out >= 1) { this.shy.gone = 0.001; this.on.shy('out') }
     }
-    if (this.boss && by(rpg.HERALD_AT, N.herald)) { this.on.met('herald', 'met'); return }
+    if (this.boss && by(this.holder, N.herald)) { this.on.met('herald', 'met'); return }
     for (const one of this.outs) {
       const was = one.state.mood
       // While it's calm, they walk and don't look.

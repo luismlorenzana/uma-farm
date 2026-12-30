@@ -37,5 +37,7 @@ export interface FightStage {
   resize(): void
   /** Fewer effects, the same picture. */
   lighter(): void
+  /** The fight is in this region of the Hollow: the street behind it, where the stage draws one. */
+  dress?(region: rpg.RegionId): void
   dispose(): void
 }

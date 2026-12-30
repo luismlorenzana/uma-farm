@@ -10,9 +10,11 @@ import { useStage } from './useStage'
 
 /** How long her first Bloom holds, and how much longer for each letter of what she says. A tap goes on. */
 const BLOOM = 4600, LETTER = 55
-/** `begin` asks the save for the fight, if it isn't on already. `more` says there's another after it. */
-export function Meeting({ begin, more, onDone }: { begin: () => void; more: boolean; onDone: (report: rpg.BattleReport) => void }) {
+/** `begin` asks the save for the fight, if it isn't on already. `more` says there's another after it. `region` is the part of the
+ * Hollow it's in, when that isn't the home crossing's: a city's op is fought in its own mirror. */
+export function Meeting({ begin, more, onDone, region }: { begin: () => void; more: boolean; onDone: (report: rpg.BattleReport) => void; region?: rpg.RegionId | undefined }) {
   const { state, sound } = useTable(), { canvas, stage, ready, paper } = useStage(), began = useRef(false)
+  useEffect(() => { if (stage && ready && region) stage.dress?.(region) }, [stage, ready, region])
   // A fight you closed in the middle opens where it was, with no way in.
   const [part, setPart] = useState<'opening' | 'bloom' | 'fight'>(() => (state.fight?.moves.length || state.fight?.now.over ? 'fight' : 'opening'))
   useEffect(() => { if (!began.current) { began.current = true; begin() } }, [begin])

@@ -6,11 +6,12 @@ import { lastMask, prepare, result, step, type Fight, type HeroSpec, type Move, 
 import { KEEPSAKES, OPPOSITE, PETAL_COUNT, type Element, type Keepsake, type Petals } from './elements'
 import { elementOf, herPane, holds, melt, type Pane } from './glass'
 import { cartsOn, type Good } from '../world/farms'
-import { applyNight, backOut, beginNight, meet, nightReport, type Night, type NightCommand } from './night'
+import { applyNight, backOut, beginNight, meet, nightReport, wallGlass, type Night, type NightCommand } from './night'
 import { beginOp, carry, link, mayCarry, opLost, opTold, opWon, type Op } from './op'
 import { NIGHT, NUMBERS as N, type Difficulty } from './numbers'
+import { isRegion, REGION, REGIONS } from './regions'
 import { fighterOf, type HeroineSheet } from './sheets'
-import { REGION, WALL_GLASS, type Lost } from './streets'
+import type { Lost } from './streets'
 
 /** A lost thing you brought home, who carried it, and the day it came up (docs/night.md, "Lost things, and the Lost"). */
 export interface Carrying { id: Lost; by: string; day: number }
@@ -216,10 +217,13 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
     case 'rpg/night': {
       if (fight || (night && !night.over)) return refuse('You\'re out already.')
       if (today && state.lastNight === today.day) return refuse('Tomorrow night.')
-      const difficulty = command.order.difficulty ?? state.setting?.difficulty
-      if (command.from !== undefined && !state.mended?.includes(command.from)) return refuse('You can only ride to a lamp you\'ve mended.')
+      const difficulty = command.order.difficulty ?? state.setting?.difficulty, region = command.region ?? 'well'
+      if (!isRegion(region)) return refuse('There\'s no way down there.')
+      if (command.from !== undefined && (region !== 'well' || !state.mended?.includes(command.from))) return refuse('You can only ride to a lamp you\'ve mended.')
       const suppers = state.packed !== undefined && (!today || state.packed === today.day) ? NIGHT.supper.carried : 0
-      return { ...state, ...(today && { lastNight: today.day }), night: beginNight({ ...command.order, ...(difficulty && { difficulty }), rank: command.order.rank ?? rankOf(state), panes: command.order.panes ?? lanternPanes(state, command.order) }, { ...(state.mended && { mended: state.mended }), suppers, ...(command.from !== undefined && { from: command.from }) }) }
+      // The place's own rank against your lantern's is what changes its fights (HR24).
+      const order = { ...command.order, ...(difficulty && { difficulty }), rank: command.order.rank ?? rankOf(state), depth: command.order.depth ?? REGIONS[region].rank, panes: command.order.panes ?? lanternPanes(state, command.order) }
+      return { ...state, ...(today && { lastNight: today.day }), night: beginNight(order, { ...(state.mended && { mended: state.mended }), suppers, ...(command.from !== undefined && { from: command.from }) }, region) }
     }
     case 'rpg/mend': {
       home()
@@ -259,7 +263,7 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
     }
     default: {
       if (!night || night.over || fight) return refuse('You\'re not out on the streets.')
-      const glass = command.type === 'rpg/find' && command.what === 'glass' && !state.glass.includes(WALL_GLASS) ? [...state.glass, WALL_GLASS] : state.glass
+      const pane = wallGlass(night), glass = command.type === 'rpg/find' && command.what === 'glass' && !state.glass.includes(pane) ? [...state.glass, pane] : state.glass
       const goods: Good[] | undefined = today && Object.values(cartsOn(today.seed, today.day))
       return { ...state, night: applyNight(night, command, goods), glass }
     }

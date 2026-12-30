@@ -533,6 +533,16 @@ export class Arena implements FightStage {
       if (like.dazzled) figure.mood('down', 120); else if (like.swinging) figure.mood('wind', 160); else figure.relax(like.wary)
     }
   }
+  /** A story's fight in a city's mirror: the street behind it is dressed as that region (docs/night.md, "The regions"). */
+  dress(region: rpg.RegionId) {
+    if (this.roam || this.dressed === region) return
+    const parent = this.street.root.parent
+    this.street.root.removeFromParent(); this.street.dispose()
+    this.street = buildStreet(this.reveal, undefined, undefined, region); this.dressed = region
+    parent?.add(this.street.root)
+  }
+  private dressed: rpg.RegionId = 'well'
+
   // ── a night out (docs/night.md) ──
   /** Builds a street and puts you in it. */
   openStreet(plan: rpg.StreetPlan, tonight: Tonight, night: rpg.Night, team: readonly Fighter[], on: RoamEvents) {

@@ -2,7 +2,7 @@
 import { prepare, step, type Fight, type HeroSpec, type Order } from '../battle/battle'
 import { applyRpg, startRpg, type RpgState } from '../battle/module'
 import type { Meeting, NightOrder } from '../battle/night'
-import { tonight } from '../battle/streets'
+import { REGIONS, tonight, type RegionId } from '../battle/regions'
 import { FIVE, order, PANES } from './five'
 import type { Player } from './players'
 
@@ -20,10 +20,11 @@ export function rate(player: Player, encounter: string, runs: number, more: Part
 }
 
 export interface NightTally { reach: number; light: number; heart: number }
-/** A whole night: three streets of two fights with a lamp after each, then the Herald. `how` picks how each fight starts. */
-export function night(player: Player, seed: number, how: (n: number) => Meeting = () => 'met', more: Partial<NightOrder> = {}): { light: number; won: boolean } | null {
+/** A whole night: three streets of two fights with a lamp after each, then the Herald. `how` picks how each fight starts. In
+ * another region than the home crossing's, the lantern is at that region's rank unless `more` says otherwise. */
+export function night(player: Player, seed: number, how: (n: number) => Meeting = () => 'met', more: Partial<NightOrder> = {}, region: RegionId = 'well'): { light: number; won: boolean } | null {
   const heroes: HeroSpec[] = more.heroes ?? [...FIVE]
-  let state: RpgState = applyRpg(startRpg(), { type: 'rpg/night', order: { party: heroes.map(one => one.id), bonds: [], seed, panes: [...PANES], ...more, heroes } })
+  let state: RpgState = applyRpg(startRpg(), { type: 'rpg/night', region, order: { party: heroes.map(one => one.id), bonds: [], seed, panes: [...PANES], rank: REGIONS[region].rank, ...more, heroes } })
   const fight = (foe: string, start: Meeting): boolean => {
     state = applyRpg(state, { type: 'rpg/meet', foe, how: start, at: [12, 0] })
     if (!state.fight) return true
@@ -33,14 +34,14 @@ export function night(player: Player, seed: number, how: (n: number) => Meeting 
     return now.over === 'won'
   }
   for (let n = 0; n < 6; n++) {
-    const next = tonight(state.night!.order.seed, state.night!.street).out.find(one => !state.night!.clear.includes(state.night!.street + ':' + one.id))!
+    const next = tonight(state.night!.order.seed, state.night!.street, region).out.find(one => !state.night!.clear.includes(state.night!.street + ':' + one.id))!
     if (!fight(next.id, how(n))) return null
     if (n % 2) for (const command of [{ type: 'rpg/lamp', at: [43, 0] }, { type: 'rpg/cross' }] as const) state = applyRpg(state, command)
   }
   const { now: light } = state.night!.light
   return { light, won: fight('herald', 'met') }
 }
-export function nights(player: Player, runs: number, how?: (n: number) => Meeting, more: Partial<NightOrder> = {}): NightTally {
-  const got = Array.from({ length: runs }, (_, seed) => night(player, seed + 1, how, more)).filter(one => one !== null)
+export function nights(player: Player, runs: number, how?: (n: number) => Meeting, more: Partial<NightOrder> = {}, region: RegionId = 'well'): NightTally {
+  const got = Array.from({ length: runs }, (_, seed) => night(player, seed + 1, how, more, region)).filter(one => one !== null)
   return { reach: got.length / runs, light: got.length ? got.reduce((sum, one) => sum + one.light, 0) / got.length : 0, heart: got.length ? got.filter(one => one.won).length / got.length : 0 }
 }

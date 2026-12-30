@@ -2,7 +2,7 @@
 // Everything has its true colours all along. The shader takes them away except inside the lantern's circle, so the colour
 // follows the light, and a won street floods with it.
 import type { LookScene, SceneLight } from '@luismlorenzana/uma-stage/look'
-import type * as rpg from '@farm/rules/battle'
+import * as rpg from '@farm/rules/battle'
 import {
   AdditiveBlending, BoxGeometry, CanvasTexture, Color, CylinderGeometry, DoubleSide, Group, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial,
   MeshStandardMaterial, Object3D, PlaneGeometry, RepeatWrapping, SRGBColorSpace, Vector3, Vector4, type BufferGeometry, type Texture,
@@ -52,13 +52,26 @@ const canvas = (width: number, height: number, draw: (g: CanvasRenderingContext2
 const seeded = (seed: number) => () => { seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0; return seed / 4294967296 }
 const INK = '#2a272d'
 
-const SHOPS = [
+type Shop = { wall: string; roof: string; shop: string; stripes: string }
+const SHOPS: readonly Shop[] = [
   { wall: '#e9c9a0', roof: '#a5563f', shop: '#2f7f78', stripes: '#f6f3ec' }, { wall: '#d98f6c', roof: '#5b4a5e', shop: '#c8433f', stripes: '#ffe3ae' },
   { wall: '#f0dfb8', roof: '#7c8a55', shop: '#7a4f8f', stripes: '#f3c6dd' }, { wall: '#9fb8b0', roof: '#4c5f74', shop: '#e08a34', stripes: '#fff3d6' },
   { wall: '#e7b7a4', roof: '#8a4b52', shop: '#3f6fb0', stripes: '#f6f3ec' }, { wall: '#cdbf95', roof: '#6b5a45', shop: '#4f8f57', stripes: '#f7e08c' },
-] as const
+]
+/** How each region of the Hollow is dressed (docs/night.md, "The regions"): its fronts, its bunting and a tint on its paving. All
+ * drawn here, in code, and all grey until the lantern reaches it. The home crossing's is the market street it always was. */
+interface Look { shops: readonly Shop[]; flags: readonly string[]; ground: string }
+const LOOKS: Record<rpg.RegionId, Look> = {
+  well: { shops: SHOPS, flags: ['#f0649b', '#fff0b8', '#8f7bf0', '#ff8f2e', '#e33f49', '#ffd24a'], ground: '#ffffff' },
+  'storm-steel': { shops: [{ wall: '#c9c6c0', roof: '#3e4a63', shop: '#2c3e66', stripes: '#e9d48a' }, { wall: '#a9b2bf', roof: '#4b5bd6', shop: '#6f7f95', stripes: '#e4ecf5' }, { wall: '#d8d2c4', roof: '#2f3442', shop: '#8a6d2f', stripes: '#ffe26a' }], flags: ['#4b5bd6', '#ffe26a', '#e4ecf5', '#6f7f95'], ground: '#dfe3ea' },
+  'tide-dream': { shops: [{ wall: '#9fc7c9', roof: '#2f5d73', shop: '#8e63c9', stripes: '#f6c9ec' }, { wall: '#d7e6df', roof: '#1f7f9e', shop: '#1f4f66', stripes: '#a8f0ea' }, { wall: '#b9b3d8', roof: '#4b3f6e', shop: '#2f8f8a', stripes: '#fdf3e0' }], flags: ['#1f7f9e', '#a8f0ea', '#8e63c9', '#f6c9ec'], ground: '#d3e6e4' },
+  'flame-radiance': { shops: [{ wall: '#e8c48f', roof: '#9c3b23', shop: '#d6a126', stripes: '#fff4c4' }, { wall: '#f0d9b0', roof: '#6b2f1e', shop: '#cf4322', stripes: '#ffb13d' }, { wall: '#d9a878', roof: '#3f2a26', shop: '#8f2f56', stripes: '#ffd98f' }], flags: ['#cf4322', '#ffb13d', '#d6a126', '#fff4c4'], ground: '#f2e2c8' },
+  'shade-frost': { shops: [{ wall: '#e6eef2', roof: '#3b3f5c', shop: '#43376f', stripes: '#b9e6f5' }, { wall: '#cfd9e2', roof: '#2a2f45', shop: '#6fb4d8', stripes: '#eefcff' }, { wall: '#dcd6e8', roof: '#4a3f63', shop: '#3b5f7a', stripes: '#b69cf2' }], flags: ['#6fb4d8', '#eefcff', '#43376f', '#b69cf2'], ground: '#eef4fa' },
+  'gale-thorn': { shops: [{ wall: '#cfe0b4', roof: '#3f6b45', shop: '#8f2f56', stripes: '#d6f7c8' }, { wall: '#e9dcb4', roof: '#5a7d3a', shop: '#3fa57c', stripes: '#f1a7c4' }, { wall: '#d6c7d9', roof: '#4b5f2f', shop: '#7fc25a', stripes: '#fff0b8' }], flags: ['#3fa57c', '#d6f7c8', '#8f2f56', '#7fc25a', '#f1a7c4'], ground: '#dfead0' },
+  deep: { shops: [{ wall: '#a9a39a', roof: '#4a4450', shop: '#6a5f7a', stripes: '#d9c9a3' }, { wall: '#bdb6aa', roof: '#3a3640', shop: '#7a6a4f', stripes: '#c9c3d8' }], flags: ['#d9c9a3', '#c9c3d8', '#8f8aa3'], ground: '#d6d0cc' },
+}
 /** One shopfront: windows with lead crosses, an awning and a door. */
-const front = (shop: (typeof SHOPS)[number], floors: number, seed: number) => canvas(512, 256 + floors * 128, g => {
+const front = (shop: Shop, floors: number, seed: number) => canvas(512, 256 + floors * 128, g => {
   const random = seeded(seed), h = 256 + floors * 128
   g.fillStyle = shop.wall; g.fillRect(0, 0, 512, h)
   g.fillStyle = 'rgba(60,40,50,.12)'; for (let y = 0; y < h; y += 32) for (let x = (y / 32) % 2 * 32; x < 512; x += 64) if (random() < 0.4) g.fillRect(x, y, 60, 28)
@@ -153,11 +166,14 @@ export interface Street {
   dispose(): void
 }
 /** What's in this street tonight, for the stage. */
-export interface Tonight { find: rpg.Spot | null; lost: rpg.Lost | null; glass: rpg.Spot | null; hue: string; lit: boolean; door?: rpg.Spot | null }
-export function buildStreet(reveal: Reveal, plan?: rpg.StreetPlan, tonight?: Tonight): Street {
-  const root = new Group(), made: { dispose(): void }[] = [], textures: Texture[] = [], props: { group: Group; x: number }[] = []
+export interface Tonight { find: rpg.Spot | null; lost: rpg.Lost | null; glass: rpg.Spot | null; hue: string; lit: boolean; door?: rpg.Spot | null; region?: rpg.RegionId }
+/** Which of its region's four a street is, from 1, so each looks a little different from the last. */
+const turnOf = (plan: rpg.StreetPlan, region: rpg.RegionId) => rpg.REGIONS[region].streets.findIndex(one => one.id === plan.id) + 1
+/** A street to walk (`plan`), or the one behind a story's fight, dressed as its region. */
+export function buildStreet(reveal: Reveal, plan?: rpg.StreetPlan, tonight?: Tonight, region: rpg.RegionId = tonight?.region ?? 'well'): Street {
+  const root = new Group(), made: { dispose(): void }[] = [], textures: Texture[] = [], props: { group: Group; x: number }[] = [], look = LOOKS[region], shift = rpg.REGION_IDS.indexOf(region) * 3
   // The first street runs behind the fight. A region's streets run from where you come in to the lamp.
-  const [start, end, turn] = plan ? [-16, plan.length + 18, ['row', 'bend', 'steps', 'square'].indexOf(plan.id) + 1] : [-50, 22, 0], middle = plan ? plan.length / 2 : -14
+  const [start, end, turn] = plan ? [-16, plan.length + 18, turnOf(plan, region)] : [-50, 22, 0], middle = plan ? plan.length / 2 : -14
   let into = root
   /** Something that can step aside. */
   const prop = (px: number, pz: number, build: () => void) => { into = new Group(); into.position.set(px, 0, pz); build(); root.add(into); props.push({ group: into, x: px }); into = root }
@@ -168,14 +184,14 @@ export function buildStreet(reveal: Reveal, plan?: rpg.StreetPlan, tonight?: Ton
   }
   const paving = road(), wide = plan ? Math.ceil((plan.length + 60) / 12) * 12 : 96
   paving.wrapS = paving.wrapT = RepeatWrapping; paving.repeat.set(wide / 12, 1)
-  const ground = add(new PlaneGeometry(wide, 24), painted(paving), middle, 0, 0)
+  const ground = add(new PlaneGeometry(wide, 24), painted(paving, { color: look.ground }), middle, 0, 0)
   ground.rotation.x = -Math.PI / 2; ground.castShadow = false
 
   // The row of shops behind, and a gap where a side street goes off.
   const plaster = solid('#b9a48c')
   let x: number = start
   for (let n = 0; x < end; n++) {
-    const i = n + turn * 7, shop = SHOPS[(i * 5 + 2) % SHOPS.length]!, floors = 1 + (i * 7) % 3, w = 5.2 + (i % 3) * 0.5, h = (256 + floors * 128) / 512 * w
+    const i = n + turn * 7 + shift, shop = look.shops[(i * 5 + 2) % look.shops.length]!, floors = 1 + (i * 7) % 3, w = 5.2 + (i % 3) * 0.5, h = (256 + floors * 128) / 512 * w
     const face = painted(front(shop, floors, i + 3)), top = solid(shop.roof), back = -8.6 - (i % 2) * 0.3
     add(new BoxGeometry(w, h, 4), plaster, x + w / 2, h / 2, back)
     add(new PlaneGeometry(w, h), face, x + w / 2, h / 2, back + 2.01).castShadow = false
@@ -237,6 +253,38 @@ export function buildStreet(reveal: Reveal, plan?: rpg.StreetPlan, tonight?: Ton
     add(new CylinderGeometry(2.3, 2.45, 0.62, 20), cream, 0, 0.31, 0); add(new CylinderGeometry(2.02, 2.02, 0.05, 20), water, 0, 0.64, 0); add(new CylinderGeometry(0.3, 0.42, 1.7, 10), cream, 0, 1.1, 0)
     add(new CylinderGeometry(1.05, 0.5, 0.36, 16), cream, 0, 1.95, 0); add(new CylinderGeometry(0.9, 0.9, 0.05, 16), water, 0, 2.14, 0); add(new IcosahedronGeometry(0.34, 1), bloom[0]!, 0, 2.5, 0)
   })
+  // What stands in the other regions' streets, and each one's landmark (docs/night.md, "The regions"): plain shapes, coloured
+  // for the light.
+  const INK_SOLID = solid(INK), brass = solid('#c9a43a'), stone = solid('#bdb6aa'), snow = solid('#f4f7fa'), steel = solid('#6f7f95'), sea = solid('#3f8f9e'), velvet = solid('#8f2f56')
+  /** A strongbox, banded in brass. */
+  const strongbox = (px: number, pz: number, k: number) => prop(px, pz, () => { add(new BoxGeometry(1.4, 1.05, 1.1), steel, 0, 0.53, 0, 0.2 * (k - 1)); add(new BoxGeometry(1.44, 0.14, 1.14), brass, 0, 0.62, 0, 0.2 * (k - 1)); add(new CylinderGeometry(0.12, 0.12, 0.08, 10), brass, 0.3, 0.8, 0.56) })
+  /** A pier's bollard, with its rope. */
+  const bollard = (px: number, pz: number) => prop(px, pz, () => { add(new CylinderGeometry(0.38, 0.46, 0.9, 10), iron, 0, 0.45, 0); add(new CylinderGeometry(0.5, 0.5, 0.14, 10), iron, 0, 0.95, 0); add(new CylinderGeometry(0.48, 0.48, 0.12, 12), cream, 0, 0.6, 0) })
+  /** A machine with its panel still lit. */
+  const machine = (px: number, pz: number, k: number) => prop(px, pz, () => { add(new BoxGeometry(0.95, 1.85, 0.75), [red, velvet, steel][k]!, 0, 0.93, 0); add(new BoxGeometry(0.7, 0.5, 0.06), cream, 0, 1.3, 0.39); add(new IcosahedronGeometry(0.16, 1), brass, 0, 1.98, 0) })
+  /** A bank of snow. */
+  const drift = (px: number, pz: number) => prop(px, pz, () => { for (const [dx, s] of [[-0.5, 1], [0.55, 0.85]] as const) { const heap = add(new IcosahedronGeometry(0.95 * s, 1), snow, dx, 0.25, 0); heap.scale.y = 0.55 } })
+  /** A hedge in flower. */
+  const hedge = (px: number, pz: number, k: number) => prop(px, pz, () => {
+    add(new BoxGeometry(2.7, 1.25, 1.1), leaf, 0, 0.63, 0)
+    const petals = new InstancedMesh(new IcosahedronGeometry(0.12, 0), bloom[k]!, 12), at = new Object3D(); made.push(petals.geometry)
+    for (let n = 0; n < 12; n++) { at.position.set(-1.2 + (n % 6) * 0.48, 1.05 + (n % 2) * 0.2, n < 6 ? 0.5 : -0.5); at.updateMatrix(); petals.setMatrixAt(n, at.matrix) }
+    petals.frustumCulled = false; into.add(petals)
+  })
+  /** A shelf of boxes. */
+  const shelf = (px: number, pz: number, k: number) => prop(px, pz, () => {
+    add(new BoxGeometry(2.3, 1.9, 0.55), wood, 0, 0.95, 0)
+    for (let n = 0; n < 6; n++) add(new BoxGeometry(0.42, 0.34, 0.4), [cream, brass, stone, red][(n + k) % 4]!, -0.7 + (n % 3) * 0.7, 0.55 + Math.floor(n / 3) * 0.7, 0.12)
+  })
+  const vault = (px: number, pz: number) => prop(px, pz, () => { const door = add(new CylinderGeometry(2.1, 2.1, 0.5, 24), steel, 0, 2.2, 0); door.rotation.x = Math.PI / 2; const rim = add(new CylinderGeometry(2.35, 2.35, 0.3, 24), brass, 0, 2.2, -0.3); rim.rotation.x = Math.PI / 2; add(new BoxGeometry(1.6, 0.16, 0.16), brass, 0, 2.2, 0.32); add(new BoxGeometry(0.16, 1.6, 0.16), brass, 0, 2.2, 0.32) })
+  const stage = (px: number, pz: number) => prop(px, pz, () => { add(new BoxGeometry(5, 0.8, 2.8), wood, 0, 0.4, 0); for (const sx of [-2.3, 2.3]) add(new CylinderGeometry(0.14, 0.14, 3.4, 8), iron, sx, 2.1, -1.2); add(new BoxGeometry(4.8, 2.4, 0.1), velvet, 0, 2.2, -1.3); add(new BoxGeometry(5.2, 0.06, 3), sea, 0, 0.1, 0) })
+  const flue = (px: number, pz: number) => prop(px, pz, () => { add(new CylinderGeometry(1.15, 1.45, 7.2, 14), stone, 0, 3.6, 0); add(new CylinderGeometry(1.35, 1.2, 0.5, 14), iron, 0, 7.4, 0); add(new BoxGeometry(0.9, 1.1, 0.2), INK_SOLID, 0, 0.6, 1.3) })
+  const stair = (px: number, pz: number) => prop(px, pz, () => { for (let n = 0; n < 5; n++) add(new BoxGeometry(3.2 - n * 0.3, 0.5, 1.2), n % 2 ? snow : stone, 0, 0.25 + n * 0.5, 1 - n * 0.55) })
+  const rotunda = (px: number, pz: number) => prop(px, pz, () => {
+    for (let n = 0; n < 6; n++) { const a = n * Math.PI / 3; add(new CylinderGeometry(0.16, 0.18, 3.2, 8), cream, Math.cos(a) * 2.1, 1.6, Math.sin(a) * 2.1) }
+    add(new CylinderGeometry(0.2, 2.6, 1.3, 12), leaf, 0, 3.85, 0); add(new CylinderGeometry(2.3, 2.3, 0.14, 18), stone, 0, 0.07, 0)
+  })
+  const bell = (px: number, pz: number) => prop(px, pz, () => { add(new CylinderGeometry(1.1, 2.3, 3.4, 20), brass, 0, 2.1, 0); add(new CylinderGeometry(0.3, 0.3, 0.6, 10), iron, 0, 4.1, 0); add(new CylinderGeometry(2.35, 2.35, 0.2, 20), stone, 0, 0.3, 0) })
   const post = (lx: number) => {
     add(new CylinderGeometry(0.06, 0.09, 4.1, 6), iron, lx, 2.05, -4.5); add(new BoxGeometry(0.5, 0.1, 0.5), iron, lx, 4.75, -4.5)
     const glass = new Mesh(new BoxGeometry(0.36, 0.56, 0.36), lampGlass); glass.position.set(lx, 4.4, -4.5); made.push(glass.geometry); root.add(glass)
@@ -251,7 +299,7 @@ export function buildStreet(reveal: Reveal, plan?: rpg.StreetPlan, tonight?: Ton
   } else {
     plan.props.forEach(({ kind, at: [px, pz] }, i) => {
       if (kind === 'crates') { crate(px - 0.35, pz + 0.2, i % 3); crate(px + 0.45, pz - 0.45, (i + 1) % 3) }
-      else ({ planter, stall, table, postbox, tram, fountain })[kind](px, pz, i % 3)
+      else ({ planter, stall, table, postbox, tram, fountain, strongbox, bollard, machine, drift, hedge, shelf, vault, stage, flue, stair, rotunda, bell })[kind](px, pz, i % 3)
     })
     if (plan.stop?.kind === 'table') { const [sx, sz] = plan.stop.at, near = plan.props.filter(one => one.kind === 'table').sort((a, b) => Math.hypot(a.at[0] - sx, a.at[1] - sz) - Math.hypot(b.at[0] - sx, b.at[1] - sz))[0]!; laid(...near.at) }
     for (let lx = -11; lx < plan.length + 14; lx += 7.6) if (!plan.lamp || Math.abs(lx - plan.lamp[0]) > 2) post(lx)
@@ -259,11 +307,11 @@ export function buildStreet(reveal: Reveal, plan?: rpg.StreetPlan, tonight?: Ton
     for (let sx = -8 + turn; sx < plan.length + 8; sx += 9.5) strings.push(sx)
   }
   // Bunting across the street, for a festival on the other side.
-  const hues = ['#f0649b', '#fff0b8', '#8f7bf0', '#ff8f2e', '#e33f49', '#ffd24a'], cloth = inTheHollow(new MeshStandardMaterial({ roughness: 0.95 }), reveal), count = strings.length * 15
+  const hues = look.flags, cloth = inTheHollow(new MeshStandardMaterial({ roughness: 0.95 }), reveal), count = strings.length * 15
   const flags = new InstancedMesh(new CylinderGeometry(0, 0.26, 0.48, 3), cloth, count), pin = new Object3D(); made.push(flags.geometry, cloth)
   for (let n = 0; n < count; n++) {
     const t = (n % 15) / 14; pin.position.set(strings[Math.floor(n / 15)]! + t * 7, 5.3 - Math.sin(t * Math.PI) * 0.9, -4.4 + t * 0.6)
-    pin.rotation.x = Math.PI; pin.scale.set(1, 1, 0.25); pin.updateMatrix(); flags.setMatrixAt(n, pin.matrix); flags.setColorAt(n, new Color(hues[n % 6]))
+    pin.rotation.x = Math.PI; pin.scale.set(1, 1, 0.25); pin.updateMatrix(); flags.setMatrixAt(n, pin.matrix); flags.setColorAt(n, new Color(hues[n % hues.length]))
   }
   flags.frustumCulled = false; root.add(flags)
   // The near kerb, out of focus: bollards the camera looks past.

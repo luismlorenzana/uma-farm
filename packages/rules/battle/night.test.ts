@@ -7,12 +7,12 @@ import { cartsOn } from '../world/farms'
 import { applyRpg, playRpg, startRpg, type RpgCommand, type RpgState, type Today } from './module'
 import { CAMP, campKeepsake, nightReport, type Meeting } from './night'
 import { NIGHT, NUMBERS as N } from './numbers'
-import { REGION, tonight, WALL_GLASS } from './streets'
+import { REGION, REGION_IDS, REGIONS, tonight, WALL_GLASS, type RegionId } from './regions'
 import { KEEPSAKES } from './elements'
 
 const down = (seed = 1): RpgState => applyRpg(startRpg(), { type: 'rpg/night', order: { party: FIVE.map(one => one.id), bonds: [], seed, heroes: [...FIVE], panes: ['dream', 'tide', 'thorn'] } })
 const go = (state: RpgState, ...commands: RpgCommand[]) => commands.reduce(applyRpg, state)
-const first = (state: RpgState) => tonight(state.night!.order.seed, state.night!.street).out.find(one => !state.night!.clear.includes(state.night!.street + ':' + one.id))!
+const first = (state: RpgState) => tonight(state.night!.order.seed, state.night!.street, state.night!.region).out.find(one => !state.night!.clear.includes(state.night!.street + ':' + one.id))!
 /** Ends the fight as if it had been played. */
 const end = (state: RpgState, over: 'won' | 'lost', change: (now: Fight) => void = () => undefined): RpgState => {
   const now = structuredClone(state.fight!.now) as Fight; now.over = over; for (const foe of now.foes) if (over === 'won') foe.health = 0; change(now)
@@ -187,4 +187,38 @@ describe('the balance of a whole night on Normal', () => {
     const state = meet(down(9), 'flash')
     expect(prepare(state.fight!.order)).toEqual(state.fight!.now)
   })
+})
+
+describe('the regions of the Hollow (docs/night.md, "The regions")', () => {
+  const into = (region: RegionId, rank?: number, seed = 1): RpgState => applyRpg(startRpg(), { type: 'rpg/night', region, order: { party: FIVE.map(one => one.id), bonds: [], seed, heroes: [...FIVE], panes: ['thorn'], ...(rank && { rank }) } })
+  it('goes down the well into the home crossing\'s, as every night did before', () => {
+    const night = down().night!
+    expect(night.region).toBeUndefined(); expect(night.order.depth).toBe(1)
+  })
+  it('goes into a city\'s mirror at that region\'s rank, without the well\'s lamps or the ride', () => {
+    const mended: RpgState = { ...startRpg(), mended: [0, 1] }, night = applyRpg(mended, { type: 'rpg/night', region: 'tide-dream', order: { party: FIVE.map(one => one.id), bonds: [], seed: 3, heroes: [...FIVE] } }).night!
+    expect(night.region).toBe('tide-dream'); expect(night.order.depth).toBe(REGIONS['tide-dream'].rank); expect(night.mended).toBeUndefined(); expect(night.street).toBe(0)
+    expect(() => applyRpg(mended, { type: 'rpg/night', region: 'tide-dream', from: 1, order: night.order })).toThrow('mended')
+    expect(() => applyRpg(startRpg(), { type: 'rpg/night', region: 'nowhere' as RegionId, order: night.order })).toThrow('no way down')
+  })
+  it('makes a lantern far above a region free its lost things with a flash, and one level with it fight them (HR3, HR24)', () => {
+    const above = into('well', 1 + N.rank.far), level = into('storm-steel', REGIONS['storm-steel'].rank)
+    expect(meet(above, 'flash').fight).toBeUndefined(); expect(meet(above, 'flash').night!.clear).toHaveLength(1)
+    expect(meet(level, 'flash').fight!.now.gap).toBe(1)
+  })
+  it('finds each region\'s own pane in its wall, and brings it home', () => {
+    for (const region of REGION_IDS) {
+      let state = street(into(region, REGIONS[region].rank))
+      const { glass } = tonight(state.night!.order.seed, 1, region)
+      state = go(state, { type: 'rpg/find', what: 'glass', at: glass! })
+      expect(state.glass, region).toContain(REGIONS[region].glass)
+      expect(nightReport(go(state, { type: 'rpg/home' }).night!).found.map(one => one.id), region).toContain('glass:' + REGIONS[region].glass)
+    }
+  })
+  it('can be walked end to end in every region, and freed in its heart, by somebody careful at its rank', () => {
+    for (const region of REGION_IDS) {
+      const got = nights(careful(), 12, undefined, {}, region)
+      expect(got.reach, region).toBeGreaterThan(0.6); expect(got.heart, region).toBeGreaterThan(0)
+    }
+  }, 60_000)
 })

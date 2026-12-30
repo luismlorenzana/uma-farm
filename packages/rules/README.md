@@ -13,6 +13,7 @@ commands.
 ```sh
 pnpm --filter @farm/rules test
 pnpm --filter @farm/rules simulate    # prints the odds as the rules are now
+pnpm --filter @farm/rules figure      # draws docs/pages/regions.svg, the map of every region, from the rules
 ```
 
 ## `battle/`
@@ -30,7 +31,8 @@ pnpm --filter @farm/rules simulate    # prints the odds as the rules are now
 | `glass.ts` | The forty panes, the ninety a freed woman can give you, how many the lantern holds, and melting (HR18) |
 | `encounters.ts` | Which foes are in which fight, coloured by who's meant to answer them (HR31, HR33) |
 | `meetings.ts` | Which fight a story means by its name, and in how many parts |
-| `streets.ts` | The three streets and the square, and how a lost thing notices, chases and gives up (HR1–HR3) |
+| `regions.ts` | The Hollow's seven regions, each three streets and a heart with its own rank, and what's in a street tonight (HR1, HR4) |
+| `streets.ts` | What can stand in a street, and how a lost thing notices, chases and gives up (HR2, HR3) |
 | `night.ts` | What carries from fight to fight, the lamps, camp, and going home (HR3–HR7, [docs/night.md](../../docs/night.md)) |
 | `op.ts` | A city's op on two fronts: one lantern carried between them, one Light, and the links ([docs/op.md](../../docs/op.md)) |
 | `module.ts` | The Hollow's part of a save: the lantern's rank, glass, petals and keepsakes (HR24–HR26), one night an evening, what's carried home and given back, and how hard. `rpg` is the uma-engine `Module` the shell takes, and it reads Life's day |
