@@ -22,3 +22,20 @@ One page for each system. Code and tests cite these pages by path, never a recor
   differ, the canon wins.
 - **It changes in the same commit as the rule it describes.** There's no decision log.
 - **It has a desktop page:** add the doc to `PAGES` in `scripts/docs-pages.mjs`, then run `pnpm docs:update`.
+
+## Uma Design's numbers
+
+uma-platform's **Uma Design** (signed in at https://uma-platform.web.app/design) charts each game's mechanics from numbers the
+game exports, never typed by hand. `pnpm design:export` writes this game's to `.cache/design/design.json` (ignored by git), and
+uma-platform's `node tools/design/sync.mjs push` reads it from there.
+
+- **What's in it:** charts computed from the real rules and the simulator, each with a stable id, its pillar, and the spec page
+  its numbers come from: her part's health, power and pace, what skills cost in Breath, how often a five wins at the well by
+  how it plays ([the battle spec](rpg/definition.md)); the lantern's rank night by night across a campaign, what a rank gap does to a fight, and
+  points to each rank (HR24); what time together fills, her road's pace, and what a night spends of her Spark ([the day](life.md),
+  HR28). Then Life's tuning as the Farm plays it, for Life's simulator in uma-platform, and the stores once the city has them
+  ([#366](https://github.com/luismlorenzana/uma-farm/issues/366)).
+- **Numbers and the rules' words only:** no story text and no names.
+- **Where it's built:** `packages/rules/sim/design.ts`, and its test (`sim/design.test.ts`) holds every chart to its shape and
+  its spec page to a file that exists. A packet that changes a number changes the chart with it; one that adds a mechanic worth
+  seeing adds its chart there.
