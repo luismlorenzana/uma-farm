@@ -42,6 +42,7 @@
 **You seat the five before the first event,** everybody once: the screen starts with each event's knack matched where it can be,
 and you tap one of the five, then an event, to swap. Then **Start** plays it out, with each woman's score and theirs, a tick for
 each event won, and the hand-off as it builds. A city's cheer, a mood and the forecast are all on the screen before you start.
+The result stays up until you take the prize or go on to the stalls, and coming back to it (a reload, say) shows what it came to.
 
 ## Winning and losing
 
