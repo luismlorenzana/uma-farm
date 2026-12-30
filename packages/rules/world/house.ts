@@ -53,7 +53,8 @@ const upstairs: PlaceDesign = {
     one('bed', 2, 2.2, { solid: { w: 2, d: 2 } }), one('shelf', 5.4, 1.4, WIDE), one('lantern', 3.5, 1.5), one('bed', 20, 2.2, { solid: { w: 2, d: 2 } }), one('shelf', 16.6, 1.4, WIDE), one('lantern', 18.5, 1.5), one('desk', 11, 1.7, WIDE), one('lantern', 11.3, 1.7, { y: 0.84, solid: false }),
     one('bench', 11, 9.4, WIDE), ...each('plant', [[8, 1], [13, 1], [20, 9], [1, 9]]), one('table', 17, 8, WIDE), one('chair', 15.9, 8, { turn: 90, solid: false }),
   ],
-  doors: [{ id: 'stairs', x: 0, z: 7, wide: 2, side: 'w', to: { place: 'house', door: 'stairs' } }],
+  // The rooms off the landing: one for each woman who moves in (docs/city.md, "Your house").
+  doors: [{ id: 'stairs', x: 0, z: 7, wide: 2, side: 'w', to: { place: 'house', door: 'stairs' } }, { id: 'rooms', x: 11, z: 5, side: 'n', to: page('rooms') }],
   spots: [{ id: 'landing', x: 13, z: 7, faces: 'left' }],
   start: { x: 5, z: 7, faces: 'right' },
 }
@@ -95,3 +96,9 @@ const station: PlaceDesign = {
 }
 
 export const HOUSE_PLACES = { house, cafe, upstairs, yard, station } as const
+
+/** A married woman's room: the side with the early light, or the side with the quiet afternoons (docs/city.md, "Your house"). */
+export const SIDES = ['early', 'quiet'] as const
+export type Side = (typeof SIDES)[number]
+/** The part of the day she's in her room: the morning for the early light, the afternoon for the quiet side. */
+export const homePart = (side: Side): 'first' | 'second' => (side === 'early' ? 'first' : 'second')

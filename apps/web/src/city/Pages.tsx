@@ -1,5 +1,5 @@
 // What a door opens on when it isn't another place: the radio, a farm's cart, the pantry, a train and your desk.
-import { baseEffects, boonsOf, cartsOn, goodsOf, levels, quarterOf, QUARTERS, type Page, type PlaceId } from '@farm/rules/world'
+import { baseEffects, boonsOf, cartsOn, goodsOf, homePart, levels, quarterOf, QUARTERS, SIDES, type Page, type PlaceId, type Side } from '@farm/rules/world'
 import { happenings, skyOf, STORY_DAYS, weatherOn } from '@luismlorenzana/uma-life'
 import * as rpg from '@farm/rules/battle'
 import type { StoryState } from '@luismlorenzana/uma-engine'
@@ -7,7 +7,7 @@ import { emphasis, Sheet } from '@luismlorenzana/uma-engine/react'
 import { useEffect, useState } from 'react'
 import { WORDS as BATTLE } from '../battle/words'
 import { lineRuns } from '../road/arc'
-import type { Town } from '../days/projects'
+import type { Room, Town } from '../days/projects'
 import type { InTheCity } from './City'
 import { WORDS } from './words'
 
@@ -21,7 +21,26 @@ export function PageSheet({ it, page, door, at, onClose }: { it: InTheCity; page
   if (page === 'pantry') return <Sheet title={WORDS.pantry.title} onClose={onClose}><ul className="cy-shelf">{QUARTERS.map((quarter) => <li key={quarter}><b>{WORDS.goods[carts[quarter]]}</b><small>{farm(quarter)}</small></li>)}</ul><p>{WORDS.pantry.note}</p></Sheet>
   if (page === 'trains') return <Platform it={it} door={door} onClose={onClose} />
   if (page === 'bench') return <Bench it={it} onClose={onClose} />
+  if (page === 'rooms') return <Rooms it={it} onClose={onClose} />
   return <Sheet title={WORDS.desk.title} onClose={onClose}><p>{WORDS.desk.clear}</p></Sheet>
+}
+
+/** The rooms upstairs (docs/city.md, "Your house"): one for each woman who's moved in, hers alone. She chooses its side, and on
+ * her side of the day she's in it. */
+function Rooms({ it, onClose }: { it: InTheCity; onClose: () => void }) {
+  const { life, send, go, her } = it, town = life as Town, wives = Object.keys(town.bonds).filter((id) => town.bonds[id]?.tier === 'true-love').sort()
+  const choose = (id: string, side: Side) => { const command: Room = { type: 'life/room', her: id, side }; send(command) }
+  return <Sheet title={WORDS.rooms.title} onClose={onClose}>
+    {!wives.length ? <p>{WORDS.rooms.none}</p> : <ul className="cy-rooms">{wives.map((id) => {
+      const side = town.rooms?.[id], home = side && life.part === homePart(side)
+      return <li key={id}><b>{her(id)}</b>
+        {side ? <><small>{WORDS.rooms[side]} · {home ? WORDS.rooms.in : WORDS.rooms.out}</small>
+          <button type="button" className="ue-button" data-do="plans" onClick={() => go(`life/her/${id}`)}>{WORDS.rooms.plans}</button></>
+          : <><small>{WORDS.rooms.choose}</small>{SIDES.map((one) => <button key={one} type="button" className="ue-button" data-side={one} onClick={() => choose(id, one)}>{WORDS.rooms[one]}</button>)}</>}
+      </li>
+    })}</ul>}
+    <button type="button" className="ue-button" data-main onClick={onClose}>{WORDS.rooms.done}</button>
+  </Sheet>
 }
 
 /** Your workbench: a keepsake made at home, once a week, the next you haven't got (docs/night.md, "The night's extras"). */

@@ -5,9 +5,9 @@
 > [#369](https://github.com/luismlorenzana/uma-farm/issues/369), and the council, in
 > [#370](https://github.com/luismlorenzana/uma-farm/issues/370): the rules in `packages/rules/world/city.ts`, the save in
 > `apps/web/src/days/projects.ts`, the desk in `apps/web/src/days/Town.tsx`, a ribbon in the street in `apps/web/src/city/City.tsx`,
-> and the effects on the night in `packages/rules/battle/module.ts` and `night.ts`; and what the night and the road bring home, in
-> [#373](https://github.com/luismlorenzana/uma-farm/issues/373). **Planned:**
-> [#376](https://github.com/luismlorenzana/uma-farm/issues/376) (your house), setting its numbers here with its code. From the canon's `games/farm/player.md` (the chair, the council, the
+> and the effects on the night in `packages/rules/battle/module.ts` and `night.ts`; what the night and the road bring home, in
+> [#373](https://github.com/luismlorenzana/uma-farm/issues/373); and your house's rooms, in
+> [#376](https://github.com/luismlorenzana/uma-farm/issues/376). From the canon's `games/farm/player.md` (the chair, the council, the
 > city's projects and the house), `games/farm/hub.md` (the quarters and the year), `games/farm/homes.md` (the bases and what
 > comes home) and `games/farm/index.md` (the four pillars, and what feeds what). Where this page and the canon differ, the
 > canon wins. **Upkeep and gathering** (the city on power, lantern fuel and the budget, and a modern way of getting them) come
@@ -179,17 +179,22 @@ desk on some days, or never sides with a quarter that's behind, meets it more of
 
 ## Your house
 
-The house is your home, your office and everybody's table (`games/farm/player.md`, "The house"). Upstairs has nothing to do yet
-([the city](world.md#the-places)).
+> **Built** in [#376](https://github.com/luismlorenzana/uma-farm/issues/376): the rooms door upstairs (`packages/rules/world/house.ts`),
+> `SIDES` and `homePart`, the choice (`life/room` in `apps/web/src/days/projects.ts`) and the rooms page (`Rooms` in
+> `apps/web/src/city/Pages.tsx`). **Asked of uma-platform:** placing her in her room on her side of the day, and a supper guest at the
+> café the next morning ([uma-platform #477](https://github.com/luismlorenzana/uma-platform/issues/477)), which the Farm takes up in
+> [#392](https://github.com/luismlorenzana/uma-farm/issues/392).
 
-- **A room for each woman who moves in.** A married woman chooses which room is hers alone: the side with the early light, or the
-  side with the quiet afternoons. Her door upstairs has her name on it.
-- **Her room is where married life is.** Her later visits (`after/<n>`) and making plans open from her door, as they do from Home
-  together now. On her side of the day (the morning for the early light, the afternoon for the quiet side) she's in her room, and
-  that's where you find her. Where Life can't put her there yet, the packet asks uma-platform for it ("Both apps:").
-- **A guest room,** for whoever's train is too late: after a supper, one of the table may stay. She's at the café first thing
-  the next morning. It's nobody's obligation, and nothing else follows from it.
-- **The words** are the pack's (`place/city-upstairs/<id>` for her room's look), and plain ones until it has them.
+The house is your home, your office and everybody's table (`games/farm/player.md`, "The house").
+
+- **A room for each woman who moves in.** Upstairs, off the landing, the rooms page lists every woman at True Love. Each chooses
+  which room is hers alone: the side with the **early light**, or the side with the **quiet afternoons**. She can change her mind;
+  it's her room.
+- **Her side of the day:** the early light's in the morning, the quiet side's in the afternoon. The page says whether she's in now,
+  and offers making plans with her. Once Life can place her there, she'll be in her room then, and found there for a visit.
+- **A guest room,** for whoever's train is too late: after a supper, one of the table may stay, and she's at the café first thing
+  the next morning. It's nobody's obligation, and nothing else follows from it. It waits on Life's placement, as above.
+- **The words** are the game's plain labels; the room's look is the pack's when it has one (`place/city-upstairs/<id>`).
 
 ## What upkeep adds
 

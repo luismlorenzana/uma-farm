@@ -2,7 +2,7 @@
 // city's own step, with no second write and no bond points. Old saves start with no city, and get one at their next turn.
 import { refuse, type Module, type StoryState } from '@luismlorenzana/uma-engine'
 import { festivalOn, life, MAPS, MOMENTS_KEPT, moodOf, nextWith, skyOf, tuneLife, type LifeState, type LifeCommand, type TuningOverrides } from '@luismlorenzana/uma-life'
-import { answer, cleared, council, cut, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, signIn, startCity, whoBrings, type City, type Matter, type Quarter } from '@farm/rules/world'
+import { answer, cleared, council, cut, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side } from '@farm/rules/world'
 import { contestOn, playContest, spiritsOf, type Contest, type Result } from '@farm/rules/contest'
 import type { Part } from '@farm/rules/battle'
 
@@ -36,9 +36,11 @@ export type Sit = { type: 'life/council'; lean?: { seat: Quarter; project: strin
 export type Enter = { type: 'life/contest'; seats: { who: string; part: Part }[]; cheer: number[] }
 /** What a festival's contest came to, kept for the day so the prize is given once. */
 export interface Entered { festival: string; won: boolean; wins: number; with: string[] }
+/** A married woman chooses her room upstairs: the early light, or the quiet afternoons (docs/city.md, "Your house"). */
+export type Room = { type: 'life/room'; her: string; side: Side }
 /** The city, and the day's matter fixed when the day began, so the same file stays on the desk all day. */
 export type CityToday = City & { deskOn?: { day: number; matter: Matter } }
-export type Town = LifeState & { weddings?: Record<string, Booking>; sites?: Partial<Record<Quarter, Site>>; city?: CityToday; contests?: Record<number, Entered> }
+export type Town = LifeState & { weddings?: Record<string, Booking>; sites?: Partial<Record<Quarter, Site>>; city?: CityToday; contests?: Record<number, Entered>; rooms?: Record<string, Side> }
 
 /** The city as it stands, for a save that hasn't had a turn since there was one. */
 export const cityOf = (state: Pick<Town, 'city' | 'day'>): CityToday => state.city ?? refill(startCity(), state.day)
@@ -89,7 +91,7 @@ function newDay(state: Town, before: Town): CityToday {
   return { ...city, deskOn: { day: state.day, matter: matterOn(city, state.day, state.seed, brings(state, city)) } }
 }
 
-export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter> = {
+export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | Room> = {
   ...life,
   apply(state: Town, command, world) {
     if (command.type === 'life/book') {
@@ -116,6 +118,11 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter> =
       const glad = result.won ? { ...city, standing: Object.fromEntries(QUARTERS.map(one => [one, Math.min(10, city.standing[one] + 1)])) as City['standing'] } : city
       return { state: { ...stopped, city: glad, contests: { ...state.contests, [state.day]: { festival: contest.festival, won: result.won, wins: result.wins, with: [...state.fair!.with] } },
         toTalkAbout: [...stopped.toTalkAbout, ...state.fair!.with.map(by => ({ kind: result.won ? 'contest-won' : 'contest', by }))].slice(-MOMENTS_KEPT) } }
+    }
+    if (command.type === 'life/room') {
+      if (state.bonds[command.her]?.tier !== 'true-love') return refuse('Her room waits for the day she moves in.')
+      if (!(SIDES as readonly string[]).includes(command.side)) return refuse('There\'s no such room.')
+      return { state: { ...state, rooms: { ...state.rooms, [command.her]: command.side } } }
     }
     if (command.type === 'life/council') {
       const city = cityOf(state)

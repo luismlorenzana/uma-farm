@@ -2,6 +2,7 @@
 import { artKey, DATE_LOOKS, type Art, type World } from '@luismlorenzana/uma-engine'
 import { dateGroup, dateLook, datePicture, seasonalLook, calendarOf, dateOf, DATE_KINDS, datesWith, festivalOn, keepCalendar, MAPS, placeOf, STRANGER, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { describe, expect, it } from 'vitest'
+import { homePart } from '@farm/rules/world'
 import { CITY } from '@farm/rules/world'
 import { earlyDates } from './early'
 import { cityOf, deskMatter, farmLife, streetSign, WORKS, type Town } from './projects'
@@ -214,5 +215,18 @@ describe('what the night brings home (docs/city.md)', () => {
     expect(heard.bonds).toEqual(state.bonds)
     const plain = farmLife.hear!(state, { type: 'battle/done', report: { ...report, cleared: [] } } as never, world) as Town
     expect(plain.city).toBeUndefined()
+  })
+})
+
+describe('your house: a room for each who moves in (docs/city.md)', () => {
+  it('lets a married woman choose her room, and her side of the day is when she\'s in it', () => {
+    const state = start() as Town
+    expect(() => farmLife.apply(state, { type: 'life/room', her: 'one', side: 'early' } as never, world)).toThrow('moves in')
+    const married = { ...state, bonds: { ...state.bonds, one: { ...state.bonds.one!, tier: 'true-love' as const } } }
+    const chose = farmLife.apply(married, { type: 'life/room', her: 'one', side: 'quiet' } as never, world).state as Town
+    expect(chose.rooms).toEqual({ one: 'quiet' }); expect(chose.bonds).toEqual(married.bonds)
+    expect((farmLife.apply(chose, { type: 'life/room', her: 'one', side: 'early' } as never, world).state as Town).rooms).toEqual({ one: 'early' })
+    expect(() => farmLife.apply(married, { type: 'life/room', her: 'one', side: 'attic' } as never, world)).toThrow()
+    expect([homePart('early'), homePart('quiet')]).toEqual(['first', 'second'])
   })
 })
