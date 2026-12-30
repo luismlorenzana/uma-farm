@@ -136,9 +136,9 @@ const pay = (night: Night, amount: number): Night => (amount ? { ...night, light
 
 /** What the day sends down with you: the lamps you've mended, the suppers the café packed, and where you ride to. Lamps are
  * mended, and ridden to, only in the home crossing's region: the well is in your own yard. */
-export interface FromTheDay { mended?: readonly number[]; suppers?: number; from?: number; /** The city's projects (docs/city.md): side doors already found in the home crossing's first streets, and what a lamp and a camp give. */ ways?: number; boons?: NightBoons }
+export interface FromTheDay { mended?: readonly number[]; suppers?: number; from?: number; /** Light more to start the home crossing on: lantern night's lowered lights (docs/city.md, "Lantern night"). */ light?: number; /** The city's projects (docs/city.md): side doors already found in the home crossing's first streets, and what a lamp and a camp give. */ ways?: number; boons?: NightBoons }
 export function beginNight(order: NightOrder, day: FromTheDay = {}, region: RegionId = 'well', holder?: Lead | null): Night {
-  const home = region === 'well', light = Math.round(N.light * DIFFICULTY[order.difficulty ?? 'normal'].light), team = rested(order), street = (home && day.from) || 0
+  const home = region === 'well', light = Math.round(N.light * DIFFICULTY[order.difficulty ?? 'normal'].light) + (home ? day.light ?? 0 : 0), team = rested(order), street = (home && day.from) || 0
   const night: Night = { order, ...(!home && { region }), ...(holder !== undefined && { holder }), light: { now: light, most: light }, team, panes: order.panes ?? [], street, at: START, clear: [], found: [], stops: [], lamps: [], meeting: null, wake: { street, at: START, light, team }, over: null, spent: {}, moments: [], fights: 0, ...(home && day.mended?.length && { mended: [...day.mended] }), ...(day.suppers && { suppers: day.suppers }), ...(home && day.ways && { doors: Array.from({ length: Math.min(day.ways, REGIONS.well.streets.length) }, (_, i) => i) }), ...(day.boons && Object.keys(day.boons).length && { boons: day.boons }) }
   return arrive(night)
 }

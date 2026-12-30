@@ -326,6 +326,7 @@ Five things that make a night your own: what you do by day for it, and what you 
 | **A side door** | | Each of the three streets has a hidden way round, in a different place each night. A raised lantern finds it, and then it takes you straight to that street's lamp | HR1 |
 | **Changing your five** | | At a lamp you've mended: anybody whose party chat you've had, up to five. Whoever stays keeps how she is; whoever comes in is rested | HR7 |
 | **Keepsakes** | At your workbench, at home: make one, once a week | Free her in the square, and what she leaves behind is a keepsake | HR26 |
+| **Lantern night** | The winter festival, after dusk, at the well's page: lower a light, beside whoever went with you | Every lamp of the home crossing is lit, 10 more Light for each light beside yours (30 at most), and supper and one more go down with you ([running the city](city.md#lantern-night)) | HR29 |
 
 - **Which keepsake.** The next one you haven't got, in the battle spec's order (HR26). There are twelve, so finding and making
   them goes on for a long time, and the last one found is the last one there is.

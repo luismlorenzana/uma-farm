@@ -8,7 +8,7 @@ import { applyRpg, benchDays, charmHolds, openBases, lanternPanes, petalsOpen, p
 import { applyNight, campsOf } from './night'
 import { NIGHT, NUMBERS, NUMBERS as N } from './numbers'
 import { cartsOn } from '../world/farms'
-import { boonsOf, levels, startCity, type City, type Kind } from '../world/city'
+import { boonsOf, LANTERN_NIGHT, lanternLight, levels, startCity, type City, type Kind } from '../world/city'
 import { GATHER } from '../world/upkeep'
 
 /** Life, as far as this needs it: everybody trusts you, and it writes down what it hears. */
@@ -252,6 +252,25 @@ describe('the garden menu (docs/city.md, "Gathering")', () => {
     expect(suppers(run(fresh(), night))).toBe(GATHER.menu.suppers)
     expect(suppers(run(fresh(), { type: 'rpg/pack' }, night))).toBe(NIGHT.supper.carried + GATHER.menu.suppers)
     expect(suppers(run(fresh(), { type: 'life/turn' }, night))).toBe(0)
+  })
+})
+
+describe('lantern night (docs/city.md, "Lantern night")', () => {
+  /** Life on lantern night, your light lowered beside two others'. */
+  const lowered: Module<{ day: number; seed: number; lantern?: { day: number; with: string[]; lowered?: number } }, { type: 'life/turn' }> = { id: 'life', version: 1, start: () => ({ day: 1, seed: 7, lantern: { day: 1, with: ['a', 'b'], lowered: 1 } }), apply: state => ({ state: { ...state, day: state.day + 1 } }), bond: (_, her) => bond(her, 0) }
+  const plain: Module<{ day: number; seed: number }, { type: 'life/turn' }> = { id: 'life', version: 1, start: () => ({ day: 1, seed: 7 }), apply: state => ({ state: { ...state, day: state.day + 1 } }), bond: (_, her) => bond(her, 0) }
+  const down = (life: Module<never, never>, ...before: (RpgCommand | { type: 'life/turn' })[]) => {
+    const days = createRules('farm', [story, life, rpg]), fresh = days.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0007', seed: 1, at: 0 })
+    return ([...before, night] as never[]).reduce((now, command) => days.send(now, command, 1), fresh).state.rpg as RpgState
+  }
+  it('lights every lamp of the home crossing, adds Light for each light beside yours, and sends supper and one more down, packed or not', () => {
+    const lit = down(lowered as never).night!, dark = down(plain as never).night!
+    expect(lit.mended).toEqual([0, 1, 2]); expect(dark.mended).toBeUndefined()
+    expect(lit.light.most - dark.light.most).toBe(lanternLight(2)); expect(lanternLight(5)).toBe(LANTERN_NIGHT.most)
+    expect(lit.suppers).toBe(NIGHT.supper.carried + LANTERN_NIGHT.suppers); expect(dark.suppers).toBeUndefined()
+  })
+  it('is that night only', () => {
+    expect(down(lowered as never, { type: 'life/turn' }).night!.mended).toBeUndefined()
   })
 })
 

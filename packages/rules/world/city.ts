@@ -19,6 +19,12 @@ export const WORK_EFFECTS: Readonly<Record<Quarter, readonly (readonly [Effect, 
 }
 
 /** Every number the page names, so tuning is an edit (docs/city.md, "Cheap to change"). */
+/** Lantern night, the winter festival (docs/city.md, "Lantern night"): what each light lowered beside yours gives the lantern that
+ * night, at most, and the suppers more the city sends down. */
+export const LANTERN_NIGHT = { light: 10, most: 30, suppers: 1 } as const
+/** The Light the city's lowered lights add to the night, for this many lowered beside yours. */
+export const lanternLight = (beside: number): number => Math.min(LANTERN_NIGHT.most, LANTERN_NIGHT.light * Math.max(0, beside))
+
 export const CITY = {
   standing: { start: 3, most: 10, desk: 1, door: 0, open: 1, lean: 2 },
   /** What each project asks of a seat, and the days of work after its vote. Public works by rank. */
