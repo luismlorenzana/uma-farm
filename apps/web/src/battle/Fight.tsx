@@ -1,7 +1,8 @@
 // One fight on a stage that's already open: it plays what the rules did, then waits for you. The rules decide everything, and the
 // save has every move, so a fight you closed half-way opens just as you left it.
 import * as rpg from '@farm/rules/battle'
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { foeSlot, foeSubject, isPublished } from './art'
 import { Cracking, Glass } from './Glass'
 import { useTable } from './host'
 import { Alone, Commands, FoeTag, LanternPanel, Party, TurnLine, type Pick } from './Hud'
@@ -112,6 +113,12 @@ export function Fight({ stage, more, onDone }: { stage: FightStage; more: boolea
     stage.onFrame = () => { if (layer.current) follow(layer.current, stage) }
     return () => { stage.onFrame = null }
   }, [stage])
+  // Each foe's own published picture, where there is one, stands in her place, and the stage leaves out its paper one (docs/foes.md,
+  // "Their pictures"). Who she is doesn't change in a fight, only who's there.
+  const { art, picture } = table, who = view.foes.map((one) => one.id).join()
+  const published = useMemo(() => new Map(view.foes.flatMap((foe) => { const subject = art ? foeSubject(view, foe) : null; return subject && isPublished(art!(foeSlot(subject))) ? [[foe.id, subject] as const] : [] })),
+    [art, who])  // eslint-disable-line react-hooks/exhaustive-deps -- who's there, not every step
+  useEffect(() => { stage.unseen?.(new Set(published.keys())) }, [stage, published])
 
   const act = async (move: rpg.Move) => {
     if (busy) return
@@ -171,7 +178,8 @@ export function Fight({ stage, more, onDone }: { stage: FightStage; more: boolea
     onClickCapture={(event) => { if (press.current.shown) { event.stopPropagation(); press.current.shown = false } }}>
     {!over && !talk && <TurnLine view={view} />}
     {!over && swinging.length > 0 && <svg className="hw-arrows" aria-hidden="true"><defs><marker id="hw-tip" viewBox="0 0 10 10" refX="4" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto"><path d="M0 0L10 5L0 10z" fill="#e0476a" /></marker></defs>{swinging.map((foe) => <path key={foe.id} data-arrow={foe.id} markerEnd="url(#hw-tip)" />)}</svg>}
-    {!over && standing.map((foe) => <FoeTag key={foe.id} foe={foe} view={view} aside={(focus !== null && focus !== foe.id) || (talk && view.asking !== null && view.asking.foe !== foe.id)} target={toFoe} onTap={() => void act({ do: asking ? 'ask' : pick!, at: foe.id })} />)}
+    {picture && standing.flatMap((foe) => { const subject = published.get(foe.id); return subject ? [<div key={`art-${foe.id}`} data-at={foe.id} className="hw-foe-art" data-down={foe.dazzled || undefined} aria-hidden="true">{picture(foeSlot(subject))}</div>] : [] })}
+    {!over && standing.map((foe) => <FoeTag key={foe.id} foe={foe} view={view} published={published.has(foe.id)} aside={(focus !== null && focus !== foe.id) || (talk && view.asking !== null && view.asking.foe !== foe.id)} target={toFoe} onTap={() => void act({ do: asking ? 'ask' : pick!, at: foe.id })} />)}
     {!over && !talk && !view.offer && swinging.length > 0 && <p className="hw-warning" role="status">{W.going}</p>}
     {pops.map((one) => <span key={one.id} data-at={one.at} className={`hw-pop hw-pop-${one.kind}`} data-row={one.row || undefined} aria-hidden="true" onAnimationEnd={() => setPops((list) => list.filter((other) => other.id !== one.id))}><b>{one.text}</b></span>)}
     {line && !over && !cut && !(view.offer && !busy) && <p data-at={line.who} data-foe={view.foes.some((foe) => foe.id === line.who) || undefined} className="hw-say" key={line.text} role="status"><span>{line.text}</span></p>}

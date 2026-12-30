@@ -152,6 +152,8 @@ export class Arena implements FightStage {
     else if (foe.dazzled) entry.figure.mood('down', 1)
     else if (foe.swinging) entry.figure.mood('wind', 1)
     else if (foe.wary) entry.figure.relax(true, 1)
+    // Somebody who comes on later keeps her own picture too, if she has one.
+    entry.figure.card.visible = !this.hidden.has(foe.id)
     this.stage.current!.root.add(entry.figure.root); this.foes.set(foe.id, entry)
     return entry
   }
@@ -535,6 +537,9 @@ export class Arena implements FightStage {
       if (like.dazzled) figure.mood('down', 120); else if (like.swinging) figure.mood('wind', 160); else figure.relax(like.wary)
     }
   }
+  /** Foes whose own picture stands in their place: their paper card goes, and their shadow and their spot stay. */
+  private hidden: ReadonlySet<string> = new Set()
+  unseen(ids: ReadonlySet<string>) { this.hidden = ids; for (const [id, one] of this.foes) one.figure.card.visible = !ids.has(id) }
   /** A story's fight in a city's mirror: the street behind it is dressed as that region (docs/night.md, "The regions"). */
   dress(region: rpg.RegionId) {
     if (this.roam || this.dressed === region) return

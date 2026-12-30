@@ -25,7 +25,7 @@ export const bond = (heroine: Who, lit: number): rpg.BondView => {
 /** Everything there is to learn has been met, so every button's there. */
 export const MET = ['pass', 'bloom', 'glass', 'guard', 'part', 'second', 'other', 'lantern', 'ask', 'first', 'five', 'masks', 'swing', 'again', 'wary', 'low', 'blow', 'floored', 'guttered', 'ring', 'trouble', 'duo', 'storm', 'steel', 'tide', 'dream', 'flame', 'radiance', 'shade', 'frost', 'gale', 'thorn']
 
-export function table(encounter: string, more: Partial<rpg.Order> = {}, { met = MET, lines = NO_LINES, ...rest }: Partial<rpg.RpgState> & { lines?: Lines } = {}) {
+export function table(encounter: string, more: Partial<rpg.Order> = {}, { met = MET, lines = NO_LINES, art, picture, ...rest }: Partial<rpg.RpgState> & { lines?: Lines } & Pick<Table, 'art' | 'picture'> = {}) {
   // jsdom draws nothing, and nothing here looks at the pictures.
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -37,7 +37,7 @@ export function table(encounter: string, more: Partial<rpg.Order> = {}, { met = 
   const at = {
     box, played, reports, stage, all, left: () => left, state: () => state, now: () => state.fight!.now,
     async draw() {
-      const render = () => root.render(createElement(TableProvider, { value: { state, still: false, cast: CAST, lines, face: () => null, leave: () => { left++ },
+      const render = () => root.render(createElement(TableProvider, { value: { state, still: false, cast: CAST, lines, face: () => null, ...(art && { art }), ...(picture && { picture }), leave: () => { left++ },
         sound: { play: (name) => { played.push(name) }, music: () => undefined },
         send: (command) => { try { state = rpg.applyRpg(state, command) } catch (error) { return { ok: false, why: (error as Error).message } } render(); return { ok: true, state } } } satisfies Table }, state.fight ? createElement(Fight, { stage, more: false, onDone: (report) => { reports.push(report) } }) : null))
       await act(async () => render())

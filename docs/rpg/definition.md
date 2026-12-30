@@ -946,7 +946,7 @@ a foe going home, a crowd, a jumping trouble. The second sides ask for more thou
 | Whether you noticed by day what a coven woman lost. Until Life says so, that answer to her offer isn't there | [#276](https://github.com/luismlorenzana/uma-farm/issues/276) |
 | The 200 sheets | The story lane, [#293](https://github.com/luismlorenzana/uma-farm/issues/293), for the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) |
 | Each coven's half of its city's mirror, with its rule in the streets (HR4) | [#356](https://github.com/luismlorenzana/uma-farm/issues/356) |
-| The foes' art in a fight | [#352](https://github.com/luismlorenzana/uma-farm/issues/352) |
+| The foes' own pictures: the game shows a published one where the pack has it ([the foes' page](../foes.md#their-pictures)); the art itself is the art lane's, and the pack's to carry | The art lane, and uma-platform's packs |
 
 | To change | Where |
 |---|---|

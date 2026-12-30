@@ -63,7 +63,9 @@ export const city = async (page) => {
 /** Builds the game with an invented story that has every kind of fight, in place of the opening it goes live with. */
 export const FIGHTING = {
   name: 'every-kind-of-fight', enforce: 'pre',
-  resolveId: (id, from) => (id === './opening' && from?.endsWith('/src/Game.tsx') ? resolve(web, 'scripts/fight-pack.ts') : undefined),
+  resolveId: (id, from) => (id === './opening' && from?.endsWith('/src/Game.tsx') ? resolve(web, 'scripts/fight-pack.ts')
+    // One foe's picture published, so both kinds are looked at (docs/foes.md, "Their pictures").
+    : /\/pictures$/.test(id) && /\/src\/(battle|night)\/[A-Za-z]+\.tsx$/.test(from ?? '') ? resolve(web, 'scripts/fight-pictures.tsx') : undefined),
 }
 /** Her opening lost and then won, and the fights a team meets: each kind of moment is looked at the first time it comes. */
 export const fights = async (page) => {
@@ -94,6 +96,14 @@ export const fights = async (page) => {
       await look(`${kind}, ${what}`)
       if (what !== 'her turn' || seen.has(`${kind}, open`) || !fight) return
       seen.add(`${kind}, open`)
+      // A foe's own published picture beside the stage's paper ones (docs/foes.md, "Their pictures"): the team's first fight has
+      // one of each (scripts/fight-pictures.tsx).
+      if (kind === 'a team’s first fight') {
+        if (!await page.has('.hw-tag[data-art=published]') || !await page.has('.hw-foe-art img')) throw new Error('No foe showed its published picture')
+        if (!await page.has('.hw-tag[data-art=stand-in]')) throw new Error('No foe kept its stand-in')
+        await look(`${kind}, a published picture beside the stand-ins`)
+        console.log('Feel: a foe’s published picture shown beside the stage’s stand-ins')
+      }
       // What opens over a fight: who a move is for, and what the lantern can do.
       const some = fight.foes.filter((foe) => foe.health > 0).length > 1
       if (some && await page.press(`.hw-commands [data-do='strike']:not(:disabled)`)) { await look(`${kind}, choosing who`); await page.press(`.hw-commands [data-do='strike']`) }

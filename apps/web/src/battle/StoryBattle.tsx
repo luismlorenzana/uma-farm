@@ -11,6 +11,7 @@ import { readCast, type Cast } from './cast'
 import { TableProvider, useTable, type Table } from './host'
 import { readLines, type Lines } from './lines'
 import { Meeting } from './Meeting'
+import { usePictures } from './pictures'
 import { hollowSound } from './sound'
 import { VARIABLES } from './theme'
 import { WORDS } from './words'
@@ -46,7 +47,7 @@ export default function StoryBattle(props: StoryBattleProps) {
 }
 
 function InTheHollow({ encounter, heroine, onDone }: StoryBattleProps) {
-  const { library, session, state, settings, send, sound, config, go } = useGame(), [ready, setReady] = useState<Ready>(), [seed] = useState(() => 1 + Math.floor(Math.random() * 2 ** 30)), told = useRef(false), [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0)
+  const { library, session, state, settings, send, sound, config, go } = useGame(), pictures = usePictures(), [ready, setReady] = useState<Ready>(), [seed] = useState(() => 1 + Math.floor(Math.random() * 2 ** 30)), told = useRef(false), [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0)
   const mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg()
   // Everybody has an opening, and a chapter's fight already says whose it is.
   const of = encounter === 'opening' ? `heroine/${heroine ?? 'anyone'}/opening` : encounter
@@ -63,12 +64,13 @@ function InTheHollow({ encounter, heroine, onDone }: StoryBattleProps) {
     // front, it's back to the first.
     leave: () => { if ((session.view().save?.state.rpg as rpg.RpgState | undefined)?.op?.at === 1) send({ type: 'rpg/leave' }); else go('') },
     face: (id, down) => <Picture slot={{ kind: 'expression', subject: id, look: 'combat', mood: down ? 'sad' : 'determined' }} />,
+    ...pictures,
     send(command) {
       const reply = send(command)
       // The state as it is now, not as it was when this was drawn.
       return reply.ok ? { ok: true, state: session.view().save!.state.rpg as rpg.RpgState } : { ok: false, why: reply.reason }
     },
-  }, [ready, mine, settings.still, sound, send, session, go])
+  }, [ready, mine, settings.still, sound, send, session, go, pictures])
 
   // Which part it's on. A part that's won and put away stays won.
   const done = mine.front?.id === of ? mine.front.won : 0, part = ready?.parts[Math.min(done, ready.parts.length - 1)]

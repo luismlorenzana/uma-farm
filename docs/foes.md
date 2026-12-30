@@ -255,6 +255,34 @@ That's without a twist. Against a Herald, most twists cost a few points or none.
 A Queen's own numbers are lower than a Lieutenant's, because she has twice the masks. On top of these, a place's rank makes
 everybody in it stronger ([the lantern's rank](rpg/definition.md#growing)).
 
+## Their pictures
+
+> Built in [#352](https://github.com/luismlorenzana/uma-farm/issues/352). Every foe is drawn, always: a stand-in until hers is
+> published, never a card with a name (HR33).
+
+A foe in a fight asks the game's art for her own picture, a `foe` picture by who she is. Where the pack has one published, it
+stands where she does and the stage leaves out its paper drawing. Wherever none is, the stage's own paper drawing is her
+stand-in, as before.
+
+| Who | The picture asked for (`foe/<subject>`) |
+|---|---|
+| **A named coven woman** | Her slot, such as `<court>.inner.herald-2` |
+| **A coven woman with no name yet** | `<coven>-coven-<rank>`, such as `tide-coven-lieutenant` |
+| **A lost thing on a region's streets** | `hollowborn-<kind>`, such as `hollowborn-relay` ([the kinds](#the-kinds)) |
+| **A lost thing in a story's own fight** | `hollowborn-<what it was>`: `umbrella`, `suitcase` or `clock` |
+| **One of her that isn't her** | Hers, so nothing gives the real one away |
+| **A root** | None: it's only ever paper |
+
+- **Published** means it came from a pack's art. The pack's pictures come through the signed-in API, so the page draws a
+  published one with the engine's own picture, over the stage, and the stage hides only that foe's paper card. Her shadow, her
+  place, her marks and her hits stay the stage's.
+- **What's published for the Farm today:** nothing. The art lane has no Enemy Art board for the Farm yet
+  (uma-art-authoring's Farm workflow), and enemy art is drawn there, never here. Until the pack carries some, every foe is
+  her stand-in.
+- **The page check** (`check-feel.mjs`) looks at a team's first fight with one foe's picture published and the others stand-ins,
+  at both phone sizes. The published one there is a plain test shape (`scripts/fight-pictures.tsx`), never anybody's art.
+- **On her tag** (`data-art`): `published` or `stand-in`, for the checks.
+
 ## Where it is
 
 | To change | Where |
@@ -264,3 +292,4 @@ everybody in it stronger ([the lantern's rank](rpg/definition.md#growing)).
 | **What a lost thing does** | `packages/rules/battle/foes.ts`, by its plan and its kind's habit. Each kind's plan, habit and mood are in `kinds.ts`, and a habit's numbers are `KIND_HABITS` in `numbers.ts`. `kinds.test.ts` tries every one |
 | **Which lost things are in a street fight** | `packages/rules/battle/encounters.ts` (`kindsFor`), and each region's kinds in `regions.ts`. Then run `simulate` and write the regions' odds here |
 | **Who anybody is** | The pack, never the code |
+| **Which picture a foe asks for** | `apps/web/src/battle/art.ts` (`foeSubject`), and where pictures come from in `pictures.tsx` |
