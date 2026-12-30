@@ -1,14 +1,16 @@
-// The region you explore: three streets and a heart, made by hand (HR1). What's in them changes each night, from a seed. And
-// how a lost thing walks about, notices you, chases you and gives up. No drawing here: the stage draws what this says.
+// A street of the Hollow, and how a lost thing walks about in it, notices you, chases you and gives up. The regions themselves,
+// three streets and a heart each, are in regions.ts. No drawing here: the stage draws what this says.
 import { NUMBERS } from './numbers'
 
 const N = NUMBERS.streets
 /** Along the street, and across it. The shops are at the back, where z is low. */
 export type Spot = readonly [x: number, z: number]
-/** What stands in a street, and the circles you can't walk through. */
+/** What stands in a street, and the circles you can't walk through. The last six are the regions' landmarks, one in each heart. */
 export const SOLID = {
   crates: [[0, 0, 1.05]], planter: [[0, 0, 0.8]], stall: [[-0.8, 0, 1.05], [0.8, 0, 1.05]], table: [[0, 0, 0.95]], postbox: [[0, 0, 0.6]],
   tram: [[-3, 0, 1.35], [-1, 0, 1.35], [1, 0, 1.35], [3, 0, 1.35]], fountain: [[0, 0, 2.5]],
+  strongbox: [[0, 0, 0.9]], bollard: [[0, 0, 0.55]], machine: [[0, 0, 0.75]], drift: [[-0.5, 0, 0.9], [0.5, 0, 0.9]], hedge: [[-1, 0, 0.8], [0, 0, 0.8], [1, 0, 0.8]], shelf: [[-0.8, 0, 0.7], [0.8, 0, 0.7]],
+  vault: [[0, 0, 2.4]], stage: [[-1.5, 0, 1.8], [1.5, 0, 1.8]], flue: [[0, 0, 1.6]], stair: [[0, 0, 2.2]], rotunda: [[0, 0, 2.6]], bell: [[0, 0, 2.4]],
 } as const satisfies Record<string, readonly (readonly [number, number, number])[]>
 export type PropKind = keyof typeof SOLID
 export interface Prop { kind: PropKind; at: Spot }
@@ -17,7 +19,8 @@ export interface Beat { id: string; from: Spot; to: Spot }
 /** The one that's too shy to fight, the tram that only needs its bell rung, and a table somebody laid for six. */
 export type Stop = 'shy' | 'tram' | 'table'
 export interface StreetPlan {
-  id: 'row' | 'bend' | 'steps' | 'square'
+  /** Its own in its region: the stage dresses it by this. */
+  id: string
   /** You come in at 0 and leave at this end. */
   length: number
   props: readonly Prop[]
@@ -36,49 +39,9 @@ export interface StreetPlan {
   stop?: { kind: Stop; at: Spot }
   lamp?: Spot
 }
-const at = (kind: PropKind, x: number, z: number): Prop => ({ kind, at: [x, z] })
-const beat = (id: string, from: Spot, to: Spot): Beat => ({ id, from, to })
-
-export const REGION: readonly StreetPlan[] = [
-  { id: 'row', length: 46, out: 2, fights: ['chain', 'quick'],
-    props: [at('crates', 7, 2.4), at('stall', 12, -1.6), at('planter', 17, 1.2), at('stall', 22.5, 2.2), at('crates', 27, -1.9), at('table', 31.5, 1.4), at('stall', 36.5, -1.4), at('planter', 40.5, 2.6)],
-    beats: [beat('a', [14.5, 1.6], [20, -1.6]), beat('b', [25, 0.2], [30, -0.4]), beat('c', [33.5, 2.8], [39, 0.6])],
-    finds: [[9.5, 3.6], [24, -2.8], [34, -2.8]], doors: [[15.5, -3], [20, -3], [30.5, -3]], stop: { kind: 'shy', at: [9, -2.7] }, lamp: [43.5, -0.4] },
-  { id: 'bend', length: 50, out: 2, fights: ['glass', 'hunt'],
-    props: [at('planter', 6, -1.8), at('postbox', 9.5, 2.6), at('tram', 17, 0.4), at('crates', 24.5, 2.6), at('table', 28.5, -1.4), at('table', 31.6, 1.8), at('planter', 36, -2), at('crates', 40, 1)],
-    beats: [beat('a', [8.4, -2.9], [12.6, -2.1]), beat('b', [25.8, 0.2], [34, 0.2]), beat('c', [38, -0.6], [42.6, -2])],
-    finds: [[17.5, 3.4], [30, 3.6], [38.2, 3.4]], doors: [[22, -3], [33, -3], [42.5, -3]], glass: [17, -2.9], stop: { kind: 'tram', at: [13.4, 2.4] }, lamp: [47.5, 0.2] },
-  { id: 'steps', length: 48, out: 2, fights: ['chain', 'glass', 'hunt'],
-    props: [at('stall', 7.5, 0.6), at('planter', 13, 2.8), at('planter', 13, -2.2), at('crates', 18.6, 0.4), at('table', 20.6, -2.2), at('table', 26, 2.2), at('postbox', 30.4, -0.2), at('stall', 35.5, 1.8), at('planter', 39.5, -1.8)],
-    beats: [beat('a', [10.6, -1.4], [16, 0.4]), beat('b', [21.4, 0.3], [28, 0.1]), beat('c', [32.4, -1.4], [38, -0.4])],
-    finds: [[15.6, 3.6], [22, 3.4], [33.4, -2.9]], doors: [[10, -3], [24, -3], [37, -3]], stop: { kind: 'table', at: [26, 3.7] }, lamp: [45.5, 0] },
-  { id: 'square', length: 26, out: 0, fights: [], beats: [], finds: [],
-    props: [at('planter', 5.5, -2.2), at('planter', 5.5, 3), at('fountain', 21.5, -1.6)] },
-]
-/** Where the coven woman waits, in the heart. */
-export const HERALD_AT: Spot = [16.4, 0.4]
-/** The three things on tonight's list, one a street. */
+/** The three things on tonight's list, one a street, wherever you go down. */
 export const LOST = ['key', 'watch', 'letter'] as const
 export type Lost = (typeof LOST)[number]
-/** The pane in the wall. */
-export const WALL_GLASS = 'flame' as const
-
-export interface Out { id: string; beat: Beat; fight: string; seed: number }
-export interface Tonight { out: Out[]; find: { id: Lost; at: Spot } | null; glass: Spot | null; door: Spot | null }
-
-const mixed = (seed: number, salt: number) => { let a = (seed ^ Math.imul(salt + 1, 0x9e3779b9)) >>> 0; a = Math.imul(a ^ (a >>> 15), 1 | a); a = (a + Math.imul(a ^ (a >>> 7), 61 | a)) ^ a; return ((a ^ (a >>> 14)) >>> 0) / 4294967296 }
-/** What's in one street tonight. The same seed always gives the same night. */
-export function tonight(seed: number, street: number): Tonight {
-  const plan = REGION[street]!, salt = street * 100, roll = (n: number) => mixed(seed, salt + n)
-  const beats = plan.beats.map((one, i) => ({ one, r: roll(i) })).sort((a, b) => a.r - b.r).slice(0, plan.out).map(({ one }) => one).sort((a, b) => a.from[0] - b.from[0])
-  const first = Math.floor(roll(20) * plan.fights.length)
-  return {
-    out: beats.map((one, i) => ({ id: one.id, beat: one, fight: plan.fights[(first + i) % plan.fights.length]!, seed: 1 + Math.floor(roll(30 + i) * 2 ** 30) })),
-    find: plan.finds.length ? { id: LOST[street]!, at: plan.finds[Math.floor(roll(40) * plan.finds.length)]! } : null,
-    glass: plan.glass ?? null,
-    door: plan.doors?.length ? plan.doors[Math.floor(roll(50) * plan.doors.length)]! : null,
-  }
-}
 
 // ── walking about ──
 /** You, as the lost things see you: where the lantern is, which way it's going, and whether it's up. */

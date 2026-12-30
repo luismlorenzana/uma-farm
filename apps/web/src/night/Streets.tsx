@@ -16,22 +16,33 @@ import { LostMark } from './marks'
 import { Stick, thumb } from './Stick'
 import { WORDS as W } from './words'
 
-const HEART = rpg.REGION.length - 1
+/** The heart of the region you're in: three streets, then it. */
+const heartOf = (night: rpg.Night) => rpg.streetsOf(night).length - 1
+const planOf = (night: rpg.Night, street = night.street) => rpg.streetsOf(night)[street]!
+/** The pane in this region's wall, as the glass looks. */
+const paneOf = (night: rpg.Night) => GLASS[rpg.elementOf(rpg.wallGlass(night))]
 /** Somewhere to stand for a command the rules want a spot for, when nobody's walking. */
 const SPOT: rpg.Spot = [0, 0]
+/** A place's name in the pack, by its id. */
+export type Places = (id: string) => { name: string } | undefined
+/** The street's name: the pack's for this region's place, or the game's plain one (docs/night.md, "The regions"). */
+function placeName(night: rpg.Night, place?: Places): string {
+  const heart = night.street === heartOf(night), part = (heart ? 'heart' : `street-${night.street + 1}`) as rpg.RegionPlace
+  return place?.(rpg.placeOf(night.region ?? 'well', part))?.name ?? W.places[heart ? 3 : night.street]!
+}
 export type Talk = (street: number) => Promise<{ who: string; line: string }[]>
 /** Who else could come down, and how to bring them in (docs/night.md, "The night's extras"). */
 export interface Others { choices: readonly { id: string; name: string }[]; onChange: (party: string[]) => Promise<boolean> }
-export interface OutProps { stage: FightStage; night: rpg.Night; goods: readonly Good[]; talk: Talk; onDone: () => void; others?: Others }
+export interface OutProps { stage: FightStage; night: rpg.Night; goods: readonly Good[]; talk: Talk; onDone: () => void; others?: Others; place?: Places }
 
 /** The spots on a street that have their colour: where you've sent somebody home, its lamp, and a table with its candles lit. */
 const pools = (night: rpg.Night): [number, number, number][] => {
-  const { out } = rpg.tonight(night.order.seed, night.street), { lamp, stop, props } = rpg.REGION[night.street]!
+  const { out } = rpg.tonightHere(night), { lamp, stop, props } = planOf(night)
   const laid = stop?.kind === 'table' ? props.filter(one => one.kind === 'table').sort((a, b) => Math.hypot(a.at[0] - stop.at[0], a.at[1] - stop.at[1]) - Math.hypot(b.at[0] - stop.at[0], b.at[1] - stop.at[1]))[0] : undefined
   return [...(laid ? [[laid.at[0], laid.at[1], 2.7] as [number, number, number]] : []), ...out.filter(one => night.clear.includes(night.street + ':' + one.id)).map(({ beat }): [number, number, number] => [(beat.from[0] + beat.to[0]) / 2, (beat.from[1] + beat.to[1]) / 2, 4.4]), ...(lamp && night.lamps.includes(night.street) ? [[lamp[0], lamp[1], 5] as [number, number, number]] : [])]
 }
 /** Who's still out on this street tonight. */
-const stillOut = (night: rpg.Night) => rpg.tonight(night.order.seed, night.street).out.filter(one => !night.clear.includes(night.street + ':' + one.id))
+const stillOut = (night: rpg.Night) => rpg.tonightHere(night).out.filter(one => !night.clear.includes(night.street + ':' + one.id))
 
 /** Whether this stage can draw a street to walk: the 3D one can, and paper can't. */
 const walks = (stage: FightStage): stage is Arena => 'openStreet' in stage
@@ -51,7 +62,7 @@ function useNight(night: rpg.Night) {
   useEffect(() => { if (!note) return; const timer = setTimeout(() => setNote(null), 2600); return () => clearTimeout(timer) }, [note])
   /** A lost fight you'd rather not try again: back to the last lamp, with everything you found. */
   const fighting = useMemo(() => ({ ...table, leave: () => { if (send({ type: 'rpg/leave' }).ok) setPart('back') } }), [table, send])
-  const lamp = () => { const now = latest.current, first = !now.lamps.includes(now.street); if (first && !send({ type: 'rpg/lamp', at: rpg.REGION[now.street]!.lamp ?? SPOT }).ok) return false; setFresh(first); setPart('lamp'); return first }
+  const lamp = () => { const now = latest.current, first = !now.lamps.includes(now.street); if (first && !send({ type: 'rpg/lamp', at: planOf(now).lamp ?? SPOT }).ok) return false; setFresh(first); setPart('lamp'); return first }
   const cross = () => { if (send({ type: 'rpg/cross' }).ok) setPart('walk') }
   /** Through the side door and round to the lamp. The night after it, for the stage to catch up with. */
   const door = (): rpg.Night | null => {
@@ -69,15 +80,16 @@ function Panels({ it, night, goods, talk, onDone, onSit, others }: { it: ReturnT
     {part === 'lamp' && <Lamp night={night} fresh={fresh} talk={talk} onCross={cross} onStay={() => setPart('walk')} onHome={() => setPart('leaving')} onCamp={() => setPart('camp')} {...(others && others.choices.length > night.order.party.length && { onFive: () => setPart('five') })} />}
     {part === 'camp' && <Camp night={night} goods={goods} onDone={() => setPart('lamp')} />}
     {part === 'five' && others && <Five night={night} others={others} onDone={() => setPart('lamp')} />}
-    {part === 'table' && <Table night={night} onSit={id => { const ok = table.send({ type: 'rpg/stop', at: rpg.REGION[night.street]!.stop?.at ?? SPOT, with: id }).ok; if (ok) onSit?.(id); return ok }} onDone={() => setPart('walk')} />}
+    {part === 'table' && <Table night={night} onSit={id => { const ok = table.send({ type: 'rpg/stop', at: planOf(night).stop?.at ?? SPOT, with: id }).ok; if (ok) onSit?.(id); return ok }} onDone={() => setPart('walk')} />}
     {part === 'leaving' && !over && <section className="hw-card hw-ask nw-ask"><h2>{W.homeAsk}</h2><p>{W.homeNote}</p><div><button type="button" className="hw-command hw-on" onClick={() => table.send({ type: 'rpg/home' })}><span>{W.home}</span></button><button type="button" className="hw-command" onClick={() => setPart('walk')}><span>{W.stay}</span></button></div></section>}
     {over && <Home night={night} onDone={onDone} />}
   </>
 }
 /** The street's name, tonight's list, and the lantern's Light, with supper and the way home beside it. */
-function Top({ night, onHome, onEat }: { night: rpg.Night; onHome?: () => void; onEat?: () => void }) {
+function Top({ night, onHome, onEat, place }: { night: rpg.Night; onHome?: () => void; onEat?: () => void; place?: Places | undefined }) {
+  const name = placeName(night, place)
   return <>
-    <header className="nw-place"><h1 key={night.street}>{W.places[rpg.REGION[night.street]!.id]}</h1>
+    <header className="nw-place" data-region={night.region ?? 'well'}><h1 key={night.street}>{name}</h1>
       <ul aria-label={W.list}>{rpg.LOST.map(one => <li key={one} data-found={night.found.includes(one) || undefined} aria-label={W.lost[one] + (night.found.includes(one) ? ', ' + W.found : '')}><LostMark one={one} /></li>)}</ul></header>
     <div className="nw-purse" data-low={night.light.now < 35 || undefined}><Lantern /><b>{night.light.now}</b>
       {onEat && !!night.suppers && <button type="button" className="hw-command" data-do="eat" onClick={onEat}><span>{W.supper}</span><small>{night.suppers}</small></button>}
@@ -86,7 +98,7 @@ function Top({ night, onHome, onEat }: { night: rpg.Night; onHome?: () => void; 
 }
 
 /** Walking it, on a stage that can draw it. The stage says what happened, and the rules say what it means. */
-function Walk({ arena, night, goods, talk, onDone, others }: OutProps & { arena: Arena }) {
+function Walk({ arena, night, goods, talk, onDone, others, place }: OutProps & { arena: Arena }) {
   const it = useNight(night), { table, fighting, part, setPart, note, setNote, lamp, over } = it, { send, cast, face } = table
   /** Round the back to the lamp: the stage puts you there. */
   const round = () => { const after = it.door(); if (after && arena.roam) { arena.roam.resume(after); arena.lightLamp(true) } }
@@ -95,7 +107,7 @@ function Walk({ arena, night, goods, talk, onDone, others }: OutProps & { arena:
   const [ids, setIds] = useState<string[]>([]), [by, setBy] = useState(false), [stop, setStop] = useState<rpg.Stop | null>(null), [line, setLine] = useState<string | null>(null)
   const push = useRef({ x: 0, y: 0 }), latest = useRef(night), here = useRef(part), layer = useRef<HTMLDivElement>(null), live = useRef(true)
   latest.current = night; here.current = part
-  const plan = rpg.REGION[night.street]!
+  const plan = planOf(night)
   const spot = (): rpg.Spot => { const { x, z } = arena.roam!.walker; return [Math.round(x * 100) / 100, Math.round(z * 100) / 100] }
 
   /** You and somebody have run into each other. A word on how, and then the fight, right there. */
@@ -120,13 +132,13 @@ function Walk({ arena, night, goods, talk, onDone, others }: OutProps & { arena:
     let mine = true
     void arena.wait(60).then(() => {
       if (!mine) return
-      const now = latest.current, what = rpg.tonight(now.order.seed, now.street), lit = now.lamps.includes(now.street)
+      const now = latest.current, what = rpg.tonightHere(now), lit = now.lamps.includes(now.street)
       setStop(null); setLine(null); setBy(false)
-      arena.openStreet(rpg.planNow(rpg.REGION[now.street]!, now.stops ?? []), { find: what.find && !now.found.includes(what.find.id) ? what.find.at : null, lost: what.find?.id ?? null, glass: now.panes.includes(rpg.WALL_GLASS) ? null : what.glass, hue: GLASS[rpg.WALL_GLASS].hue, lit, door: what.door }, now, now.order.party.map(cast.fighter), {
+      arena.openStreet(rpg.planNow(planOf(now), now.stops ?? []), { find: what.find && !now.found.includes(what.find.id) ? what.find.at : null, lost: what.find?.id ?? null, glass: now.panes.includes(rpg.wallGlass(now)) ? null : what.glass, hue: paneOf(now).hue, lit, door: what.door, region: now.region ?? 'well' }, now, now.order.party.map(cast.fighter), {
         met: (foe, how) => void meet(foe, how),
         found: what => {
           if (!send({ type: 'rpg/find', what, at: spot() }).ok) return
-          setNote(what === 'glass' ? W.glass(GLASS[rpg.WALL_GLASS].name) : what === 'door' ? W.door.found : W.got[rpg.LOST[latest.current.street]!])
+          setNote(what === 'glass' ? W.glass(paneOf(latest.current).name) : what === 'door' ? W.door.found : W.got[rpg.LOST[latest.current.street]!])
         },
         lamp: near => {
           setBy(near)
@@ -188,7 +200,7 @@ function Walk({ arena, night, goods, talk, onDone, others }: OutProps & { arena:
     if (part !== 'back') return
     const { roam } = arena
     setPart('walk'); setRaised(false)
-    if (roam && roam.plan.id === rpg.REGION[night.street]?.id) { roam.resume(night); roam.input.raised = false; arena.stroll(); setIds(roam.ids.map(one => one.id)) }
+    if (roam && roam.plan.id === rpg.streetsOf(night)[night.street]?.id) { roam.resume(night); roam.input.raised = false; arena.stroll(); setIds(roam.ids.map(one => one.id)) }
     if (night.over !== 'freed') void arena.flood(0, 900)
   }, [arena, part, night, setPart])
   const health = useMemo(() => new Map(rpg.lineUp({ ...night.order, encounter: 'masks' }).heroes.map(one => [one.id, one.most.health])), [night.order])
@@ -199,7 +211,7 @@ function Walk({ arena, night, goods, talk, onDone, others }: OutProps & { arena:
     {part === 'fight' && table.state.fight ? !dark && <TableProvider value={fighting}><Fight stage={arena} more={false} onDone={() => setPart('back')} /></TableProvider> : <>
       {walking && <Stick push={push} onKey={key} hint={!night.fights && !night.street} />}
       {ids.map(id => <span key={id} data-mark={id} className="nw-mark" aria-hidden="true" />)}
-      <Top night={night} {...(walking && { onHome: () => setPart('leaving'), onEat: it.eat })} />
+      <Top night={night} place={place} {...(walking && { onHome: () => setPart('leaving'), onEat: it.eat })} />
       {walking && <div className="nw-five" aria-hidden="true">{night.order.party.map(id => { const one = night.team[id]!, who = cast.fighter(id); return <span key={id} style={{ '--hue': GLASS[who.sheet.element].hue } as CSSProperties}><i className="hw-face">{face(id, false)}</i><meter value={one.health} max={health.get(id)} /></span> })}</div>}
       {note && <p className="nw-found" role="status">{note}</p>}
       {line && walking && <p className="nw-aside" role="status">{line}</p>}
@@ -218,11 +230,11 @@ function Walk({ arena, night, goods, talk, onDone, others }: OutProps & { arena:
 }
 
 /** The same night as a list of what's on the street, for a phone that can't draw it. Nobody catches you from behind on paper. */
-function Paper({ stage, night, goods, talk, onDone, others }: OutProps) {
+function Paper({ stage, night, goods, talk, onDone, others, place }: OutProps) {
   const it = useNight(night), { table, fighting, part, setPart, note, setNote, lamp, over } = it, { send } = table
-  const plan = rpg.REGION[night.street]!, what = rpg.tonight(night.order.seed, night.street), heart = night.street === HEART
+  const plan = planOf(night), what = rpg.tonightHere(night), heart = night.street === heartOf(night)
   const meet = (foe: string, how: rpg.Meeting) => { const reply = send({ type: 'rpg/meet', foe, how, at: SPOT }); if (reply.ok) setPart(reply.state.fight ? 'fight' : 'walk') }
-  const find = (kind: 'lost' | 'glass' | 'door') => { if (send({ type: 'rpg/find', what: kind, at: (kind === 'lost' ? what.find?.at : kind === 'door' ? what.door : what.glass) ?? SPOT }).ok) setNote(kind === 'glass' ? W.glass(GLASS[rpg.WALL_GLASS].name) : kind === 'door' ? W.door.found : W.got[rpg.LOST[night.street]!]) }
+  const find = (kind: 'lost' | 'glass' | 'door') => { if (send({ type: 'rpg/find', what: kind, at: (kind === 'lost' ? what.find?.at : kind === 'door' ? what.door : what.glass) ?? SPOT }).ok) setNote(kind === 'glass' ? W.glass(paneOf(night).name) : kind === 'door' ? W.door.found : W.got[rpg.LOST[night.street]!]) }
   const found = !!night.doors?.includes(night.street)
   const stopFor = (kind: rpg.Stop) => {
     if (kind === 'table') return setPart('table')
@@ -233,13 +245,13 @@ function Paper({ stage, night, goods, talk, onDone, others }: OutProps) {
   const row = (label: string, act: () => void, data: string, main = false): ReactNode => <li key={data}><button type="button" className={`hw-command${main ? ' hw-on' : ''}`} data-paper={data} onClick={act}><span>{label}</span></button></li>
   return <div className="hw-layer nw-out nw-paper">
     {part === 'fight' && table.state.fight ? <TableProvider value={fighting}><Fight stage={stage} more={false} onDone={() => setPart('back')} /></TableProvider> : <>
-      <Top night={night} {...(walking && { onHome: () => setPart('leaving'), onEat: it.eat })} />
+      <Top night={night} place={place} {...(walking && { onHome: () => setPart('leaving'), onEat: it.eat })} />
       {note && <p className="nw-found" role="status">{note}</p>}
       {walking && <ol className="nw-list" aria-label={W.paper.out(stillOut(night).length)}>
         {heart ? !night.over && row(W.paper.square, () => meet('herald', 'met'), 'herald', true) : <>
           {stillOut(night).flatMap(one => [row(`${W.paper.creep} · ${rpg.NIGHT.flash}`, () => meet(one.id, 'flash'), 'flash-' + one.id), row(W.paper.meet, () => meet(one.id, 'met'), 'meet-' + one.id)])}
           {what.find && !night.found.includes(what.find.id) && row(W.paper.look, () => find('lost'), 'find')}
-          {what.glass && !night.panes.includes(rpg.WALL_GLASS) && row(W.paper.look, () => find('glass'), 'glass')}
+          {what.glass && !night.panes.includes(rpg.wallGlass(night)) && row(W.paper.look, () => find('glass'), 'glass')}
           {what.door && !found && row(W.door.look, () => find('door'), 'door-find')}
           {found && !night.lamps.includes(night.street) && row(W.door.go, () => { it.door() }, 'door')}
           {plan.stop && !done.includes(plan.stop.kind) && row(plan.stop.kind === 'tram' ? W.ring : plan.stop.kind === 'table' ? W.sit : W.shy.moving, () => stopFor(plan.stop!.kind), 'stop')}
@@ -260,7 +272,7 @@ function Lamp({ night, fresh, talk, onCross, onStay, onHome, onCamp, onFive }: {
     {lines.map(({ who, line }, i) => <p key={i} className="nw-talk"><i className="hw-face">{face(who, false)}</i><span><b>{cast.fighter(who).name}</b>{line}</span></p>)}
     <div className="nw-how" role="group" aria-label={W.well.how}>{(['stroll', 'normal', 'hard'] as const).map(one => <button key={one} type="button" aria-pressed={difficulty === one} onClick={() => send({ type: 'rpg/setting', difficulty: one })}>{W.difficulty[one]}</button>)}
       <button type="button" aria-pressed={!!setting.rush} onClick={() => send({ type: 'rpg/setting', rush: !setting.rush })}>{W.well.rush}</button></div>
-    <div><button type="button" className="hw-command hw-on" data-do="onward" onClick={onCross}><span>{night.street + 1 === HEART ? W.toHeart : W.onward}</span></button>{!night.camp && <button type="button" className="hw-command" data-do="camp" onClick={onCamp}><span>{W.camp.make}</span></button>}{onFive && <button type="button" className="hw-command" data-do="five" onClick={onFive}><span>{W.five.change}</span></button>}<button type="button" className="hw-command" onClick={onStay}><span>{W.look}</span></button><button type="button" className="hw-command" data-do="home" onClick={onHome}><span>{W.home}</span></button></div></section>
+    <div><button type="button" className="hw-command hw-on" data-do="onward" onClick={onCross}><span>{night.street + 1 === heartOf(night) ? W.toHeart : W.onward}</span></button>{!night.camp && <button type="button" className="hw-command" data-do="camp" onClick={onCamp}><span>{W.camp.make}</span></button>}{onFive && <button type="button" className="hw-command" data-do="five" onClick={onFive}><span>{W.five.change}</span></button>}<button type="button" className="hw-command" onClick={onStay}><span>{W.look}</span></button><button type="button" className="hw-command" data-do="home" onClick={onHome}><span>{W.home}</span></button></div></section>
 }
 
 /** A table laid for six, in the middle of all this. Ten minutes with one of them. */
@@ -274,11 +286,11 @@ function Table({ night, onSit, onDone }: { night: rpg.Night; onSit: (id: string)
 
 /** What you brought back, and who's carrying it home. */
 function Home({ night, onDone }: { night: rpg.Night; onDone: () => void }) {
-  const { cast, state } = useTable(), glass = night.panes.includes(rpg.WALL_GLASS) && !night.order.panes?.includes(rpg.WALL_GLASS), count = (kind: string) => night.moments.filter(one => one.kind === kind).length
+  const { cast, state } = useTable(), pane = rpg.wallGlass(night), glass = night.panes.includes(pane) && !night.order.panes?.includes(pane), count = (kind: string) => night.moments.filter(one => one.kind === kind).length
   // Freed, she leaves a keepsake where she stood (docs/night.md, "The night's extras").
   const left = night.over === 'freed' ? rpg.nextKeepsake(state) : undefined
   return <section className="hw-card hw-card-won nw-homeward"><h2>{night.over === 'freed' ? W.freed : W.homeTitle}</h2>
-    <ul>{night.found.map((one, i) => <li key={one}><LostMark one={one} />{W.carried(cast.fighter(night.order.party[i % night.order.party.length]!).name, W.lost[one])}</li>)}{glass && <li><i style={{ background: GLASS[rpg.WALL_GLASS].hue }} />{W.pane(GLASS[rpg.WALL_GLASS].name)}</li>}{left && <li data-keepsake={left}>{W.keepsake(BATTLE.keepsakeAbout[left])}</li>}{!night.found.length && !glass && !left && <li>{W.nothing}</li>}</ul>
-    <p>{W.sum(night.clear.filter(one => !one.startsWith(HEART + ':')).length, count('full-bloom'), count('saved-her'))}</p>
+    <ul>{night.found.map((one, i) => <li key={one}><LostMark one={one} />{W.carried(cast.fighter(night.order.party[i % night.order.party.length]!).name, W.lost[one])}</li>)}{glass && <li><i style={{ background: paneOf(night).hue }} />{W.pane(paneOf(night).name)}</li>}{left && <li data-keepsake={left}>{W.keepsake(BATTLE.keepsakeAbout[left])}</li>}{!night.found.length && !glass && !left && <li>{W.nothing}</li>}</ul>
+    <p>{W.sum(night.clear.filter(one => !one.startsWith(heartOf(night) + ':')).length, count('full-bloom'), count('saved-her'))}</p>
     <button type="button" className="hw-command hw-on" data-do="goodnight" onClick={onDone}><span>{W.done}</span></button></section>
 }

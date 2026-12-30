@@ -266,7 +266,19 @@ async function road(page, story, pause) {
   if (fights < 3) throw new Error('The op was never fought')
   if (!carried) throw new Error('The op was fought on one front')
   if (!await page.eval("document.querySelector('.rd-base p').textContent.includes('business')")) throw new Error('The base was never fixed up')
+  // docs/night.md, "The regions": by night, the town's own mirror, from its trip. Down into its first street, home again, and
+  // back on the trip.
+  await page.touch('.rd-night [data-do=mirror]')
+  await page.until('.nw-out .nw-place')
+  const region = await page.eval("document.querySelector('.nw-place').dataset.region")
+  if (!region || region === 'well') throw new Error('The town’s mirror was the home crossing’s')
+  await page.touch('.nw-purse [data-do=home]')
+  await page.touch('.nw-ask .hw-on')
+  await page.until('.nw-homeward')
+  await page.touch('[data-do=goodnight]')
+  await page.until('.rd-arc')
+  if (!await page.has('.rd-night [role=status]')) throw new Error('The town’s mirror opened twice in a night')
   await page.touch('[data-do=station]')
   await page.until('.cy')
-  console.log('Road: the train, arrive, two streets won by day, the op on two fronts, the base fixed up, an evening there, and home')
+  console.log(`Road: the train, arrive, two streets won by day, the op on two fronts, the base fixed up, an evening there, a night in its mirror (${region}), and home`)
 }

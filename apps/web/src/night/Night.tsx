@@ -1,6 +1,7 @@
 // The night (docs/night.md): the well, a night out, and the next day's giving back. A night is in the save, so whatever closes the
 // game, the well brings you back to the street you were on.
 import * as rpg from '@farm/rules/battle'
+import type { RoadState } from '@farm/rules/road'
 import { cartsOn, type Good } from '@farm/rules/world'
 import { fill, hasPlayed, type StoryState } from '@luismlorenzana/uma-engine'
 import { Picture, useGame } from '@luismlorenzana/uma-engine/react'
@@ -69,15 +70,17 @@ function Down({ night }: { night: rpg.Night }) {
   }), [choices, library, mine, send])
   if (failed) return <div className="hw" data-hollow data-ready style={VARIABLES as CSSProperties}><section className="hw-card hw-card-lost"><h2>{BATTLE.failed}</h2><div><button type="button" className="hw-command hw-on" onClick={() => go('home')}><span>{BATTLE.lost.later}</span></button></div></section></div>
   if (!table) return <div className="hw" data-hollow><div className="hw-cover" /></div>
-  return <TableProvider value={table}><Street key={key} night={night} goods={goods} talk={talk} others={others} onDone={() => { if (send({ type: 'rpg/leave' }).ok) go('home') }} /></TableProvider>
+  // A night in a city's mirror ends back on the trip, and the well's at home (docs/night.md, "The regions").
+  const trip = state<RoadState>('road')?.trip, back = night.region && night.region !== 'well' && trip ? `road/${trip}` : 'home'
+  return <TableProvider value={table}><Street key={key} night={night} goods={goods} talk={talk} others={others} onDone={() => { if (send({ type: 'rpg/leave' }).ok) go(back) }} /></TableProvider>
 }
 
 /** The street on its stage: in 3D where the phone can, and on paper where it can't. */
 function Street({ night, goods, talk, others, onDone }: { night: rpg.Night; goods: readonly Good[]; talk: Talk; others: Others; onDone: () => void }) {
-  const { canvas, stage, ready, paper } = useStage()
+  const { canvas, stage, ready, paper } = useStage(), { place } = useGame()
   return <div className="hw nw" data-hollow style={VARIABLES as CSSProperties} data-ready={ready || undefined}>
     <canvas key={paper ? 'paper' : 'street'} ref={canvas} className="hw-stage" aria-hidden="true" />
-    {stage && ready && <Out stage={stage} night={night} goods={goods} talk={talk} others={others} onDone={onDone} />}
+    {stage && ready && <Out stage={stage} night={night} goods={goods} talk={talk} others={others} onDone={onDone} place={place} />}
     <div className="hw-cover" aria-hidden="true" />
   </div>
 }

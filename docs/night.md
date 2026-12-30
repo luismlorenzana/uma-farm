@@ -2,7 +2,9 @@
 
 > **Status: 29 December 2026.** The spec of [#280](https://github.com/luismlorenzana/uma-farm/issues/280), in two parts: the
 > night ([#337](https://github.com/luismlorenzana/uma-farm/issues/337)) and the road
-> ([#338](https://github.com/luismlorenzana/uma-farm/issues/338)). It builds on the fight's rules in
+> ([#338](https://github.com/luismlorenzana/uma-farm/issues/338)), then the night's extras
+> ([#340](https://github.com/luismlorenzana/uma-farm/issues/340)) and the Hollow's regions
+> ([#348](https://github.com/luismlorenzana/uma-farm/issues/348)). It builds on the fight's rules in
 > [the battle spec](rpg/definition.md) ("The night, as a loop", "Exploring" and "When to turn back"), and from the canon's
 > `games/farm/battle.md` (the ways in, the Lost and the clocks), `games/farm/power.md` (camp and the farm goods),
 > `games/farm/homes.md` (the five cities, their arc and their bases), `games/farm/hub.md` (the green belt) and
@@ -16,6 +18,9 @@
   **breach** is the story's: the Hollow breaks into a real place, and a scene's fight plays where it is.
 - **A night out** is three streets and a square, with five of a team you've sat down with. You see the fights coming, mend
   the lamps, find what's lying about, and meet the coven woman in the square.
+- **Seven regions:** the home crossing's, under the well, the gentlest; a mirror for each of the five cities, which you go
+  down into from that city's trip; and the deep below them all, which the story opens. Each has its own streets and its own
+  rank, and a city's op is fought in its own mirror ([below](#the-regions)).
 - **The lantern's Light says when to go home.** You can go home from anywhere outside a fight, for free, and keep everything
   you found.
 - **Camp,** once a night at a lamp you've mended: a farm good from this morning's carts, worked into one of the five's charms.
@@ -29,21 +34,22 @@
 
 ## Going down
 
-| | The crossing | A breach |
-|---|---|---|
-| **Where** | The well in your yard, behind the house | Wherever the story says: a scene goes grey around her |
-| **When** | In the evening, once you've sat down with a team, one night an evening | When a scene's `battle` step comes |
-| **Who** | Five of one team whose party chat you've had. With more than one, you choose at the well | The scene's own cast |
-| **What it is** | A night out: three streets, a square, and home | One fight, or a chapter's fight in its parts (the battle spec, "Which fight a chapter has") |
-| **Built in** | `apps/web/src/night` | `apps/web/src/battle/StoryBattle.tsx`, since M1 |
+| | The crossing | A city's mirror | A breach |
+|---|---|---|---|
+| **Where** | The well in your yard, behind the house, into the home crossing's region | The trip's **By night**, into that city's own region ([below](#the-regions)) | Wherever the story says: a scene goes grey around her |
+| **When** | In the evening, once you've sat down with a team | On the trip, once its line runs | When a scene's `battle` step comes |
+| **Who** | Five of one team whose party chat you've had. With more than one, you choose at the well | Five of one of that city's teams | The scene's own cast |
+| **What it is** | A night out: three streets, a square, and home | The same, in the mirror's streets, and back to the trip | One fight, or a chapter's fight in its parts (the battle spec, "Which fight a chapter has") |
+| **Built in** | `apps/web/src/night` | `apps/web/src/road/Road.tsx`, then `apps/web/src/night` | `apps/web/src/battle/StoryBattle.tsx`, since M1 |
 
 - **The well opens with the party chat.** The canon's ladder puts the Hollow by night right after it (`pages/bonds.md`, the
   party chat), so the well stays shut until one team has had theirs. Before then it's only a well.
 - **By night, never by day.** The well opens in the evening, the third part of Life's day. By day its page says to come back
   after dark. Nothing in the city by day names the Hollow (`games/farm/hub.md`, on what the city knows), so the yard's page
   calls it the well and nothing more.
-- **One night an evening.** The night's list is new every evening (below), so one night out is all an evening holds. Once
-  you're home, the well waits for tomorrow night. Going home early is still free: it only ends tonight's run.
+- **One night an evening.** The night's list is new every evening (below), so one night out is all an evening holds, down
+  the well or into a city's mirror. Once you're home, it waits for tomorrow night. Going home early is still free: it only
+  ends tonight's run.
 - **Before you go down** you choose the team, how hard (Stroll, Normal or Hard) and whether easy fights rush themselves. The
   last two can change again at any lamp you've mended.
 - **What the Mayor hears by day:** the well's page reads one of the pack's `street/<n>` lines, the piece the stories write
@@ -51,7 +57,7 @@
 
 ## A night out
 
-The rules are the battle spec's (HR1 to HR7) and already run in `packages/rules/battle/night.ts` and `streets.ts`. This part
+The rules are the battle spec's (HR1 to HR7) and already run in `packages/rules/battle/night.ts`, `regions.ts` and `streets.ts`. This part
 puts them on the screen.
 
 | | What happens | The rule |
@@ -81,6 +87,65 @@ puts them on the screen.
 The battle spec's HR5 and HR6, as they are: the lantern starts at 100 Light (90 on Hard), every fight carries what's left to
 the next, and a red edge shows when it's low. **Go home** is always there outside a fight. It asks once, says you keep
 everything you've found, and costs nothing but the run.
+
+## The regions
+
+> Built in [#348](https://github.com/luismlorenzana/uma-farm/issues/348), from the canon's `games/farm/battle.md` ("The
+> regions") and `games/farm/homes.md` (each city is two covens' home turf), and the battle spec's HR1 to HR7. The rules are
+> in `packages/rules/battle/regions.ts`.
+
+The canon has seven regions of the Hollow. Each is a region as HR1 has it: **three streets and a heart**, made by hand, with
+what's in them changing from night to night. Every night before this was the home crossing's, and it still is, unchanged.
+
+![The seven regions, each street from above](pages/regions.svg)
+
+*Drawn from the rules: `pnpm --filter @farm/rules figure` draws it again, and a test fails when it and the rules disagree.*
+
+| Region | In the rules | Its city's covens | Rank | What stands in its streets | Its heart | Its pane | How you get there |
+|---|---|---|---|---|---|---|---|
+| **The home crossing's** | `well` | | 1 | Market stalls, planters, crates, café tables, a tram | A fountain | Flame | The well in your yard, by night |
+| **A city's mirror** | `storm-steel` | Storm, Steel | 8 | Strongboxes, postboxes, crates, tables, a tram | A vault door | Dream | That city's trip, by night |
+| **A city's mirror** | `tide-dream` | Tide, Dream | 14 | Bollards, crates, tables, a tram | A stage | Steel | That city's trip, by night |
+| **A city's mirror** | `flame-radiance` | Flame, Radiance | 20 | Machines, crates, tables, a tram | A chimney | Shade | That city's trip, by night |
+| **A city's mirror** | `shade-frost` | Shade, Frost | 26 | Snowbanks, postboxes, crates, tables, a tram | A stair | Radiance | That city's trip, by night |
+| **A city's mirror** | `gale-thorn` | Gale, Thorn | 32 | Hedges, planters, a stall, tables, a tram | A rotunda | Gale | That city's trip, by night |
+| **The deep** | `deep` | | 40 | Shelves, crates, tables, a postbox, a tram | A bell | Tide | Where the story says (slice 3) |
+
+- **What every region has:** three streets, each with two lost things out on their beats, tonight's list's thing lying
+  somewhere, a side door, a lamp at the end you can't walk past, and one of the three stops that aren't fights (the shy one,
+  the tram's bell and the laid table), each street a different one. The second street has a pane in its wall. Then the heart,
+  with its landmark, and whoever holds it.
+- **Its rank** is the place's (HR24): the gap between it and your lantern's rank is what changes its fights, 4% a rank. A
+  lantern eight ranks above a region frees its lost things with a flash (HR3). The ranks above are where each region starts;
+  [#351](https://github.com/luismlorenzana/uma-farm/issues/351) tunes them over a whole campaign.
+- **Which city's mirror is which.** No city is named in the code. A city's mirror is the one held by its own two covens, so the
+  game reads it from the pack: the coven women the city's own chapters name, and each one's sheet (`foe/<slot>/sheet`), which
+  says her coven. A city whose chapters name nobody takes the mirror of its place in the pack's order. `mirrorOf` in
+  `apps/web/src/road/mirror.ts`.
+- **A city's mirror, by night.** Once a city's line runs (its teams' party chat), its trip's screen has **By night**: one of
+  that city's teams goes down into its mirror. It's the same night out as the well's, and the same one night a day: going down
+  anywhere counts. A trip keeps no calendar, so it needn't be evening. When you're home from it, you're back on the trip.
+- **What stays at home.** Lamps are mended by day only in the home crossing's, so riding to one is only from the well. Supper
+  the café packed goes down with you anywhere.
+- **A city's op is fought in its own mirror:** the street behind its fights is dressed as that region, and both fronts are at
+  that region's rank ([the op's page](op.md)).
+- **Who holds a heart** is still the rules' own coven woman, as in the home crossing's, until
+  [#350](https://github.com/luismlorenzana/uma-farm/issues/350) gives each mirror its own covens. The street fights are still the
+  four the home crossing's has, until [#349](https://github.com/luismlorenzana/uma-farm/issues/349) gives each region its own kinds.
+- **The deep** is built and tested, and nothing opens it yet: the story does, in slice 3.
+
+### Places' names
+
+A region's six places are the canon's: the way in, its three streets, its heart and its camp. Their names are the pack's, at
+`place/hollow-<region>/<part>`, where `<part>` is `way`, `street-1`, `street-2`, `street-3`, `heart` or `camp`. Until the pack
+has one, the game says "The first street", "The square" and so on. The way in's name is what the trip's **By night** says.
+
+### Its look
+
+Each region is dressed in code, as the home crossing's street always was: its own fronts and bunting colours, a tint on its
+paving, what stands in its streets and its landmark, all grey until the lantern reaches them (`apps/web/src/battle/stage/street.ts`).
+It's the cheapest look that holds up. The HD-2D kit (uma-platform's `kit-farm`) is the farm's by day and has no pieces for the
+Hollow, so nothing new is drawn for it, and nothing waits on art.
 
 ## Camp
 
@@ -240,6 +305,7 @@ The code builds on what's there and says plain words of its own until the story 
 | `back/<thing>/<n>` | The day after a night: whoever carried a lost thing home gives it back and tells the Mayor. `{who}` is her. One set for each kind of thing on the list |
 | `bout/<kind>/<mood>/<n>` | What the other side says in a bout by day, by the street's kind and the round's mood |
 | `place/<city>-base/<job>` | What each of a base's three jobs is, in that base's own words |
+| `place/hollow-<region>/<part>` | The name of each of a region's six places: `way`, `street-1`, `street-2`, `street-3`, `heart` and `camp`, for each of `well`, `storm-steel`, `tide-dream`, `flame-radiance`, `shade-frost`, `gale-thorn` and `deep` ([The regions](#places-names)) |
 
 ## What's built
 
@@ -254,6 +320,9 @@ The code builds on what's there and says plain words of its own until the story 
 | A bout by day | `packages/rules/road` | #338 |
 | The base and its evenings | `apps/web/src/road` | #338 |
 | Lamps mended by day, riding to one, and supper | `packages/rules/battle/night.ts` and `module.ts` (`rpg/mend`, `rpg/pack`, `rpg/eat`), `apps/web/src/night/Well.tsx` | [#340](https://github.com/luismlorenzana/uma-farm/issues/340) |
-| Side doors | `packages/rules/battle/streets.ts` (`doors`), `night.ts` (`rpg/door`), the street on the stage | #340 |
+| Side doors | `packages/rules/battle/regions.ts` (`doors`), `night.ts` (`rpg/door`), the street on the stage | #340 |
 | Changing your five | `night.ts` (`rpg/five`), `apps/web/src/night/Five.tsx` | #340 |
 | Keepsakes found and made, and her charm | `module.ts` (`rpg/make`), `apps/web/src/city/Pages.tsx` (the workbench), `apps/web/src/battle/HerBattle.tsx` | #340 |
+| The seven regions, their streets and ranks, and the map of them | `packages/rules/battle/regions.ts`, `packages/rules/sim/regions.ts` | [#348](https://github.com/luismlorenzana/uma-farm/issues/348) |
+| A city's mirror by night, from its trip, and its op fought there | `apps/web/src/road/Road.tsx` and `mirror.ts` (`mirrorOf`), `apps/web/src/battle/StoryBattle.tsx` | #348 |
+| Each region's look | `apps/web/src/battle/stage/street.ts` (`LOOKS`, and the props and landmarks) | #348 |

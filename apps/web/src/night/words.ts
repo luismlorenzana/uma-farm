@@ -10,7 +10,8 @@ export const WORDS = {
     rush: 'Easy fights rush', on: 'On', off: 'Off', reading: 'Waking the street', failed: 'The well won’t open yet',
   },
   difficulty: { stroll: 'Stroll', normal: 'Normal', hard: 'Hard' } satisfies Record<rpg.Difficulty, string>,
-  places: { row: 'The first street', bend: 'The second street', steps: 'The third street', square: 'The square' } satisfies Record<rpg.StreetPlan['id'], string>,
+  /** A region's three streets and its heart, until the pack names them (`place/hollow-<region>/<part>`). */
+  places: ['The first street', 'The second street', 'The third street', 'The square'],
   list: 'Tonight’s list', found: 'found', lost: { key: 'A house key', watch: 'A pocket watch', letter: 'A letter, never sent' } satisfies Record<rpg.Lost, string>,
   got: { key: 'A house key. Somebody can go home.', watch: 'A pocket watch. Still ticking.', letter: 'A letter, never sent. No peeking.' } satisfies Record<rpg.Lost, string>,
   glass: (name: string) => `A pane of ${name}. It was in the wall all along.`, pane: (name: string) => `A pane of ${name}`, hers: (name: string) => `Her pane of ${name}, with thanks`,

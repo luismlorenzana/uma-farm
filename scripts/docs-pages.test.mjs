@@ -20,6 +20,10 @@ test('inline Markdown: code is kept whole, links to another doc go to the repo',
   assert.equal(inline('[site](https://uma-farm.web.app)'), '<a href="https://uma-farm.web.app">site</a>')
 })
 
+test('a picture from docs/pages sits beside the page that shows it', () => {
+  assert.equal(inline('![The regions](pages/regions.svg)', 'night.md'), '<img src="regions.svg" alt="The regions" style="max-width:100%">')
+})
+
 test('blocks: headings with ids, tables, nested lists, code, quotes; live markers dropped', () => {
   const { html, headings } = render([
     '## A', '', '<!-- live:x -->', '| k | v |', '|---|---|', '| 1 | `a\\|b` |', '<!-- /live -->', '',

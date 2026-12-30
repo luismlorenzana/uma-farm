@@ -11,7 +11,7 @@ import { Flat } from '../battle/stage/flat'
 import type { RoamEvents } from '../battle/stage/roam'
 import type { FightStage } from '../battle/stage/stage'
 import { CAST, FIVE } from '../battle/testing'
-import { Out, type Others, type Talk } from './Streets'
+import { Out, type Others, type Places, type Talk } from './Streets'
 
 const GOODS = ['fruit', 'tea', 'milk', 'thread', 'honey'] as const
 const talk: Talk = async () => [{ who: 'ada', line: 'Mind the step.' }, { who: 'bel', line: 'What step?' }]
@@ -35,7 +35,7 @@ const others: Others = {
 const draw = async () => {
   const render = () => root.render(createElement(TableProvider, { value: { state, still: true, sound: SILENT, cast: CAST, lines: NO_LINES, face: () => null,
     send: command => { try { state = rpg.applyRpg(state, command) } catch (error) { return { ok: false, why: (error as Error).message } } render(); return { ok: true, state } } } satisfies Table },
-  state.night ? createElement(Out, { stage, night: state.night, goods: GOODS, talk, onDone: done as () => void, others }) : null))
+  state.night ? createElement(Out, { stage, night: state.night, goods: GOODS, talk, onDone: done as () => void, others, ...(places && { place: places }) }) : null))
   await act(async () => render())
 }
 const says = (text: string) => { const found = [...box.querySelectorAll('button')].find(one => one.textContent!.includes(text)); if (!found) throw new Error('No button says ' + text); return found }
@@ -49,11 +49,13 @@ const finish = async (over: 'won' | 'lost') => {
 }
 /** Walks on to a street, as if the ones before it were done. */
 const onto = async (street: number) => { state = { ...state, night: { ...state.night!, street } }; await act(async () => root.unmount()); root = createRoot(box); await draw() }
-const start = async (on: FightStage, more: Partial<rpg.RpgState> = {}) => {
+const start = async (on: FightStage, more: Partial<rpg.RpgState> = {}, region?: rpg.RegionId) => {
   stage = on
-  state = rpg.applyRpg({ ...rpg.startRpg(), ...more }, { type: 'rpg/night', order: { party: [...FIVE], bonds: [], seed: 5, heroes: FIVE.map(id => rpg.fighterOf(id, CAST.fighter(id).sheet)), panes: ['dream', 'tide', 'thorn'] } })
+  state = rpg.applyRpg({ ...rpg.startRpg(), ...more }, { type: 'rpg/night', ...(region && { region }), order: { party: [...FIVE], bonds: [], seed: 5, heroes: FIVE.map(id => rpg.fighterOf(id, CAST.fighter(id).sheet)), panes: ['thorn'] } })
   await draw()
 }
+/** The pack's names for places, when a test has some. */
+let places: Places | undefined
 
 beforeEach(() => {
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null); Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
@@ -198,6 +200,25 @@ describe('the night\'s extras (docs/night.md)', () => {
     await start(new Flat(document.createElement('canvas')))
     await onto(3); await press('[data-paper=herald]'); await finish('won'); await click('Carry on')
     expect(box.querySelector('.nw-homeward [data-keepsake]')!.textContent).toContain('starts each fight swift')
+  })
+})
+
+describe('a city\'s mirror (docs/night.md, "The regions")', () => {
+  afterEach(() => { places = undefined })
+  it('walks a mirror\'s own streets on paper, by the pack\'s names for its places, and finds its own pane', async () => {
+    places = id => (id === 'hollow-tide-dream/street-1' ? { name: 'Pier Street' } : undefined)
+    await start(new Flat(document.createElement('canvas')), {}, 'tide-dream')
+    expect(state.night!.region).toBe('tide-dream'); expect(box.querySelector('h1')!.textContent).toBe('Pier Street')
+    const out = rpg.tonight(state.night!.order.seed, 0, 'tide-dream').out
+    expect([...box.querySelectorAll('[data-paper^="meet-"]')].map(one => one.getAttribute('data-paper'))).toEqual(out.map(one => 'meet-' + one.id))
+    await onto(1); expect(box.querySelector('h1')!.textContent).toBe('The second street')
+    await press('[data-paper="glass"]'); expect(state.glass).toEqual([rpg.REGIONS['tide-dream'].glass])
+    expect(box.querySelector('.nw-found')!.textContent).toContain('Steel')
+  })
+  it('builds each region\'s street on foot, dressed as its region', async () => {
+    await start(walking(), {}, 'gale-thorn')
+    const [plan, what] = arena().openStreet.mock.calls[0]! as unknown as [rpg.StreetPlan, { region: rpg.RegionId }]
+    expect(plan.id).toBe(rpg.REGIONS['gale-thorn'].streets[0]!.id); expect(what.region).toBe('gale-thorn')
   })
 })
 

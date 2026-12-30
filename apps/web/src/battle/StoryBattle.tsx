@@ -6,6 +6,7 @@ import { Picture, useGame, type StoryBattleProps } from '@luismlorenzana/uma-eng
 import { isStreet } from '@farm/rules/road'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { teamsHome } from '../road/arc'
+import { mirrorOf } from '../road/mirror'
 import { readCast, type Cast } from './cast'
 import { TableProvider, useTable, type Table } from './host'
 import { readLines, type Lines } from './lines'
@@ -15,7 +16,7 @@ import { VARIABLES } from './theme'
 import { WORDS } from './words'
 
 /** One story's fight, ready: who goes down, what's there, and everything they might say. A city's op has a second front too. */
-interface Ready { five: readonly string[]; parts: rpg.StoryFight[]; cast: Cast; lines: Lines; second?: readonly string[] }
+interface Ready { five: readonly string[]; parts: rpg.StoryFight[]; cast: Cast; lines: Lines; second?: readonly string[]; region?: rpg.RegionId }
 /** A city's op objective: two fronts (docs/op.md). */
 const OP = /^home\/([^/]+)\/op\/objective$/
 /** Who holds the op's second front: of the city's teams you've sat down with, the one with the most women not on the first
@@ -29,12 +30,13 @@ async function readStory(library: Library, encounter: string, heroine: string | 
   const chapter = (await library.find(encounter.split('/').slice(0, -1).join('/'), 'chapter').catch(() => undefined))?.data
   const party = !chapter && heroine && encounter !== 'opening' ? (await library.person(heroine))?.party : undefined
   const five = (chapter?.cast.length ? chapter.cast : party !== undefined ? (await library.find(`party/${party}`, 'party'))?.data.members ?? [heroine!] : heroine ? [heroine] : []).slice(0, 5)
-  const city = OP.exec(encounter)?.[1], second = city ? await secondFront(library, story, city, five) : []
+  // A city's op is fought in its own mirror (docs/night.md, "The regions").
+  const city = OP.exec(encounter)?.[1], second = city ? await secondFront(library, story, city, five) : [], region = city ? await mirrorOf(library, city) : undefined
   const foes = encounter.endsWith('/road') ? [] : chapter?.foes ?? [], cast = await readCast(library, [...five, ...second], foes)
   const named = foes.flatMap((slot): rpg.Named[] => { const rival = cast.rival(slot); return rival ? [{ slot, ...rival.sheet }] : [] })
   if (!five.length) throw new Error(`Nobody goes down for ${encounter}`)
   const say = (line: string) => (player ? fill(line, player, { title }) : line)
-  return { five, parts: rpg.meetingsOf(encounter, named), cast, lines: await readLines(library, [...five, ...second], foes, say), ...(second.length && { second }) }
+  return { five, parts: rpg.meetingsOf(encounter, named), cast, lines: await readLines(library, [...five, ...second], foes, say), ...(second.length && { second }), ...(region && { region }) }
 }
 
 /** A city's street is won by day, by talking: a bout, never a fight (docs/night.md, "A bout by day"). */
@@ -75,8 +77,10 @@ function InTheHollow({ encounter, heroine, onDone }: StoryBattleProps) {
     const { state: now } = table
     if (now.fight?.of === of) return
     const first = part.encounter === 'first', heroes = ready.five.map((id) => { const { sheet } = ready.cast.fighter(id); return first ? rpg.aloneOf(id, sheet) : rpg.readyFor(now, id, sheet) })
+    // In a city's mirror, the place's rank against your lantern's is what changes the fight (HR24).
+    const depth = ready.region && rpg.REGIONS[ready.region].rank
     const order: rpg.Order = {
-      party: [...ready.five], bonds: [], encounter: part.encounter, seed: seed + done, rank: rpg.rankOf(now), heroes,
+      party: [...ready.five], bonds: [], encounter: part.encounter, seed: seed + done, rank: rpg.rankOf(now), heroes, ...(depth && { depth }),
       panes: rpg.lanternPanes(now, { heroes, meeting: (part.leads ?? []).map((lead) => lead.coven) }),
       ...(part.leads && { leads: part.leads }), ...(part.light && { light: { now: part.light, most: part.light } }),
     }
@@ -84,7 +88,7 @@ function InTheHollow({ encounter, heroine, onDone }: StoryBattleProps) {
     // A city's op: the Leaders against her, and your team against her hollowborn (docs/op.md). With no named foe in the pack, it's
     // the rules' own coven woman.
     const second = ready.second.map((id) => rpg.readyFor(now, id, ready.cast.fighter(id).sheet))
-    table.send({ type: 'rpg/op', of, first: { ...order, ...(!part.leads && { encounter: 'masks' }) }, second: { party: [...ready.second], bonds: [], encounter: rpg.NUMBERS.op.second, seed: seed + done + 1, rank: rpg.rankOf(now), heroes: second, panes: order.panes ?? [] } })
+    table.send({ type: 'rpg/op', of, first: { ...order, ...(!part.leads && { encounter: 'masks' }) }, second: { party: [...ready.second], bonds: [], encounter: rpg.NUMBERS.op.second, seed: seed + done + 1, rank: rpg.rankOf(now), ...(depth && { depth }), heroes: second, panes: order.panes ?? [] } })
   }, [ready, part, table, of, seed, done])
   // Every part was won, and the game closed before the scene heard.
   const won = !!ready && done >= ready.parts.length && mine.fight?.of !== of, tell = (report: rpg.BattleReport) => { if (!told.current) { told.current = true; onDone(report) } }
@@ -95,7 +99,7 @@ function InTheHollow({ encounter, heroine, onDone }: StoryBattleProps) {
   // On an op, putting a front away only carries the lantern to the other: the scene hears once she's freed, or once it's lost.
   const going = () => !!(session.view().save?.state.rpg as rpg.RpgState | undefined)?.op
   return <TableProvider value={table}>
-    <Meeting key={`${done}:${mine.op?.at ?? 0}`} begin={begin} more={more} onDone={(report) => { if (going()) return; if (!report.won || !more) tell(report) }} />
+    <Meeting key={`${done}:${mine.op?.at ?? 0}`} begin={begin} more={more} region={ready.region} onDone={(report) => { if (going()) return; if (!report.won || !more) tell(report) }} />
     {mine.op && mine.fight && <Fronts op={mine.op} fight={mine.fight.now} leaders={ready.five} team={ready.second ?? []} onCarry={() => table.send({ type: 'rpg/carry' })} />}
   </TableProvider>
 }
