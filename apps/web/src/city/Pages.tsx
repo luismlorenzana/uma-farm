@@ -1,5 +1,5 @@
 // What a door opens on when it isn't another place: the radio, a farm's cart, the pantry, a train and your desk.
-import { baseEffects, boonsOf, cartsOn, goodsOf, homePart, levels, quarterOf, QUARTERS, SIDES, type Page, type PlaceId, type Side } from '@farm/rules/world'
+import { baseEffects, boonsOf, cartsOn, goodsOf, homePart, levels, quarterOf, QUARTERS, SIDES, UPKEEP, type Page, type PlaceId, type Side, type StoresView } from '@farm/rules/world'
 import { happenings, skyOf, STORY_DAYS, weatherOn } from '@luismlorenzana/uma-life'
 import * as rpg from '@farm/rules/battle'
 import type { StoryState } from '@luismlorenzana/uma-engine'
@@ -59,14 +59,22 @@ function Bench({ it, onClose }: { it: InTheCity; onClose: () => void }) {
 
 /** A platform: where its line goes, and a train once one of that city's teams is home with you (docs/night.md, "The road"). */
 function Platform({ it, door, onClose }: { it: InTheCity; door: string; onClose: () => void }) {
-  const { line, cityOn, library, state, go } = it, city = cityOn(door), story = state<StoryState>('story'), [runs, setRuns] = useState<boolean>()
+  const { line, cityOn, library, state, go, send } = it, city = cityOn(door), story = state<StoryState>('story'), [runs, setRuns] = useState<boolean>(), [why, setWhy] = useState<string>()
+  // A trade run by this line (docs/city.md, "Gathering"): back after its days, never failing, gathered at your desk.
+  const away = state<StoresView>('stores')?.away?.find((one) => city && one.who.includes(city)), left = away && Math.max(0, UPKEEP.runs.trade.days - away.days)
+  const trade = () => { const reply = send({ type: 'stores/send', run: 'trade', who: [city!] } as never); setWhy(reply.ok ? undefined : reply.reason) }
   useEffect(() => { let live = true; if (city) void lineRuns(library, story, city).then((yes) => { if (live) setRuns(yes) }, () => { if (live) setRuns(false) }); else setRuns(false); return () => { live = false } }, [library, story?.played.length, city])  // eslint-disable-line react-hooks/exhaustive-deps -- only a scene that ended opens a line
   return <Sheet title={WORDS.trains.title(line(door))} onClose={onClose}>
     <p>{runs ? WORDS.trains.runs : WORDS.trains.not}</p>
+    {runs && city && (away ? <p role="status">{left ? WORDS.trains.away(left) : WORDS.trains.back}</p>
+      : <button type="button" className="ue-button" data-do="trade" onClick={trade}>{WORDS.trains.trade}<small> · {amountsWords(UPKEEP.runs.trade.brings)}</small></button>)}
+    {why && <p role="alert">{why}</p>}
     {runs && city ? <button type="button" className="ue-button" data-main data-do="train" onClick={() => go(`road/${city}`)}>{WORDS.trains.take}</button>
       : <button type="button" className="ue-button" data-main onClick={onClose}>{WORDS.trains.done}</button>}
   </Sheet>
 }
+
+const amountsWords = (amounts: Readonly<Record<string, number>>) => Object.entries(amounts).map(([store, n]) => `+${n} ${WORDS.stores[store as keyof typeof WORDS.stores] ?? store}`).join(', ')
 
 interface Paper { title: string; days: readonly string[] }
 /** The city's news: the weather, and what's going on between women you may not have met yet. A story runs four days, a line a day. */

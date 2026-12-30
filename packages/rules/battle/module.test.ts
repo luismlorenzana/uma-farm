@@ -9,6 +9,7 @@ import { applyNight, campsOf } from './night'
 import { NIGHT, NUMBERS, NUMBERS as N } from './numbers'
 import { cartsOn } from '../world/farms'
 import { boonsOf, levels, startCity, type City, type Kind } from '../world/city'
+import { GATHER } from '../world/upkeep'
 
 /** Life, as far as this needs it: everybody trusts you, and it writes down what it hears. */
 const heard: GameEvent[] = []
@@ -237,6 +238,20 @@ describe('the night and the day above it (docs/night.md)', () => {
     expect(ours(run(lamp, { type: 'rpg/camp', who: 'sun', good: carts[0]! })).night!.camp).toEqual({ who: 'sun', good: carts[0] })
     const other = (['fruit', 'herbs', 'beans'] as const).find(good => !carts.includes(good))!
     expect(() => run(lamp, { type: 'rpg/camp', who: 'sun', good: other })).toThrow('this morning')
+  })
+})
+
+describe('the garden menu (docs/city.md, "Gathering")', () => {
+  /** Life on a day you ate from the garden menu with her. */
+  const fed: Module<{ day: number; seed: number; menu?: number }, { type: 'life/turn' }> = { id: 'life', version: 1, start: () => ({ day: 1, seed: 7, menu: 1 }), apply: state => ({ state: { ...state, day: state.day + 1 } }), bond: (_, her) => bond(her, 0) }
+  const days = createRules('farm', [story, fed, rpg])
+  const fresh = () => days.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0006', seed: 1, at: 0 })
+  const run = (now: ReturnType<typeof fresh>, ...commands: (RpgCommand | { type: 'life/turn' })[]) => commands.reduce((before, command) => days.send(before, command as never, 1), now)
+  const suppers = (now: ReturnType<typeof fresh>) => (now.state.rpg as RpgState).night!.suppers ?? 0
+  it('sends a supper more down that night, packed or not, and not the next', () => {
+    expect(suppers(run(fresh(), night))).toBe(GATHER.menu.suppers)
+    expect(suppers(run(fresh(), { type: 'rpg/pack' }, night))).toBe(NIGHT.supper.carried + GATHER.menu.suppers)
+    expect(suppers(run(fresh(), { type: 'life/turn' }, night))).toBe(0)
   })
 })
 

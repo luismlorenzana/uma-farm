@@ -25,7 +25,8 @@
   you found.
 - **Camp,** once a night at a lamp you've mended: a farm good from this morning's carts, worked into one of the five's charms.
   It gives her one more keepsake's rule until you're home.
-- **Lost things come home.** The next day, whoever carried one home gives it back, and tells you how it went.
+- **Lost things come home.** The next day, whoever carried one home gives it back, and tells you how it went. Each one given
+  back brings the city 1 lamp fuel ([the city's gathering](city.md#gathering)).
 - **The road:** a train to one of five cities, on adventure time. A city's arc is arrive, two streets, the op and the base. The
   streets are won by day, by talking, never by fighting. Then the base is the teams' to fix up, and each team spends an
   evening there.

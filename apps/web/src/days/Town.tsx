@@ -2,7 +2,8 @@
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import { placeOf, plainName, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { DatePicker, useLife } from '@luismlorenzana/uma-life/react'
-import { carried, CITY, dealKind, DIALS, dimmed, isCouncilDay, QUARTERS, stepOf, STORES, UPKEEP, votesOn, waiting, WORK_EFFECTS, type Dial, type Effect, type Matter, type Project, type Quarter, type Store, type StoresView } from '@farm/rules/world'
+import { carried, CITY, cropOf, dealKind, DIALS, dimmed, GATHER, isCouncilDay, keepersOf, lotCost, QUARTERS, resting, stepOf, ribbonCost, STORES, UPKEEP, votesOn, waiting, weekOf, WORK_EFFECTS, type Dial, type Effect, type FarmStoresCommand, type Matter, type Project, type Quarter, type Store } from '@farm/rules/world'
+import { ready, type StoresConfig, type StoresState } from '@luismlorenzana/uma-life'
 import { useRef, useState } from 'react'
 import { packId } from '../city/who'
 import { cityOf, deskMatter, KIND_WORDS, WORKS, type Ribbon, type Sit, type Town } from './projects'
@@ -27,7 +28,8 @@ export function Desk({ life }: { life: LifeState }) {
   const quarterName = (quarter: Quarter) => place(packId(quarter))?.name ?? plainName(packId(quarter))
   const herName = (id: string) => person(id)?.short ?? person(id)?.name ?? ''
   const choose = (choice: 0 | 1) => { const reply: LifeCommand = { type: 'life/desk', matter: 0, choice }; send(reply) }
-  const cut = (project: string) => { const command: Ribbon = { type: 'life/ribbon', project }; send(command) }
+  const [why, setWhy] = useState<string>()
+  const cut = (project: string) => { const command: Ribbon = { type: 'life/ribbon', project }, reply = send(command); setWhy(reply.ok ? undefined : reply.reason) }
   const { title, ask, answers, see } = matterWords(matter, quarterName, herName, place)
   const hand = city.projects.filter((one) => one.step !== 'open')
   return <section className="ue-pick fm-paper fm-desk">
@@ -43,8 +45,9 @@ export function Desk({ life }: { life: LifeState }) {
       <ul className="fm-standing">{QUARTERS.map((quarter) => <li key={quarter}><span>{quarterName(quarter)}</span><b aria-label={`${city.standing[quarter]} of ${CITY.standing.most}`}>{pips(city.standing[quarter])}</b></li>)}</ul>
       {hand.length > 0 && <ul className="fm-hand">{hand.map((one) => { const step = stepOf(one, life.day); return <li key={one.id}>
         <span>{projectName(one, place, one.her && herName(one.her))}</span>
-        {step === 'ribbon' ? <button type="button" className="ue-button" data-do="ribbon" onClick={() => cut(one.id)}>Cut the ribbon</button> : <small>{STEP_WORDS[step]}</small>}
+        {step === 'ribbon' ? <button type="button" className="ue-button" data-do="ribbon" onClick={() => cut(one.id)}>Cut the ribbon<small> · −{ribbonCost(one)} budget</small></button> : <small>{STEP_WORDS[step]}</small>}
       </li> })}</ul>}
+      {why && <p role="alert">{why}</p>}
       <Upkeep life={town} quarterName={quarterName} />
       {isCouncilDay(life.day) && city.sat !== life.day && <Council life={town} quarterName={quarterName} herName={herName} />}
     </aside>
@@ -53,24 +56,51 @@ export function Desk({ life }: { life: LifeState }) {
 
 const STORE_WORDS: Readonly<Record<Store, string>> = { power: 'Power', fuel: 'Lamp fuel', budget: 'The budget' }
 const DIAL_WORDS: Readonly<Record<Dial, string>> = { steady: 'Steady', lean: 'Save', bright: 'Stock up' }
+const DAY_WORDS = ['Today', 'Tomorrow']
 /** What a dial does each day, said plainly: +2 power, -1 lamp fuel. */
 const dialNote = (dial: Dial) => STORES.flatMap((store) => { const n = (UPKEEP.orders[dial] as Partial<Record<Store, number>>)[store]; return n ? [`${n > 0 ? '+' : ''}${n} ${STORE_WORDS[store].toLowerCase()}`] : [] }).join(', ')
+/** Amounts said plainly: +4 power, +2 the budget. */
+const amountsNote = (amounts: Readonly<Record<string, number>>) => Object.entries(amounts).filter(([, n]) => n > 0).map(([store, n]) => `+${n} ${(STORE_WORDS[store as Store] ?? store).toLowerCase()}`).join(', ')
 
-/** The city's upkeep (docs/city.md, "Upkeep: power, lantern fuel and the budget"): its three stores, the dial they settle on each
- * day, what yesterday changed, and what's running short. */
+/** The city's upkeep and gathering (docs/city.md, "Upkeep: power, lantern fuel and the budget" and "Gathering"): its stores, the
+ * dial they settle on each day, what yesterday changed, what's running short, what's ready to gather, and the market's week. */
 function Upkeep({ life, quarterName }: { life: Town; quarterName: (q: Quarter) => string }) {
-  const { state, send } = useGame(), view = state<StoresView & { order: string }>('stores')
+  const { state, send, person } = useGame(), view = state<StoresState>('stores'), [why, setWhy] = useState<string>()
   if (!view) return null
-  const dark = dimmed(view, cityOf(life).standing), changed = view.last?.day === life.day ? view.last.changed : undefined
-  const turn = (order: Dial) => { send({ type: 'stores/order', order } as never) }
+  const city = cityOf(life), dark = dimmed(view, city.standing), changed = view.last?.day === life.day ? view.last.changed : undefined
+  const act = (command: object) => { const reply = send(command as never); setWhy(reply.ok ? undefined : reply.reason) }
+  const turn = (order: Dial) => act({ type: 'stores/order', order })
+  const due = ready(view, UPKEEP as unknown as StoresConfig), gather = amountsNote(due.amounts)
+  const keepers = keepersOf(city.projects), rest = view.open.shops && keepers.length > 0 && keepers.every((her) => resting(her, life.day, life.seed))
+  const menu = cropOf(view) >= GATHER.menu.crop
   return <section className="fm-upkeep" aria-label="The city's upkeep">
     <ul>{STORES.map((store) => { const have = view.have[store] ?? 0, cap = UPKEEP.stores[store].cap, short = view.short[store] ?? 0
       return <li key={store} data-short={short || undefined}><span>{STORE_WORDS[store]}</span><meter min={0} max={cap} value={have} aria-label={`${have} of ${cap}`} /><b>{have}</b>
         {changed?.[store] ? <small>{changed[store]! > 0 ? '+' : ''}{changed[store]}</small> : null}{short > 0 && <small>Short {short} {short === 1 ? 'day' : 'days'}</small>}</li> })}</ul>
     {dark.length > 0 && <p className="fm-dark">Lights down this afternoon: {dark.map(quarterName).join(', ')}</p>}
+    {menu && <p className="fm-menu">The café has a garden menu from what the gardens grew: a meal with her sends a supper more down with you tonight. Gather it, and it’s sold instead.</p>}
     <div className="fm-dials" role="group" aria-label="The budget's dial">{DIALS.map((dial) =>
       <button key={dial} type="button" className="ue-button" data-dial={dial} aria-pressed={view.order === dial} onClick={() => turn(dial)}>{DIAL_WORDS[dial]}<small>{dialNote(dial)}</small></button>)}</div>
+    <div className="fm-gather">
+      <button type="button" className="ue-button" data-do="gather" disabled={!gather && !due.back.length} onClick={() => act({ type: 'stores/gather' })}>Gather<small>{gather || (due.back.length ? 'The trade run’s back' : 'Nothing’s ready yet')}</small></button>
+      {!view.open.gardens && <button type="button" className="ue-button" data-do="gardens" onClick={() => act({ type: 'stores/build', source: 'gardens' } satisfies FarmStoresCommand)}>Set up the rooftop gardens<small>−{GATHER.gardens.setup} the budget</small></button>}
+      {rest && <small>The shops’ keepers rest today: {keepers.map((id) => person(id)?.short ?? person(id)?.name).filter(Boolean).join(', ')}</small>}
+      {view.away.length > 0 && <small>Trade runs away: {view.away.map((one) => `back in ${Math.max(0, UPKEEP.runs.trade.days - one.days)} ${UPKEEP.runs.trade.days - one.days === 1 ? 'day' : 'days'}`).join(', ')}</small>}
+    </div>
+    <Market life={life} act={act} />
+    {why && <p role="alert">{why}</p>}
   </section>
+}
+
+/** The market's board: a unit of power and of lamp fuel, priced for the week ahead, and a lot bought at today's. */
+function Market({ life, act }: { life: Town; act: (command: object) => void }) {
+  const goods = ['power', 'fuel'] as const
+  return <table className="fm-market" aria-label="The market this week">
+    <thead><tr><th scope="col">The market</th>{weekOf('power', life.day, life.seed).map((_, i) => <th key={i} scope="col">{DAY_WORDS[i] ?? `+${i}`}</th>)}<th /></tr></thead>
+    <tbody>{goods.map((store) => { const week = weekOf(store, life.day, life.seed), low = Math.min(...week)
+      return <tr key={store}><th scope="row">{STORE_WORDS[store]}</th>{week.map((price, i) => <td key={i} data-low={price === low || undefined}>{price}</td>)}
+        <td><button type="button" className="ue-button" data-do={`buy-${store}`} onClick={() => act({ type: 'stores/buy', store } satisfies FarmStoresCommand)}>Buy {GATHER.market.lot}<small> · −{lotCost(store, life.day, life.seed)}</small></button></td></tr> })}</tbody>
+  </table>
 }
 
 /** The council sits today (docs/city.md, "The council"): each line waiting, how its five seats lean, and once a sitting a seat to
