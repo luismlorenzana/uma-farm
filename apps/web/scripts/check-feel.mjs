@@ -67,6 +67,29 @@ export const FIGHTING = {
     // One foe's picture published, so both kinds are looked at (docs/foes.md, "Their pictures").
     : /\/pictures$/.test(id) && /\/src\/(battle|night)\/[A-Za-z]+\.tsx$/.test(from ?? '') ? resolve(web, 'scripts/fight-pictures.tsx') : undefined),
 }
+/** A five-person team can need four rescues at once. Use the actual command buttons as stand-ins in the
+ * phone fixture, without changing the fight. A pane above a bottom-aligned grid can be outside its scroll range. */
+async function checkLantern(page) {
+  const reached = await page.eval(`(() => {
+    const panel = document.querySelector('.hw-acts')
+    const draw = panel.querySelector('[data-act="draw"]')
+    const extra = Array.from({ length: 4 }, () => draw.cloneNode(true))
+    draw.before(...extra)
+    try {
+      const actions = [...panel.querySelectorAll('button')]
+      return actions.every(button => {
+        button.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+        const box = button.getBoundingClientRect()
+        return button.contains(document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2))
+      })
+    } finally {
+      extra.forEach(button => button.remove())
+      panel.scrollTop = 0
+    }
+  })()`)
+  if (!reached) throw new Error('A lantern action was out of reach with four friends down')
+}
+
 /** Her opening lost and then won, and the fights a team meets: each kind of moment is looked at the first time it comes. */
 export const fights = async (page) => {
   const players = await loadPlayers(), seen = new Set(), look = async (name) => { if (seen.has(name)) return; seen.add(name); await page.look(name) }
@@ -107,7 +130,11 @@ export const fights = async (page) => {
       // What opens over a fight: who a move is for, and what the lantern can do.
       const some = fight.foes.filter((foe) => foe.health > 0).length > 1
       if (some && await page.press(`.hw-commands [data-do='strike']:not(:disabled)`)) { await look(`${kind}, choosing who`); await page.press(`.hw-commands [data-do='strike']`) }
-      if (await page.press('button.hw-lantern:not(:disabled)')) { await look(`${kind}, the lantern open`); await page.press('button.hw-lantern') }
+      if (await page.press('button.hw-lantern:not(:disabled)')) {
+        await look(`${kind}, the lantern open`)
+        if (n === 2) await checkLantern(page)
+        await page.press('button.hw-lantern')
+      }
     }
     // A boss beats somebody who plays well about one time in four, so she gets up and tries another way, like anybody.
     let end = 'lost'
