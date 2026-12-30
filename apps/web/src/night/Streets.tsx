@@ -248,7 +248,7 @@ function Paper({ stage, night, goods, talk, onDone, others, place }: OutProps) {
       <Top night={night} place={place} {...(walking && { onHome: () => setPart('leaving'), onEat: it.eat })} />
       {note && <p className="nw-found" role="status">{note}</p>}
       {walking && <ol className="nw-list" aria-label={W.paper.out(stillOut(night).length)}>
-        {heart ? !night.over && row(W.paper.square, () => meet('herald', 'met'), 'herald', true) : <>
+        {heart ? !night.over && (night.holder === null ? <li key="clear" className="nw-clear">{W.paper.clear}</li> : row(W.paper.square, () => meet('herald', 'met'), 'herald', true)) : <>
           {stillOut(night).flatMap(one => [row(`${W.paper.creep} · ${rpg.NIGHT.flash}`, () => meet(one.id, 'flash'), 'flash-' + one.id), row(W.paper.meet, () => meet(one.id, 'met'), 'meet-' + one.id)])}
           {what.find && !night.found.includes(what.find.id) && row(W.paper.look, () => find('lost'), 'find')}
           {what.glass && !night.panes.includes(rpg.wallGlass(night)) && row(W.paper.look, () => find('glass'), 'glass')}

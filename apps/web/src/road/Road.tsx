@@ -32,7 +32,9 @@ export default function Road() {
     setBusy(true); setWhy(undefined)
     try {
       const five = party.members.slice(0, 5), cast = await readCast(library, five)
-      const command: rpg.RpgCommand = { type: 'rpg/night', region, order: { party: [...five], bonds: [], seed: nightSeed(life.seed, life.day), heroes: five.map((id) => rpg.readyFor(rpgNow, id, cast.fighter(id).sheet)) } }, reply = send(command)
+      // Once its op is won, its Heralds hold its mirror too (docs/foes.md, "Who meets whom").
+      const op = !!steps?.find((step) => step.chapter === 'op')?.done
+      const command: rpg.RpgCommand = { type: 'rpg/night', region, ...(op && { op }), order: { party: [...five], bonds: [], seed: nightSeed(life.seed, life.day), heroes: five.map((id) => rpg.readyFor(rpgNow, id, cast.fighter(id).sheet)) } }, reply = send(command)
       if (reply.ok) { go('night'); return }
       setWhy(reply.reason)
     } catch { setWhy(W.night.failed) }

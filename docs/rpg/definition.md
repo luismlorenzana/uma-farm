@@ -847,7 +847,8 @@ Colour, and her petals, which you can turn over at home. It's empty until you've
 well's you walk three streets with all five behind you: the market row, the tram
 bend and the café mile. Each has two lost things out on their beats, of the region's own kinds
 ([#349](https://github.com/luismlorenzana/uma-farm/issues/349)), something from tonight's list lying about, and a lamp at
-the end, which you can't walk past. The Herald waits in the square after them.
+the end, which you can't walk past. The Herald waits in the square after them. In a city's mirror it's one of that city's
+own two covens' women, a Lieutenant and then a Herald, each freed for good ([the foes' page](../foes.md#who-meets-whom), [#350](https://github.com/luismlorenzana/uma-farm/issues/350)).
 
 - **The lantern, up or down.** Down, you see three steps and they notice you from two. Up, you see seven, and what's hidden:
   the list's three things, and a pane of glass in a wall. They notice you from six.
@@ -908,7 +909,7 @@ a foe going home, a crowd, a jumping trouble. The second sides ask for more thou
 |---|---|
 | Whether you noticed by day what a coven woman lost. Until Life says so, that answer to her offer isn't there | [#276](https://github.com/luismlorenzana/uma-farm/issues/276) |
 | The 200 sheets | The story lane, [#293](https://github.com/luismlorenzana/uma-farm/issues/293), for the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) |
-| Each city's mirror held by its own two covens, and each coven's half with its rule in the streets (HR4) | [#350](https://github.com/luismlorenzana/uma-farm/issues/350) |
+| Each coven's half of its city's mirror, with its rule in the streets (HR4) | [#356](https://github.com/luismlorenzana/uma-farm/issues/356) |
 | The lantern's rank across the regions, tuned over a whole campaign | [#351](https://github.com/luismlorenzana/uma-farm/issues/351) |
 | The foes' art in a fight | [#352](https://github.com/luismlorenzana/uma-farm/issues/352) |
 

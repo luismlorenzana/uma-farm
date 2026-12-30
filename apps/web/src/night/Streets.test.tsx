@@ -215,6 +215,12 @@ describe('a city\'s mirror (docs/night.md, "The regions")', () => {
     await press('[data-paper="glass"]'); expect(state.glass).toEqual([rpg.REGIONS['tide-dream'].glass])
     expect(box.querySelector('.nw-found')!.textContent).toContain('Steel')
   })
+  it('meets its own coven woman in its heart, and says so when they\'re all freed', async () => {
+    await start(new Flat(document.createElement('canvas')), {}, 'tide-dream'); await onto(3)
+    await press('[data-paper="herald"]'); expect(state.fight!.order.leads).toEqual([{ slot: '', coven: 'tide', rank: 'lieutenant' }])
+    await start(new Flat(document.createElement('canvas')), { mirrors: { 'tide-dream': 2 } }, 'tide-dream'); await onto(3)
+    expect(box.querySelector('[data-paper="herald"]')).toBeNull(); expect(box.querySelector('.nw-clear')!.textContent).toContain('Nobody holds it')
+  })
   it('builds each region\'s street on foot, dressed as its region', async () => {
     await start(walking(), {}, 'gale-thorn')
     const [plan, what] = arena().openStreet.mock.calls[0]! as unknown as [rpg.StreetPlan, { region: rpg.RegionId }]

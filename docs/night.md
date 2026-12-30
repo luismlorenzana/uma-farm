@@ -129,8 +129,10 @@ what's in them changing from night to night. Every night before this was the hom
   the café packed goes down with you anywhere.
 - **A city's op is fought in its own mirror:** the street behind its fights is dressed as that region, and both fronts are at
   that region's rank ([the op's page](op.md)).
-- **Who holds a heart** is still the rules' own coven woman, as in the home crossing's, until
-  [#350](https://github.com/luismlorenzana/uma-farm/issues/350) gives each mirror its own covens.
+- **Who holds a heart:** in a city's mirror, one of its own two covens' women, the Lieutenants first and the Heralds once its op
+  is won, each freed for good ([the foes' page](foes.md#who-meets-whom), [#350](https://github.com/luismlorenzana/uma-farm/issues/350)).
+  With them all freed, the heart is clear. The home crossing's and the deep keep the rules' own coven woman. Each coven's half
+  of its mirror, with its rule in the streets (HR4), is [#356](https://github.com/luismlorenzana/uma-farm/issues/356)'s.
 - **Its lost things** are its own kinds, three or four to a region, on the four shapes of street fight
   ([the foes' page](foes.md#the-kinds), [#349](https://github.com/luismlorenzana/uma-farm/issues/349)).
 - **The deep** is built and tested, and nothing opens it yet: the story does, in slice 3.

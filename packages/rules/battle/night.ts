@@ -7,6 +7,7 @@ import type { Keepsake } from './elements'
 import type { Pane } from './glass'
 import { refuse, type BondView, type Moment } from './contracts'
 import { DIFFICULTY, NIGHT as N, NUMBERS } from './numbers'
+import type { Lead } from './covens'
 import { REGIONS, tonight, type Region, type RegionId } from './regions'
 import type { Lost, Spot, Stop, StreetPlan } from './streets'
 
@@ -16,6 +17,9 @@ export interface Night {
   order: NightOrder
   /** Which region of the Hollow (docs/night.md, "The regions"). Left out, it's the home crossing's, as every night was before. */
   region?: RegionId
+  /** Who holds its heart tonight: one of its city's coven women, or nobody, now they're all freed. Left out, the rules' own coven
+   * woman, as in the home crossing's (docs/foes.md, "Who meets whom"). */
+  holder?: Lead | null
   light: { now: number; most: number }
   team: Record<string, Carried>
   panes: Pane[]
@@ -50,8 +54,9 @@ export interface Night {
 /** You flashed them, they caught you from behind, or you met head on. */
 export type Meeting = 'flash' | 'caught' | 'met'
 export type NightCommand =
-  /** Down the well, or into a city's mirror (`region`). `from` rides you straight to a street whose lamp you mended by day. */
-  | { type: 'rpg/night'; order: NightOrder; from?: number; region?: RegionId }
+  /** Down the well, or into a city's mirror (`region`). `from` rides you straight to a street whose lamp you mended by day. `op`
+   * says that city's op is won, so its Heralds hold its mirror too. */
+  | { type: 'rpg/night'; order: NightOrder; from?: number; region?: RegionId; op?: boolean }
   /** Where you are, now and then, so you come back to the same spot. */
   | { type: 'rpg/at'; at: Spot }
   | { type: 'rpg/meet'; foe: string; how: Meeting; at: Spot }
@@ -96,9 +101,9 @@ export const tonightHere = (night: Pick<Night, 'region' | 'order' | 'street'>) =
 /** What the day sends down with you: the lamps you've mended, the suppers the café packed, and where you ride to. Lamps are
  * mended, and ridden to, only in the home crossing's region: the well is in your own yard. */
 export interface FromTheDay { mended?: readonly number[]; suppers?: number; from?: number }
-export function beginNight(order: NightOrder, day: FromTheDay = {}, region: RegionId = 'well'): Night {
+export function beginNight(order: NightOrder, day: FromTheDay = {}, region: RegionId = 'well', holder?: Lead | null): Night {
   const home = region === 'well', light = Math.round(N.light * DIFFICULTY[order.difficulty ?? 'normal'].light), team = rested(order), street = (home && day.from) || 0
-  const night: Night = { order, ...(!home && { region }), light: { now: light, most: light }, team, panes: order.panes ?? [], street, at: START, clear: [], found: [], stops: [], lamps: [], meeting: null, wake: { street, at: START, light, team }, over: null, spent: {}, moments: [], fights: 0, ...(home && day.mended?.length && { mended: [...day.mended] }), ...(day.suppers && { suppers: day.suppers }) }
+  const night: Night = { order, ...(!home && { region }), ...(holder !== undefined && { holder }), light: { now: light, most: light }, team, panes: order.panes ?? [], street, at: START, clear: [], found: [], stops: [], lamps: [], meeting: null, wake: { street, at: START, light, team }, over: null, spent: {}, moments: [], fights: 0, ...(home && day.mended?.length && { mended: [...day.mended] }), ...(day.suppers && { suppers: day.suppers }) }
   return arrive(night)
 }
 /** A lamp, lit: Light, health and Breath back, once a night, and it's where you'd wake (HR5, HR7). */
@@ -115,12 +120,12 @@ export const farBelow = ({ order }: Pick<Night, 'order'>): boolean => order.dept
  * moment it's caught in a flash. */
 export function meet(night: Night, foe: string, how: Meeting, at: Spot): { night: Night; order: Order | null } {
   const heart = night.street === streetsOf(night).length - 1, one = tonightHere(night).out.find(out => out.id === foe)
-  if (heart ? foe !== 'herald' : !one || night.clear.includes(night.street + ':' + foe)) return refuse('There\'s nobody there.')
+  if (heart ? foe !== 'herald' || night.holder === null : !one || night.clear.includes(night.street + ':' + foe)) return refuse('There\'s nobody there.')
   if (how === 'flash' && !heart && farBelow(night)) return { night: { ...night, at, light: { ...night.light, now: Math.min(night.light.most, night.light.now - N.flash + N.freed) }, clear: [...night.clear, night.street + ':' + foe] }, order: null }
   const now = night.light.now - (how === 'flash' ? N.flash : how === 'caught' ? N.caught : 0), light = { ...night.light, now: Math.max(1, now) }
   return {
     night: { ...night, at, light, meeting: { foe, how } },
-    order: { ...night.order, heroes: camped(night), encounter: heart ? 'masks' : one!.fight, region: night.region ?? 'well', seed: heart ? night.order.seed : one!.seed, panes: night.panes, light, carried: night.team, ...(how !== 'met' && !heart && { start: how }) },
+    order: { ...night.order, heroes: camped(night), encounter: heart ? 'masks' : one!.fight, region: night.region ?? 'well', ...(heart && night.holder && { leads: [night.holder] }), seed: heart ? night.order.seed : one!.seed, panes: night.panes, light, carried: night.team, ...(how !== 'met' && !heart && { start: how }) },
   }
 }
 /** After a fight, won or lost, back on the street. */

@@ -44,7 +44,8 @@ export async function readLines(library: Library, ids: readonly string[], slots:
     }
     found.set(at, lines)
   }
-  const one = async (id: string) => { const line = (await library.find(id, 'line').catch(() => undefined))?.data.line; if (line) found.set(id, [say(line)]) }
+  /** One line, as a `line` piece or as a scene of one step told by nobody, the way the world's lines come. */
+  const one = async (id: string) => { const line = (await library.find(id, 'line').catch(() => undefined))?.data.line ?? narrated(await library.find(id, 'scene').catch(() => undefined)); if (line) found.set(id, [say(line)]) }
   await Promise.all([
     ...ids.flatMap((id) => WHEN.map((when) => all(`heroine/${id}/battle/${when}`))),
     ...(ids.length === 1 ? (['first-bloom', 'first-again', 'first-hint'] as const).map((which) => one(`heroine/${ids[0]}/battle/${which}`)) : []),
