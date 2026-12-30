@@ -946,7 +946,7 @@ a foe going home, a crowd, a jumping trouble. The second sides ask for more thou
 |---|---|
 | Whether you noticed by day what a coven woman lost: a street's bout by day sets it ([the night's page](../night.md#what-you-noticed-by-day)). Until then, that answer to her offer isn't there | [#374](https://github.com/luismlorenzana/uma-farm/issues/374) |
 | The run (HR6): each lamp lit before you find a thing makes it better. And the well's square, a different coven each night | [#375](https://github.com/luismlorenzana/uma-farm/issues/375) |
-| HR29's other links: a gate or a footbridge reopened by day, a street cleared by night coloured by day, and what a freed coven woman brings home ([running the city](../city.md)) | [#369](https://github.com/luismlorenzana/uma-farm/issues/369), [#373](https://github.com/luismlorenzana/uma-farm/issues/373) |
+| HR29's other links: a street cleared by night coloured by day, and what a freed coven woman brings home ([running the city](../city.md)). A gate or a footbridge reopened by day is built: the city's *ways* ([#369](https://github.com/luismlorenzana/uma-farm/issues/369)) | [#373](https://github.com/luismlorenzana/uma-farm/issues/373) |
 | The 200 sheets | The story lane, [#293](https://github.com/luismlorenzana/uma-farm/issues/293), for the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) |
 | The foes' own pictures: the game shows a published one where the pack has it ([the foes' page](../foes.md#their-pictures)); the art itself is the art lane's, and the pack's to carry | The art lane, and uma-platform's packs |
 

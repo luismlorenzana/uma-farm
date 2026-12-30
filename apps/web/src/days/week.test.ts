@@ -3,7 +3,7 @@ import { artKey, DATE_LOOKS, type Art, type World } from '@luismlorenzana/uma-en
 import { dateGroup, dateLook, datePicture, seasonalLook, calendarOf, dateOf, DATE_KINDS, datesWith, festivalOn, keepCalendar, MAPS, placeOf, STRANGER, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { describe, expect, it } from 'vitest'
 import { earlyDates } from './early'
-import { farmLife, matterFor, streetSign, WORKS } from './projects'
+import { cityOf, deskMatter, farmLife, streetSign, WORKS, type Town } from './projects'
 
 const world = { game: 'farm', random: () => () => .32, read: () => undefined } as unknown as World
 const ids = ['one', 'two', 'three', 'four']
@@ -62,13 +62,13 @@ describe('the Farm week', () => {
     try {
       for (let day = 1; day <= 7; day++) {
         expect(state.day).toBe(day)
-        const matter = matterFor(state), choice = day % 2 as 0 | 1
+        const matter = deskMatter(state as Town), choice = day % 2 as 0 | 1
         const before = state.bonds
-        state = play(state, { type: 'life/desk', matter, choice })
-        const [quarter, , a, b] = WORKS[matter]!
+        state = play(state, { type: 'life/desk', matter: 0, choice })
         expect(state.bonds).toEqual(before)
-        expect(streetSign(state, quarter)).toBe(choice ? b : a)
-        expect(() => play(state, { type: 'life/desk', matter, choice })).toThrow()
+        if (matter.kind === 'door') expect(cityOf(state as Town).projects.find(one => one.id === matter.project.id)).toMatchObject({ step: 'vote', choice })
+        expect(() => play(state, { type: 'life/desk', matter: 0, choice })).toThrow()
+        expect(deskMatter(state as Town)).toEqual(matter)
         if (festivalOn('farm', day)) {
           expect(day).toBe(6)
           state = play(state, { type: 'life/festival', with: ['one'] }, { type: 'life/stop', stall: 3 })
@@ -93,9 +93,18 @@ describe('the Farm week', () => {
         }
         state = play(state, turn)
         if (state.morning) state = play(state, { type: 'life/morning-done' })
-        expect(streetSign(state, quarter)).toBe(choice ? b : a)
       }
       expect(state.day).toBe(8)
+      // The council's day passed the three lines sent on the first three days, and their work takes two more.
+      const first = cityOf(state as Town).projects.find(one => one.id === 'works/market/1')!
+      expect(first).toMatchObject({ step: 'build', since: 8 })
+      expect(() => play(state, { type: 'life/ribbon', project: first.id } as never)).toThrow()
+      for (const _ of [1, 2]) { state = play(state, turn, turn, stayUp, turn); if (state.morning) state = play(state, { type: 'life/morning-done' }) }
+      expect(state.day).toBe(10)
+      const bonds = state.bonds, standing = cityOf(state as Town).standing.market
+      state = play(state, { type: 'life/ribbon', project: first.id } as never)
+      expect(state.bonds).toEqual(bonds); expect(streetSign(state as Town, 'market')).toBe(WORKS.market[0]![1 + first.choice!])
+      expect(cityOf(state as Town).standing.market).toBe(standing + 2)
     } finally { keepCalendar('farm', plain) }
   })
   it('keeps distinct early activities across reload and refuses stale choices', () => {
@@ -163,6 +172,17 @@ describe('the Farm week', () => {
     expect(preview({ ...art, source: 'stand-in' }).kind).toBe('portrait')
     expect(preview({ ...art, hold: true }).kind).toBe('portrait')
     expect(dateGroup({ n: 4, kind: 'walk' })).toBeUndefined()
+  })
+  it('has her bring her project to the desk once she\'s a Friend, and never pays a bond for it', () => {
+    const friend = { ...start(), bonds: { ...start().bonds, one: { ...STRANGER, tier: 'friend' as const, bar: 30 }, two: { ...STRANGER }, three: { ...STRANGER }, four: { ...STRANGER } } }
+    let state = play(friend, turn, turn, stayUp, turn)
+    if (state.morning) state = play(state, { type: 'life/morning-done' })
+    const matter = deskMatter(state as Town)
+    expect(matter).toMatchObject({ kind: 'hers', her: 'one', quarter: 'market' })
+    const before = state.bonds
+    state = play(state, { type: 'life/desk', matter: 0, choice: 0 })
+    expect(state.bonds).toEqual(before)
+    expect(cityOf(state as Town).projects.find(one => one.her === 'one')).toMatchObject({ step: 'vote', quarter: 'market' })
   })
   it('offers each kind in season and honours either answer', () => {
     const day = play(start(), turn)

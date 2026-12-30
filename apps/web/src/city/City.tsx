@@ -15,7 +15,9 @@ import { OnPaper } from './OnPaper'
 import { PageSheet } from './Pages'
 import { about, farmId, packId } from './who'
 import { WORDS } from './words'
-import { streetSign } from '../days/projects'
+import { streetSign, type Ribbon, type Town } from '../days/projects'
+import { projectName } from '../days/Town'
+import { stepOf } from '@farm/rules/world'
 import { citiesOf } from '../road/arc'
 
 const YOU = 'you'
@@ -83,6 +85,8 @@ export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; m
     return !page ? name(door.to.place) : page === 'trains' ? line(door.id) : page === 'farm' ? farm(quarterOf(at)) : WORDS.doors[page]
   }
   const back = () => setOpen(undefined)
+  /** A project here that's finished its work: its ribbon is yours to cut as you walk past (docs/city.md, "The four steps"). */
+  const ready = (life as Town).city?.projects.find((one) => one.quarter === quarterOf(at) && stepOf(one, life.day) === 'ribbon')
   const talk = (id: string) => {
     const person = people.find((p) => p.heroine === id)
     if (person?.may && !walk?.busy) {
@@ -97,6 +101,7 @@ export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; m
       <Signs stage={stage} design={design} name={name} hidden={!!open} />
       <header className="cy-where"><b>{name(at)}</b><span>{walk ? knownTime : WORDS.parts[life.part]}, {WORDS.sky[weather]}</span></header>
       {streetSign(life, quarterOf(at)) && <p className="fm-sign">{streetSign(life, quarterOf(at))}</p>}
+      {ready && !open && !walk?.busy && <button type="button" className="ue-button fm-ribbon" data-do="ribbon" onClick={() => { const command: Ribbon = { type: 'life/ribbon', project: ready.id }; it.send(command) }}>{WORDS.ribbon(projectName(ready, it.place, ready.her && her(ready.her)))}</button>}
       {walk && !open && !walk.busy && canDraw3D() && <nav className="fm-near" aria-label="At this spot">
         {here.map(({ id }) => {
           const one = people.find((p) => p.heroine === id)

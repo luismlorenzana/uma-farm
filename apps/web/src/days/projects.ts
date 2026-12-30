@@ -1,25 +1,54 @@
-// docs/life.md. Keep the visible result alongside Life's own last answer. Old saves start with empty streets.
+// docs/life.md and docs/city.md. The desk's answer and the city it changes are one command: Life's once-a-day check, then the
+// city's own step, with no second write and no bond points. Old saves start with no city, and get one at their next turn.
 import { refuse, type Module } from '@luismlorenzana/uma-engine'
-import { festivalOn, life, nextWith, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
-import type { Quarter } from '@farm/rules/world'
+import { festivalOn, life, MAPS, nextWith, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
+import { answer, cut, isQuarter, matterOn, QUARTERS, refill, signIn, sitting, startCity, whoBrings, type City, type Matter, type Quarter } from '@farm/rules/world'
 
-export const WORKS: readonly [Quarter, string, string, string][] = [
-  ['hill', 'Roof access', 'Open stairs', 'Night lift'],
-  ['market', 'Stall permits', 'More market tables', 'Covered stalls'],
-  ['works', 'Workshop fund', 'Shared tools', 'Practice booths'],
-  ['river', 'Public stage', 'Floating stage', 'Choir steps'],
-  ['shore', 'Team grounds', 'Practice track', 'Equipment store'],
-]
+/** The game's own words for each quarter's three public works, until the pack names them (`works/<quarter>/<n>`): the work, and
+ * its two ways. The first rank is what the desk asked before there were ranks. */
+export const WORKS: Readonly<Record<Quarter, readonly (readonly [string, string, string])[]>> = {
+  market: [['Stall permits', 'A food market', 'Farm stalls'], ['Market hall', 'A farm counter', 'A festival stage'], ['The square', 'Kitchen row', 'A tool library']],
+  hill: [['Roof access', 'Night lift', 'Open stairs'], ['The terraces', 'Garden steps', 'A viewing stand'], ['The observatory', 'Lamps on the path', 'A herb terrace']],
+  river: [['The riverside', 'A towpath', 'Supper boats'], ['The quay', 'Quay kitchens', 'Lit moorings'], ['The bridges', 'A footbridge', 'A concert pier']],
+  works: [['Workshop fund', 'Shared tools', 'Workshop lights'], ['The yards', 'A second bench', 'Shared stores'], ['The foundry', 'Kiln lights', 'A back gate']],
+  shore: [['Team grounds', 'Practice track', 'A fish market'], ['The boardwalk', 'A grandstand', 'Beach kitchens'], ['The harbour', 'Net lofts', 'A regatta course']],
+}
+/** The desk's five works before there were ranks, in its old order, for the signs an older save put up. */
+const BEFORE: readonly (readonly [Quarter, string, string])[] = [['hill', 'Open stairs', 'Night lift'], ['market', 'More market tables', 'Covered stalls'], ['works', 'Shared tools', 'Practice booths'], ['river', 'Floating stage', 'Choir steps'], ['shore', 'Practice track', 'Equipment store']]
+/** Her project's words by its kind, until the pack names it (`place/<her>-project`). */
+export const KIND_WORDS: Readonly<Record<string, string>> = { kitchen: 'A kitchen', clinic: 'A clinic', garden: 'A garden', workshop: 'A workshop', shop: 'A shop', studio: 'A studio', show: 'A show', team: 'A team' }
+
 type Site = { matter: number; choice: 0 | 1 }
 export type Booking = { day: number; answer: string; choice: string; at: number }
 export type Book = { type: 'life/book'; her: string; when: Booking }
-export type Town = LifeState & { weddings?: Record<string, Booking>; sites?: Partial<Record<Quarter, Site>> }
+/** Cuts a finished project's ribbon (docs/city.md, "The four steps"). */
+export type Ribbon = { type: 'life/ribbon'; project: string }
+/** The city, and the day's matter fixed when the day began, so the same file stays on the desk all day. */
+export type CityToday = City & { deskOn?: { day: number; matter: Matter } }
+export type Town = LifeState & { weddings?: Record<string, Booking>; sites?: Partial<Record<Quarter, Site>>; city?: CityToday }
 
-export const matterFor = (state: Pick<LifeState, 'day' | 'seed'>) => (state.day - 1 + Math.abs(state.seed)) % WORKS.length
+/** The city as it stands, for a save that hasn't had a turn since there was one. */
+export const cityOf = (state: Pick<Town, 'city' | 'day'>): CityToday => state.city ?? refill(startCity(), state.day)
+/** Who brings her project today, and where it'll stand: her own quarter, from Life's cast. */
+function brings(state: Town, city: City): { her: string; quarter: Quarter } | undefined {
+  const her = whoBrings(city, state.bonds), area = her && state.cast[her]?.area
+  // Life's areas are the quarters in order (docs/world.md, "Names").
+  const quarter = area && (isQuarter(area) ? area : QUARTERS[MAPS.farm.areas.findIndex(one => one.id === area)])
+  return her && quarter ? { her, quarter } : undefined
+}
+/** Today's matter on the desk: the one the day began with, or worked out now for a save that hasn't turned a day since. */
+export const deskMatter = (state: Town): Matter => {
+  const city = cityOf(state)
+  return city.deskOn?.day === state.day ? city.deskOn.matter : matterOn(city, state.day, state.seed, brings(state, city))
+}
 
-export function streetSign(life: Town, quarter: Quarter) {
-  const sign = life.sites?.[quarter]
-  return sign && WORKS[sign.matter]?.[2 + sign.choice]
+/** A quarter's sign: its latest open project's, or the sign an older save's desk put up. */
+export function streetSign(life: Town, quarter: Quarter): string | undefined {
+  const open = signIn(life.city, quarter)
+  if (open?.rank) return WORKS[open.quarter][open.rank - 1]?.[1 + (open.choice ?? 0)]
+  if (open?.kind) return KIND_WORDS[open.kind]
+  const sign = life.sites?.[quarter], before = sign && BEFORE[sign.matter]
+  return sign && before?.[0] === quarter ? before[1 + sign.choice] : undefined
 }
 
 export function freeDay(state: Town, day: number, her: string) {
@@ -28,8 +57,13 @@ export function freeDay(state: Town, day: number, her: string) {
     !Object.entries(state.weddings ?? {}).some(([id, plan]) => id !== her && plan.day === day)
 }
 
-/** Use Life's once-a-day check and save the sign in that same command. No second write or points. */
-export const farmLife: Module<Town, LifeCommand | Book> = {
+/** A new day for the city: the council's day passes what's waiting, and the desk's matter is settled for the day. */
+function newDay(state: Town): CityToday {
+  const city = refill(sitting(cityOf(state), state.day), state.day)
+  return { ...city, deskOn: { day: state.day, matter: matterOn(city, state.day, state.seed, brings(state, city)) } }
+}
+
+export const farmLife: Module<Town, LifeCommand | Book | Ribbon> = {
   ...life,
   apply(state: Town, command, world) {
     if (command.type === 'life/book') {
@@ -41,16 +75,20 @@ export const farmLife: Module<Town, LifeCommand | Book> = {
       const booked = life.apply(free, { type: 'life/schedule', heroine: her, day: when.day }, world)
       return { ...booked, state: { ...booked.state, weddings: { ...state.weddings, [her]: when } } }
     }
-    // Life's own paper would otherwise report a different file the next day.
+    if (command.type === 'life/ribbon') {
+      const after = cut(cityOf(state), command.project, state.day)
+      if (typeof after === 'string') return refuse(after)
+      return { state: { ...state, city: { ...cityOf(state), ...after } } }
+    }
     const result = life.apply(state, command, world)
-    if (command.type === 'life/turn' && result.state.day > state.day && state.sites && result.state.desk) {
-      const { desk: _, ...rest } = result.state
-      return { ...result, state: rest }
+    if (command.type === 'life/turn' && result.state.day > state.day) {
+      // Life's own paper would otherwise report a different file the next day.
+      const { desk: _, ...rest } = result.state as Town
+      return { ...result, state: { ...rest, city: newDay(rest) } }
     }
     if (command.type !== 'life/desk') return result
-    const { matter, choice } = command, quarter = WORKS[matter]?.[0]
-    if (!quarter) return result
-    const next: Town = { ...result.state, sites: { ...state.sites, [quarter]: { matter, choice } } }
-    return { ...result, state: next }
+    const city = cityOf(state), matter = deskMatter(state)
+    // The answered file stays on the desk until the day ends.
+    return { ...result, state: { ...result.state, city: { ...refill(answer(city, matter, command.choice, state.day), state.day), deskOn: { day: state.day, matter } } } }
   },
 }

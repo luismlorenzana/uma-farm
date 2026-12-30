@@ -19,6 +19,7 @@ export const WORDS = {
   farm: { came: 'On the cart today', sends: 'It also sends', note: 'Some of it’s for the cafés, and some of it’s for your own pantry.' },
   trains: { title: (city: string) => `The line to ${city}`, not: 'The board says not yet, and so does your diary. When there’s a reason to go, there’ll be a train.', done: 'Back to the hall', runs: 'There’s a train on the board, and the team’s already on the platform. Home won’t miss you: you’ll be back before anybody notices.', take: 'Take the train' },
   desk: { title: 'Your desk', clear: 'Nothing on it. Enjoy it, Mayor. It won’t last.' },
+  ribbon: (what: string) => `Cut the ribbon · ${what}`,
   goods: {
     fruit: 'Orchard fruit', herbs: 'Herbs', beans: 'Beans', greens: 'Glasshouse greens', tea: 'Tea', dye: 'Flower dye', milk: 'Milk', cheese: 'Soft cheese', cress: 'Watercress', flax: 'Flax', oil: 'Lamp oil', thread: 'Good thread', honey: 'Honey', wool: 'Washed wool', asters: 'Sea asters',
   },

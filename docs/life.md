@@ -16,7 +16,7 @@ Life sets the time and the cast. The walk uses the same area and spot as her pag
 
 ## The desk
 
-One matter per ordinary day. The same file stays on the desk until the day ends. Choose one of two ways to open a public project. Both carry the work forward. The result belongs to the street and never pays bond points. Walking past the site shows what is there, including on a later day. A new answer for a site replaces its last sign.
+One matter per ordinary day. The same file stays on the desk until the day ends. Its two answers are both good: each opens a door for one of the city's projects, or pleases a quarter. Nothing on it pays bond points. A finished project's sign stands in its quarter, and what it changes is on [running the city](city.md).
 
 ## Days out
 
