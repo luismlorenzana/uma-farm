@@ -49,3 +49,5 @@ export function standing(place: PlaceId, people: readonly Somebody[], part: stri
   })
   return { here: here.filter((p) => seatPeople(design, part, here).seated.has(p.id)), more: mine.length - here.length }
 }
+
+export * from './city'

@@ -6,6 +6,7 @@ import { lastMask, prepare, result, step, type Fight, type HeroSpec, type Move, 
 import { KEEPSAKES, OPPOSITE, PETAL_COUNT, type Element, type Keepsake, type Petals } from './elements'
 import { elementOf, herPane, holds, melt, type Pane } from './glass'
 import { cartsOn, type Good } from '../world/farms'
+import { boonsOf, levels, type Boons, type City } from '../world/city'
 import { applyNight, backOut, beginNight, farBelow, meet, nightReport, wallGlass, type Night, type NightCommand } from './night'
 import { beginOp, carry, link, mayCarry, opLost, opTold, opWon, type Op } from './op'
 import { NIGHT, NUMBERS as N, type Difficulty } from './numbers'
@@ -16,7 +17,9 @@ import type { Lost } from './streets'
 /** A lost thing you brought home, who carried it, and the day it came up (docs/night.md, "Lost things, and the Lost"). */
 export interface Carrying { id: Lost; by: string; day: number }
 /** What the rules need to know about the day above, from Life: which day it is, and the save's seed for the carts. */
-export interface Today { day: number; seed: number }
+export interface Today { day: number; seed: number; /** What the city's finished projects give (docs/city.md). */ boons?: Boons }
+/** Days between keepsakes at your bench: a week, less what the city's workshops give (docs/city.md, "Bench"). */
+export const benchDays = (today?: Pick<Today, 'boons'>): number => N.make - (today?.boons?.bench ?? 0)
 
 export interface RpgState {
   fight?: { order: Order; now: Fight; moves: Move[]; tries: number; /** The story's own name for it, when the story asked. */ of?: string }
@@ -226,12 +229,12 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       const difficulty = command.order.difficulty ?? state.setting?.difficulty, region = command.region ?? 'well'
       if (!isRegion(region)) return refuse('There\'s no way down there.')
       if (command.from !== undefined && (region !== 'well' || !state.mended?.includes(command.from))) return refuse('You can only ride to a lamp you\'ve mended.')
-      const suppers = state.packed !== undefined && (!today || state.packed === today.day) ? NIGHT.supper.carried : 0
+      const boons = today?.boons, suppers = state.packed !== undefined && (!today || state.packed === today.day) ? NIGHT.supper.carried + (boons?.suppers ?? 0) : 0
       // The place's own rank against your lantern's is what changes its fights (HR24).
       const order = { ...command.order, ...(difficulty && { difficulty }), rank: command.order.rank ?? rankOf(state), depth: command.order.depth ?? REGIONS[region].rank, panes: command.order.panes ?? lanternPanes(state, command.order) }
       // Whoever holds its heart tonight: the next of its city's coven women you haven't freed.
       const holder = holderOf(region, state.mirrors?.[region] ?? 0, command.op)
-      return { ...state, ...(today && { lastNight: today.day }), night: beginNight(order, { ...(state.mended && { mended: state.mended }), suppers, ...(command.from !== undefined && { from: command.from }) }, region, holder) }
+      return { ...state, ...(today && { lastNight: today.day }), night: beginNight(order, { ...(state.mended && { mended: state.mended }), suppers, ...(command.from !== undefined && { from: command.from }), ...(boons && { ways: boons.ways, boons: { ...(boons.lampLight && { lampLight: boons.lampLight }), ...(boons.camps > 1 && { camps: boons.camps }), ...(boons.campLight && { campLight: boons.campLight }) } }) }, region, holder) }
     }
     case 'rpg/mend': {
       home()
@@ -246,7 +249,7 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       return { ...state, packed: today?.day ?? 0 }
     case 'rpg/make': {
       home()
-      if (today && state.madeOn !== undefined && today.day - state.madeOn < N.make) return refuse('Your bench needs a week between them.')
+      if (today && state.madeOn !== undefined && today.day - state.madeOn < benchDays(today)) return refuse('Your bench needs a week between them.')
       const made = nextKeepsake(state)
       if (!made) return refuse('You\'ve all twelve already.')
       return { ...state, keepsakes: [...(state.keepsakes ?? []), made], ...(today && { madeOn: today.day }) }
@@ -300,7 +303,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
   version: 1,
   start: startRpg,
   apply(state, command, world) {
-    const life = world.read<Partial<Today>>('life'), today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed } : undefined
+    const life = world.read<Partial<Today> & { city?: City }>('life'), today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...(life.city && { boons: boonsOf(levels(life.city)) }) } : undefined
     const next = playRpg(state, known(command, world), today), report = told(state, command), events: GameEvent[] = report ? [{ type: 'battle/done', report }] : []
     return { state: next, events }
   },

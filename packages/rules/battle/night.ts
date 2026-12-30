@@ -34,8 +34,12 @@ export interface Night {
   stops?: Stop[]
   /** Streets whose lamp you've lit. */
   lamps: number[]
-  /** The farm good worked into one of their charms at camp, once a night (docs/night.md, "Camp"). */
+  /** The farm good last worked into one of their charms at camp (docs/night.md, "Camp"). */
   camp?: { who: string; good: Good }
+  /** Every camp made tonight, one a lamp. Once a night, until the city's projects give more (docs/city.md, "Camp"). */
+  camps?: Camp[]
+  /** What the city's finished projects give tonight (docs/city.md, "What a finished project changes"). */
+  boons?: NightBoons
   /** Streets whose lamp you mended by day: lit as you come in (docs/night.md, "The night's extras"). */
   mended?: number[]
   /** Suppers the café packed, still to eat. */
@@ -87,10 +91,17 @@ export type NightCommand =
  * grown beyond. */
 export const CAMP = { market: 'tinted', hill: 'kindled', river: 'breather', works: 'footing', shore: 'clings' } as const satisfies Record<(typeof GOODS)[Good], Keepsake>
 export const campKeepsake = (good: Good): Keepsake => CAMP[GOODS[good]]
+export interface Camp { who: string; good: Good; street: number }
+/** What the city gives a night: a lamp's extra Light, how many camps, and the Light each camp gives back. */
+export interface NightBoons { lampLight?: number; camps?: number; campLight?: number }
+/** Tonight's camps. A night saved before there could be more than one has only `camp`. */
+export const campsOf = (night: Pick<Night, 'camp' | 'camps'>): Camp[] => night.camps ?? (night.camp ? [{ ...night.camp, street: -1 }] : [])
+/** Whether you can make camp here: at a lamp you've lit, one camp a lamp, as many a night as the city allows. */
+export const mayCamp = (night: Night): boolean => night.lamps.includes(night.street) && campsOf(night).length < (night.boons?.camps ?? 1) && !campsOf(night).some(one => one.street === night.street)
 /** Her, as she goes into a fight tonight: with whatever camp worked into her charm. Nothing doubles up. */
 const camped = (night: Night) => night.order.heroes.map(one => {
-  const extra = night.camp?.who === one.id ? campKeepsake(night.camp.good) : undefined
-  return extra && !one.keepsakes?.includes(extra) ? { ...one, keepsakes: [...(one.keepsakes ?? []), extra] } : one
+  const extra = campsOf(night).filter(camp => camp.who === one.id).map(camp => campKeepsake(camp.good)).filter((keepsake, i, all) => all.indexOf(keepsake) === i && !one.keepsakes?.includes(keepsake))
+  return extra.length ? { ...one, keepsakes: [...(one.keepsakes ?? []), ...extra] } : one
 })
 
 const START: Spot = [1.4, 0.4]
@@ -122,15 +133,15 @@ const pay = (night: Night, amount: number): Night => (amount ? { ...night, light
 
 /** What the day sends down with you: the lamps you've mended, the suppers the café packed, and where you ride to. Lamps are
  * mended, and ridden to, only in the home crossing's region: the well is in your own yard. */
-export interface FromTheDay { mended?: readonly number[]; suppers?: number; from?: number }
+export interface FromTheDay { mended?: readonly number[]; suppers?: number; from?: number; /** The city's projects (docs/city.md): side doors already found in the home crossing's first streets, and what a lamp and a camp give. */ ways?: number; boons?: NightBoons }
 export function beginNight(order: NightOrder, day: FromTheDay = {}, region: RegionId = 'well', holder?: Lead | null): Night {
   const home = region === 'well', light = Math.round(N.light * DIFFICULTY[order.difficulty ?? 'normal'].light), team = rested(order), street = (home && day.from) || 0
-  const night: Night = { order, ...(!home && { region }), ...(holder !== undefined && { holder }), light: { now: light, most: light }, team, panes: order.panes ?? [], street, at: START, clear: [], found: [], stops: [], lamps: [], meeting: null, wake: { street, at: START, light, team }, over: null, spent: {}, moments: [], fights: 0, ...(home && day.mended?.length && { mended: [...day.mended] }), ...(day.suppers && { suppers: day.suppers }) }
+  const night: Night = { order, ...(!home && { region }), ...(holder !== undefined && { holder }), light: { now: light, most: light }, team, panes: order.panes ?? [], street, at: START, clear: [], found: [], stops: [], lamps: [], meeting: null, wake: { street, at: START, light, team }, over: null, spent: {}, moments: [], fights: 0, ...(home && day.mended?.length && { mended: [...day.mended] }), ...(day.suppers && { suppers: day.suppers }), ...(home && day.ways && { doors: Array.from({ length: Math.min(day.ways, REGIONS.well.streets.length) }, (_, i) => i) }), ...(day.boons && Object.keys(day.boons).length && { boons: day.boons }) }
   return arrive(night)
 }
 /** A lamp, lit: Light, health and Breath back, once a night, and it's where you'd wake (HR5, HR7). */
 function lit(night: Night, at: Spot): Night {
-  const light = { ...night.light, now: Math.min(night.light.most, night.light.now + N.lamp.light) }
+  const light = { ...night.light, now: Math.min(night.light.most, night.light.now + N.lamp.light + (night.boons?.lampLight ?? 0)) }
   const team = Object.fromEntries(lineUp(lineOf(night.order)).heroes.map(one => { const had = night.team[one.id]!; return [one.id, { health: Math.min(one.most.health, Math.round(had.health + one.most.health * N.lamp.health)), breath: Math.min(one.most.breath, had.breath + N.lamp.breath), ring: had.ring }] }))
   return { ...night, at, light, team, lamps: [...night.lamps, night.street], wake: { street: night.street, at, light: light.now, team } }
 }
@@ -228,11 +239,12 @@ export function applyNight(night: Night, command: Exclude<NightCommand, { type: 
       return arrive({ ...night, street: night.street + 1, at: START })
     case 'rpg/home': return { ...night, over: 'home' }
     case 'rpg/camp': {
-      if (night.camp) return refuse('You\'ve made camp tonight already.')
       if (!night.lamps.includes(night.street)) return refuse('Camp by a lamp you\'ve mended.')
+      if (!mayCamp(night)) return refuse(campsOf(night).length >= (night.boons?.camps ?? 1) ? 'You\'ve made camp tonight already.' : 'You\'ve made camp at this lamp already.')
       if (!night.order.party.includes(command.who)) return refuse('Sit down with one of them.')
       if (!Object.hasOwn(GOODS, command.good) || (goods && !goods.includes(command.good))) return refuse('That didn\'t come in this morning.')
-      return { ...night, camp: { who: command.who, good: command.good }, moments: [...night.moments, { kind: 'camp', by: command.who }] }
+      const camp = { who: command.who, good: command.good }, back = night.boons?.campLight ?? 0
+      return { ...night, camp, camps: [...campsOf(night), { ...camp, street: night.street }], ...(back && { light: { ...night.light, now: Math.min(night.light.most, night.light.now + back) } }), moments: [...night.moments, { kind: 'camp', by: command.who }] }
     }
   }
 }

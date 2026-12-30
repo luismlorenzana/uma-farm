@@ -4,9 +4,11 @@ import { describe, expect, it } from 'vitest'
 import { bond, FIVE, order } from '../sim/five'
 import { careful } from '../sim/players'
 import type { HeroSpec } from './battle'
-import { applyRpg, charmHolds, lanternPanes, petalsOpen, petalsUp, rankOf, readyFor, rpg, startRpg, toNext, type RpgCommand, type RpgState } from './module'
-import { NUMBERS as N } from './numbers'
+import { applyRpg, benchDays, charmHolds, lanternPanes, petalsOpen, petalsUp, rankOf, readyFor, rpg, startRpg, toNext, type RpgCommand, type RpgState } from './module'
+import { applyNight, campsOf } from './night'
+import { NIGHT, NUMBERS, NUMBERS as N } from './numbers'
 import { cartsOn } from '../world/farms'
+import { boonsOf, levels, startCity, type City, type Kind } from '../world/city'
 
 /** Life, as far as this needs it: everybody trusts you, and it writes down what it hears. */
 const heard: GameEvent[] = []
@@ -214,5 +216,42 @@ describe('the night and the day above it (docs/night.md)', () => {
     expect(ours(run(lamp, { type: 'rpg/camp', who: 'sun', good: carts[0]! })).night!.camp).toEqual({ who: 'sun', good: carts[0] })
     const other = (['fruit', 'herbs', 'beans'] as const).find(good => !carts.includes(good))!
     expect(() => run(lamp, { type: 'rpg/camp', who: 'sun', good: other })).toThrow('this morning')
+  })
+})
+
+describe('what the city\'s projects give the night (docs/city.md)', () => {
+  /** Life with a city whose open projects give two suppers, a lamp, two ways, the bench three times and camp three times. */
+  type Day = { day: number; seed: number; city: City }
+  const open = (kind: Kind, n: number) => Array.from({ length: n }, (_, i) => ({ id: `hers/${kind}${i}`, quarter: 'market' as const, her: `${kind}${i}`, kind, step: 'open' as const, since: 1 }))
+  const city: City = { ...startCity(), projects: [...open('kitchen', 2), ...open('clinic', 1), ...open('garden', 2), ...open('workshop', 3), ...open('shop', 3)] }
+  const calendar: Module<Day, { type: 'life/turn' }> = { id: 'life', version: 1, start: () => ({ day: 1, seed: 7, city }), apply: state => ({ state: { ...state, day: state.day + 1 } }), bond: (_, her) => bond(her, 0) }
+  const days = createRules('farm', [story, calendar, rpg])
+  const fresh = () => days.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0005', seed: 1, at: 0 })
+  const run = (now: ReturnType<typeof fresh>, ...commands: (RpgCommand | { type: 'life/turn' })[]) => commands.reduce((before, command) => days.send(before, command as never, 1), now)
+  const ours = (now: ReturnType<typeof fresh>) => now.state.rpg as RpgState
+  const turn = { type: 'life/turn' } as const
+
+  it('packs more suppers, finds the first streets\' side doors already, and brings the lamps\' and camps\' gifts down', () => {
+    const down = ours(run(fresh(), { type: 'rpg/pack' }, night)).night!
+    expect(down.suppers).toBe(NIGHT.supper.carried + 2); expect(down.doors).toEqual([0, 1])
+    expect(down.boons).toEqual({ lampLight: 4, camps: 3, campLight: 10 })
+  })
+  it('lets a lamp give more Light', () => {
+    const down = ours(run(fresh(), night)).night!, low = { ...down, light: { ...down.light, now: 50 } }
+    expect(applyNight(low, { type: 'rpg/lamp', at: [43, 0] }).light.now).toBe(50 + NIGHT.lamp.light + 4)
+  })
+  it('camps at as many lamps as it allows, one a lamp, each giving Light back', () => {
+    const carts = Object.values(cartsOn(7, 1)), first = run(fresh(), night, { type: 'rpg/lamp', at: [43, 0] }, { type: 'rpg/camp', who: 'sun', good: carts[0]! })
+    expect(() => run(first, { type: 'rpg/camp', who: 'gale', good: carts[1]! })).toThrow('at this lamp')
+    const night1 = ours(first).night!
+    expect(campsOf(night1)).toEqual([{ who: 'sun', good: carts[0], street: 0 }])
+    const two = applyNight({ ...night1, street: 1, lamps: [...night1.lamps, 1], light: { ...night1.light, now: 60 } }, { type: 'rpg/camp', who: 'gale', good: carts[1]! })
+    expect(campsOf(two)).toHaveLength(2); expect(two.light.now).toBe(70)
+  })
+  it('makes keepsakes sooner at the bench', () => {
+    expect(benchDays({ boons: boonsOf(levels(city)) })).toBe(NUMBERS.make - 3)
+    const made = run(fresh(), { type: 'rpg/make' })
+    expect(() => run(made, turn, turn, turn, { type: 'rpg/make' })).toThrow('a week')
+    expect(ours(run(made, turn, turn, turn, turn, { type: 'rpg/make' })).keepsakes).toEqual(['quick', 'gift'])
   })
 })

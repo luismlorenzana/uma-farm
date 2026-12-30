@@ -1,5 +1,5 @@
 // What a door opens on when it isn't another place: the radio, a farm's cart, the pantry, a train and your desk.
-import { cartsOn, goodsOf, quarterOf, QUARTERS, type Page, type PlaceId } from '@farm/rules/world'
+import { boonsOf, cartsOn, goodsOf, levels, quarterOf, QUARTERS, type Page, type PlaceId } from '@farm/rules/world'
 import { happenings, skyOf, STORY_DAYS, weatherOn } from '@luismlorenzana/uma-life'
 import * as rpg from '@farm/rules/battle'
 import type { StoryState } from '@luismlorenzana/uma-engine'
@@ -7,6 +7,7 @@ import { emphasis, Sheet } from '@luismlorenzana/uma-engine/react'
 import { useEffect, useState } from 'react'
 import { WORDS as BATTLE } from '../battle/words'
 import { lineRuns } from '../road/arc'
+import type { Town } from '../days/projects'
 import type { InTheCity } from './City'
 import { WORDS } from './words'
 
@@ -26,7 +27,7 @@ export function PageSheet({ it, page, door, at, onClose }: { it: InTheCity; page
 /** Your workbench: a keepsake made at home, once a week, the next you haven't got (docs/night.md, "The night's extras"). */
 function Bench({ it, onClose }: { it: InTheCity; onClose: () => void }) {
   const { life, state, send } = it, mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg(), next = rpg.nextKeepsake(mine), [made, setMade] = useState(false)
-  const wait = mine.madeOn === undefined ? 0 : Math.max(0, rpg.NUMBERS.make - (life.day - mine.madeOn))
+  const every = rpg.benchDays({ boons: boonsOf(levels((life as Town).city)) }), wait = mine.madeOn === undefined ? 0 : Math.max(0, every - (life.day - mine.madeOn))
   const make = () => { const command: rpg.RpgCommand = { type: 'rpg/make' }; if (send(command).ok) setMade(true) }
   return <Sheet title={WORDS.bench.title} onClose={onClose}>
     {made ? <p role="status">{WORDS.bench.made}</p> : !next ? <p>{WORDS.bench.all}</p> : <>

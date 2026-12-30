@@ -1,32 +1,66 @@
-// docs/life.md. The day and its overlays share Life's one clock.
+// docs/life.md and docs/city.md. The day and its overlays share Life's one clock.
 import { useGame } from '@luismlorenzana/uma-engine/react'
-import { placeOf, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
+import { placeOf, plainName, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { DatePicker, useLife } from '@luismlorenzana/uma-life/react'
+import { CITY, dealKind, QUARTERS, stepOf, WORK_EFFECTS, type Effect, type Matter, type Project, type Quarter } from '@farm/rules/world'
 import { useRef, useState } from 'react'
-import { matterFor, streetSign, WORKS } from './projects'
+import { packId } from '../city/who'
+import { cityOf, deskMatter, KIND_WORDS, WORKS, type Ribbon, type Town } from './projects'
 import { earlyDates } from './early'
 import './town.css'
 
+/** What a finished project changes, in the day's own words: nothing on a day screen names the night (docs/world.md). */
+export const EFFECT_WORDS: Readonly<Record<Effect, string>> = { suppers: 'More suppers from the café', lamps: 'Better lamps', ways: 'Gates kept open', bench: 'Your bench, sooner', camp: 'More from the farms', cheer: 'A louder crowd' }
+const STEP_WORDS = { door: 'At your desk', vote: 'Waiting for the council', build: 'Being built', ribbon: 'Ready', open: 'Open' } as const
+
+/** A project's name: the pack's (`place/works/<quarter>/<n>`, or `place/<her>-project` for hers), or the game's plain words. */
+export const projectName = (project: Pick<Project, 'quarter' | 'rank' | 'kind' | 'her'>, named?: (id: string) => { name: string } | undefined, her?: string): string => {
+  const pack = named?.(project.rank ? `works/${project.quarter}/${project.rank}` : `${project.her}-project`)?.name
+  return pack ?? (project.rank ? WORKS[project.quarter][project.rank - 1]![0] : `${KIND_WORDS[project.kind ?? 'shop']}${her ? ` · ${her}` : ''}`)
+}
+/** Standing as five pips, half a pip a point. */
+const pips = (n: number) => '●'.repeat(Math.floor(n / 2)) + (n % 2 ? '◐' : '') + '○'.repeat(5 - Math.ceil(n / 2))
+
 export function Desk({ life }: { life: LifeState }) {
-  const { send, go } = useGame()
-  const today = life.desk?.day === life.day
-  const matter = today ? life.desk!.matter % WORKS.length : matterFor(life)
-  const [quarter, title, a, b] = WORKS[matter]!
-  const choose = (choice: 0 | 1) => {
-    const reply: LifeCommand = { type: 'life/desk', matter, choice }
-    send(reply)
-  }
+  const { send, go, place, person } = useGame()
+  const town = life as Town, city = cityOf(town), matter = deskMatter(town), answered = life.desk?.day === life.day
+  const quarterName = (quarter: Quarter) => place(packId(quarter))?.name ?? plainName(packId(quarter))
+  const herName = (id: string) => person(id)?.short ?? person(id)?.name ?? ''
+  const choose = (choice: 0 | 1) => { const reply: LifeCommand = { type: 'life/desk', matter: 0, choice }; send(reply) }
+  const cut = (project: string) => { const command: Ribbon = { type: 'life/ribbon', project }; send(command) }
+  const { title, ask, answers, see } = matterWords(matter, quarterName, herName, place)
+  const hand = city.projects.filter((one) => one.step !== 'open')
   return <section className="ue-pick fm-paper fm-desk">
     <header><button type="button" className="ue-button" onClick={() => go('home')}>Back</button><h2>Desk</h2></header>
     <article>
       <h2>{title}</h2>
-      {today ? <><p role="status">{streetSign(life, quarter) ?? (life.desk?.choice ? b : a)}</p>
-        <button className="ue-button" data-main onClick={() => go('city/' + quarter)}>See it</button></> :
-        <><p>Which should we open?</p>
-          <button className="ue-button" onClick={() => choose(0)}>{a}</button>
-          <button className="ue-button" onClick={() => choose(1)}>{b}</button></>}
+      {answered ? <><p role="status">{answers[life.desk!.choice ?? 0]!.label}</p>
+        <button className="ue-button" data-main onClick={() => go('city/' + see(life.desk!.choice ?? 0))}>See it</button></> :
+        <><p>{ask}</p>
+          {answers.map((one, i) => <button key={one.label} className="ue-button" data-do={`answer-${i}`} onClick={() => choose(i as 0 | 1)}>{one.label}{one.note && <small> · {one.note}</small>}</button>)}</>}
     </article>
+    <aside className="fm-city" aria-label="The city">
+      <ul className="fm-standing">{QUARTERS.map((quarter) => <li key={quarter}><span>{quarterName(quarter)}</span><b aria-label={`${city.standing[quarter]} of ${CITY.standing.most}`}>{pips(city.standing[quarter])}</b></li>)}</ul>
+      {hand.length > 0 && <ul className="fm-hand">{hand.map((one) => { const step = stepOf(one, life.day); return <li key={one.id}>
+        <span>{projectName(one, place, one.her && herName(one.her))}</span>
+        {step === 'ribbon' ? <button type="button" className="ue-button" data-do="ribbon" onClick={() => cut(one.id)}>Cut the ribbon</button> : <small>{STEP_WORDS[step]}</small>}
+      </li> })}</ul>}
+    </aside>
   </section>
+}
+
+/** What the desk says about today's matter, and where each answer can be seen. */
+function matterWords(matter: Matter, quarterName: (q: Quarter) => string, herName: (id: string) => string, named: (id: string) => { name: string } | undefined) {
+  if (matter.kind === 'door') {
+    const { quarter, rank } = matter.project, [, a, b] = WORKS[quarter][(rank ?? 1) - 1]!, effects = WORK_EFFECTS[quarter][(rank ?? 1) - 1]!, title = projectName(matter.project, named)
+    return { title, ask: 'Which should we open?', answers: [{ label: a, note: EFFECT_WORDS[effects[0]] }, { label: b, note: EFFECT_WORDS[effects[1]] }], see: () => quarter }
+  }
+  if (matter.kind === 'hers') {
+    const her = herName(matter.her)
+    return { title: her ? `${her} has a plan` : 'A plan of hers', ask: `${KIND_WORDS[dealKind(matter.her)]}. Where should it go?`, answers: [{ label: 'Where she wants it', note: quarterName(matter.quarter) }, { label: 'Where it’s needed', note: quarterName(matter.lowest) }], see: () => matter.quarter }
+  }
+  const [a, b] = matter.quarters
+  return { title: 'Two quarters, one request', ask: 'Who gets it?', answers: [{ label: quarterName(a), note: '' }, { label: quarterName(b), note: '' }], see: (choice: 0 | 1) => matter.quarters[choice] }
 }
 
 /** On her shift, a date can start right where you found her. A day off takes the same two parts. */

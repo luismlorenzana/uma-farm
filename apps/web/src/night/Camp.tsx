@@ -16,7 +16,9 @@ export function Camp({ night, goods, onDone }: { night: rpg.Night; goods: readon
     const reply = send({ type: 'rpg/camp', who, good })
     if (reply.ok) onDone(); else setWhy(reply.why)
   }
-  if (night.camp) return <section className="nw-rest"><h2>{W.camp.title}</h2><p className="nw-gave">{W.camp.made(W.goods[night.camp.good], cast.fighter(night.camp.who).name)}<span>{W.camp.tonight}</span></p>
+  // A camp made at this lamp, or tonight's last one when there's no more to make (docs/city.md, "Camp").
+  const made = rpg.campsOf(night).find((one) => one.street === night.street) ?? (!rpg.mayCamp(night) ? night.camp : undefined)
+  if (made) return <section className="nw-rest"><h2>{W.camp.title}</h2><p className="nw-gave">{W.camp.made(W.goods[made.good], cast.fighter(made.who).name)}<span>{W.camp.tonight}</span></p>
     <div><button type="button" className="hw-command hw-on" onClick={onDone}><span>{W.up}</span></button></div></section>
   return <section className="nw-rest nw-camp" aria-label={W.camp.title}><h2>{W.camp.title}</h2>
     <p className="nw-label">{W.camp.who}</p>

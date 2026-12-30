@@ -38,3 +38,13 @@
 .fm-house h2, .fm-house p { margin: 0; }
 .ue-root:has(.fm-offer) .ul-visit .ul-road { display: none; }
 .fm-offer { position: absolute; left: max(6em, 22%); top: max(.5em, var(--inset-top)); z-index: 4; min-height: 44px; }
+
+/* The desk (docs/city.md): today's matter, and the city beside it. */
+.fm-desk { flex-direction: row; gap: 1em; padding: 4.5em var(--edge-x, 16px) 1em; }
+.fm-desk article { max-width: 46%; }
+.fm-city { display: grid; gap: .6em; max-width: 42%; max-height: 100%; overflow: auto; padding: .8em; background: var(--ue-panel); border: 1px solid var(--ue-panel-edge, var(--ue-line)); }
+.fm-city ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .3em; }
+.fm-standing li, .fm-hand li { display: flex; justify-content: space-between; gap: .6em; align-items: center; }
+.fm-standing b { letter-spacing: .1em; white-space: nowrap; }
+.fm-hand small { opacity: .8; text-align: end; }
+.fm-ribbon { position: absolute; left: 50%; translate: -50%; bottom: calc(3.4em + var(--inset-bottom)); z-index: 3; min-height: 44px; }
