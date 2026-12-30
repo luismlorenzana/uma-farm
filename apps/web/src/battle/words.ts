@@ -133,7 +133,7 @@ export const WORDS = {
   } satisfies Record<rpg.KindId, string>,
   kinds: { called: 'Called' },
   /** A city's op on two fronts (docs/op.md). */
-  op: { title: 'Two fronts', leaders: 'The Leaders', team: 'Your team', here: 'The lantern', held: 'Held', fallen: 'Fallen back', cut: 'The way between is cut', carry: 'Carry the lantern' },
+  op: { title: 'Two fronts', leaders: 'The Leaders', team: 'Your team', here: 'The lantern', held: 'Held', fallen: 'Fallen back', cut: 'The way between is cut', carry: 'Carry the lantern', choose: 'Who holds the second front?', chooseNote: 'Up to three teams, in the order you tap them. Each holds it in turn.', begin: 'Begin', wave: (n: number, of: number) => `${n} of ${of}` },
   root: 'Root',
 } as const
 /** An idea somebody explains, once and for good. */

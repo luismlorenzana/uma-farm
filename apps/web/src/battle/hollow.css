@@ -235,3 +235,7 @@ button.hw-lantern[data-usable] > svg { filter: drop-shadow(0 0 1em rgb(255 200 1
 .hw-foe-art { position: absolute; left: 0; top: 0; height: var(--tall, 8em); width: calc(var(--tall, 8em) * .7); margin-left: calc(var(--tall, 8em) * -.35); pointer-events: none; transform-origin: 50% 100%; transition: transform .2s, filter .2s; }
 .hw-foe-art > *, .hw-foe-art img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
 .hw-foe-art[data-down] { transform: rotate(-9deg) translateY(4%); filter: brightness(.7); }
+/* Who holds an op's second front (docs/op.md): the teams, in the order tapped. */
+.hw-teams ol { list-style: none; margin: 0; padding: 0; display: grid; gap: .4em; }
+.hw-teams ol .hw-command { width: 100%; justify-content: space-between; min-height: 44px; }
+.hw-teams ol .hw-command[aria-pressed=true] { outline: 2px solid currentColor; }

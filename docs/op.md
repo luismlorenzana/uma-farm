@@ -37,8 +37,8 @@ any chapter's do. Its `road` fight is an ordinary one in the Hollow, and its `ob
 No fight seats more than five a side, and each front has its own five and its own result (`games/farm/power.md`).
 
 **Which team.** Of the city's teams whose party chat you've had, the one with the most women free of the first front holds
-the second, the pack's first on a tie. In the M3 game that's usually your first team, without its Leader, so four of them.
-Choosing between teams yourself comes with the canon's three teams on the second front ([planned](#the-second-front-held-by-three-teams)). **With nobody free,** the op is the first
+the second, the pack's first on a tie. In the M3 game that's usually your first team, without its Leader, so four of them. With
+more than one, up to three hold it in turn, in the order you choose ([three teams](#the-second-front-held-by-three-teams)). **With nobody free,** the op is the first
 front alone: the Leaders and her, as any chapter's named fight.
 
 ## How they link
@@ -82,9 +82,9 @@ front could too.
 
 ### The second front, held by three teams
 
-> [#372](https://github.com/luismlorenzana/uma-farm/issues/372), from the canon's `games/farm/power.md` ("Five a side, and
-> fronts": "three more teams holding the second") and `games/farm/homes.md` (the op). Until it's built, one team holds it, as
-> above.
+> **Built** in [#372](https://github.com/luismlorenzana/uma-farm/issues/372), from the canon's `games/farm/power.md` ("Five a side,
+> and fronts": "three more teams holding the second") and `games/farm/homes.md` (the op). The rules are `beginOp`'s later waves and
+> `stepIn` in `packages/rules/battle/op.ts`; the choosing is `TeamChooser` in `apps/web/src/battle/StoryBattle.tsx`.
 
 | | The rule |
 |---|---|
@@ -94,15 +94,23 @@ front could too.
 | **The route** | Cut only while the wave you're on is lost. Winning it back, or the next team stepping in, opens it again. Once every team's wave is lost, the front is lost, as now |
 | **Won** | Every wave won. Its teams fought; each one's Spark is spent as for an ordinary fight |
 
-The model's starting point, for the packet's tests: with three teams, a careful player who holds the second front first still wins
-at least two ops in three, and choosing the order (the team whose colours answer her hollowborn first) moves it more than having
-more teams does.
+- **Choosing:** with more than one team free, a card before the op lists them, the most free first, with the first three already
+  in order. Tap a team to take it out or put it back at the end; **Begin** starts the op. With one, there's no card.
+- **On the screen:** the bar at the top right says which wave the second front is on (`2 of 3`), and its title names whoever's
+  holding it now.
+- **Trying again:** a wave lost can be tried again on the Light that's left, as a lone second front always could; putting it away
+  instead lets the next team step in. The whole op lost starts every wave again.
+- **What Life hears:** everybody in every wave fought, each one's Spark spent as for an ordinary fight.
+
+`op.test.ts` holds it: a wave a team, at most three; a foe sent home taking a third as much with three waves; the next team
+stepping in on a won or a lost wave, with the way through open again; the lantern carried back after the last; and a careful player
+who holds the second front first still winning at least eight ops in twelve with three teams.
 
 ## Cheap to change
 
 | To change | Where |
 |---|---|
-| How much a foe sent home takes off her mask | `NUMBERS.op.home` in `packages/rules/battle/numbers.ts` |
+| How much a foe sent home takes off her mask | `NUMBERS.op.home` in `packages/rules/battle/numbers.ts`, shared out over the waves (`wavesOf`) |
 | Whether a crack knocks the other front down | `NUMBERS.op.crack` |
 | The op's Light | `NUMBERS.op.light` |
 | What the second front faces | `NUMBERS.op.second`, an encounter's name |
