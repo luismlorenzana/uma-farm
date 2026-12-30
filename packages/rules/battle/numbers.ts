@@ -176,3 +176,7 @@ export const LEADS = {
 export const HERS = { storm: 0.8, flame: 1.4, radiance: 1.5, thorn: 6, footing: 8, hungry: 3, company: 3 } as const
 /** What a lost thing does besides hitting: Breath a sapper takes and how softly it hits, and what a mender gives. */
 export const PLANS = { sap: { breath: 5, hit: 0.6 }, mend: 16, shelter: 0.5 } as const
+/** What a kind's habit does, for the ones with a number (docs/foes.md, "The kinds"): how much harder each move in time, for at
+ * most how many; the Light a drain takes each move; how much harder on whoever it's called; each half of a hit that spreads;
+ * and how long what it leaves on somebody lasts. */
+export const KIND_HABITS = { rhythm: 0.1, beats: 4, drain: 2, calls: 1.5, spreads: 0.6, turns: 2 } as const

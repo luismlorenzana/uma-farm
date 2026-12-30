@@ -120,7 +120,7 @@ export function meet(night: Night, foe: string, how: Meeting, at: Spot): { night
   const now = night.light.now - (how === 'flash' ? N.flash : how === 'caught' ? N.caught : 0), light = { ...night.light, now: Math.max(1, now) }
   return {
     night: { ...night, at, light, meeting: { foe, how } },
-    order: { ...night.order, heroes: camped(night), encounter: heart ? 'masks' : one!.fight, seed: heart ? night.order.seed : one!.seed, panes: night.panes, light, carried: night.team, ...(how !== 'met' && !heart && { start: how }) },
+    order: { ...night.order, heroes: camped(night), encounter: heart ? 'masks' : one!.fight, region: night.region ?? 'well', seed: heart ? night.order.seed : one!.seed, panes: night.panes, light, carried: night.team, ...(how !== 'met' && !heart && { start: how }) },
   }
 }
 /** After a fight, won or lost, back on the street. */

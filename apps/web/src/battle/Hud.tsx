@@ -14,9 +14,10 @@ export type Pick = 'strike' | rpg.Skill | 'duo' | 'guard'
 
 /** What a foe's called: her name, or the thing it was. */
 export function useNames() {
-  const { cast } = useTable()
+  const { cast, lines } = useTable()
   return {
-    foe: (foe: rpg.Foe, all: readonly rpg.Foe[] = []) => (foe.plan === 'root' ? WORDS.root : cast.rival(foe.slot ?? all.find((one) => one.id === foe.id.split('~')[0])?.slot)?.name ?? WORDS.thing[foe.thing]),
+    // A lost thing of a kind goes by the pack's name for its kind (docs/foes.md, "The kinds"), or by what it was.
+    foe: (foe: rpg.Foe, all: readonly rpg.Foe[] = []) => (foe.plan === 'root' ? WORDS.root : cast.rival(foe.slot ?? all.find((one) => one.id === foe.id.split('~')[0])?.slot)?.name ?? (foe.kind && lines.named(foe.kind)) ?? WORDS.thing[foe.thing]),
     her: (id: string) => cast.fighter(id).name,
   }
 }
@@ -38,7 +39,7 @@ export function FoeTag({ foe, aside, target, view, onTap }: { foe: rpg.Foe; asid
   const prey = view.heroes.find((hero) => hero.id === like.aim), bolt = like.masks?.[like.mask]?.rule === 'storm' && like.bolt, opens = like.trouble ? rpg.TROUBLES[like.trouble].opens : null, root = foe.plan === 'root'
   const looking = root || like.dazzled || not ? null : hidden.aim ? W.unseen : bolt ? WORDS.coven.bolt : `${W.aimed} ${prey ? names.her(prey.id) : W.lantern.toLowerCase()}`
   return <div data-at={foe.id} className="hw-tag" data-shut={like.wary || undefined} data-down={like.dazzled || undefined} data-swing={like.swinging || undefined} data-aside={aside || undefined} data-boss={like.masks ? '' : undefined} data-root={root || undefined} data-not={not || undefined} data-heat={like.heat || undefined}>
-    <button type="button" disabled={!target} onClick={onTap} data-foe={foe.id} data-about={[like.wary ? WORDS.about.shut : WORDS.about.foe, like.trouble && `${WORDS.trouble[like.trouble][1]} ${WORDS.opens[opens!]}`, looking && `${looking}.`].filter(Boolean).join(' ')}
+    <button type="button" disabled={!target} onClick={onTap} data-foe={foe.id} data-about={[like.wary ? WORDS.about.shut : WORDS.about.foe, like.kind && WORDS.habits[like.kind], like.trouble && `${WORDS.trouble[like.trouble][1]} ${WORDS.opens[opens!]}`, looking && `${looking}.`].filter(Boolean).join(' ')}
       aria-label={[name, glass.name, !hidden.health && `${like.health} of ${like.most}`, like.dazzled && W.dazzled, like.swinging && W.going, looking].filter(Boolean).join(', ')}>
       {like.masks && like.masks.length > 1 && !hidden.which && !not && <b className="hw-name">{name}</b>}
       {!not && <Half element={like.element} side="right" shut={like.wary} />}

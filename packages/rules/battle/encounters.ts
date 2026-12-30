@@ -1,8 +1,10 @@
 import { refuse } from './contracts'
-import { ELEMENTS, OPPOSITE, type Element, type Part, type Twist } from './elements'
+import { ELEMENTS, OPPOSITE, type Element, type Mood, type Part, type Twist } from './elements'
 import { elementOf, type Pane } from './glass'
 import { leadFoe, type How, type Lead } from './covens'
+import { KINDS, type KindHabit, type KindId } from './kinds'
 import { FIRST_FIGHT, FIVE_FIGHT, LEADS, NIGHT, STREET_FIGHTS } from './numbers'
+import { REGIONS, type RegionId } from './regions'
 
 /** What a foe does with its turn (docs/foes.md). A nipper hits something each time. A swinger takes one turn to swing back at the
  * lantern, in plain sight, and lands it on the next. A sapper hits softly and takes Breath, a shelter stands in front of the
@@ -26,6 +28,10 @@ export interface FoeSpec {
   slot?: string
   /** Moves a round. */
   turns?: 2
+  /** A lost thing's kind, its habit, and its mood for asking (docs/foes.md, "The kinds"). */
+  kind?: KindId
+  habit?: KindHabit
+  mood?: Mood
   masks?: Mask[]
   twist?: Twist
 }
@@ -40,17 +46,34 @@ export interface Encounter {
 /** Who can answer this foe: whoever has that part, or a pane in your lantern that nobody's own colour covers. */
 type Answers = Part | 'glass' | 'more-glass'
 type Seat = 'small' | 'hunter' | 'big'
-/** What's in each ordinary fight, by where it stands (HR33: never one alone). A foe takes its colour from who's meant to answer
- * it, so a fight is the same puzzle for any five of the 200. */
-const STREET: Record<string, readonly (readonly [Seat, 'umbrella' | 'suitcase' | 'clock', Answers, Plan])[]> = {
+type Thing = 'umbrella' | 'suitcase' | 'clock'
+/** What's in each ordinary fight, by where it stands (HR33: never one alone): its seat, how strong it is, what it is when it's
+ * plain, who's meant to answer it, and whether it has to go for the lantern. A foe takes its colour from who's meant to answer
+ * it, so a fight is the same puzzle for any five of the 200. Out on a region's streets, its kinds fill the seats (docs/foes.md,
+ * "The kinds"). A story's own fights stay plain: they teach one thing at a time (HR32). */
+const STREET: Record<string, readonly (readonly [Seat, keyof typeof STREET_FIGHTS, Thing, Answers, 'swing'?])[]> = {
   /** Your five can answer all three: it's about the order. */
-  chain: [['small', 'umbrella', 'trickster', 'nip'], ['hunter', 'clock', 'striker', 'nip'], ['big', 'umbrella', 'guard', 'nip']],
+  chain: [['small', 'small', 'umbrella', 'trickster'], ['hunter', 'hunter', 'clock', 'striker'], ['big', 'small', 'umbrella', 'guard']],
   /** Two of them, and quick. */
-  quick: [['small', 'umbrella', 'blaster', 'nip'], ['hunter', 'clock', 'guard', 'nip']],
-  /** Nobody has the suitcase's opposite. Your glass does. */
-  glass: [['small', 'umbrella', 'striker', 'nip'], ['hunter', 'clock', 'support', 'nip'], ['big', 'suitcase', 'glass', 'swing']],
+  quick: [['small', 'small', 'umbrella', 'blaster'], ['hunter', 'hunter', 'clock', 'guard']],
+  /** Nobody has the big one's opposite. Your glass does. */
+  glass: [['small', 'small', 'umbrella', 'striker'], ['hunter', 'hunter', 'clock', 'support'], ['big', 'big', 'suitcase', 'glass', 'swing']],
   /** Two that go for the lantern. */
-  hunt: [['small', 'suitcase', 'trickster', 'swing'], ['big', 'suitcase', 'more-glass', 'swing']],
+  hunt: [['small', 'big', 'suitcase', 'trickster', 'swing'], ['big', 'big', 'suitcase', 'more-glass', 'swing']],
+}
+/** The street fights' names. */
+export const STREET_FIGHT_IDS = Object.keys(STREET)
+const mixed = (seed: number) => (Math.imul((seed ^ 0x5bd1e995) >>> 0, 0x9e3779b1) >>> 0) / 4294967296
+/** Which of the region's kinds sits in each seat tonight: round the region's list from a place the seed picks, a swinger where
+ * the seat has to go for the lantern and the region has one, and a pair's other half beside it. */
+export function kindsFor(id: string, region: RegionId = 'well', seed = 1): KindId[] {
+  const seats = STREET[id] ?? [], kinds = REGIONS[region].kinds, swingers = kinds.filter(kind => KINDS[kind].plan === 'swing'), start = Math.floor(mixed(seed) * kinds.length)
+  const chosen: KindId[] = []
+  seats.forEach((seat, i) => {
+    const before = chosen[i - 1], from = seat[4] && swingers.length ? swingers : kinds
+    chosen.push(before && KINDS[before].habit === 'pairs' && !seat[4] && chosen.filter(one => one === before).length < 2 ? before : from[(start + i) % from.length]!)
+  })
+  return chosen
 }
 /** Who's going down, as far as the foes' colours care. */
 export interface Going { heroes: readonly { element: Element; part: Part }[]; panes: readonly Pane[] }
@@ -61,8 +84,9 @@ export function answeredBy({ heroes, panes }: Going, who: Answers): Element {
   const nobodys = (element: Element) => !heroes.some(one => one.element === element), glass = [...new Set(panes.map(elementOf))].filter(nobodys), other = ELEMENTS.filter(nobodys)
   return OPPOSITE[(who === 'more-glass' ? glass.at(-1) : glass[0]) ?? other[0] ?? heroes[0]!.element]
 }
-/** An encounter by its id. `first` takes the opposite of whatever colour she has, so any Heroine can open the game. */
-export function encounter(id: string, going: Going, leads: readonly Lead[] = []): Encounter {
+/** An encounter by its id. `first` takes the opposite of whatever colour she has, so any Heroine can open the game. A street's
+ * fight takes its kinds from the region it's in, by the fight's seed. */
+export function encounter(id: string, going: Going, leads: readonly Lead[] = [], where: { region?: RegionId | undefined; seed?: number } = {}): Encounter {
   if (leads.length) return { id, light: LEADS.light, foes: leads.flatMap((lead, seat) => leadFoe(lead, going, seat, leads.length > 1)) }
   const of = (who: Answers) => answeredBy(going, who)
   if (id === 'first') {
@@ -81,7 +105,14 @@ export function encounter(id: string, going: Going, leads: readonly Lead[] = [])
     ] }
   }
   const street = STREET[id]
-  if (street) return { id, light: NIGHT.light, foes: street.map(([seat, thing, who, plan]) => ({ id: seat, thing, element: of(who), plan, ...STREET_FIGHTS[plan === 'swing' ? 'big' : thing === 'clock' ? 'hunter' : 'small'] })) }
+  if (street) {
+    if (!where.region) return { id, light: NIGHT.light, foes: street.map(([seat, size, thing, who, swing]) => ({ id: seat, thing, element: of(who), plan: swing ?? 'nip', ...STREET_FIGHTS[size] })) }
+    const kinds = kindsFor(id, where.region, where.seed)
+    return { id, light: NIGHT.light, foes: street.map(([seat, size, , who, swing], i) => {
+      const kind = kinds[i]!, { plan, habit, mood, thing } = KINDS[kind]
+      return { id: seat, thing, kind, habit, mood, element: of(who), plan: swing ?? plan, ...STREET_FIGHTS[size] }
+    }) }
+  }
   if (id === 'masks') {
     // A Storm Herald, for a night with nobody else at its heart.
     const { slot: _, ...herald } = leadFoe({ slot: '', coven: 'storm', rank: 'herald' }, going, 0)[0]!

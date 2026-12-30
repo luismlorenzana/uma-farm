@@ -825,7 +825,8 @@ she answers when you turn her down.
 
 **Asking** (HR20). When they're all down, **Talk to one** sits beside Full Bloom, once a fight. It steps out in front, says one
 thing, and you have three answers: kind, cheeky or practical. What it says is the clue to its mood, and the mood's name is
-stamped on it afterwards, right or wrong. If whoever holds the light is your friend, she nods at the answer she'd try. It comes
+stamped on it afterwards, right or wrong. Out on the streets each kind of lost thing has its own mood
+([the foes' page](../foes.md#the-kinds)), so a kind you've met before is one you can read. If whoever holds the light is your friend, she nods at the answer she'd try. It comes
 up after your third Full Bloom, when one of them speaks first.
 
 It's a real choice against a Full Bloom, on 150 nights each with no bonds:
@@ -833,9 +834,9 @@ It's a real choice against a Full Bloom, on 150 nights each with no bonds:
 <!-- sim: talking -->
 | When they're all down, playing carefully | Reach the square | Light on arrival | Beat the Herald, once there |
 |---|---|---|---|
-| **Always strike together** | Always | 74 | 65% |
-| **Always talk, and guess** | 88% | 49 | 50% |
-| **Always talk, and read them right** | Always | 97 | 80% |
+| **Always strike together** | Always | 83 | 69% |
+| **Always talk, and guess** | 99% | 73 | 66% |
+| **Always talk, and read them right** | Always | 99 | 82% |
 
 **How she fights, on her page.** Its Battle tab has her element, her way of fighting and her part, her flourish, what fills her
 Colour, and her petals, which you can turn over at home. It's empty until you've been down there with her.
@@ -844,7 +845,8 @@ Colour, and her petals, which you can turn over at home. It's empty until you've
 ([the night's page](../night.md), [#280](https://github.com/luismlorenzana/uma-farm/issues/280)). It's in any of the seven regions (HR4,
 [#348](https://github.com/luismlorenzana/uma-farm/issues/348)): the well's, or a city's mirror from that city's trip. In the
 well's you walk three streets with all five behind you: the market row, the tram
-bend and the café mile. Each has two lost things out on their beats, something from tonight's list lying about, and a lamp at
+bend and the café mile. Each has two lost things out on their beats, of the region's own kinds
+([#349](https://github.com/luismlorenzana/uma-farm/issues/349)), something from tonight's list lying about, and a lamp at
 the end, which you can't walk past. The Herald waits in the square after them.
 
 - **The lantern, up or down.** Down, you see three steps and they notice you from two. Up, you see seven, and what's hidden:
@@ -869,11 +871,11 @@ the end, which you can't walk past. The Herald waits in the square after them.
 | On Normal, 150 nights each, by a simple player in code | Reach the square | Light on arrival | Beat the Herald, once there |
 |---|---|---|---|
 | **Only striking** | Never | | |
-| **Your five's own colours, no passing or glass** | 40% | 29 of 100 | Never |
-| **Caught from behind four times in ten**, playing carefully | 93% | 36 | 34% |
-| **Meeting them head on**, playing carefully | Always | 74 | 65% |
-| **The same, after working late** | Always | 74 | 94% |
-| **Flashing half of them**, playing carefully | Always | 88 | 80% |
+| **Your five's own colours, no passing or glass** | 79% | 32 of 100 | Never |
+| **Caught from behind four times in ten**, playing carefully | Always | 55 | 47% |
+| **Meeting them head on**, playing carefully | Always | 83 | 69% |
+| **The same, after working late** | Always | 83 | 95% |
+| **Flashing half of them**, playing carefully | Always | 92 | 73% |
 | **Meeting them head on, after supper for six** | Always | 98 | Always |
 
 **Every kind of Heroine.** Forty made-up teams of five, 200 women with every choice drawn at random, stand in for the cast until
@@ -906,7 +908,6 @@ a foe going home, a crowd, a jumping trouble. The second sides ask for more thou
 |---|---|
 | Whether you noticed by day what a coven woman lost. Until Life says so, that answer to her offer isn't there | [#276](https://github.com/luismlorenzana/uma-farm/issues/276) |
 | The 200 sheets | The story lane, [#293](https://github.com/luismlorenzana/uma-farm/issues/293), for the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) |
-| Each region's own kinds of lost thing | [#349](https://github.com/luismlorenzana/uma-farm/issues/349) |
 | Each city's mirror held by its own two covens, and each coven's half with its rule in the streets (HR4) | [#350](https://github.com/luismlorenzana/uma-farm/issues/350) |
 | The lantern's rank across the regions, tuned over a whole campaign | [#351](https://github.com/luismlorenzana/uma-farm/issues/351) |
 | The foes' art in a fight | [#352](https://github.com/luismlorenzana/uma-farm/issues/352) |

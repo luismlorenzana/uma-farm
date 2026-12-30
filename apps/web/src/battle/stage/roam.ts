@@ -54,7 +54,7 @@ export class Roam {
     this.walker.set(night.at[0], 0, night.at[1])
     for (const out of tonight.out) {
       if (night.clear.includes(night.street + ':' + out.id)) continue
-      const first = rpg.encounter(out.fight, { heroes: night.order.heroes, panes: night.panes }).foes.at(-1)!, thing = first.thing as 'umbrella', glass = GLASS[first.element]
+      const first = rpg.encounter(out.fight, { heroes: night.order.heroes, panes: night.panes }, [], { region: night.region ?? 'well', seed: out.seed }).foes.at(-1)!, thing = first.thing as 'umbrella', glass = GLASS[first.element]
       const figure = new Figure((g: CanvasRenderingContext2D, pose: ThingPose) => drawThing(g, thing, glass.hue, glass.shape, pose), [THING_POSES.ready, THING_POSES.ready], soft, 1.95, first.thing === 'suitcase' ? 1.15 : 0.95)
       const wide = Math.acos(N.cone), cone = new Mesh(new CircleGeometry(1, 28, -wide, wide * 2), new MeshBasicMaterial({ color: PAPER, transparent: true, opacity: 0, depthWrite: false }))
       cone.rotation.order = 'YXZ'; cone.rotation.x = -Math.PI / 2; cone.position.y = 0.05

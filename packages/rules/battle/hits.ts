@@ -4,7 +4,7 @@ import { DROP_OF, TROUBLES, troubleOf, type Element, type Flourish, type Habit }
 import { counted, inLight, openness, putOn, unlock } from './covens'
 import { cutOf, elementOf } from './glass'
 import { fits, flair, has, isOpen, keeps, liftsOf, powerOf, put, roll, spend, standing, taking, together, type Blow, type Fight, type Foe, type Hero } from './fight'
-import { HERS, LEADS, NUMBERS as N, PLANS } from './numbers'
+import { HERS, KIND_HABITS as HABITS, LEADS, NUMBERS as N, PLANS } from './numbers'
 
 const F = N.flourish
 
@@ -64,6 +64,8 @@ export function land(fight: Fight, hero: Hero, foe: Foe, times: number, how: Blo
     if (foe.swinging) fight.moments.push({ kind: 'saved-lantern', by: hero.id, foe: foe.thing })
     foe.swinging = false; foe.covers = null
     if (foe.masks?.[foe.mask]?.rule === 'steel') unlock(fight)
+    // They come in twos: knock one down, and the other's Bright (docs/foes.md, "The kinds").
+    if (foe.habit === 'pairs') for (const other of standing(fight.foes)) if (other !== foe && other.habit === 'pairs') put(fight, foe.id, other, 'bright', HABITS.turns)
   }
   if (down && !extra) {
     fill(fight, hero, 'weak')

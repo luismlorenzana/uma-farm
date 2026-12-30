@@ -8,7 +8,7 @@ import {
 } from 'three'
 import { drawHeroine, drawThing, POSES, THING_POSES, type Pose, type ThingPose } from '../art/paper'
 import { rivalLook, type Fighter, type Rival } from '../cast'
-import { AMBER, GLASS, HIT } from '../theme'
+import { AMBER, DANGER, GLASS, HIT } from '../theme'
 import { Figure, type Moods } from './figure'
 import { foeSpots, heroSpots, LANTERN, type Spot } from './spots'
 import { Roam, type RoamEvents } from './roam'
@@ -371,6 +371,8 @@ export class Arena implements FightStage {
       }
       case 'popped': { const foe = this.at(event.who); land(); this.burst(this.chest(foe), '#c9c7cc', 18, 1); foe.root.visible = false; return this.wait(200) }
       case 'root': { const foe = now.foes.find(one => one.id === event.who); if (foe) { const one = this.enter({ ...foe, health: foe.most, dazzled: false, wary: false }, foeSpots(now.foes, false).get(foe.id) ?? [2.6, 2]); land(); this.burst(this.chest(one.figure), GLASS.thorn.hue, 12, 0.6) } else land(); return this.wait(220) }
+      case 'drain': { land(); this.burst(this.light.position.clone(), '#8b888f', 10, 0.6); return this.wait(180) }
+      case 'called': { const { figure } = this.hero(event.at); land(); this.burst(this.chest(figure), DANGER, 10, 0.6); return this.wait(200) }
       case 'heat': case 'mended': case 'footing': case 'spite': case 'gust': case 'sly': case 'shelter': {
         const foe = this.at(event.who); land(); this.burst(this.chest(foe), event.is === 'heat' ? GLASS.flame.hue : event.is === 'mended' ? '#d9ffe9' : '#c9c7cc', 10, 0.6)
         return this.wait(200)

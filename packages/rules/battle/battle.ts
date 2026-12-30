@@ -19,7 +19,7 @@ export const gapOf = (rank: number, depth: number) => { const { step, gap } = N.
 /** Everybody in their places, before anyone has moved. */
 export function lineUp(order: Order): Fight {
   if (!order.heroes.length || order.heroes.length > 5) return refuse('One to five Heroines go down together.')
-  const { light, foes, id, gentle = false } = encounter(order.encounter, { heroes: order.heroes, panes: order.panes ?? [] }, order.leads), setting = DIFFICULTY[order.difficulty ?? 'normal'], most = Math.round(light * setting.light)
+  const { light, foes, id, gentle = false } = encounter(order.encounter, { heroes: order.heroes, panes: order.panes ?? [] }, order.leads, { region: order.region, seed: order.seed }), setting = DIFFICULTY[order.difficulty ?? 'normal'], most = Math.round(light * setting.light)
   const rank = order.rank ?? 1, gap = gapOf(rank, order.depth ?? rank), scale = { foeHealth: setting.foeHealth * gap, foePower: setting.foePower * gap }
   return {
     encounter: id, gentle, rank, gap, seed: order.seed, rolls: 0, round: 0, light: order.light ? { ...order.light } : { now: most, most }, lantern: { used: false, drawn: false, free: false },
@@ -32,7 +32,7 @@ export function lineUp(order: Order): Fight {
     foes: foes.map((foe, i) => {
       const strong = (power: number) => Math.round(power * scale.foePower), health = Math.round(foe.health * scale.foeHealth)
       const masks = foe.masks?.map(mask => ({ ...mask, health: Math.round(mask.health * scale.foeHealth), power: strong(mask.power), bolt: strong(mask.bolt) }))
-      return { ...foe, health, most: health, power: strong(foe.power), ...(masks && { masks }), dazzled: false, wary: false, startled: order.start === 'flash', swinging: false, aim: 'lantern', mood: moodOf(order.seed, i), mask: 0, bolt: true, states: {}, trouble: null, by: null, troubled: 0, spotted: null, stung: false, moves: 0, heat: 0, footing: false, sly: false, covers: null }
+      return { ...foe, health, most: health, power: strong(foe.power), ...(masks && { masks }), dazzled: false, wary: false, startled: order.start === 'flash', swinging: false, aim: 'lantern', mood: foe.mood ?? moodOf(order.seed, i), mask: 0, bolt: true, states: {}, trouble: null, by: null, troubled: 0, spotted: null, stung: false, moves: 0, heat: 0, footing: false, sly: false, covers: null }
     }),
     line: [], turn: null, again: false, offer: false, asking: null, asked: false, deal: null, dealer: null, locked: [], spot: null, ebb: false, lastDid: null, noticed: order.noticed ?? false, marked: null, chain: { count: 0, held: [] }, over: null, tally: { colours: 0, blows: 0, wasted: 0, passes: 0, shines: 0, bolts: 0 }, moments: [], events: [],
   }

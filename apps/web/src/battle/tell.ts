@@ -70,7 +70,7 @@ export function tell(event: rpg.FightEvent, seen: rpg.Fight, said: Said, { lines
     case 'keepsake': pop(event.who, WORDS.keepsake[event.which], 'word'); break
     case 'warm': hear('heal'); for (const one of rpg.standing(seen.heroes)) pop(one.id, '+', 'good'); break
     case 'state': hear(rpg.isLift(event.state) ? 'lift' : 'drop'); if (event.turns) pop(event.at, WORDS.state[event.state][0], 'word'); break
-    case 'spoke': pop(event.who, W.moods[event.mood], event.well ? 'word' : 'loss'); if (!event.well) speak(event.who, lines.takes(event.mood, false)); break
+    case 'spoke': pop(event.who, W.moods[event.mood], event.well ? 'word' : 'loss'); if (!event.well) speak(event.who, lines.takes(event.mood, false, seen.foes.find((one) => one.id === event.who)?.kind)); break
     case 'thanks': if (event.pick === 'light') pop('lantern', `+${rpg.NUMBERS.ask.light}`, 'good'); break
     case 'mask': hear('mask.crack'); pop(event.who, String(event.amount), 'weak'); break
     case 'offered': hear('offer'); break
@@ -130,5 +130,8 @@ export function tell(event: rpg.FightEvent, seen: rpg.Fight, said: Said, { lines
     case 'sly': pop(event.who, W2.sly, 'loss'); break
     case 'sapped': if (event.amount) pop(event.who, W2.sapped, 'loss'); break
     case 'shelter': pop(event.who, W2.shelter, 'word'); break
+    // A kind's habit (docs/foes.md, "The kinds").
+    case 'drain': hear('lantern.hit'); pop('lantern', `−${event.amount}`, 'loss'); break
+    case 'called': pop(event.at, WORDS.kinds.called, 'loss'); break
   }
 }

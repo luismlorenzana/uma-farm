@@ -130,8 +130,9 @@ what's in them changing from night to night. Every night before this was the hom
 - **A city's op is fought in its own mirror:** the street behind its fights is dressed as that region, and both fronts are at
   that region's rank ([the op's page](op.md)).
 - **Who holds a heart** is still the rules' own coven woman, as in the home crossing's, until
-  [#350](https://github.com/luismlorenzana/uma-farm/issues/350) gives each mirror its own covens. The street fights are still the
-  four the home crossing's has, until [#349](https://github.com/luismlorenzana/uma-farm/issues/349) gives each region its own kinds.
+  [#350](https://github.com/luismlorenzana/uma-farm/issues/350) gives each mirror its own covens.
+- **Its lost things** are its own kinds, three or four to a region, on the four shapes of street fight
+  ([the foes' page](foes.md#the-kinds), [#349](https://github.com/luismlorenzana/uma-farm/issues/349)).
 - **The deep** is built and tested, and nothing opens it yet: the story does, in slice 3.
 
 ### Places' names

@@ -1,6 +1,6 @@
 // What people say in a fight, from the pack, read once as it opens. A line the pack hasn't got is `words.ts`'s plain one, or
 // nothing at all. The ids are in docs/rpg/definition.md, "What people say".
-import type { Answer, Mood, whatHappened } from '@farm/rules/battle'
+import { KIND_IDS, type Answer, type KindId, type Mood, type whatHappened } from '@farm/rules/battle'
 import type { Library } from '@luismlorenzana/uma-engine'
 import { WORDS, type Idea } from './words'
 
@@ -19,11 +19,13 @@ export interface Lines {
   /** An idea, the first time it matters. */
   teaches(id: string, idea: Idea): string
   rival(slot: string | undefined, says: RivalSays): string | undefined
-  /** What a lost thing says once it's on the floor, and what you can say back. */
-  asks(mood: Mood, thing: 'umbrella' | 'suitcase' | 'clock'): string
-  answers(mood: Mood): Record<Answer, string>
+  /** What a lost thing says once it's on the floor, and what you can say back: its kind's lines, else its mood's. */
+  asks(mood: Mood, thing: 'umbrella' | 'suitcase' | 'clock', kind?: KindId): string
+  answers(mood: Mood, kind?: KindId): Record<Answer, string>
   /** How it takes your answer. */
-  takes(mood: Mood, well: boolean): string
+  takes(mood: Mood, well: boolean, kind?: KindId): string
+  /** What a kind of lost thing is called, when the pack says (`thing/<kind>/name`). */
+  named(kind: KindId): string | undefined
   /** What somebody saw go wrong. */
   hint(what: ReturnType<typeof whatHappened>): string
 }
@@ -49,6 +51,8 @@ export async function readLines(library: Library, ids: readonly string[], slots:
     ...ids.flatMap((id) => (Object.keys(WORDS.says) as Idea[]).map((idea) => one(`heroine/${id}/battle/teach/${idea}`))),
     ...slots.flatMap((slot) => RIVAL.map((says) => all(`foe/${slot}/${says}`))),
     ...(ids.length > 1 ? (['proud', 'shy', 'cross', 'wistful'] as const).flatMap((mood) => ['ask', ...Object.values(ANSWERS), 'well', 'badly'].map((what) => all(`thing/${mood}/${what}`))) : []),
+    // Each kind's own, and its name (docs/foes.md, "The kinds").
+    ...(ids.length > 1 ? KIND_IDS.flatMap((kind) => [...['ask', ...Object.values(ANSWERS), 'well', 'badly'].map((what) => all(`thing/${kind}/${what}`)), one(`thing/${kind}/name`)]) : []),
     ...(Object.keys(WORDS.lost.hint) as (keyof typeof WORDS.lost.hint)[]).map((what) => all(`hint/${what}`)),
   ])
   const turns = new Map<string, number>()
@@ -61,9 +65,13 @@ export async function readLines(library: Library, ids: readonly string[], slots:
     first: (id, which) => (which === 'first-hint' ? found.get(`heroine/${id}/battle/${which}`)?.[0] : plain(found.get(`heroine/${id}/battle/${which}`)?.[0])),
     teaches: (id, idea) => plain(found.get(`heroine/${id}/battle/teach/${idea}`)?.[0]) ?? WORDS.says[idea],
     rival: (slot, says) => (slot ? next(`foe/${slot}/${says}`) : undefined),
-    asks: (mood, thing) => next(`thing/${mood}/ask`) ?? WORDS.ask[mood][thing],
-    answers: (mood) => ({ kind: next(`thing/${mood}/kind`) ?? WORDS.ask[mood].kind, cheeky: next(`thing/${mood}/cheeky`) ?? WORDS.ask[mood].cheeky, plain: next(`thing/${mood}/practical`) ?? WORDS.ask[mood].plain }),
-    takes: (mood, well) => next(`thing/${mood}/${well ? 'well' : 'badly'}`) ?? WORDS.ask[mood][well ? 'well' : 'badly'],
+    asks: (mood, thing, kind) => (kind && next(`thing/${kind}/ask`)) || next(`thing/${mood}/ask`) || WORDS.ask[mood][thing],
+    answers: (mood, kind) => {
+      const say = (what: string, plain: string) => (kind && next(`thing/${kind}/${what}`)) || next(`thing/${mood}/${what}`) || plain
+      return { kind: say('kind', WORDS.ask[mood].kind), cheeky: say('cheeky', WORDS.ask[mood].cheeky), plain: say('practical', WORDS.ask[mood].plain) }
+    },
+    takes: (mood, well, kind) => { const what = well ? 'well' : 'badly'; return (kind && next(`thing/${kind}/${what}`)) || next(`thing/${mood}/${what}`) || WORDS.ask[mood][what] },
+    named: (kind) => plain(found.get(`thing/${kind}/name`)?.[0]),
     hint: (what) => starred(`hint/${what}`) ?? WORDS.lost.hint[what],
   }
 }
@@ -75,5 +83,5 @@ const narrated = (piece: { data: { steps: readonly object[] } } | undefined): st
 /** With no pack: only the words the game has itself. */
 export const NO_LINES: Lines = {
   hers: () => undefined, first: () => undefined, rival: () => undefined, teaches: (_id, idea) => WORDS.says[idea], takes: (mood, well) => WORDS.ask[mood][well ? 'well' : 'badly'], hint: (what) => WORDS.lost.hint[what],
-  asks: (mood, thing) => WORDS.ask[mood][thing], answers: (mood) => ({ kind: WORDS.ask[mood].kind, cheeky: WORDS.ask[mood].cheeky, plain: WORDS.ask[mood].plain }),
+  asks: (mood, thing) => WORDS.ask[mood][thing], answers: (mood) => ({ kind: WORDS.ask[mood].kind, cheeky: WORDS.ask[mood].cheeky, plain: WORDS.ask[mood].plain }), named: () => undefined,
 }
