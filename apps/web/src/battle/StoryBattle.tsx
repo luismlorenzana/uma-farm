@@ -17,14 +17,16 @@ import { VARIABLES } from './theme'
 import { WORDS } from './words'
 
 /** One story's fight, ready: who goes down, what's there, and everything they might say. A city's op has a second front too. */
-interface Ready { five: readonly string[]; parts: rpg.StoryFight[]; cast: Cast; lines: Lines; second?: readonly string[]; region?: rpg.RegionId }
+interface Ready { five: readonly string[]; parts: rpg.StoryFight[]; cast: Cast; lines: Lines; second?: readonly string[]; region?: rpg.RegionId
+  /** Every team that could hold an op's second front, the most free first, each with its name (docs/op.md). */
+  teams?: readonly { name?: string; members: readonly string[] }[] }
 /** A city's op objective: two fronts (docs/op.md). */
 const OP = /^home\/([^/]+)\/op\/objective$/
-/** Who holds the op's second front: of the city's teams you've sat down with, the one with the most women not on the first
- * front, the pack's first on a tie (docs/op.md, "Choosing the team"). */
-async function secondFront(library: Library, story: StoryState | undefined, city: string, first: readonly string[]): Promise<string[]> {
-  const teams = (await teamsHome(library, story, city)).map((team) => team.members.filter((id) => !first.includes(id)).slice(0, 5))
-  return teams.reduce<string[]>((best, team) => (team.length > best.length ? team : best), [])
+/** Who could hold the op's second front: the city's teams you've sat down with, each without whoever's on the first front, the
+ * most free first and the pack's order on a tie (docs/op.md, "The second front, held by three teams"). */
+async function secondFronts(library: Library, story: StoryState | undefined, city: string, first: readonly string[]): Promise<{ name?: string; members: string[] }[]> {
+  const teams = (await teamsHome(library, story, city)).map((team) => ({ ...(team.name && { name: team.name }), members: team.members.filter((id) => !first.includes(id)).slice(0, 5) }))
+  return teams.filter((team) => team.members.length).map((team, i) => ({ team, i })).sort((a, b) => b.team.members.length - a.team.members.length || a.i - b.i).map(({ team }) => team)
 }
 /** A chapter's fight is `<chapter>/road` or `<chapter>/objective`, and the chapter says whose it is. */
 async function readStory(library: Library, encounter: string, heroine: string | undefined, player: Player | undefined, title: string, story: StoryState | undefined): Promise<Ready> {
@@ -32,12 +34,13 @@ async function readStory(library: Library, encounter: string, heroine: string | 
   const party = !chapter && heroine && encounter !== 'opening' ? (await library.person(heroine))?.party : undefined
   const five = (chapter?.cast.length ? chapter.cast : party !== undefined ? (await library.find(`party/${party}`, 'party'))?.data.members ?? [heroine!] : heroine ? [heroine] : []).slice(0, 5)
   // A city's op is fought in its own mirror (docs/night.md, "The regions").
-  const city = OP.exec(encounter)?.[1], second = city ? await secondFront(library, story, city, five) : [], region = city ? await mirrorOf(library, city) : undefined
-  const foes = encounter.endsWith('/road') ? [] : chapter?.foes ?? [], cast = await readCast(library, [...five, ...second], foes)
+  const city = OP.exec(encounter)?.[1], teams = city ? await secondFronts(library, story, city, five) : [], second = teams[0]?.members ?? [], region = city ? await mirrorOf(library, city) : undefined
+  const everyone = [...five, ...teams.flatMap((team) => team.members)]
+  const foes = encounter.endsWith('/road') ? [] : chapter?.foes ?? [], cast = await readCast(library, everyone, foes)
   const named = foes.flatMap((slot): rpg.Named[] => { const rival = cast.rival(slot); return rival ? [{ slot, ...rival.sheet }] : [] })
   if (!five.length) throw new Error(`Nobody goes down for ${encounter}`)
   const say = (line: string) => (player ? fill(line, player, { title }) : line)
-  return { five, parts: rpg.meetingsOf(encounter, named), cast, lines: await readLines(library, [...five, ...second], foes, say), ...(second.length && { second }), ...(region && { region }) }
+  return { five, parts: rpg.meetingsOf(encounter, named), cast, lines: await readLines(library, everyone, foes, say), ...(second.length && { second, teams }), ...(region && { region }) }
 }
 
 /** A city's street is won by day, by talking: a bout, never a fight (docs/night.md, "A bout by day"). */
@@ -47,7 +50,7 @@ export default function StoryBattle(props: StoryBattleProps) {
 }
 
 function InTheHollow({ encounter, heroine, onDone }: StoryBattleProps) {
-  const { library, session, state, settings, send, sound, config, go } = useGame(), pictures = usePictures(), [ready, setReady] = useState<Ready>(), [seed] = useState(() => 1 + Math.floor(Math.random() * 2 ** 30)), told = useRef(false), [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0)
+  const { library, session, state, settings, send, sound, config, go } = useGame(), pictures = usePictures(), [ready, setReady] = useState<Ready>(), [seed] = useState(() => 1 + Math.floor(Math.random() * 2 ** 30)), told = useRef(false), [failed, setFailed] = useState(false), [attempt, setAttempt] = useState(0), [chosen, choose] = useState<string[][]>()
   const mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg()
   // Everybody has an opening, and a chapter's fight already says whose it is.
   const of = encounter === 'opening' ? `heroine/${heroine ?? 'anyone'}/opening` : encounter
@@ -90,29 +93,47 @@ function InTheHollow({ encounter, heroine, onDone }: StoryBattleProps) {
     if (!ready.second) { table.send({ type: 'rpg/begin', of, order }); return }
     // A city's op: the Leaders against her, and your team against her hollowborn (docs/op.md). With no named foe in the pack, it's
     // the rules' own coven woman.
-    const second = ready.second.map((id) => rpg.readyFor(now, id, ready.cast.fighter(id).sheet))
-    table.send({ type: 'rpg/op', of, first: { ...order, ...(!part.leads && { encounter: 'masks' }) }, second: { party: [...ready.second], bonds: [], encounter: rpg.NUMBERS.op.second, seed: seed + done + 1, rank: rpg.rankOf(now), ...(region && { region }), heroes: second, panes: order.panes ?? [] } })
-  }, [ready, part, table, of, seed, done])
+    // Up to three teams, in the order you chose: the first holds it, and each after steps in against the next wave.
+    const holding = (chosen ?? [ready.second]).slice(0, 3), wave = (team: readonly string[], n: number): rpg.Order => ({ party: [...team], bonds: [], encounter: rpg.NUMBERS.op.second, seed: seed + done + 1 + n, rank: rpg.rankOf(now), ...(region && { region }), heroes: team.map((id) => rpg.readyFor(now, id, ready.cast.fighter(id).sheet)), panes: order.panes ?? [] })
+    const [team, ...later] = holding.map(wave)
+    table.send({ type: 'rpg/op', of, first: { ...order, ...(!part.leads && { encounter: 'masks' }) }, second: team!, ...(later.length && { more: later }) })
+  }, [ready, part, table, of, seed, done, chosen])
   // Every part was won, and the game closed before the scene heard.
   const won = !!ready && done >= ready.parts.length && mine.fight?.of !== of, tell = (report: rpg.BattleReport) => { if (!told.current) { told.current = true; onDone(report) } }
   useEffect(() => { if (won) tell({ encounter, won: true, fought: [...ready.five], barSpent: {}, moments: [] }) }, [won])  // eslint-disable-line react-hooks/exhaustive-deps -- once
   if (failed) return <div className="hw" data-hollow data-ready style={VARIABLES as CSSProperties}><section className="hw-card hw-card-lost"><h2>{WORDS.failed}</h2><div><button type="button" className="hw-command hw-on" onClick={() => setAttempt(attempt + 1)}><span>{WORDS.lost.again}</span></button><button type="button" className="hw-command" onClick={() => go('')}><span>{WORDS.lost.later}</span></button></div></section></div>
   if (!table || !ready || !part || won) return <div className="hw" data-hollow><div className="hw-cover" /></div>
+  // More than one team could hold the second front: you choose which, and in what order, before the op begins.
+  if (ready.teams && ready.teams.length > 1 && !chosen && mine.fight?.of !== of) return <TeamChooser teams={ready.teams} cast={ready.cast} onChoose={choose} />
   const more = ready.parts.length - done > 1
   // On an op, putting a front away only carries the lantern to the other: the scene hears once she's freed, or once it's lost.
   const going = () => !!(session.view().save?.state.rpg as rpg.RpgState | undefined)?.op
   return <TableProvider value={table}>
     <Meeting key={`${done}:${mine.op?.at ?? 0}`} begin={begin} more={more} region={ready.region} onDone={(report) => { if (going()) return; if (!report.won || !more) tell(report) }} />
-    {mine.op && mine.fight && <Fronts op={mine.op} fight={mine.fight.now} leaders={ready.five} team={ready.second ?? []} onCarry={() => table.send({ type: 'rpg/carry' })} />}
+    {mine.op && mine.fight && <Fronts op={mine.op} fight={mine.fight.now} leaders={ready.five} onCarry={() => table.send({ type: 'rpg/carry' })} />}
   </TableProvider>
 }
 
+/** Who holds the second front, and in what order (docs/op.md): tap teams in the order they'll go, up to three. */
+function TeamChooser({ teams, cast, onChoose }: { teams: NonNullable<Ready['teams']>; cast: Cast; onChoose: (order: string[][]) => void }) {
+  const [order, setOrder] = useState<number[]>(teams.slice(0, 3).map((_, i) => i))
+  const label = (i: number) => teams[i]!.name ?? teams[i]!.members.map((id) => cast.fighter(id).name).join(', ')
+  const toggle = (i: number) => setOrder(order.includes(i) ? order.filter((one) => one !== i) : order.length < 3 ? [...order, i] : order)
+  return <div className="hw" data-hollow data-ready style={VARIABLES as CSSProperties}><section className="hw-card hw-teams" aria-label={WORDS.op.choose}>
+    <h2>{WORDS.op.choose}</h2><p>{WORDS.op.chooseNote}</p>
+    <ol>{teams.map((team, i) => <li key={i}><button type="button" className="hw-command" aria-pressed={order.includes(i)} data-team={i} onClick={() => toggle(i)}><span>{order.includes(i) ? `${order.indexOf(i) + 1} · ` : ''}{label(i)}</span><small>{team.members.length}</small></button></li>)}</ol>
+    <div><button type="button" className="hw-command hw-on" data-do="begin" disabled={!order.length} onClick={() => onChoose(order.map((i) => [...teams[i]!.members]))}><span>{WORDS.op.begin}</span></button></div>
+  </section></div>
+}
+
 /** Where the lantern is on a city's op, the Light both fronts share, and the way to the other front (docs/op.md). */
-function Fronts({ op, fight, leaders, team, onCarry }: { op: rpg.Op; fight: rpg.Fight; leaders: readonly string[]; team: readonly string[]; onCarry: () => void }) {
+function Fronts({ op, fight, leaders, onCarry }: { op: rpg.Op; fight: rpg.Fight; leaders: readonly string[]; onCarry: () => void }) {
   const { cast } = useTable(), names = (ids: readonly string[]) => ids.map((id) => cast.fighter(id).name).join(', ')
   const away = op.away.now, fronts = op.at === 0 ? [fight, away] : [away, fight], state = (one: rpg.Fight) => (one.over === 'won' ? WORDS.op.held : one.over === 'lost' ? WORDS.op.fallen : null)
+  // Whoever's on the second front now: the wave that's on, of all of them.
+  const team = fronts[1]!.heroes.map((one) => one.id), waves = rpg.wavesOf(op), wave = waves - (op.waves?.length ?? 0)
   return <nav className="hw-fronts" aria-label={WORDS.op.title} data-at={op.at}>
-    {[WORDS.op.leaders, WORDS.op.team].map((title, i) => <span key={title} data-here={op.at === i || undefined} title={names(i ? team : leaders)}><b>{title}</b>{state(fronts[i]!) && <small>{state(fronts[i]!)}</small>}{op.at === i && <small>{WORDS.op.here}</small>}</span>)}
+    {[WORDS.op.leaders, WORDS.op.team].map((title, i) => <span key={title} data-here={op.at === i || undefined} title={names(i ? team : leaders)}><b>{title}</b>{i === 1 && waves > 1 && <small>{WORDS.op.wave(wave, waves)}</small>}{state(fronts[i]!) && <small>{state(fronts[i]!)}</small>}{op.at === i && <small>{WORDS.op.here}</small>}</span>)}
     {op.cut && <small className="hw-fronts-cut">{WORDS.op.cut}</small>}
     <button type="button" className="hw-command" data-do="carry" disabled={!rpg.mayCarry(fight) || rpg.opWon({ ...op.away, now: fight }, op)} onClick={onCarry}><span>{WORDS.op.carry}</span></button>
   </nav>

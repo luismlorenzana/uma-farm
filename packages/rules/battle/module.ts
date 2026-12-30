@@ -7,7 +7,7 @@ import { KEEPSAKES, OPPOSITE, PETAL_COUNT, type Element, type Keepsake, type Pet
 import { elementOf, herPane, holds, melt, type Pane } from './glass'
 import { cartsOn, type Good } from '../world/farms'
 import { applyNight, backOut, beginNight, farBelow, meet, nightReport, wallGlass, type Night, type NightCommand } from './night'
-import { beginOp, carry, link, mayCarry, opLost, opTold, opWon, type Op } from './op'
+import { beginOp, carry, link, mayCarry, opLost, opTold, opWon, stepIn, type Op } from './op'
 import { NIGHT, NUMBERS as N, type Difficulty } from './numbers'
 import { holderOf, isRegion, REGION, REGIONS, type RegionId } from './regions'
 import { fighterOf, type HeroineSheet } from './sheets'
@@ -80,7 +80,8 @@ export type RpgCommand =
   /** Puts away a fight that's over, or a night that is. On an op's second front, carries the lantern back to the first. */
   | { type: 'rpg/leave' }
   /** A city's op: the Leaders' front and your team's, both at once (docs/op.md). */
-  | { type: 'rpg/op'; of: string; first: Order; second: Order }
+  /** `more` are the second front's later waves, one for each team after the first (docs/op.md). */
+  | { type: 'rpg/op'; of: string; first: Order; second: Order; more?: Order[] }
   /** Carries the lantern to the op's other front. */
   | { type: 'rpg/carry' }
   /** Somebody gives back what she carried home, the next day or after. */
@@ -144,7 +145,7 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       return { ...withoutOp(state), fight: { order: command.order, now: prepare(command.order), moves: [], tries: 1, ...(command.of && { of: command.of }) } }
     case 'rpg/op': {
       if (fight && !fight.now.over && fight.of === command.of) return refuse('There\'s a fight on already.')
-      const begun = beginOp(command.of, command.first, command.second)
+      const begun = beginOp(command.of, command.first, command.second, command.more ?? [])
       return { ...state, fight: { ...begun.fight, of: command.of }, op: begun.op }
     }
     case 'rpg/carry': {
@@ -170,7 +171,7 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
     case 'rpg/again': {
       const { op } = state
       if (fight?.now.over !== 'lost') return refuse('You can only try again after a loss.')
-      if (op && opLost(fight, op)) { const again = beginOp(op.of, ...op.orders); return { ...state, fight: { ...again.fight, of: op.of, tries: fight.tries + 1 }, op: again.op } }
+      if (op && opLost(fight, op)) { const again = beginOp(op.of, op.orders[0], op.orders[1], op.all?.slice(1) ?? []); return { ...state, fight: { ...again.fight, of: op.of, tries: fight.tries + 1 }, op: again.op } }
       // Your team's front lost by itself: straight back in, on the Light that's left.
       if (op) { const order = { ...fight.order, light: { ...fight.now.light } }; return { ...state, fight: { ...fight, order, now: prepare(order), moves: [], tries: fight.tries + 1 } } }
       return { ...state, fight: { ...fight, ...((command.from === 'mask' && lastMask(fight.order, fight.moves)) || { now: prepare(fight.order), moves: [] }), tries: fight.tries + 1 } }
@@ -179,6 +180,9 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       // On the op's second front, putting it away carries the lantern back to the first.
       if (fight && state.op && state.op.at === 1 && !opLost(fight, state.op)) {
         if (!fight.now.over) return refuse('Finish the fight first.')
+        // Another team still to come steps in against the next wave, won or lost.
+        const next = stepIn(fight, state.op)
+        if (next) return { ...state, fight: { ...next.fight, of: state.op.of }, op: next.op }
         const carried = carry(fight, state.op)
         return { ...state, fight: { ...carried.fight, of: state.op.of }, op: carried.op }
       }
@@ -291,7 +295,7 @@ function told(before: RpgState, command: RpgCommand): BattleReport | null {
 const known = (command: RpgCommand, world: World): RpgCommand => {
   const lit = <O extends Pick<Order, 'party' | 'bonds'>>(order: O): O => ({ ...order, bonds: order.party.map(world.bond) })
   if (command.type === 'rpg/begin' || command.type === 'rpg/night') return { ...command, order: lit(command.order) } as RpgCommand
-  if (command.type === 'rpg/op') return { ...command, first: lit(command.first), second: lit(command.second) }
+  if (command.type === 'rpg/op') return { ...command, first: lit(command.first), second: lit(command.second), ...(command.more && { more: command.more.map(lit) }) }
   return command.type === 'rpg/five' ? { ...command, bonds: command.party.map(world.bond) } : command
 }
 

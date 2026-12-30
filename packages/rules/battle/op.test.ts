@@ -5,7 +5,7 @@ import { careful } from '../sim/players'
 import { canDuo, type Fight } from './battle'
 import { applyRpg, rpg, startRpg, type RpgCommand, type RpgState } from './module'
 import { NUMBERS } from './numbers'
-import { link } from './op'
+import { link, opTold, wavesOf } from './op'
 import { createRules, story, type GameEvent, type Module } from '@luismlorenzana/uma-engine'
 
 const N = NUMBERS.op, OF = 'home/a-city/op/objective'
@@ -82,6 +82,60 @@ describe('the route, losing and winning', () => {
       let state = play(go(begin(seed), { type: 'rpg/carry' }))
       if (state.fight!.now.over === 'lost') state = play(go(state, { type: 'rpg/again' }))
       state = play(go(state, { type: 'rpg/leave' }))
+      if (state.fight!.now.over === 'won' && state.op!.at === 0) wins++
+    }
+    expect(wins).toBeGreaterThanOrEqual(8)
+  })
+})
+
+describe('the second front, held by three teams (docs/op.md)', () => {
+  const teams = [1, 2, 3].map(n => FIVE.map(one => ({ ...one, id: `${one.id}-${n}` })))
+  const wave = (n: number, seed = 3) => order(N.second, { seed: seed + n, heroes: teams[n]!, party: teams[n]!.map(one => one.id) })
+  const three = (seed = 3) => go(startRpg(), { type: 'rpg/op', of: OF, first: order('masks', { seed }), second: wave(0, seed), more: [wave(1, seed), wave(2, seed)] })
+  it('starts with a wave for each team, at most three', () => {
+    const state = three()
+    expect(state.op!.waves).toHaveLength(2); expect(wavesOf(state.op!)).toBe(3); expect(wavesOf(begin().op!)).toBe(1)
+    expect(go(startRpg(), { type: 'rpg/op', of: OF, first: order('masks'), second: wave(0), more: [wave(1), wave(2), wave(0)] }).op!.waves).toHaveLength(2)
+  })
+  it('takes a third as much of her mask for each foe sent home, so three waves weigh what one does', () => {
+    const there = go(three(), { type: 'rpg/carry' }), before = there.fight!.now
+    const home = structuredClone(there.fight!) ; home.now.events = [{ is: 'home', who: before.foes[0]!.id } as never]
+    const her = (op: NonNullable<RpgState['op']>) => op.away.now.foes.find(foe => foe.masks)!
+    const most = her(there.op!).most, after = link(before, home, there.op!)
+    expect(most - her(after).health).toBe(Math.round(most * N.home / 3))
+  })
+  it('lets the next team step in when a wave is won, on the Light that\'s left, with the lantern where it was', () => {
+    const won = end(go(three(), { type: 'rpg/carry' }), 'won', fight => { fight.light.now = 44 })
+    const next = go(won, { type: 'rpg/leave' })
+    expect(next.op!.at).toBe(1); expect(next.fight!.now.heroes[0]!.id).toBe('gale-2'); expect(next.fight!.now.light.now).toBe(44)
+    expect(next.op!.waves).toHaveLength(1); expect(next.op!.done!.fought).toEqual(teams[0]!.map(one => one.id))
+  })
+  it('opens the way through again when the next team steps in after a lost wave', () => {
+    const there = go(three(), { type: 'rpg/carry' }), before = there.fight!.now
+    const lost = end(there, 'lost'), cut = { ...lost, op: link(before, lost.fight!, there.op!) }
+    expect(cut.op.away.now.panes).toEqual([])
+    const next = go(cut, { type: 'rpg/leave' })
+    expect(next.op!.away.now.panes).toEqual(order('masks').panes); expect(next.op!.cut).toBeUndefined(); expect(next.fight!.now.heroes[0]!.id).toBe('gale-2')
+  })
+  it('carries the lantern back once the last wave\'s over, tells Life of every team, and starts every wave again if the op\'s lost', () => {
+    let state = go(three(), { type: 'rpg/carry' })
+    for (let n = 0; n < 3; n++) state = go(end(state, 'won'), { type: 'rpg/leave' })
+    expect(state.op!.at).toBe(0); expect(state.op!.waves).toBeUndefined()
+    const told = opTold(end(state, 'won').fight!, state.op!)
+    for (const team of teams) for (const one of team) expect(told.barSpent[one.id]).toBe(NUMBERS.spark.fight)
+    const again = go(end(state, 'lost', fight => { fight.light.now = 0 }), { type: 'rpg/again' })
+    expect(again.op!.waves).toHaveLength(2); expect(again.op!.done).toBeUndefined()
+  })
+  it('is still won at least two ops in three by a careful player who holds the second front first', () => {
+    let wins = 0
+    for (let seed = 1; seed <= 12; seed++) {
+      let state = go(three(seed), { type: 'rpg/carry' })
+      for (let n = 0; n < 3 && state.op!.at === 1; n++) {
+        state = play(state)
+        if (state.fight!.now.over === 'lost') state = play(go(state, { type: 'rpg/again' }))
+        state = go(state, { type: 'rpg/leave' })
+      }
+      state = play(state)
       if (state.fight!.now.over === 'won' && state.op!.at === 0) wins++
     }
     expect(wins).toBeGreaterThanOrEqual(8)
