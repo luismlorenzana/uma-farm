@@ -32,7 +32,7 @@ export async function week({ home = false } = {}) {
   const read = async (until) => {
     for (let n = 0; n < 110; n++) {
       if (await p.has(until)) return
-      if (!await p.press('.ue-choices button, .ue-tap, .ue-earned, .ul-tier, .ul-after, .ul-done, .ul-door, .ul-main[data-go], .ul-turn')) await sleep(150)
+      if (!await p.press((until.includes('.ue-choices') ? '' : '.ue-choices button, ') + '.ue-tap, .ue-earned, .ul-tier, .ul-after, .ul-done, .ul-door, .ul-main[data-go], .ul-turn')) await sleep(150)
     }
     throw new Error('Never got to ' + until)
   }
@@ -142,7 +142,7 @@ async function together(game, p, read, press) {
         const latest = rows.result.map(row => row.save ?? row).sort((a, b) => b.savedAt - a.savedAt)[0]
         const life = latest.state.life
         const evening = life.evening
-        done({ n: evening?.date, look: evening?.dateLook, solo: evening?.with?.length === 1 && evening.with[0] === 'sample-heroine',
+        done({ day: life.day, night: life.bonds['sample-heroine'].night, n: evening?.date, look: evening?.dateLook, solo: evening?.with?.length === 1 && evening.with[0] === 'sample-heroine',
           count: life.bonds['sample-heroine'].dates })
       }
     }
@@ -225,9 +225,13 @@ async function together(game, p, read, press) {
   await p.tap('Watch it instead')
   await read('.ue-choices button:nth-child(2)')
   if ((await savedDate()).count !== 0) throw new Error('Unanswered invitation counted')
-  await p.tap('Another day')
+  // Wait for the input guard. Auto-reading here would choose the first reply on a missed press.
+  await sleep(500)
+  await press('.ue-choices button:nth-child(2)')
+  await p.until('.ue-root:not(:has(.ue-choices))')
   await read('.ul-day, .ul-ask')
-  if ((await savedDate()).count !== 1) throw new Error('The answer should count once')
+  const declined = await savedDate()
+  if (declined.count !== 1 || declined.day !== resumed.day + 1 || declined.night === resumed.day) throw new Error('Decline changed the night')
   for (let day = 2; day < 6; day++) {
     await date(day)
     console.log('Date', day)
