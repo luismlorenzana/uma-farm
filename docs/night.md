@@ -155,7 +155,7 @@ The arc's order is the canon's (`games/farm/homes.md`). What each chapter is, in
 |---|---|---|
 | **arrive** | A new place, its people, and what's wrong with it | A quiet chapter: its scene |
 | **street-1, street-2** | One side of the place, taken back; then the other side | Its scenes in order, and each `@battle` step is **a bout by day** (below), never a fight |
-| **op** | Five Leaders free the place together | Its scenes, and its fights in the Hollow. [#281](https://github.com/luismlorenzana/uma-farm/issues/281) makes its objective two fronts |
+| **op** | Five Leaders free the place together | Its scenes, and its fights in the Hollow: its objective is [the op on two fronts](op.md) |
 | **base** | It's theirs to look after now | A quiet chapter, then the base's page |
 
 Each opens when the one before it is done. A chapter plays its scenes one after another, and when its last one ends, you're

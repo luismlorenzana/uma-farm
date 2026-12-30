@@ -48,25 +48,31 @@ function neighboursOf(met: Scene) {
 }
 /** The town at the end of the line, for the road (docs/night.md, "The road"): an arc of five chapters and the team's evening at
  * its base, with nobody and nothing from the story in them. Its streets are bouts by day, and its op is fought. */
-const TOWN = 'sample-town', TOWN_ARC = `home/${TOWN}`
+const TOWN = 'sample-town', TOWN_ARC = `home/${TOWN}`, LEADERS = ['Rust', 'Slate', 'Moss', 'Plum']
 function townOf(met: Scene): Piece[] {
   type Part = 'scene' | 'hook' | 'road' | 'fight' | 'end'
-  const chapter = (id: string, title: string, parts: readonly [Part, Steps][], after: string[]) => [
-    piece(id, 'chapter', { title, act: 2, cast: members, after, steps: parts.map(([kind]) => ({ kind, scene: `${id}/${kind}` })), foes: [], journal: `${title}.`, thread: title }),
-    ...parts.map(([kind, steps]) => piece(`${id}/${kind}`, 'scene', { title, place: met.place, cast: members, steps })),
+  const chapter = (id: string, title: string, parts: readonly [Part, Steps][], after: string[], cast: readonly string[] = members) => [
+    piece(id, 'chapter', { title, act: 2, cast, after, steps: parts.map(([kind]) => ({ kind, scene: `${id}/${kind}` })), foes: [], journal: `${title}.`, thread: title }),
+    ...parts.map(([kind, steps]) => piece(`${id}/${kind}`, 'scene', { title, place: met.place, cast, steps })),
   ]
-  const fought = (id: string, title: string, after: string): Piece[] => chapter(id, title, [
+  const fought = (id: string, title: string, after: string, cast?: readonly string[]): Piece[] => chapter(id, title, [
     ['hook', [{ narrate: 'Somebody has to go and ask.' }]],
     ['road', [{ narrate: 'Somebody’s in the way.' }, { battle: `${id}/road` }]],
     ['fight', [{ narrate: 'Here’s the one who decides.' }, { battle: `${id}/objective` }]],
     ['end', [{ say: 'her', line: 'That went better than the tram.' }]],
-  ], [after])
+  ], [after], cast)
+  // The town's five Leaders, for its op's first front (docs/op.md): her, and four from other depots who have no roads of their own.
+  const leaders = [HER, ...LEADERS.map((_, i) => `sample-leader-${i + 1}`)]
   return [
+    ...LEADERS.flatMap((name, i) => [
+      piece(`person/sample-leader-${i + 1}`, 'person', { name, work: 'another depot', element: (['storm', 'tide', 'gale', 'frost'] as const)[i]! }),
+      piece(`sheet/sample-leader-${i + 1}`, 'sheet', { element: (['storm', 'tide', 'gale', 'frost'] as const)[i]!, style: (['shot', 'spell', 'blade', 'spell'] as const)[i]!, part: (['trickster', 'blaster', 'guard', 'support'] as const)[i]!, habit: (['weak', 'trouble', 'cover', 'heal'] as const)[i]!, flourish: (['jumps', 'spots', 'feeds', 'lowlight'] as const)[i]! }),
+    ]),
     piece(`place/${TOWN}`, 'place', { name: 'Down the line' }),
     ...chapter(`${TOWN_ARC}/arrive`, 'The end of the line', [['scene', [{ narrate: 'The train lets you off where the rails stop.' }]]], []),
     ...fought(`${TOWN_ARC}/street-1`, 'Top of the hill', `${TOWN_ARC}/arrive`),
     ...fought(`${TOWN_ARC}/street-2`, 'Bottom of the hill', `${TOWN_ARC}/street-1`),
-    ...fought(`${TOWN_ARC}/op`, 'All of it at once', `${TOWN_ARC}/street-2`),
+    ...fought(`${TOWN_ARC}/op`, 'All of it at once', `${TOWN_ARC}/street-2`, leaders),
     ...chapter(`${TOWN_ARC}/base`, 'A room over the depot', [['scene', [{ narrate: 'Somebody hands you a key and a broom.' }]]], [`${TOWN_ARC}/op`]),
     ...chapter('party/1/evening', 'A night in', [['scene', [{ say: 'her', line: 'Nobody’s on shift. Sit down.' }]]], [`${TOWN_ARC}/base`]),
   ]

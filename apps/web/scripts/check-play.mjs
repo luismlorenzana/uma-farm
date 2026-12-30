@@ -215,7 +215,7 @@ async function road(page, story, pause) {
   await page.until('[data-do=train]')
   await page.touch('[data-do=train]')
   await page.until('.rd-arc')
-  let bouts = 0, fights = 0
+  let bouts = 0, fights = 0, carried = 0
   for (let i = 0; i < 800; i++) {
     if (await page.has('.rd-bout [data-do=done]')) { bouts++; await page.touch('.rd-bout [data-do=done]'); continue }
     if (await page.has('.rd-bout [data-do=again]')) { await page.touch('.rd-bout [data-do=again]'); continue }
@@ -223,6 +223,14 @@ async function road(page, story, pause) {
       const mood = await page.eval("document.querySelector('.rd-bout [data-mood]').dataset.mood")
       if (!await page.has('.rd-answers')) await page.touch('.rd-five button:not(:disabled)')
       await page.touch(`.rd-answers [data-answer=${ANSWER[mood]}]`)
+      continue
+    }
+    // The op (docs/op.md): carry the lantern to your team first, hold that front, and it carries you back to the Leaders.
+    if (await page.has('.hw-fronts[data-at="0"]') && !await page.eval("document.querySelector('.hw-fronts > span:nth-of-type(2)').textContent.includes('Held')")) {
+      await page.until('.hw-fronts [data-do=carry]:not(:disabled)')
+      await page.touch('.hw-fronts [data-do=carry]')
+      await page.until('.hw-fronts[data-at="1"]')
+      carried++
       continue
     }
     if (await page.has('.hw-fight')) { fights++; await story(page); continue }
@@ -236,9 +244,10 @@ async function road(page, story, pause) {
   const done = await page.eval("document.querySelectorAll('.rd-arc li[data-done]').length")
   if (done !== 5) throw new Error(`The town’s arc stopped at ${done} of 5`)
   if (bouts !== 4) throw new Error(`The streets were won in ${bouts} bouts, not 4`)
-  if (fights < 2) throw new Error('The op was never fought')
+  if (fights < 3) throw new Error('The op was never fought')
+  if (!carried) throw new Error('The op was fought on one front')
   if (!await page.eval("document.querySelector('.rd-base p').textContent.includes('business')")) throw new Error('The base was never fixed up')
   await page.touch('[data-do=station]')
   await page.until('.cy')
-  console.log('Road: the train, arrive, two streets won by day, the op fought, the base fixed up, an evening there, and home')
+  console.log('Road: the train, arrive, two streets won by day, the op on two fronts, the base fixed up, an evening there, and home')
 }

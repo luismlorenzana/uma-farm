@@ -7,6 +7,7 @@ import { KEEPSAKES, OPPOSITE, PETAL_COUNT, type Element, type Keepsake, type Pet
 import { elementOf, herPane, holds, melt, type Pane } from './glass'
 import { cartsOn, type Good } from '../world/farms'
 import { applyNight, backOut, beginNight, meet, nightReport, type Night, type NightCommand } from './night'
+import { beginOp, carry, link, mayCarry, opLost, opTold, opWon, type Op } from './op'
 import { NUMBERS as N, type Difficulty } from './numbers'
 import { fighterOf, type HeroineSheet } from './sheets'
 import { WALL_GLASS, type Lost } from './streets'
@@ -20,6 +21,8 @@ export interface RpgState {
   fight?: { order: Order; now: Fight; moves: Move[]; tries: number; /** The story's own name for it, when the story asked. */ of?: string }
   /** A chapter's fight that comes in parts, such as a city's two Queens: how many of them are won. */
   front?: { id: string; won: number }
+  /** A city's op on two fronts (docs/op.md): the front the lantern isn't at. `fight` is the one it is. */
+  op?: Op
   /** What's been taught, once and for good, and how many Full Blooms there have been (HR32). */
   met?: string[]
   blooms?: number
@@ -65,8 +68,12 @@ export type RpgCommand =
   | { type: 'rpg/charm'; who: string; keepsakes: Keepsake[] }
   /** Something for a charm, found below or made in the city. */
   | { type: 'rpg/keepsake'; id: Keepsake }
-  /** Puts away a fight that's over, or a night that is. */
+  /** Puts away a fight that's over, or a night that is. On an op's second front, carries the lantern back to the first. */
   | { type: 'rpg/leave' }
+  /** A city's op: the Leaders' front and your team's, both at once (docs/op.md). */
+  | { type: 'rpg/op'; of: string; first: Order; second: Order }
+  /** Carries the lantern to the op's other front. */
+  | { type: 'rpg/carry' }
   /** Somebody gives back what she carried home, the next day or after. */
   | { type: 'rpg/return'; id: Lost }
   /** How hard, and rush. At home, or at a lamp you've mended. */
@@ -100,6 +107,8 @@ function glow(state: RpgState, more: number): RpgState {
   return { ...state, rank: { now, glow: now === N.rank.most ? 0 : glow } }
 }
 
+/** A save with no op in it, once a story's own fight has begun. */
+const withoutOp = ({ op: _, ...rest }: RpgState): RpgState => rest
 /** Whoever carries each thing home: the team's first the first thing, and so on round. */
 const carried = (night: Night, day: number): Carrying[] => night.found.map((id, i) => ({ id, by: night.order.party[i % night.order.party.length]!, day }))
 
@@ -112,25 +121,48 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
     case 'rpg/begin':
       // A story opens its own fight, whatever another one left in the middle. Nothing else can.
       if (fight && !fight.now.over && (!command.of || !fight.of || command.of === fight.of)) return refuse('There\'s a fight on already.')
-      return { ...state, fight: { order: command.order, now: prepare(command.order), moves: [], tries: 1, ...(command.of && { of: command.of }) } }
+      return { ...withoutOp(state), fight: { order: command.order, now: prepare(command.order), moves: [], tries: 1, ...(command.of && { of: command.of }) } }
+    case 'rpg/op': {
+      if (fight && !fight.now.over && fight.of === command.of) return refuse('There\'s a fight on already.')
+      const begun = beginOp(command.of, command.first, command.second)
+      return { ...state, fight: { ...begun.fight, of: command.of }, op: begun.op }
+    }
+    case 'rpg/carry': {
+      if (!fight || !state.op) return refuse('There\'s only the one front.')
+      if (!mayCarry(fight.now) || opWon(fight, state.op)) return refuse('Not now: finish what you\'re doing.')
+      const carried = carry(fight, state.op)
+      return { ...state, fight: { ...carried.fight, of: state.op.of }, op: carried.op }
+    }
     case 'rpg/met': {
       const fresh = command.ideas.filter((idea, i) => command.ideas.indexOf(idea) === i && !state.met?.includes(idea))
       return fresh.length ? { ...state, met: [...(state.met ?? []), ...fresh] } : state
     }
     case 'rpg/move': {
       if (!fight) return refuse('There\'s no fight on.')
-      const now = step(fight.now, command.move), next = { ...state, fight: { ...fight, now, moves: [...fight.moves, command.move] }, ...(command.move.do === 'bloom' && { blooms: (state.blooms ?? 0) + 1 }) }
+      const now = step(fight.now, command.move), moved = { ...fight, now, moves: [...fight.moves, command.move] }
+      const next = { ...state, fight: moved, ...(command.move.do === 'bloom' && { blooms: (state.blooms ?? 0) + 1 }), ...(state.op && { op: link(fight.now, moved, state.op) }) }
       // Out on the streets, glass is something you find.
       if (now.over !== 'won' || (night && now.encounter !== 'masks')) return next
       // Whoever you've freed gives you a pane of her own. Anybody else leaves the colour she fought in.
       const freed = now.foes.filter(foe => foe.slot && foe.masks).map(foe => herPane(foe.masks![0]!.rule, foe.twist)), left = now.foes.find(foe => foe.masks)?.masks![0]!.element ?? now.foes[0]!.element
       return { ...next, won: { ...state.won, [now.encounter]: (state.won[now.encounter] ?? 0) + 1 }, glass: [...new Set([...state.glass, ...(freed.length ? freed : [left])])] }
     }
-    case 'rpg/again':
+    case 'rpg/again': {
+      const { op } = state
       if (fight?.now.over !== 'lost') return refuse('You can only try again after a loss.')
+      if (op && opLost(fight, op)) { const again = beginOp(op.of, ...op.orders); return { ...state, fight: { ...again.fight, of: op.of, tries: fight.tries + 1 }, op: again.op } }
+      // Your team's front lost by itself: straight back in, on the Light that's left.
+      if (op) { const order = { ...fight.order, light: { ...fight.now.light } }; return { ...state, fight: { ...fight, order, now: prepare(order), moves: [], tries: fight.tries + 1 } } }
       return { ...state, fight: { ...fight, ...((command.from === 'mask' && lastMask(fight.order, fight.moves)) || { now: prepare(fight.order), moves: [] }), tries: fight.tries + 1 } }
+    }
     case 'rpg/leave': {
-      const { fight: _, night: __, ...rest } = state
+      // On the op's second front, putting it away carries the lantern back to the first.
+      if (fight && state.op && state.op.at === 1 && !opLost(fight, state.op)) {
+        if (!fight.now.over) return refuse('Finish the fight first.')
+        const carried = carry(fight, state.op)
+        return { ...state, fight: { ...carried.fight, of: state.op.of }, op: carried.op }
+      }
+      const { fight: _, night: __, op: ___, ...rest } = state
       if (!fight && night?.over) {
         // A night with you is what opens her petals, however it went.
         const downs = { ...state.downs }
@@ -201,6 +233,8 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
 /** What Life should hear about: a fight of its own once it's put away, or a whole night at once. */
 function told(before: RpgState, command: RpgCommand): BattleReport | null {
   if (command.type !== 'rpg/leave') return null
+  // An op tells once, when it's decided, for both fronts. Its second front carries the lantern back and tells nothing.
+  if (before.fight && before.op) return before.op.at === 0 || opLost(before.fight, before.op) ? opTold(before.fight, before.op) : null
   if (before.fight) return before.night ? null : result(before.fight.now)
   return before.night?.over ? nightReport(before.night) : null
 }

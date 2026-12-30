@@ -1,0 +1,88 @@
+# A city's op
+
+> **Status: 29 December 2026.** The spec of [#281](https://github.com/luismlorenzana/uma-farm/issues/281): the Farm's bigger
+> mode, a city's op on two fronts. It builds on [the battle spec](rpg/definition.md) and [the night and the road](night.md),
+> from the canon's `pages/combat.md` and `pages/index.md` (the bigger mode), `games/farm/power.md` (five a side, and fronts) and
+> `games/farm/homes.md` (the op in a city's arc). The canon fixes only the two fronts and who's on the first; how they're
+> linked is this page's, and it's meant to be cheap to change. The rules are in `packages/rules/battle/op.ts`, and the screen in
+> `apps/web/src/battle/StoryBattle.tsx` (`Fronts`).
+
+## The short answer
+
+- **Two fights at once.** The city's five Leaders hold the first front, against the coven woman who holds the city's mirror.
+  Your chosen team holds the second, against her hollowborn.
+- **One lantern, and you choose where it stands.** You play the front the lantern is at. Carry it to the other whenever it's
+  your move, for free.
+- **One Light.** Both fronts burn the same lantern: whatever's spent on one is gone from the other, and if it goes out, both
+  fronts fall back.
+- **What falls on one front shows on the other.** A foe sent home on the second front takes a piece of her mask on the first.
+  A mask cracked on the first knocks every foe on the second down.
+- **The way through holds or it's cut.** While the second front stands, the first has your glass. If the second front falls,
+  the route's cut: the Leaders fight on without glass until it's taken back.
+- **The op is won** when she's freed on the first front.
+
+## Where it comes
+
+The op is the third chapter of a city's arc ([the road](night.md#a-citys-arc)), after its two streets. Its scenes play as
+any chapter's do. Its `road` fight is an ordinary one in the Hollow, and its `objective` is the op on two fronts.
+
+## The two fronts
+
+| | The first front | The second front |
+|---|---|---|
+| **Who** | The op chapter's cast: the city's five Leaders (`pages/combat.md`, who fights a lead foe) | Your chosen team: one of the city's teams whose party chat you've had, without anybody already on the first front. So four or five of them |
+| **Against** | The chapter's named foe, a Herald with her three masks, and whoever's beside her (the battle spec, HR30) | Her hollowborn: an ordinary fight of three (the battle spec, "Which fight a chapter has"), coloured for your team |
+| **Its own result** | Won when she's freed. Lost when everybody's out | Won when they're all sent home. Lost when everybody's out |
+
+No fight seats more than five a side, and each front has its own five and its own result (`games/farm/power.md`).
+
+**Which team.** Of the city's teams whose party chat you've had, the one with the most women free of the first front holds
+the second, the pack's first on a tie. In the M3 game that's usually your first team, without its Leader, so four of them.
+Choosing between teams yourself waits until there's more than one to choose from. **With nobody free,** the op is the first
+front alone: the Leaders and her, as any chapter's named fight.
+
+## How they link
+
+| Link | What it does | Why |
+|---|---|---|
+| **One lantern** | The front you're playing is the one the lantern's at. **Carry the lantern** moves it to the other front at any of your moves. The front you've left waits exactly as it was | You choose where to stand (`games/farm/power.md`) |
+| **One Light** | Both fronts start with the op's Light, 80, and share it. A shine, a rekindle or a blow on the lantern spends it wherever you are | The packet's starting point |
+| **Sent home there, cracked here** | Each foe sent home on the second front takes 15% of the first front's current mask | What falls on one shows on the other |
+| **Cracked here, down there** | Each mask cracked on the first front knocks every standing foe on the second front down (Dazzled), ready for a Full Bloom | The same, the other way |
+| **The route** | While the second front isn't lost, the first front has your glass. If it's lost, the first front fights without glass until you carry the lantern back and win it | The lantern's light carries along a route you hold open (`games/farm/power.md`) |
+
+**Losing.** If the Light goes out, or everybody on the first front is out, the op is lost: try it again from the start, both
+fronts. The second front lost by itself only cuts the route: try it again from its start whenever you carry the lantern
+back, and the first front waits as it was. Since the links change a front from outside it, an op isn't replayed to the mask
+you'd reached, as a lone boss is.
+
+**What it never costs** is what no fight costs: a day, a bond, a found thing or a Heroine (the battle spec, "Difficulty, and
+losing").
+
+## What it reports
+
+To the chapter's scene, once she's freed: won, everybody on both fronts as having fought, and each one's Spark as for any
+fight (a boss's for the first front, an ordinary fight's for the second). Life hears it once, when the op is put away.
+
+## Cheap to change
+
+| To change | Where |
+|---|---|
+| How much a foe sent home takes off her mask | `NUMBERS.op.home` in `packages/rules/battle/numbers.ts` |
+| Whether a crack knocks the other front down | `NUMBERS.op.crack` |
+| The op's Light | `NUMBERS.op.light` |
+| What the second front faces | `NUMBERS.op.second`, an encounter's name |
+| Whether a lost second front cuts the glass | `NUMBERS.op.cut` |
+
+The tests in `packages/rules/battle/op.test.ts` say what has to stay true: both fronts share one Light, each link does what
+this page says, and a careful player who holds the second front first wins at least two ops in three.
+
+## On the screen
+
+- **A bar at the top right,** clear of the turn line, names the two fronts, marks the one the lantern's at, says which is held or has fallen back, and
+  whether the way between is cut. Its **Carry the lantern** button works at any of your moves.
+- **Each front is the fight you know,** with its own five and foes. Carrying the lantern opens the other exactly as you left
+  it.
+- **Winning your team's front** carries the lantern back to the Leaders. **Losing it** offers to carry it back, or to try it
+  again.
+- **The phone playthrough** plays an op on both fronts in the sample town (`apps/web/scripts/check-play.mjs`).

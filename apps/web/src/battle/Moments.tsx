@@ -57,5 +57,5 @@ export function Lost({ view, onAgain }: { view: rpg.Fight; onAgain: (from: 'star
   return <section className="hw-card hw-card-lost"><h2>{view.light.now <= 0 ? WORDS.lost.out : alone ? WORDS.lost.alone : WORDS.lost.guttered}</h2><p>“<Said text={hint} />”</p>
     <div>{cracked && <button type="button" data-do="mask" className="hw-command hw-on" onClick={() => onAgain('mask')}><span>{WORDS.lost.mask}</span></button>}
       <button type="button" data-do="again" className={`hw-command${cracked ? '' : ' hw-on'}`} onClick={() => onAgain('start')}><span>{cracked ? WORDS.lost.start : WORDS.lost.again}</span></button>
-      {leave && <button type="button" data-do="later" className="hw-command hw-later" onClick={leave}><span>{state.night ? WORDS.lost.lamp : WORDS.lost.later}</span></button>}</div></section>
+      {leave && <button type="button" data-do="later" className="hw-command hw-later" onClick={leave}><span>{state.op?.at === 1 ? WORDS.lost.carry : state.night ? WORDS.lost.lamp : WORDS.lost.later}</span></button>}</div></section>
 }
