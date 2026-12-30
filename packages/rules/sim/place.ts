@@ -2,7 +2,7 @@
 // and a season at the desk with the council voting (docs/city.md, "The council's pace"). The tests hold what the page says; the
 // design export charts them.
 import { stores, type StoresState } from '@luismlorenzana/uma-life'
-import { answer, council, cut, matterOn, refill, startCity, stepOf, type City } from '../world/city'
+import { answer, BELT, beltOn, council, cut, matterOn, refill, startCity, stepOf, type City } from '../world/city'
 import { cropOf, farmStores, GATHER, lotCost, priceOn, STORES, UPKEEP, type Store } from '../world/upkeep'
 
 const config = UPKEEP as unknown as Parameters<typeof stores>[0]
@@ -15,7 +15,7 @@ const hear = (state: StoresState, event: unknown, day = 1) => module.hear!(state
 
 export interface Season { days: number[]; have: Record<Store, number[]>; low: Record<string, number>; full: Record<string, number>; short: Record<string, number> }
 /** A year as somebody plays it: four nights a week with two lost things given back after each, three meals a week from the garden
- * menu, a shift a week, the gardens, the shops and a trade run gathered every four days, the city's ribbons paid as they come, the
+ * menu, a shift a week, every crew of the green belt given what it asks, the gardens, the shops and a trade run gathered every four days, the city's ribbons paid as they come, the
  * market bought on its cheapest day when a store's low, and the dial by what's low. Each store's count at each day's end. */
 export function playedYear(last = 121): Season {
   let state = run(run(stores(config).start({} as never) as StoresState, { type: 'stores/build', source: 'gardens' }), { type: 'stores/open', source: 'shops' })
@@ -31,6 +31,8 @@ export function playedYear(last = 121): Season {
     // The city's projects: a ribbon every four days while the works go up, then every five, paid when the budget can.
     const cost = day <= 60 ? (day % 4 === 2 ? 16 : 0) : day % 5 === 2 ? 12 : 0
     if (cost && state.have.budget! >= cost) state = hear(state, { type: 'farm/stores', spend: { budget: cost } }, day)
+    // The green belt's agreements: every crew given what it asks, when the budget can.
+    if (beltOn(day) && state.have.budget! >= BELT.ask) state = hear(state, { type: 'farm/stores', spend: { budget: BELT.ask } }, day)
     for (const store of ['power', 'fuel'] as const)
       if ((state.have[store] ?? 0) < 8 && priceOn(store, day, SEED) === GATHER.market.low && state.have.budget! >= lotCost(store, day, SEED)) state = run(state, { type: 'stores/buy', store }, day)
     if (day % 7 === 0) state = { ...state, order: state.have.fuel! > 18 || state.have.power! > 32 ? 'lean' : state.have.fuel! < 8 || state.have.power! < 8 ? 'bright' : 'steady' }

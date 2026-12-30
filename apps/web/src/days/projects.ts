@@ -2,7 +2,7 @@
 // city's own step, with no second write and no bond points. Old saves start with no city, and get one at their next turn.
 import { refuse, type Module, type StoryState } from '@luismlorenzana/uma-engine'
 import { festivalOn, FULL_BAR, life, MAPS, MOMENTS_KEPT, moodOf, nextWith, placeOf, skyOf, tuneLife, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
-import { answer, cleared, CITY, council, cropOf, cut, FARM_TUNING, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
+import { answer, BELT, cleared, CITY, council, cropOf, cut, FARM_TUNING, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
 import { contestOn, playContest, spiritsOf, type Contest, type Result } from '@farm/rules/contest'
 import type { Part } from '@farm/rules/battle'
 
@@ -168,6 +168,9 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
       if (command.with.some(id => dark.includes(quarterNow(state, id)!))) return refuse('The lights are down there this afternoon.')
     }
     if (command.type === 'life/evening' && state.shift === state.day) return refuse('You\'re on shift tonight.')
+    // The green belt's agreements (docs/city.md): giving a crew what they ask is paid from the budget, when it can.
+    const asked = command.type === 'life/desk' && command.choice === 1 && deskMatter(state).kind === 'belt' && state.desk?.day !== state.day, kept = world.read<StoresView>('stores')
+    if (asked && kept && (kept.have.budget ?? 0) < BELT.ask) return refuse('The budget can\'t give the crew that yet.')
     let result = life.apply(state, command, world)
     // Lantern night: whoever goes to the festival with you lowers a light beside yours that evening; and an evening with her that
     // night fills her Spark as her Ember night does (docs/city.md, "Lantern night").
@@ -190,7 +193,7 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
     if (command.type !== 'life/desk') return result
     const city = cityOf(state), matter = deskMatter(state)
     // The answered file stays on the desk until the day ends.
-    return { ...result, state: { ...result.state, city: { ...refill(answer(city, matter, command.choice, state.day), state.day), deskOn: { day: state.day, matter } } } }
+    return { ...result, state: { ...result.state, city: { ...refill(answer(city, matter, command.choice, state.day), state.day), deskOn: { day: state.day, matter } } }, ...(asked && kept && { events: [...(result.events ?? []), { type: 'farm/stores' as const, spend: { budget: BELT.ask } }] }) }
   },
   /** Life hears the night as ever; the city hears which of the home crossing's streets were cleared (docs/city.md). */
   hear(state: Town, event, world) {

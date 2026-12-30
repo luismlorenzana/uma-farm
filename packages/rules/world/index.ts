@@ -5,7 +5,7 @@ import { HOUSE_PLACES } from './house'
 import { QUARTER_PLACES } from './quarters'
 
 export { homePart, LINES, SIDES, type Side } from './house'
-export { cartsOn, GOODS, goodsOf, type Good } from './farms'
+export { cartsOn, GOODS, goodsOf, goodsOn, type Good } from './farms'
 
 export const QUARTERS = ['market', 'hill', 'river', 'works', 'shore'] as const
 export type Quarter = (typeof QUARTERS)[number]

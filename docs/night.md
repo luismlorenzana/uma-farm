@@ -192,7 +192,7 @@ Hollow, so nothing new is drawn for it, and nothing waits on art.
 ## Camp
 
 **Camp** is made at a lamp you've mended, once a night: a lamp you've mended is a way back you know, which is where the canon
-makes camp (`games/farm/power.md`). The city's projects can give two or three camps a night, one a lamp ([running the city](city.md#what-a-finished-project-changes)). You choose one of the five and one of this morning's five goods, and it's worked into her
+makes camp (`games/farm/power.md`). The city's projects can give two or three camps a night, one a lamp ([running the city](city.md#what-a-finished-project-changes)). You choose one of the five and one of this morning's goods (five, and one more from each farm whose crew was given what they asked this season: [the green belt's agreements](city.md#the-green-belts-agreements)), and it's worked into her
 charm. Until you're home she has one more keepsake's rule, on top of what her charm holds.
 
 **Which rule** depends on the farm the good came from. Each farm's goods do for a charm what the canon says they do

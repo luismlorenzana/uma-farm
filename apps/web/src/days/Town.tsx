@@ -2,10 +2,10 @@
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import { placeOf, plainName, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { DatePicker, useLife } from '@luismlorenzana/uma-life/react'
-import { carried, CITY, cropOf, dealKind, DIALS, dimmed, GATHER, isCouncilDay, keepersOf, lotCost, QUARTERS, resting, stepOf, ribbonCost, STORES, UPKEEP, votesOn, waiting, weekOf, WORK_EFFECTS, type Dial, type Effect, type FarmStoresCommand, type Matter, type Project, type Quarter, type Store } from '@farm/rules/world'
+import { BELT, carried, CITY, cropOf, dealKind, DIALS, dimmed, GATHER, isCouncilDay, keepersOf, lotCost, QUARTERS, resting, stepOf, ribbonCost, STORES, UPKEEP, votesOn, waiting, weekOf, WORK_EFFECTS, type Dial, type Effect, type FarmStoresCommand, type Matter, type Project, type Quarter, type Store } from '@farm/rules/world'
 import { ready, type StoresConfig, type StoresState } from '@luismlorenzana/uma-life'
 import { useRef, useState } from 'react'
-import { packId } from '../city/who'
+import { farmId, packId } from '../city/who'
 import { cityOf, deskMatter, KIND_WORDS, WORKS, type Ribbon, type Sit, type Town } from './projects'
 import { earlyDates } from './early'
 import './town.css'
@@ -23,12 +23,11 @@ export const projectName = (project: Pick<Project, 'quarter' | 'rank' | 'kind' |
 const pips = (n: number) => '●'.repeat(Math.floor(n / 2)) + (n % 2 ? '◐' : '') + '○'.repeat(5 - Math.ceil(n / 2))
 
 export function Desk({ life }: { life: LifeState }) {
-  const { send, go, place, person } = useGame()
+  const { send, go, place, person } = useGame(), [why, setWhy] = useState<string>()
   const town = life as Town, city = cityOf(town), matter = deskMatter(town), answered = life.desk?.day === life.day
   const quarterName = (quarter: Quarter) => place(packId(quarter))?.name ?? plainName(packId(quarter))
   const herName = (id: string) => person(id)?.short ?? person(id)?.name ?? ''
-  const choose = (choice: 0 | 1) => { const reply: LifeCommand = { type: 'life/desk', matter: 0, choice }; send(reply) }
-  const [why, setWhy] = useState<string>()
+  const choose = (choice: 0 | 1) => { const command: LifeCommand = { type: 'life/desk', matter: 0, choice }, reply = send(command); setWhy(reply.ok ? undefined : reply.reason) }
   const cut = (project: string) => { const command: Ribbon = { type: 'life/ribbon', project }, reply = send(command); setWhy(reply.ok ? undefined : reply.reason) }
   const { title, ask, answers, see } = matterWords(matter, quarterName, herName, place)
   const hand = city.projects.filter((one) => one.step !== 'open')
@@ -132,6 +131,10 @@ function matterWords(matter: Matter, quarterName: (q: Quarter) => string, herNam
   if (matter.kind === 'hers') {
     const her = herName(matter.her)
     return { title: her ? `${her} has a plan` : 'A plan of hers', ask: `${KIND_WORDS[dealKind(matter.her)]}. Where should it go?`, answers: [{ label: 'Where she wants it', note: quarterName(matter.quarter) }, { label: 'Where it’s needed', note: quarterName(matter.lowest) }], see: () => matter.quarter }
+  }
+  if (matter.kind === 'belt') {
+    const farm = named(farmId(matter.quarter))?.name ?? plainName(farmId(matter.quarter))
+    return { title: `${farm}: its agreement`, ask: 'Its crew asks for a little more this season.', answers: [{ label: 'Keep it as it stands', note: '' }, { label: 'Give the crew what they ask', note: `−${BELT.ask} the budget · two from its cart each morning` }], see: () => matter.quarter }
   }
   const [a, b] = matter.quarters
   return { title: 'Two quarters, one request', ask: 'Who gets it?', answers: [{ label: quarterName(a), note: '' }, { label: quarterName(b), note: '' }], see: (choice: 0 | 1) => matter.quarters[choice] }

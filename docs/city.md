@@ -15,9 +15,10 @@
 > canon wins. **Upkeep and gathering** (the city on power, lantern fuel and the budget, and a modern way of getting them) come
 > from uma-platform [#461](https://github.com/luismlorenzana/uma-platform/issues/461)'s research, as the Farm's packets
 > [#366](https://github.com/luismlorenzana/uma-farm/issues/366) and [#367](https://github.com/luismlorenzana/uma-farm/issues/367):
-> the upkeep is [below](#upkeep-power-lantern-fuel-and-the-budget), and so is [the gathering](#gathering). [Lantern night](#lantern-night) is
-> built ([#407](https://github.com/luismlorenzana/uma-farm/issues/407)); **planned** in the review's second round:
-> [the green belt's agreements](#the-green-belts-agreements) and [the radio's interview](#the-radios-interview).
+> the upkeep is [below](#upkeep-power-lantern-fuel-and-the-budget), and so is [the gathering](#gathering). [Lantern night](#lantern-night) and
+> [the green belt's agreements](#the-green-belts-agreements) are built ([#407](https://github.com/luismlorenzana/uma-farm/issues/407),
+> [#408](https://github.com/luismlorenzana/uma-farm/issues/408)); **planned** in the review's second round:
+> [the radio's interview](#the-radios-interview).
 
 ## The short answer
 
@@ -279,14 +280,15 @@ fit; no way costs a visit or a part of the day, and the shift is an evening spen
 
 **The pace** (`upkeep.test.ts`, "neither starves nor floods over a year as somebody plays it"): four nights a week with two lost
 things given back after each, three meals a week from the garden menu, a shift a week, the gardens, the shops and a trade run
-gathered every four days, a ribbon every four days while the works go up (16 each) and every five after (12 each), the market
-bought on its cheapest day when power or fuel is under 8, and the dial turned weekly by what's low.
+gathered every four days, a ribbon every four days while the works go up (16 each) and every five after (12 each), every crew of
+the green belt given what it asks, the market bought on its cheapest day when power or fuel is under 8, and the dial turned
+weekly by what's low.
 
 | Store | Lowest | Days at its cap, of 120 |
 |---|---|---|
 | Power | 3 | 0 |
 | Lamp fuel | 11 | 17 |
-| The budget | 4 | 23 |
+| The budget | 4 | 16 |
 
 Never short of anything, and nothing floods: what's gathered is spent on ribbons, the market and the café's menu.
 
@@ -312,22 +314,25 @@ you carry the lantern while the city thinks it's ceremony. It's the one night th
 
 ## The green belt's agreements
 
-> **Planned** in [#408](https://github.com/luismlorenzana/uma-farm/issues/408), from the second round of
+> **Built** in [#408](https://github.com/luismlorenzana/uma-farm/issues/408), from the second round of
 > [the pillars](pillars.md). From the canon's `games/farm/hub.md` ("The green belt") and `games/farm/player.md` ("Who you are").
-> The numbers are to be `BELT` in `packages/rules/world/city.ts`.
+> The numbers are `BELT` in `packages/rules/world/city.ts` (with `beltOn` and `givenOn`), the second good is `goodsOn` in
+> `packages/rules/world/farms.ts`, the desk's words are in `apps/web/src/days/Town.tsx`, and the budget's paid in
+> `apps/web/src/days/projects.ts`. Held by `city.test.ts`, `belt.test.ts` and `module.test.ts` ("the green belt's agreements at camp").
 
 Each quarter's farm works under the Lantern House's old agreement with its crew. The crews farm, and the mayor keeps the
 agreements.
 
 | | The rule |
 |---|---|
-| **When** | The first five days of each season: the desk's matter is one farm's agreement a day, in the quarters' order. A door that was waiting comes the day after |
+| **When** | From the second season (the first, they stand as you inherited them), the first five days of each: the desk's matter is one farm's agreement a day, in the quarters' order. A door that was waiting comes after the five; a woman bringing her project still comes first |
 | **Keep it as it stands** | Nothing changes |
-| **Give the crew what they ask** | 6 from the budget; its quarter's standing +1; and its cart brings a second good every morning that season, so camp can choose either |
+| **Give the crew what they ask** | 6 from the budget; its quarter's standing +1; and its cart brings a second good every morning that season (the next of its goods after the day's), so camp can choose either. The pantry and the farm's page show both |
 | **Short of the budget** | The second answer waits until the budget can pay. The first is always there |
 | **Never** | An agreement never lapses: one left unanswered stands as it is. It costs no visit and no part of the day |
 
-Five asks a season at 6 is 30 from the budget: the year's simulation must still never starve nor flood ([gathering](#gathering)).
+Five asks a season at 6 is 30 from the budget: the year's simulation gives every crew what it asks, and still never runs short
+([gathering](#gathering)).
 
 ## The radio's interview
 
@@ -360,6 +365,7 @@ The council's pace must stay as [its table](#the-councils-pace) says, or the pag
 | The stores, the dials, what a shortfall does and what an op asks | `UPKEEP` and `SHORT` in `packages/rules/world/upkeep.ts` |
 | The gardens, the shops and the trade runs | `UPKEEP.sources` and `UPKEEP.runs` |
 | Lantern night's Light and suppers | `LANTERN_NIGHT` in `packages/rules/world/city.ts` |
+| The green belt's season, its days, the crew's ask and what it gladdens | `BELT` |
 | The market, the garden menu, a shift, a rest day, what the Hollow gives back and each ribbon's cost | `GATHER` |
 
 `city.test.ts` holds what has to stay true: standing's bounds, the hand of three, the four steps, her project's rules (Friend or

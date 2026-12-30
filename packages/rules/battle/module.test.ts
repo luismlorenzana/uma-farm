@@ -7,7 +7,7 @@ import type { HeroSpec } from './battle'
 import { applyRpg, benchDays, charmHolds, openBases, lanternPanes, petalsOpen, petalsUp, rankOf, readyFor, rpg, startRpg, toNext, type RpgCommand, type RpgState } from './module'
 import { applyNight, campsOf } from './night'
 import { NIGHT, NUMBERS, NUMBERS as N } from './numbers'
-import { cartsOn } from '../world/farms'
+import { cartsOn, goodsOn } from '../world/farms'
 import { boonsOf, LANTERN_NIGHT, lanternLight, levels, startCity, type City, type Kind } from '../world/city'
 import { GATHER } from '../world/upkeep'
 
@@ -271,6 +271,18 @@ describe('lantern night (docs/city.md, "Lantern night")', () => {
   })
   it('is that night only', () => {
     expect(down(lowered as never, { type: 'life/turn' }).night!.mended).toBeUndefined()
+  })
+})
+
+describe('the green belt\'s agreements at camp (docs/city.md, "The green belt\'s agreements")', () => {
+  /** Life in the second season, the market farm's crew given what they asked. */
+  const belt: Module<{ day: number; seed: number; city: City }, { type: 'life/turn' }> = { id: 'life', version: 1, start: () => ({ day: 40, seed: 7, city: { ...startCity(), belt: { market: 1 } } }), apply: state => ({ state: { ...state, day: state.day + 1 } }), bond: (_, her) => bond(her, 0) }
+  it('camps with the second good the market farm\'s cart brings that season', () => {
+    const days = createRules('farm', [story, belt, rpg]), fresh = days.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0008', seed: 1, at: 0 })
+    const at = ([night, { type: 'rpg/lamp', at: [43, 0] }] as never[]).reduce((now, command) => days.send(now, command, 1), fresh)
+    const second = goodsOn(7, 40, ['market']).at(-1)!
+    expect(Object.values(cartsOn(7, 40))).not.toContain(second)
+    expect((days.send(at, { type: 'rpg/camp', who: 'sun', good: second } as never, 1).state.rpg as RpgState).night!.camp).toEqual({ who: 'sun', good: second })
   })
 })
 

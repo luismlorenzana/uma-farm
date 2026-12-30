@@ -1,5 +1,5 @@
 // What a door opens on when it isn't another place: the radio, a farm's cart, the pantry, a train and your desk.
-import { baseEffects, boonsOf, cartsOn, goodsOf, homePart, levels, quarterOf, QUARTERS, SIDES, UPKEEP, type Page, type PlaceId, type Side, type StoresView } from '@farm/rules/world'
+import { baseEffects, boonsOf, cartsOn, givenOn, goodsOf, homePart, levels, quarterOf, QUARTERS, SIDES, UPKEEP, type Page, type PlaceId, type Side, type StoresView } from '@farm/rules/world'
 import { happenings, skyOf, STORY_DAYS, weatherOn } from '@luismlorenzana/uma-life'
 import * as rpg from '@farm/rules/battle'
 import type { StoryState } from '@luismlorenzana/uma-engine'
@@ -12,13 +12,15 @@ import type { InTheCity } from './City'
 import { WORDS } from './words'
 
 export function PageSheet({ it, page, door, at, onClose }: { it: InTheCity; page: Page; door: string; at: PlaceId; onClose: () => void }) {
-  const { life, farm, line } = it, carts = cartsOn(life.seed, life.day)
+  const { life, farm, line } = it, carts = cartsOn(life.seed, life.day), given = givenOn((life as Town).city, life.day)
+  /** A farm whose crew was given what they asked this season sends two (docs/city.md, "The green belt's agreements"). */
+  const second = (quarter: (typeof QUARTERS)[number]) => { const all = goodsOf(quarter); return given.includes(quarter) && all.length > 1 ? all[(all.indexOf(carts[quarter]) + 1) % all.length] : undefined }
   if (page === 'radio') return <Radio it={it} onClose={onClose} />
   if (page === 'farm') {
     const here = quarterOf(at), today = carts[here]
-    return <Sheet title={farm(here)} onClose={onClose}><p className="cy-good"><small>{WORDS.farm.came}</small><b>{WORDS.goods[today]}</b></p><p>{WORDS.farm.sends}: {goodsOf(here).filter((good) => good !== today).map((good) => WORDS.goods[good].toLowerCase()).join(', ')}.</p><p>{WORDS.farm.note}</p></Sheet>
+    return <Sheet title={farm(here)} onClose={onClose}><p className="cy-good"><small>{WORDS.farm.came}</small><b>{WORDS.goods[today]}{second(here) && ` · ${WORDS.goods[second(here)!]}`}</b></p><p>{WORDS.farm.sends}: {goodsOf(here).filter((good) => good !== today).map((good) => WORDS.goods[good].toLowerCase()).join(', ')}.</p><p>{WORDS.farm.note}</p></Sheet>
   }
-  if (page === 'pantry') return <Sheet title={WORDS.pantry.title} onClose={onClose}><ul className="cy-shelf">{QUARTERS.map((quarter) => <li key={quarter}><b>{WORDS.goods[carts[quarter]]}</b><small>{farm(quarter)}</small></li>)}</ul><p>{WORDS.pantry.note}</p></Sheet>
+  if (page === 'pantry') return <Sheet title={WORDS.pantry.title} onClose={onClose}><ul className="cy-shelf">{QUARTERS.map((quarter) => { const more = second(quarter); return <li key={quarter}><b>{WORDS.goods[carts[quarter]]}{more && ` · ${WORDS.goods[more]}`}</b><small>{farm(quarter)}</small></li> })}</ul><p>{WORDS.pantry.note}</p></Sheet>
   if (page === 'trains') return <Platform it={it} door={door} onClose={onClose} />
   if (page === 'bench') return <Bench it={it} onClose={onClose} />
   if (page === 'rooms') return <Rooms it={it} onClose={onClose} />

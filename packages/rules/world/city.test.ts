@@ -1,7 +1,7 @@
 // Running the city (docs/city.md): what has to stay true of standing, the four steps and what a finished project changes.
 import { describe, expect, it } from 'vitest'
-import { answer, baseEffects, boonsOf, carried, CITY, cityDayOn, cleared, colourBack, contrary, council, cut, dealKind, effectOf, isCouncilDay, KINDS, levels, matterOn, refill, signIn, sitting, startCity, stepOf, votesOn, waiting, whoBrings, type City } from './city'
-import { QUARTERS } from './index'
+import { answer, baseEffects, BELT, beltOn, boonsOf, carried, CITY, cityDayOn, cleared, colourBack, contrary, council, cut, dealKind, effectOf, givenOn, isCouncilDay, KINDS, levels, matterOn, refill, signIn, sitting, startCity, stepOf, votesOn, waiting, whoBrings, type City } from './city'
+import { GOODS, goodsOn, QUARTERS } from './index'
 
 const fresh = (day = 1) => refill(startCity(), day)
 
@@ -59,6 +59,7 @@ describe('the four steps', () => {
   })
   it('has a small matter between two different quarters when nothing waits for a door', () => {
     for (let day = 1; day < 40; day++) {
+      if (beltOn(day)) continue
       const matter = matterOn(startCity(), day, day * 13)
       expect(matter.kind).toBe('small')
       if (matter.kind === 'small') expect(matter.quarters[0]).not.toBe(matter.quarters[1])
@@ -168,6 +169,24 @@ describe('a season at the desk', () => {
     expect(open.filter(one => one.rank === 1)).toHaveLength(5)
     expect(open.some(one => one.rank === 3)).toBe(false)
     expect(open.length).toBeGreaterThanOrEqual(8)
+  })
+})
+
+describe('the green belt\'s agreements (docs/city.md, "The green belt\'s agreements")', () => {
+  it('puts one farm\'s agreement on the desk a day, in the quarters\' order, the first five days of each season from the second', () => {
+    expect(Array.from({ length: 30 }, (_, i) => beltOn(i + 1)).every((one) => one === undefined)).toBe(true)
+    expect([31, 32, 33, 34, 35].map(beltOn)).toEqual([...QUARTERS]); expect(beltOn(36)).toBeUndefined(); expect(beltOn(61)).toBe(QUARTERS[0])
+    expect(matterOn(startCity(), 31, 5)).toEqual({ kind: 'belt', quarter: QUARTERS[0] })
+  })
+  it('changes nothing kept as it stands; given what they ask, gladdens its quarter and brings two from its cart that season only', () => {
+    const city = fresh(31), matter = matterOn(city, 31, 5)
+    expect(answer(city, matter, 0, 31)).toEqual(city)
+    const given = answer(city, matter, 1, 31)
+    expect(given.standing[QUARTERS[0]]).toBe(city.standing[QUARTERS[0]] + BELT.standing)
+    expect(givenOn(given, 40)).toEqual([QUARTERS[0]]); expect(givenOn(given, 61)).toEqual([])
+    const two = goodsOn(5, 40, givenOn(given, 40)), one = goodsOn(5, 40)
+    expect(two).toHaveLength(one.length + 1); expect(two.slice(0, one.length)).toEqual(one)
+    expect(GOODS[two.at(-1)!]).toBe(QUARTERS[0]); expect(one).not.toContain(two.at(-1))
   })
 })
 
