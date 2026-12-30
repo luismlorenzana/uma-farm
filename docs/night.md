@@ -128,8 +128,9 @@ what's in them changing from night to night. Every night before this was the hom
   anywhere counts. A trip keeps no calendar, so it needn't be evening. When you're home from it, you're back on the trip.
 - **What stays at home.** Lamps are mended by day only in the home crossing's, so riding to one is only from the well. Supper
   the café packed goes down with you anywhere.
-- **A city's op is fought in its own mirror:** the street behind its fights is dressed as that region, and both fronts are at
-  that region's rank ([the op's page](op.md)).
+- **A city's op is fought in its own mirror:** the street behind its fights is dressed as that region, and its second front's lost
+  things are that region's kinds ([the op's page](op.md)). Its fights are at your lantern's own rank, though, like every story's
+  fight: the story says when you get there, so no rank walls it off. The region's rank is for its nights.
 - **Who holds a heart:** in a city's mirror, one of its own two covens' women, the Lieutenants first and the Heralds once its op
   is won, each freed for good ([the foes' page](foes.md#who-meets-whom), [#350](https://github.com/luismlorenzana/uma-farm/issues/350)).
   With them all freed, the heart is clear. The home crossing's and the deep keep the rules' own coven woman. Each coven's half

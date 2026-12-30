@@ -103,6 +103,27 @@ async function chapters(page, fight, released, street, story) {
     await page.tap('Chapters')
     await page.until('.farm-rows button')
   }
+  // A real pack plays on until one of its released teams has had its party chat, so a line runs and a city's mirror can be
+  // played (docs/night.md, "The regions"): the team furthest on, asked around for, each chapter read, then its gathering and
+  // its party chat from the Chapters book (docs/story.md).
+  const chatted = async () => { await page.go('/night'); await page.until('.nw-well article'); for (let i = 0; i < 20 && await page.has('.nw-well .ue-wait'); i++) await pause(); return page.has('.nw-day') }
+  const team = async () => {
+    for (let turn = 0; turn < 24 && !await chatted(); turn++) {
+      await book()
+      const furthest = await page.eval("(() => { const done = [...document.querySelectorAll('.farm-rows button')].map((b) => Number(/(\\d+) of/.exec(b.textContent)?.[1] ?? 0)); return done.indexOf(Math.max(...done)) + 1 })()")
+      await page.touch(`.farm-rows button:nth-of-type(${furthest})`)
+      await page.until('.farm-rows [data-ask], .farm-rows [data-unread], .farm-rows [data-main], .farm-rows button:disabled')
+      if (await page.press('.farm-rows [data-main]:not(:disabled)')) { await read('.ul-day, .ul-page'); continue }
+      if (await page.press('.farm-rows [data-unread]')) {
+        await page.until('.ue-scene'); await read('.ue-fight')
+        if (await fight(page, 'well') !== 'won') throw new Error('A chapter was lost')
+        await read('.ul-day, .ul-page'); continue
+      }
+      // Ask around for whoever's not met yet, and she comes by the next day. Or, with everybody asked for, a day goes by.
+      await page.press('.farm-rows [data-ask]:not(:disabled)')
+      await meet()
+    }
+  }
   for (let count = 2; count <= (released ? 2 : 5); count++) {
     await meet()
     await book()
@@ -136,7 +157,65 @@ async function chapters(page, fight, released, street, story) {
     }
     if (!kept) throw new Error('The last two scenes weren’t in the Journal')
     if (await night(page, street, pause)) await road(page, story, pause)
+  } else {
+    await team()
+    if (!await chatted()) throw new Error('No team had its party chat, so no line ran')
+    await mirror(page, street, pause)
   }
+}
+
+// docs/night.md, "The regions", on a real pack: the train to the city of the team that's had its party chat, and one night in that
+// city's own mirror from its trip, through its three streets to whoever holds its square. On paper, as CI's Chrome draws it.
+async function mirror(page, street, pause) {
+  await page.go('/city/station')
+  await page.until('.cy [data-door]')
+  // The platforms, one a city (`LINES` in packages/rules/world/house.ts): whichever has a train.
+  const lines = await page.eval("[...document.querySelectorAll('[data-door^=line-]')].map((b) => b.dataset.door)")
+  let found = false
+  for (const line of lines) {
+    await page.touch(`[data-door="${line}"]`)
+    // The sheet says there's no train until it's read whether the line runs.
+    for (let i = 0; i < 15 && !await page.has('[data-do=train]'); i++) await pause()
+    if (await page.has('[data-do=train]')) { await page.touch('[data-do=train]'); found = true; break }
+    await page.touch('.ue-sheet [data-main]')
+  }
+  if (!found) throw new Error('No line ran from the station')
+  await page.until('.rd-trip')
+  await page.until('.rd-night [data-do=mirror]')
+  const city = await page.eval("location.pathname.split('/').pop()")
+  await page.touch('.rd-night [data-do=mirror]')
+  await page.until('.nw-out .nw-place')
+  const region = await page.eval("document.querySelector('.nw-place').dataset.region")
+  if (!region || region === 'well') throw new Error(`${city}'s mirror was the home crossing's`)
+  if (!await page.has('.nw-paper')) { console.log('Mirror: the street is in 3D here, and only its paper version is walked. Run with CI=1 to play it.'); return }
+  // Every name on the way is the pack's: none of them is the game's plain one.
+  const named = await page.eval("document.querySelector('.nw-place h1').textContent")
+  if (named === 'The first street') throw new Error(`${region}'s first street has no name from the pack`)
+  /** Plays a fight until it's won: a loss wakes you at the last lamp, so it's straight back in. */
+  const win = async (selector) => {
+    for (let tries = 0; tries < 8; tries++) {
+      await page.until(selector)
+      await page.touch(selector)
+      if (await street(page) === 'won') return
+      await page.until('.nw-list')
+      if (await page.has('[data-paper=lamp]') && !await page.has(selector)) { await page.touch('[data-paper=lamp]'); await page.touch('[data-do=onward]') }
+    }
+    throw new Error(`A fight in ${region} was never won`)
+  }
+  for (let at = 0; at < 3; at++) {
+    await page.until('.nw-list')
+    while (await page.has('[data-paper^=meet-]')) await win('[data-paper^=meet-]')
+    await page.touch('[data-paper=lamp]')
+    await page.until('.nw-rest')
+    await page.touch('[data-do=onward]')
+  }
+  await page.until('.nw-list')
+  if (!await page.has('[data-paper=herald]')) throw new Error(`Nobody held ${region}'s square`)
+  await win('[data-paper=herald]')
+  await page.until('.nw-homeward')
+  await page.touch('[data-do=goodnight]')
+  await page.until('.rd-arc')
+  console.log(`Mirror: a team's party chat on the pack, the train, and a night in its city's own mirror (${region}) through three named streets to its square, and back on the trip`)
 }
 
 // docs/night.md. After the party chat the well opens: a night from the crossing through three streets and the square to the coven
