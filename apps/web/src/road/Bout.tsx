@@ -4,6 +4,8 @@ import * as road from '@farm/rules/road'
 import { fill, type Library } from '@luismlorenzana/uma-engine'
 import { Picture, useGame, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
 import { bondOf, seasonalLook, type LifeState } from '@luismlorenzana/uma-life'
+import { REGIONS, type Element } from '@farm/rules/battle'
+import { mirrorOf } from './mirror'
 import { useEffect, useState } from 'react'
 import './road.css'
 import { WORDS as W } from './words'
@@ -23,7 +25,7 @@ async function readSays(library: Library, kind: road.Kind | null): Promise<Parti
 }
 
 export default function Bout({ encounter, onDone }: StoryBattleProps) {
-  const { library, state, person, session, config } = useGame(), life = state<LifeState>('life')
+  const { library, state, person, session, config, send } = useGame(), life = state<LifeState>('life')
   const [five, setFive] = useState<string[]>(), [now, setNow] = useState(() => road.bout(encounter, 1 + (life?.day ?? 0))), [who, setWho] = useState<string>(), [says, setSays] = useState<Partial<Record<string, string[]>>>({})
   useEffect(() => {
     let live = true
@@ -37,11 +39,20 @@ export default function Bout({ encounter, onDone }: StoryBattleProps) {
   const line = mood && says[mood]?.[now.said.length % (says[mood]?.length || 1)], said = line && (player ? fill(line, player, { title: config.words.office }) : line)
   const close = (id: string) => (life ? ['friend', 'trusted', 'dating', 'true-love'].includes(bondOf(life, id).tier ?? '') : false)
   const answer = (how: (typeof ANSWERS)[number]) => { if (!who) return; setNow(road.answer(now, who, how)); setWho(undefined) }
+  // A street's public face won without a wrong answer: you noticed what its coven's women miss (docs/night.md). Its coven is its
+  // half of the city's mirror: the first street the outer coven's, the second the inner's.
+  const [coven, setCoven] = useState<Element>(), clean = road.noticedIn(now)
+  useEffect(() => {
+    let live = true, n = road.streetOf(encounter)
+    if (clean && n) void mirrorOf(library, encounter.split('/')[1] ?? '').then((region) => { const one = region && REGIONS[region].covens?.[n! - 1]; if (live && one) setCoven(one) }, () => undefined)
+    return () => { live = false }
+  }, [clean, library, encounter])
+  const done = () => { if (coven) { const command: road.RoadCommand = { type: 'road/notice', coven }; send(command) } onDone({ encounter, won: true, fought: [...five!], barSpent: {}, moments: [] }) }
   if (!five) return <div className="ue-wait" role="status"><i /></div>
   return <section className="ue-pick fm-paper rd-bout" data-over={over ?? undefined}>
     <article>
       <header><h2>{now.kind ? W.kinds[now.kind] : W.onTheWay}</h2><p className="rd-score" aria-label={W.score(road.won(now), now.win)}>{now.moods.map((_, i) => <i key={i} data-right={now.said[i] ? now.said[i]!.right : undefined} />)}</p></header>
-      {over === 'won' ? <><p role="status">{W.won}</p><button type="button" className="ue-button" data-main data-do="done" onClick={() => onDone({ encounter, won: true, fought: [...five], barSpent: {}, moments: [] })}>{W.onward}</button></>
+      {over === 'won' ? <><p role="status">{W.won}</p>{coven && <p className="rd-noticed">{W.noticed}</p>}<button type="button" className="ue-button" data-main data-do="done" onClick={done}>{W.onward}</button></>
         : over === 'lost' ? <><p role="status">{W.lost}</p><button type="button" className="ue-button" data-main data-do="again" onClick={() => { setNow(road.again(now)); setWho(undefined) }}>{W.again}</button></>
           : <>
             {last && <p className="rd-last" role="status">{last.right ? W.right(name(last.who)) : W.wrong(name(last.who))}</p>}

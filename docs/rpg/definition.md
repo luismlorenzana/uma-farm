@@ -844,7 +844,8 @@ that is. She acts twice a round. A cracked mask brings all five in at once, then
 for its glass, or mend everyone for their Breath. Lose, and you can go back to the mask you'd reached.
 
 **Your bonds, at night.** The fight reads what the day brought: each one's bond, and whether you noticed by day what a coven
-woman lost. Life sends both. Here is what three different evenings do:
+woman lost. Life sends the bonds, and a street's bout by day the noticing (the night's page, "What you noticed by day"). Here
+is what three different evenings do:
 
 <!-- sim: evenings -->
 | Your evening | What it does in the fight | You win on Normal | Rounds |
@@ -947,7 +948,6 @@ a foe going home, a crowd, a jumping trouble. The second sides ask for more thou
 
 | What | Packet |
 |---|---|
-| Whether you noticed by day what a coven woman lost: a street's bout by day sets it ([the night's page](../night.md#what-you-noticed-by-day)). Until then, that answer to her offer isn't there | [#374](https://github.com/luismlorenzana/uma-farm/issues/374) |
 | HR29's last link: a freed coven woman's own change, and her visit home on her city's day, once she has a name ([running the city](../city.md)). A gate or a footbridge (the city's *ways*) and a cleared street coloured by day are built ([#369](https://github.com/luismlorenzana/uma-farm/issues/369), [#373](https://github.com/luismlorenzana/uma-farm/issues/373)) | The story, slice 3 (M5) |
 | The 200 sheets | The story lane, [#293](https://github.com/luismlorenzana/uma-farm/issues/293), for the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) |
 | The foes' own pictures: the game shows a published one where the pack has it ([the foes' page](../foes.md#their-pictures)); the art itself is the art lane's, and the pack's to carry | The art lane, and uma-platform's packs |
