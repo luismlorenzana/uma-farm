@@ -29,8 +29,8 @@ describe('the Farm\'s own Spark', () => {
   it('keeps the five above 50, so Dating\'s lift stays lit, for a player who goes down every night and sups with four of them', () => {
     const { low } = fortnight((n, bars) => {
       // Four visits by day, each a meal with one of the five in turn, and supper at the long table with the other four.
-      for (let v = 0; v < 4; v++) { const one = FIVE[(n * 4 + v) % 5]!; bars[one] = fillBar(bars[one]!, 'day', TUNINGS.farm.bar.eat) }
-      for (const one of FIVE.filter((_, i) => i !== n % 5)) bars[one] = fillBar(bars[one]!, 'day', TUNINGS.farm.bar.supper)
+      for (let v = 0; v < 4; v++) { const one = FIVE[(n * 4 + v) % 5]!; bars[one] = fillBar(bars[one]!, 'meal', TUNINGS.farm.bar.eat) }
+      for (const one of FIVE.filter((_, i) => i !== n % 5)) bars[one] = fillBar(bars[one]!, 'meal', TUNINGS.farm.bar.supper)
     })
     for (const one of FIVE) expect(low[one], one).toBeGreaterThan(50)
   })
