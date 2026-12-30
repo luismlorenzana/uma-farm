@@ -70,6 +70,8 @@ export async function openingPack() {
   // Numeric selectors run backwards here. Every look has the same activity kind.
   const firstDate = path + '/date/1'
   const sample = pieces.filter(p => p.id === firstDate || p.id.startsWith(firstDate + '/'))
+  // Keep an unbound copy, as in the current pack. A number alone never chooses a look.
+  for (const piece of sample) pieces.push({ ...piece, id: piece.id.replace(firstDate, path + '/date/' + (DATE_LOOKS.length + 1)) })
   for (const [i, dateLook] of DATE_LOOKS.entries()) {
     const n = DATE_LOOKS.length - i
     for (const piece of sample) {

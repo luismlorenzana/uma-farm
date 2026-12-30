@@ -158,10 +158,15 @@ async function together(game, p, read, press) {
     await press('.ul-day[data-part=first] .ul-ticket')
     await press('.ul-day[data-part=second] .ul-ticket')
     await p.until('.ul-card:not(.ul-many) .ul-main')
-    if (day === 3) await checkPicker('.ul-evening')
-    else if (await p.has('.ul-kinds button:enabled')) await press('.ul-kinds button:enabled')
+    if (day === 3) {
+      await checkPicker('.ul-evening')
+      await press('.ul-evening .ul-legacy')
+      await p.until('.ul-evening .ul-legacy[aria-pressed=true]')
+      await p.until('.ul-evening .ul-card-art:not(.date-splash) img')
+    } else if (await p.has('.ul-kinds button:enabled')) await press('.ul-kinds button:enabled')
     await press('.ul-card:not(.ul-many) .ul-main')
     await read('.ul-play')
+    if (day === 3) await p.until('.ul-play .ul-her img')
     await p.tap('Watch it instead')
     await read('.ul-day, .ul-ask')
   }
