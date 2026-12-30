@@ -7,13 +7,14 @@
 > `apps/web/src/days/projects.ts`, the desk in `apps/web/src/days/Town.tsx`, a ribbon in the street in `apps/web/src/city/City.tsx`,
 > and the effects on the night in `packages/rules/battle/module.ts` and `night.ts`; what the night and the road bring home, in
 > [#373](https://github.com/luismlorenzana/uma-farm/issues/373); and your house's rooms, in
-> [#376](https://github.com/luismlorenzana/uma-farm/issues/376). From the canon's `games/farm/player.md` (the chair, the council, the
+> [#376](https://github.com/luismlorenzana/uma-farm/issues/376); and the city's upkeep, in
+> [#366](https://github.com/luismlorenzana/uma-farm/issues/366). From the canon's `games/farm/player.md` (the chair, the council, the
 > city's projects and the house), `games/farm/hub.md` (the quarters and the year), `games/farm/homes.md` (the bases and what
 > comes home) and `games/farm/index.md` (the four pillars, and what feeds what). Where this page and the canon differ, the
 > canon wins. **Upkeep and gathering** (the city on power, lantern fuel and the budget, and a modern way of getting them) come
 > from uma-platform [#461](https://github.com/luismlorenzana/uma-platform/issues/461)'s research, as the Farm's packets
 > [#366](https://github.com/luismlorenzana/uma-farm/issues/366) and [#367](https://github.com/luismlorenzana/uma-farm/issues/367):
-> this page leaves them a seam ([below](#what-upkeep-adds)).
+> the upkeep is [below](#upkeep-power-lantern-fuel-and-the-budget), and the gathering is #367's.
 
 ## The short answer
 
@@ -196,19 +197,48 @@ The house is your home, your office and everybody's table (`games/farm/player.md
   the next morning. It's nobody's obligation, and nothing else follows from it. It waits on Life's placement, as above.
 - **The words** are the game's plain labels; the room's look is the pack's when it has one (`place/city-upstairs/<id>`).
 
-## What upkeep adds
+## Upkeep: power, lantern fuel and the budget
 
-What the city spends to keep running is [#366](https://github.com/luismlorenzana/uma-farm/issues/366)'s (power, lantern fuel
-and the budget's services), and how it's gathered is [#367](https://github.com/luismlorenzana/uma-farm/issues/367)'s (the city
-farm and the café's menu, the market, shifts, shops, and trade by train), both on uma-platform's shared stores
-([#463](https://github.com/luismlorenzana/uma-platform/issues/463)). Where they meet this page:
+> **Built** in [#366](https://github.com/luismlorenzana/uma-farm/issues/366), on uma-life's shared stores engine (`stores(config)`,
+> uma-platform [#463](https://github.com/luismlorenzana/uma-platform/issues/463)) and uma-platform's research
+> (`docs/ecosystem/place.md`, "The Farm"). The numbers are `UPKEEP` and `SHORT` in `packages/rules/world/upkeep.ts`; the module is
+> `apps/web/src/days/upkeep.ts`; the dial and the stores are on the desk (`Upkeep` in `apps/web/src/days/Town.tsx`). How they're
+> gathered, beyond the dial, is [#367](https://github.com/luismlorenzana/uma-farm/issues/367)'s.
 
-- **A budget line draws on the budget** once #366 has one. Until then the council's vote is the whole of it.
-- **Standing is not money.** It's the city's mood, and nothing spends it but leaning on a seat.
-- **Her project, once open, is a place** #367's shops can staff, with her say over it (`games/farm/player.md`: never your
-  employee).
-- **The six effects** are where gathering feeds in: a supper the café makes from what was gathered, a lamp that burns the fuel
-  #366 counts.
+The city asks for three things to keep running, and each one has a use by day and a use by night, as the research asks:
+
+| Store | Starts · most | By day | By night |
+|---|---|---|---|
+| **Power,** the grid | 20 · 40 | Short, a district goes dark in the afternoon: its visits close until it's lit again | Short, the lamps you mended by day don't light as you come in, and you can't ride to one |
+| **Lamp fuel** | 12 · 24 | Short, there's no fire at the night's lamps for camp, the moment with one of them | Short, a lamp gives half its Light |
+| **The budget** | 30 · 90 | Short, the festival is smaller: the contest has no city's cheer | Short, the café can't pack supper |
+
+**The budget's dial** settles all three on Life's new day, set once and changed whenever you like on the desk. It never spends a
+visit or a part of the day, and nothing moves while the game is closed:
+
+| Dial | Power | Lamp fuel | Budget | When |
+|---|---|---|---|---|
+| **Steady** (where a game starts) | −1 | −1 | +3 | The city as it runs |
+| **Save** | −2 | −2 | +6 | Putting money by while the grid and the lamps run down |
+| **Stock up** | +2 | +2 | −4 | Buying power and fuel before an op, or after a shortfall |
+
+**A shortfall, a step at a time** (the engine counts the days a store came up short; paid again, it's gone, and it never ends
+the game or touches a bond):
+
+- **Power:** the quarter with the lowest standing goes dark the first day short, and one more every two days after, two at most
+  (`SHORT.dim`). The desk says which.
+- **Lamp fuel and the budget:** their effects hold from the first day short until the store is paid again.
+
+**Before a city's op,** the trip shows the city's readiness beside the op's chapter (`readiness`): power 10, lamp fuel 6 and the
+budget 10, each ticked or not. Each one kept up adds 10 to the op's one Light, so a city ready on all three starts its op on 110
+rather than 80 ([the op](op.md)).
+
+**The pace** (`upkeep.test.ts`, a year on uma-life's own settling):
+
+| Who | What happens |
+|---|---|
+| **Turns the dial once a week by what's low** (stock up under 8 power or fuel, save under 12 budget, else steady) | Never short of anything; the lowest power reaches is 15, fuel 7 and the budget 17; the budget sits at its cap 9 days of 120 |
+| **Never touches the dial** | Short of lamp fuel from the thirteenth day and of power from the twenty-first, a step at a time; the budget only grows. The city goes on, dimmer |
 
 ## Cheap to change
 
@@ -221,6 +251,7 @@ farm and the café's menu, the market, shifts, shops, and trade by train), both 
 | What each level of an effect does | `CITY.boons`, read by `boonsOf`, which the night (`module.ts`, `night.ts`) and the bench use |
 | Which public work gives which effects, and her kind's | `WORK_EFFECTS` and `KIND_EFFECT` |
 | The works' plain words | `WORKS` in `apps/web/src/days/projects.ts` |
+| The stores, the dials, what a shortfall does and what an op asks | `UPKEEP` and `SHORT` in `packages/rules/world/upkeep.ts` |
 
 `city.test.ts` holds what has to stay true: standing's bounds, the hand of three, the four steps, her project's rules (Friend or
 closer, one at a time, never twice, never a bond), the effects' levels, and the season's pace. `module.test.ts` holds that the

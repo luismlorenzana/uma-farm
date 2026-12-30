@@ -295,3 +295,29 @@ describe('what the city\'s projects give the night (docs/city.md)', () => {
     expect(ours(run(made, turn, turn, turn, turn, { type: 'rpg/make' })).keepsakes).toEqual(['quick', 'gift'])
   })
 })
+
+describe('what the city\'s upkeep does to the night (docs/city.md, "Upkeep")', () => {
+  type Day = { day: number; seed: number }
+  const calendar: Module<Day, { type: 'life/turn' }> = { id: 'life', version: 1, start: () => ({ day: 1, seed: 7 }), apply: state => ({ state }), bond: (_, her) => bond(her, 0) }
+  const short = (stores: Record<string, number>): Module<{ have: Record<string, number>; short: Record<string, number> }, { type: 'stores/none' }> => ({ id: 'stores', version: 1, start: () => ({ have: { power: 0, fuel: 0, budget: 0 }, short: stores }), apply: state => ({ state }) })
+  const save = (stores: Record<string, number>) => { const rules = createRules('farm', [story, calendar, short(stores), rpg]); return { rules, now: rules.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0009', seed: 1, at: 0 }) } }
+  const send = (rules: ReturnType<typeof save>['rules'], now: ReturnType<typeof save>['now'], ...commands: RpgCommand[]) => commands.reduce((before, command) => rules.send(before, command as never, 1), now)
+  it('lets a lamp give half its Light and leaves no fire for camp, short of fuel', () => {
+    const { rules, now } = save({ fuel: 2 }), down = (send(rules, now, night).state.rpg as RpgState).night!
+    expect(down.boons).toMatchObject({ half: true, camps: 0 })
+    expect(applyNight({ ...down, light: { ...down.light, now: 40 } }, { type: 'rpg/lamp', at: [43, 0] }).light.now).toBe(40 + Math.round(NIGHT.lamp.light * 0.5))
+    expect(campsOf(down)).toEqual([])
+    expect(() => applyNight(applyNight(down, { type: 'rpg/lamp', at: [43, 0] }), { type: 'rpg/camp', who: 'sun', good: 'fruit' })).toThrow('camp')
+  })
+  it('keeps the lamps mended by day dark, and won\'t ride to one, short of power', () => {
+    const { rules, now } = save({ power: 1 }), mended = send(rules, now, { type: 'rpg/mend', street: 1 })
+    expect((send(rules, mended, night).state.rpg as RpgState).night!.mended).toBeUndefined()
+    expect(() => send(rules, mended, { ...night, from: 1 } as RpgCommand)).toThrow('grid')
+  })
+  it('packs no supper, short of the budget', () => {
+    const { rules, now } = save({ budget: 1 })
+    expect(() => send(rules, now, { type: 'rpg/pack' })).toThrow('budget')
+    const fine = save({})
+    expect((send(fine.rules, fine.now, { type: 'rpg/pack' }).state.rpg as RpgState).packed).toBe(1)
+  })
+})

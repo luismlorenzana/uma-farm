@@ -30,11 +30,13 @@ export interface Op {
 /** How many waves the second front has in all. */
 export const wavesOf = (op: Pick<Op, 'all'>): number => Math.max(1, op.all?.length ?? 1)
 
-const shared = (order: Order): Order => ({ ...order, light: { now: N.light, most: N.light } })
+/** Both fronts on the op's one Light: `NUMBERS.op.light`, or what the first front's order says (the city's readiness adds to it,
+ * docs/city.md, "Upkeep"). */
+const sharedOn = (light: number) => (order: Order): Order => ({ ...order, light: { now: light, most: light } })
 /** The op as it starts: the lantern at the Leaders' front, both fronts on the op's Light. `more` are the second front's later
  * waves, one for each team after the first (docs/op.md, "The second front, held by three teams"). */
 export function beginOp(of: string, first: Order, second: Order, more: readonly Order[] = []): { fight: Front; op: Op } {
-  const wave = (order: Order) => shared({ ...order, encounter: order.encounter || N.second })
+  const shared = sharedOn(first.light?.most ?? N.light), wave = (order: Order) => shared({ ...order, encounter: order.encounter || N.second })
   const orders: [Order, Order] = [shared(first), wave(second)], waves = more.slice(0, 2).map(wave)
   return { fight: { order: orders[0], now: prepare(orders[0]), moves: [], tries: 1 }, op: { of, at: 0, away: { order: orders[1], now: prepare(orders[1]), moves: [], tries: 1 }, orders, ...(waves.length && { waves, all: [orders[1], ...waves] }) } }
 }

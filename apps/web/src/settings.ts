@@ -51,4 +51,6 @@ const chapters: Extension = {
   screens: [{ path: 'house', title: 'Home together', menu: false, load: () => import('./days/House') },
     { path: 'chapters', title: 'Chapters', menu: false, load: () => import('./ChapterPages') }],
 }
-export const EXTENSIONS: readonly Extension[] = [days, chapters, city, night, road,...Object.values(battle).map((file) => file.default), look, standIns]
+/** The city's upkeep: power, lamp fuel and the budget, settled each day on the dial you set (docs/city.md). */
+const upkeep: Extension = { id: 'upkeep', module: () => import('./days/upkeep').then((m) => m.upkeep) }
+export const EXTENSIONS: readonly Extension[] = [days, upkeep, chapters, city, night, road,...Object.values(battle).map((file) => file.default), look, standIns]

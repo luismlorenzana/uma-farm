@@ -46,7 +46,7 @@ front alone: the Leaders and her, as any chapter's named fight.
 | Link | What it does | Why |
 |---|---|---|
 | **One lantern** | The front you're playing is the one the lantern's at. **Carry the lantern** moves it to the other front at any of your moves. The front you've left waits exactly as it was | You choose where to stand (`games/farm/power.md`) |
-| **One Light** | Both fronts start with the op's Light, 80, and share it. A shine, a rekindle or a blow on the lantern spends it wherever you are | The packet's starting point |
+| **One Light** | Both fronts start with the op's Light, 80, and 10 more for each of the city's stores kept up ([running the city](city.md#upkeep-power-lantern-fuel-and-the-budget)), and share it. A shine, a rekindle or a blow on the lantern spends it wherever you are | The packet's starting point |
 | **Sent home there, cracked here** | Each foe sent home on the second front takes 15% of the first front's current mask | What falls on one shows on the other |
 | **Cracked here, down there** | Each mask cracked on the first front knocks every standing foe on the second front down (Dazzled), ready for a Full Bloom | The same, the other way |
 | **The route** | While the second front isn't lost, the first front has your glass. If it's lost, the first front fights without glass until you carry the lantern back and win it | The lantern's light carries along a route you hold open (`games/farm/power.md`) |

@@ -1,8 +1,8 @@
 // docs/life.md and docs/city.md. The desk's answer and the city it changes are one command: Life's once-a-day check, then the
 // city's own step, with no second write and no bond points. Old saves start with no city, and get one at their next turn.
 import { refuse, type Module, type StoryState } from '@luismlorenzana/uma-engine'
-import { festivalOn, life, MAPS, MOMENTS_KEPT, moodOf, nextWith, skyOf, tuneLife, type LifeState, type LifeCommand, type TuningOverrides } from '@luismlorenzana/uma-life'
-import { answer, cleared, council, cut, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side } from '@farm/rules/world'
+import { festivalOn, life, MAPS, MOMENTS_KEPT, moodOf, nextWith, placeOf, skyOf, tuneLife, type LifeState, type LifeCommand, type TuningOverrides } from '@luismlorenzana/uma-life'
+import { answer, cleared, council, cut, dimmed, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
 import { contestOn, playContest, spiritsOf, type Contest, type Result } from '@farm/rules/contest'
 import type { Part } from '@farm/rules/battle'
 
@@ -44,6 +44,11 @@ export type Town = LifeState & { weddings?: Record<string, Booking>; sites?: Par
 
 /** The city as it stands, for a save that hasn't had a turn since there was one. */
 export const cityOf = (state: Pick<Town, 'city' | 'day'>): CityToday => state.city ?? refill(startCity(), state.day)
+/** The quarter she's in now, by Life's own area for her (docs/world.md, "Names"). */
+export function quarterNow(state: Town, her: string): Quarter | undefined {
+  const area = placeOf(state, 'farm', her).area
+  return isQuarter(area) ? area : QUARTERS[MAPS.farm.areas.findIndex(one => one.id === area)]
+}
 /** Who brings her project today, and where it'll stand: her own quarter, from Life's cast. */
 function brings(state: Town, city: City): { her: string; quarter: Quarter } | undefined {
   const her = whoBrings(city, state.bonds), area = her && state.cast[her]?.area
@@ -110,7 +115,7 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
     }
     if (command.type === 'life/contest') {
       const contest = contestToday(state, world.read<StoryState>('story')) ?? refuse('There\'s no contest for you today.')
-      const result = playContest(contest, command.seats.map(one => ({ ...one, spirits: spiritsOf(moodOf(skyOf(state, 'farm'), one.who, state.day)) })), command.cheer, levels(state.city).cheer)
+      const result = playContest(contest, command.seats.map(one => ({ ...one, spirits: spiritsOf(moodOf(skyOf(state, 'farm'), one.who, state.day)) })), command.cheer, shortfallOf(world.read<StoresView>('stores')).budget ? 0 : levels(state.city).cheer)
       if (typeof result === 'string') return refuse(result)
       if (command.seats.some(one => !state.fair!.with.includes(one.who))) return refuse('Everybody takes one event.')
       // It's the festival's contest stop, and the five each have a moment of it for Life to talk about.
@@ -129,6 +134,11 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
       if (!isCouncilDay(state.day)) return refuse('The council sits on the first day of the week.')
       if (city.sat === state.day) return refuse('The council has sat today.')
       return { state: { ...state, city: { ...city, ...council(city, state.day, state.seed, command.lean) } } }
+    }
+    // A district the grid can't keep lit closes its afternoon visits (docs/city.md, "Upkeep").
+    if (command.type === 'life/visit' && state.part === 'second') {
+      const dark = dimmed(world.read<StoresView>('stores'), cityOf(state).standing)
+      if (command.with.some(id => dark.includes(quarterNow(state, id)!))) return refuse('The lights are down there this afternoon.')
     }
     const result = life.apply(state, command, world)
     if (command.type === 'life/turn' && result.state.day > state.day) {
