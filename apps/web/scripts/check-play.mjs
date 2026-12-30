@@ -157,12 +157,45 @@ async function chapters(page, fight, released, street, story) {
     }
     if (!kept) throw new Error('The last two scenes weren’t in the Journal')
     if (await night(page, street, pause)) await road(page, story, pause)
+    await contest(page, pause)
   } else {
     await team()
     if (!await chatted()) throw new Error('No team had its party chat, so no line ran')
     if (await atTheWell(page, street, pause, 3)) await mirror(page, street, pause, 3)
     else console.log('Mirror: the street is in 3D here, and only its paper version is walked. Run with CI=1 to play it.')
   }
+}
+
+// docs/contests.md: the next festival with the team whose party chat you've had, its contest at the first stop, and on to the
+// stalls. The fixture's calendar has two festivals early on, so one comes round whatever day the night and the road left off.
+async function contest(page, pause) {
+  const advance = '.ul-early, .ul-ticket, .ul-turn, .ul-done, .ul-door, .ul-after, .ul-stay, .ul-evening .ul-main, .ue-tap, .ue-choices button, .ue-earned, .ul-tier'
+  // Still on the trip from the road: take the train home first, or the day's page sends you back to it.
+  if (await page.has('.rd-trip [data-do=station]')) { await page.touch('.rd-trip [data-do=station]'); for (let i = 0; i < 20 && await page.has('.rd-trip'); i++) await pause() }
+  await page.go('/home')
+  for (let i = 0; i < 400 && !await page.has('.ul-with-five'); i++) {
+    // The day's page sends you back to a trip you're still on: take the train home.
+    if (await page.has('.rd-trip [data-do=station]')) { await page.touch('.rd-trip [data-do=station]'); await pause(); await page.go('/home'); continue }
+    // A festival's morning opens on whoever's closest: pick each of them in turn until one has her five with her.
+    if (await page.has('.ul-fair .ul-ask')) {
+      const who = await page.eval("document.querySelectorAll('.ul-who button:not(.ul-stay)').length")
+      for (let n = 1; n <= who && !await page.has('.ul-with-five'); n++) { await page.touch(`.ul-who button:nth-of-type(${n})`); await pause() }
+      if (await page.has('.ul-with-five')) break
+    }
+    if (!await page.press(advance)) await pause()
+  }
+  if (!await page.has('.ul-with-five')) throw new Error(`No festival came round to take the team to. On the screen: ${await page.eval("document.body.innerText.slice(0, 200)")}`)
+  await page.touch('.ul-with-five')
+  await page.until('.fm-contest [data-do=start]')
+  // Seat the five as the screen suggests, cheer the first event, and start.
+  await page.touch('.fm-contest [data-do=cheer]')
+  await page.touch('.fm-contest [data-do=start]')
+  await page.until('.fm-contest [data-do=done]')
+  const won = await page.eval("document.querySelector('.fm-contest [role=status]').textContent")
+  await page.touch('.fm-contest [data-do=done]')
+  for (let i = 0; i < 50 && await page.has('.fm-contest'); i++) await pause()
+  if (await page.has('.fm-contest')) throw new Error('The contest never let you go on to the stalls')
+  console.log(`Contest: a festival with the team, five events seated, a cheer, and on to the stalls (${won})`)
 }
 
 // docs/night.md, "The regions", on a real pack: the train to the city of the team that's had its party chat, and one night in that

@@ -5,7 +5,7 @@ import { fixed, JOBS, type Job, type RoadCommand, type RoadState } from '@farm/r
 import type { Party, StoryState } from '@luismlorenzana/uma-engine'
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import { plainName, type LifeState } from '@luismlorenzana/uma-life'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { readCast } from '../battle/cast'
 import { nightSeed } from '../night/team'
 import { arcOf, leadOf, teamsHome, type Step } from './arc'
@@ -45,7 +45,9 @@ export default function Road() {
   }
   // You're here: the train's brought you, and you stay till you take it home.
   const runs = !!steps?.length && steps[0]!.open
-  useEffect(() => { if (runs && mine.trip !== city) { const command: RoadCommand = { type: 'road/go', city }; send(command) } }, [runs, mine.trip, city, send])
+  // Taking the train home clears the trip while this page is still up: it mustn't put you straight back on it.
+  const leaving = useRef(false)
+  useEffect(() => { if (runs && !leaving.current && mine.trip !== city) { const command: RoadCommand = { type: 'road/go', city }; send(command) } }, [runs, mine.trip, city, send])
   const name = place(city)?.name ?? plainName(city), base = place(`${city}-base`)?.name ?? W.base.name
   const play = async (step: Step) => {
     const lead = leadOf(step, undefined) ?? teams[0]?.lead
@@ -55,7 +57,7 @@ export default function Road() {
     setBusy(false)
   }
   const job = (one: Job) => { const command: RoadCommand = { type: 'road/job', city, job: one }; if (send(command).ok) setNote(W.jobDone[one]) }
-  const home = () => { const command: RoadCommand = { type: 'road/home' }; if (mine.trip) send(command); go('city/station') }
+  const home = () => { leaving.current = true; const command: RoadCommand = { type: 'road/home' }; if (mine.trip) send(command); go('city/station') }
   const arc = steps?.filter((step) => step.chapter !== 'evening') ?? [], evenings = steps?.filter((step) => step.chapter === 'evening') ?? [], based = arc.find((step) => step.chapter === 'base')?.done
   return <section className="ue-pick fm-paper rd-trip">
     <header><button type="button" className="ue-button" data-do="station" onClick={home}>{W.trip.back}</button><h2>{name}</h2></header>

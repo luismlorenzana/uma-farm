@@ -22,7 +22,10 @@ export default function Contest({ life, onDone }: { life: Town; onDone: () => vo
   const { state, library, send, place } = useGame(), story = state<StoryState>('story')
   // Played already, and you're back (a reload, say): it's the recorded result, and on to the stalls.
   const played = life.contests?.[life.day]
-  const contest = useMemo(() => contestToday(life, story), [life, story])
+  // The contest the screen opened on: once it's played it's no longer today's to offer, and the result still needs it.
+  const offered = useMemo(() => contestToday(life, story), [life, story]), [kept, keep] = useState(offered)
+  useEffect(() => { if (offered && !kept) keep(offered) }, [offered, kept])
+  const contest = kept ?? offered
   const five = life.fair?.with ?? [], [parts, setParts] = useState<Record<string, { part: Part; name: string }>>()
   useEffect(() => {
     let live = true
