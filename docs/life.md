@@ -40,7 +40,7 @@ From [the pillars review](pillars.md). Each packet sets its numbers here, in the
 
 ### The Farm's own Spark pace
 
-> **Built** in [#377](https://github.com/luismlorenzana/uma-farm/issues/377), with uma-life 5.6.0's `tuneLife` (uma-platform
+> **Built** in [#377](https://github.com/luismlorenzana/uma-farm/issues/377), with uma-life's `tuneLife` (5.5.0 and later; uma-platform
 > [#460](https://github.com/luismlorenzana/uma-platform/issues/460)): `FARM_TUNING` in `apps/web/src/days/projects.ts`, held by
 > `apps/web/src/days/spark.test.ts`. From the canon's `games/farm/power.md` ("Spark"), `games/farm/hub.md` (what's grown at home
 > carries real colour), `pages/duality.md` ("The romance bar") and the battle spec's HR28.
