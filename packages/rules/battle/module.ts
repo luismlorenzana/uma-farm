@@ -286,10 +286,14 @@ function told(before: RpgState, command: RpgCommand): BattleReport | null {
   if (before.fight) return before.night ? null : result(before.fight.now)
   return before.night?.over ? nightReport(before.night) : null
 }
-/** Who's going down is the player's choice. What she is to you isn't: that comes from Life, through the world. */
-const known = (command: RpgCommand, world: World): RpgCommand =>
-  (command.type === 'rpg/begin' || command.type === 'rpg/night' ? { ...command, order: { ...command.order, bonds: command.order.party.map(world.bond) } } as RpgCommand
-    : command.type === 'rpg/five' ? { ...command, bonds: command.party.map(world.bond) } : command)
+/** Who's going down is the player's choice. What she is to you isn't: that comes from Life, through the world. An op's two fronts
+ * are fights like any other, so both read it (docs/op.md, "Both fronts fight with their bonds lit"). */
+const known = (command: RpgCommand, world: World): RpgCommand => {
+  const lit = <O extends Pick<Order, 'party' | 'bonds'>>(order: O): O => ({ ...order, bonds: order.party.map(world.bond) })
+  if (command.type === 'rpg/begin' || command.type === 'rpg/night') return { ...command, order: lit(command.order) } as RpgCommand
+  if (command.type === 'rpg/op') return { ...command, first: lit(command.first), second: lit(command.second) }
+  return command.type === 'rpg/five' ? { ...command, bonds: command.party.map(world.bond) } : command
+}
 
 export const rpg: Module<RpgState, RpgCommand> = {
   id: 'rpg',
