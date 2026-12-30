@@ -231,3 +231,7 @@ button.hw-lantern[data-usable] > svg { filter: drop-shadow(0 0 1em rgb(255 200 1
 .hw-fronts b { font: italic 800 .95em/1 var(--big); } .hw-fronts small { font-size: .7em; }
 .hw-fronts .hw-command { min-height: max(44px, 2.2em); }
 .hw-fronts-cut { color: #ff8fa8; font-weight: 700; }
+/* A foe's own published picture, standing where the stage would draw her (docs/foes.md, "Their pictures"). */
+.hw-foe-art { position: absolute; left: 0; top: 0; height: var(--tall, 8em); width: calc(var(--tall, 8em) * .7); margin-left: calc(var(--tall, 8em) * -.35); pointer-events: none; transform-origin: 50% 100%; transition: transform .2s, filter .2s; }
+.hw-foe-art > *, .hw-foe-art img { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.hw-foe-art[data-down] { transform: rotate(-9deg) translateY(4%); filter: brightness(.7); }

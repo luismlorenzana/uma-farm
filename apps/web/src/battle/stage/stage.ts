@@ -39,5 +39,8 @@ export interface FightStage {
   lighter(): void
   /** The fight is in this region of the Hollow: the street behind it, where the stage draws one. */
   dress?(region: rpg.RegionId): void
+  /** Foes whose own published picture stands where they are, so the stage doesn't draw its paper one (docs/foes.md, "Their
+   * pictures"). Everybody else is drawn as before. */
+  unseen?(ids: ReadonlySet<string>): void
   dispose(): void
 }

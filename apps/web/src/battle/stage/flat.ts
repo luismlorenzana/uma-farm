@@ -66,10 +66,14 @@ export class Flat implements FightStage {
     g.fillStyle = sky; g.fillRect(0, 0, w, h)
     const lamp = this.place(this.lamp), glow = g.createRadialGradient(lamp.x, lamp.y - 60, 4, lamp.x, lamp.y - 60, h * 0.55)
     glow.addColorStop(0, 'rgba(255,214,140,.55)'); glow.addColorStop(1, 'rgba(255,190,100,0)'); g.fillStyle = glow; g.fillRect(0, 0, w, h)
-    for (const { spot, draw } of [...this.on.values()].sort((a, b) => a.spot[1] - b.spot[1])) {
+    for (const [id, { spot, draw }] of [...this.on.entries()].sort(([, a], [, b]) => a.spot[1] - b.spot[1])) {
+      if (this.hidden.has(id)) continue
       const at = this.place(spot); g.save(); g.translate(at.x - CELL.x * at.size * 1.15, at.y - CELL.y * at.size * 1.15); g.scale(at.size * 1.15, at.size * 1.15); draw(g); g.restore()
     }
   }
+  /** Foes whose own picture stands in their place: the page draws those, not this. */
+  private hidden: ReadonlySet<string> = new Set()
+  unseen(ids: ReadonlySet<string>) { this.hidden = ids; this.paint() }
   where(id: string): OnScreen {
     const one = this.on.get(id), { x, y, size } = this.place(one?.spot ?? this.lamp)
     return { x, y: one ? y : y - 60, top: one ? y - one.tall * 118 * size : y - 90 }

@@ -34,11 +34,11 @@ export function TurnLine({ view }: { view: rpg.Fight }) {
 }
 
 /** Over a foe: her half of a pane, her health, who she's looking at, and anything that's on her. */
-export function FoeTag({ foe, aside, target, view, onTap }: { foe: rpg.Foe; aside: boolean; target: boolean; view: rpg.Fight; onTap: () => void }) {
+export function FoeTag({ foe, aside, target, view, onTap, published = false }: { foe: rpg.Foe; aside: boolean; target: boolean; view: rpg.Fight; onTap: () => void; published?: boolean }) {
   const names = useNames(), hidden = rpg.unsure(view), like = rpg.looksLike(view, foe), not = foe.plan === 'double' && !hidden.which, name = names.foe(foe, view.foes), glass = GLASS[like.element]
   const prey = view.heroes.find((hero) => hero.id === like.aim), bolt = like.masks?.[like.mask]?.rule === 'storm' && like.bolt, opens = like.trouble ? rpg.TROUBLES[like.trouble].opens : null, root = foe.plan === 'root'
   const looking = root || like.dazzled || not ? null : hidden.aim ? W.unseen : bolt ? WORDS.coven.bolt : `${W.aimed} ${prey ? names.her(prey.id) : W.lantern.toLowerCase()}`
-  return <div data-at={foe.id} className="hw-tag" data-shut={like.wary || undefined} data-down={like.dazzled || undefined} data-swing={like.swinging || undefined} data-aside={aside || undefined} data-boss={like.masks ? '' : undefined} data-root={root || undefined} data-not={not || undefined} data-heat={like.heat || undefined}>
+  return <div data-at={foe.id} className="hw-tag" data-art={published ? 'published' : 'stand-in'} data-shut={like.wary || undefined} data-down={like.dazzled || undefined} data-swing={like.swinging || undefined} data-aside={aside || undefined} data-boss={like.masks ? '' : undefined} data-root={root || undefined} data-not={not || undefined} data-heat={like.heat || undefined}>
     <button type="button" disabled={!target} onClick={onTap} data-foe={foe.id} data-about={[like.wary ? WORDS.about.shut : WORDS.about.foe, like.kind && WORDS.habits[like.kind], like.trouble && `${WORDS.trouble[like.trouble][1]} ${WORDS.opens[opens!]}`, looking && `${looking}.`].filter(Boolean).join(' ')}
       aria-label={[name, glass.name, !hidden.health && `${like.health} of ${like.most}`, like.dazzled && W.dazzled, like.swinging && W.going, looking].filter(Boolean).join(', ')}>
       {like.masks && like.masks.length > 1 && !hidden.which && !not && <b className="hw-name">{name}</b>}

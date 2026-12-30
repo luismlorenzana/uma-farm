@@ -1,7 +1,8 @@
 // All five on the screen: the light handed round, the lantern's glass, who stands in front of whom, talking to one of them, and a
 // button that isn't there until it's useful.
-import { afterEach, expect, it } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import { NO_LINES } from './lines'
+import { Flat } from './stage/flat'
 import { WORDS } from './words'
 import { bond, table, type Who } from './testing'
 
@@ -80,6 +81,18 @@ it('calls a region\'s lost thing by its kind, says what it does, and talks in it
   expect(foe.kind).toBeTruthy(); expect(tag.getAttribute('aria-label')).toContain(`The ${foe.kind}s`); expect(tag.dataset['about']).toContain(WORDS.habits[foe.kind!])
   await at.click(at.find('[data-do=ask]')); await at.click(at.foe(foe.id))
   expect(at.find('.hw-deal').textContent).toContain(`Spoken by a ${foe.kind}.`)
+})
+it('shows a foe\'s own published picture where there is one, and the stage\'s paper drawing where there isn\'t (docs/foes.md, "Their pictures")', async () => {
+  const unseen = vi.spyOn(Flat.prototype, 'unseen')
+  at = table('five', {}, {
+    art: (slot) => ({ url: `x/${slot.subject}`, source: 'stand-in', width: 1, height: 1, key: `foe/${slot.subject}/-/-`, ...(slot.subject === 'hollowborn-umbrella' && { signed: true }) }),
+    picture: (slot) => <img data-picture={slot.subject} alt="" />,
+  })
+  at.moment('ada'); await at.draw()
+  expect(at.find('.hw-foe-art[data-at="small"] img').dataset['picture']).toBe('hollowborn-umbrella')
+  expect(at.has('.hw-foe-art[data-at="big"]')).toBe(false)
+  expect(at.find('.hw-tag[data-at="small"]').dataset['art']).toBe('published'); expect(at.find('.hw-tag[data-at="big"]').dataset['art']).toBe('stand-in')
+  expect([...unseen.mock.calls.at(-1)![0]]).toEqual(['small'])
 })
 it('startles them if you say the wrong thing, and shows you what it was like', async () => {
   await cornered('cross'); await at.click(at.find('[data-do=ask]')); await at.click(at.foe('small')); await at.click(at.find('.hw-deal [data-do=kind]'))

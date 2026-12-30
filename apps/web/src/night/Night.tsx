@@ -9,6 +9,7 @@ import type { LifeState } from '@luismlorenzana/uma-life'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { readCast, type Cast } from '../battle/cast'
 import { TableProvider, type Table } from '../battle/host'
+import { usePictures } from '../battle/pictures'
 import '../battle/hollow.css'
 import { readLines, type Lines } from '../battle/lines'
 import { hollowSound } from '../battle/sound'
@@ -30,7 +31,7 @@ export default function Night() {
 
 /** Who's down there, read once: their names, sheets and looks, and what they say. */
 function Down({ night }: { night: rpg.Night }) {
-  const { library, session, state, settings, send, sound, config, go, person } = useGame(), mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg(), life = state<LifeState>('life'), story = state<StoryState>('story')
+  const { library, session, state, settings, send, sound, config, go, person } = useGame(), pictures = usePictures(), mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg(), life = state<LifeState>('life'), story = state<StoryState>('story')
   const five = night.order.party, key = five.join()
   const [read, setRead] = useState<{ cast: Cast; lines: Lines; party: number | undefined }>(), [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -45,11 +46,12 @@ function Down({ night }: { night: rpg.Night }) {
     state: mine, still: settings.still, sound: hollowSound(sound), cast: read.cast, lines: read.lines,
     leave: () => go('home'),
     face: (id, down) => <Picture slot={{ kind: 'expression', subject: id, look: 'combat', mood: down ? 'sad' : 'determined' }} />,
+    ...pictures,
     send(command) {
       const reply = send(command)
       return reply.ok ? { ok: true, state: session.view().save!.state.rpg as rpg.RpgState } : { ok: false, why: reply.reason }
     },
-  }, [read, mine, settings.still, sound, send, session, go])
+  }, [read, mine, settings.still, sound, send, session, go, pictures])
   const talk = useCallback<Talk>((street) => (read?.party === undefined ? Promise.resolve([]) : lampTalk(library, read.party, five, (id) => hasPlayed(story, id), street)), [library, read, story, key])  // eslint-disable-line react-hooks/exhaustive-deps -- the five, not the array
   const goods = useMemo(() => (life ? Object.values(cartsOn(life.seed, life.day)) : []), [life?.seed, life?.day])  // eslint-disable-line react-hooks/exhaustive-deps -- today's carts
   // Everybody whose party chat you've had could come down instead (docs/night.md, "The night's extras").
