@@ -7,6 +7,7 @@ import { KEEPSAKES, OPPOSITE, PETAL_COUNT, type Element, type Keepsake, type Pet
 import { elementOf, herPane, holds, melt, type Pane } from './glass'
 import { cartsOn, type Good } from '../world/farms'
 import { baseEffects, boonsOf, levels, type Boons, type City } from '../world/city'
+import { shortfallOf, type Shortfall, type StoresView } from '../world/upkeep'
 import { applyNight, backOut, beginNight, farBelow, meet, nightReport, wallGlass, type Night, type NightCommand } from './night'
 import { beginOp, carry, link, mayCarry, opLost, opTold, opWon, stepIn, type Op } from './op'
 import { NIGHT, NUMBERS as N, type Difficulty } from './numbers'
@@ -17,7 +18,7 @@ import type { Lost } from './streets'
 /** A lost thing you brought home, who carried it, and the day it came up (docs/night.md, "Lost things, and the Lost"). */
 export interface Carrying { id: Lost; by: string; day: number }
 /** What the rules need to know about the day above, from Life: which day it is, and the save's seed for the carts. */
-export interface Today { day: number; seed: number; /** What the city's finished projects give (docs/city.md). */ boons?: Boons; /** Today's festival contest was won (docs/contests.md). */ contestWon?: boolean; /** The covens you noticed by day. */ noticed?: readonly Element[] }
+export interface Today { day: number; seed: number; /** What the city's finished projects give (docs/city.md). */ boons?: Boons; /** Which of the city's stores are short (docs/city.md, "Upkeep"). */ short?: Shortfall; /** Today's festival contest was won (docs/contests.md). */ contestWon?: boolean; /** The covens you noticed by day. */ noticed?: readonly Element[] }
 /** Days between keepsakes at your bench: a week, less what the city's workshops give (docs/city.md, "Bench"). */
 export const benchDays = (today?: Pick<Today, 'boons'>): number => N.make - (today?.boons?.bench ?? 0)
 
@@ -239,6 +240,9 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       const difficulty = command.order.difficulty ?? state.setting?.difficulty, region = command.region ?? 'well'
       if (!isRegion(region)) return refuse('There\'s no way down there.')
       if (command.from !== undefined && (region !== 'well' || !state.mended?.includes(command.from))) return refuse('You can only ride to a lamp you\'ve mended.')
+      // Short of power, the lamps mended by day don't light as you come in; short of fuel, a lamp gives half and there's no camp fire.
+      const short = today?.short
+      if (command.from !== undefined && short?.power) return refuse('The grid can\'t keep that lamp lit. Go in by the well.')
       const boons = today?.boons, suppers = state.packed !== undefined && (!today || state.packed === today.day) ? NIGHT.supper.carried + (boons?.suppers ?? 0) : 0
       // The place's own rank against your lantern's is what changes its fights (HR24).
       const order = { ...command.order, ...(difficulty && { difficulty }), rank: command.order.rank ?? rankOf(state), depth: command.order.depth ?? REGIONS[region].rank, panes: command.order.panes ?? lanternPanes(state, command.order) }
@@ -246,7 +250,7 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       const holder = region === 'well' ? squareTonight(order.seed, rankOf(state), state.lastSquare) : holderOf(region, state.mirrors?.[region] ?? 0, command.op)
       // Whoever holds its heart: if you noticed by day what her coven misses, her offer has the third answer.
       if (holder && today?.noticed?.includes(holder.coven)) order.noticed = true
-      return { ...state, ...(today && { lastNight: today.day }), ...(region === 'well' && holder && { lastSquare: holder.coven }), night: beginNight(order, { ...(state.mended && { mended: state.mended }), suppers, ...(command.from !== undefined && { from: command.from }), ...(boons && { ways: boons.ways, boons: { ...(boons.lampLight && { lampLight: boons.lampLight }), ...(boons.camps > 1 && { camps: boons.camps }), ...(boons.campLight && { campLight: boons.campLight }) } }) }, region, holder) }
+      return { ...state, ...(today && { lastNight: today.day }), ...(region === 'well' && holder && { lastSquare: holder.coven }), night: beginNight(order, { ...(state.mended && !short?.power && { mended: state.mended }), suppers, ...(command.from !== undefined && { from: command.from }), ...((boons || short?.fuel) && { ways: boons?.ways ?? 0, boons: { ...(boons?.lampLight && { lampLight: boons.lampLight }), ...(short?.fuel ? { camps: 0, half: true } : boons && boons.camps > 1 ? { camps: boons.camps } : {}), ...(boons?.campLight && { campLight: boons.campLight }) } }) }, region, holder) }
     }
     case 'rpg/mend': {
       home()
@@ -258,6 +262,7 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
     case 'rpg/pack':
       home()
       if (state.packed !== undefined && (!today || state.packed === today.day)) return refuse('Supper\'s packed already.')
+      if (today?.short?.budget) return refuse('The budget\'s run dry: the café can\'t pack supper today.')
       return { ...state, packed: today?.day ?? 0 }
     case 'rpg/prize': {
       home()
@@ -331,7 +336,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
   start: startRpg,
   apply(state, command, world) {
     const life = world.read<Partial<Today> & { city?: City; contests?: Record<number, { won: boolean }> }>('life'), bases = openBases(world.read<{ jobs?: Record<string, string[]> }>('road')?.jobs)
-    const today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...((life.city || bases.length) && { boons: boonsOf(levels(life.city, baseEffects(bases))) }), ...(life.contests?.[life.day]?.won && { contestWon: true }), noticed: noticedOf(world) } : undefined
+    const today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...((life.city || bases.length) && { boons: boonsOf(levels(life.city, baseEffects(bases))) }), ...(life.contests?.[life.day]?.won && { contestWon: true }), noticed: noticedOf(world), short: shortfallOf(world.read<StoresView>('stores')) } : undefined
     const next = playRpg(state, known(command, world), today), report = told(state, command), events: GameEvent[] = report ? [{ type: 'battle/done', report }] : []
     return { state: next, events }
   },

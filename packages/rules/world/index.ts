@@ -51,3 +51,4 @@ export function standing(place: PlaceId, people: readonly Somebody[], part: stri
 }
 
 export * from './city'
+export * from './upkeep'

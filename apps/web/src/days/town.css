@@ -66,3 +66,14 @@
 .fm-events button { min-height: 44px; text-align: start; }
 .fm-five { list-style: none; margin: 0; padding: 0; display: grid; gap: .3em; align-content: start; }
 .fm-score { white-space: nowrap; }
+
+/* The city's upkeep on the desk (docs/city.md, "Upkeep"): three stores and the budget's dial. */
+.fm-upkeep { display: grid; gap: .4em; border-top: 1px solid var(--ue-line); padding-top: .5em; }
+.fm-upkeep ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .25em; }
+.fm-upkeep li { display: grid; grid-template-columns: 6.5em 1fr auto auto; gap: .4em; align-items: center; }
+.fm-upkeep li[data-short] b { color: #a3174a; }
+.fm-upkeep meter { width: 100%; }
+.fm-upkeep small { opacity: .8; white-space: nowrap; }
+.fm-dials { display: flex; flex-wrap: wrap; gap: .3em; }
+.fm-dials button { min-height: 44px; display: grid; justify-items: start; } .fm-dials button small { font-size: .7em; }
+.fm-dark { margin: 0; }

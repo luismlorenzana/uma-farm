@@ -2,6 +2,7 @@
 // nothing here moves the calendar. You're on the trip from the train there until you take the train home.
 import * as rpg from '@farm/rules/battle'
 import { fixed, JOBS, type Job, type RoadCommand, type RoadState } from '@farm/rules/road'
+import { readiness, type StoresView } from '@farm/rules/world'
 import type { Party, StoryState } from '@luismlorenzana/uma-engine'
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import { plainName, type LifeState } from '@luismlorenzana/uma-life'
@@ -64,7 +65,9 @@ export default function Road() {
     <article>
       {!steps ? <div className="ue-wait" role="status"><i /></div> : !runs ? <p role="status">{W.trip.wait}</p> : <>
         <ol className="rd-arc">{arc.map((step) => <li key={step.id} data-done={step.done || undefined} data-open={(step.open && !step.done) || undefined}>
-          <span><b>{step.data.title || W.chapters[step.chapter]}</b><small>{W.chapters[step.chapter]}</small></span>
+          <span><b>{step.data.title || W.chapters[step.chapter]}</b><small>{W.chapters[step.chapter]}</small>
+            {/* Before a city's op: what the city has kept up, which adds to the op's Light (docs/city.md, "Upkeep"). */}
+            {step.chapter === 'op' && step.open && !step.done && <small className="rd-ready" data-ready>{W.ready(readiness(state<StoresView>('stores')).rows.map((row) => `${W.stores[row.store]} ${row.ok ? '✓' : '✗'}`).join(' · '))}</small>}</span>
           {step.done ? <i>{W.done}</i> : step.open ? <button type="button" className="ue-button" data-main data-chapter={step.chapter} disabled={busy} onClick={() => void play(step)}>{W.play}</button> : <i>{W.later}</i>}
         </li>)}</ol>
         {based && <section className="rd-base" aria-label={base}><h3>{base}</h3>

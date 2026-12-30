@@ -4,6 +4,7 @@ import * as rpg from '@farm/rules/battle'
 import { fill, type Library, type Player, type StoryState } from '@luismlorenzana/uma-engine'
 import { Picture, useGame, type StoryBattleProps } from '@luismlorenzana/uma-engine/react'
 import { isStreet } from '@farm/rules/road'
+import { readiness, type StoresView } from '@farm/rules/world'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { teamsHome } from '../road/arc'
 import { mirrorOf } from '../road/mirror'
@@ -96,7 +97,9 @@ function InTheHollow({ encounter, heroine, onDone }: StoryBattleProps) {
     // Up to three teams, in the order you chose: the first holds it, and each after steps in against the next wave.
     const holding = (chosen ?? [ready.second]).slice(0, 3), wave = (team: readonly string[], n: number): rpg.Order => ({ party: [...team], bonds: [], encounter: rpg.NUMBERS.op.second, seed: seed + done + 1 + n, rank: rpg.rankOf(now), ...(region && { region }), heroes: team.map((id) => rpg.readyFor(now, id, ready.cast.fighter(id).sheet)), panes: order.panes ?? [] })
     const [team, ...later] = holding.map(wave)
-    table.send({ type: 'rpg/op', of, first: { ...order, ...(!part.leads && { encounter: 'masks' }) }, second: team!, ...(later.length && { more: later }) })
+    // The city's readiness before its op (docs/city.md, "Upkeep"): each store kept up adds to the op's one Light.
+    const lit = rpg.NUMBERS.op.light + readiness(session.view().save?.state.stores as StoresView | undefined).light
+    table.send({ type: 'rpg/op', of, first: { ...order, ...(!part.leads && { encounter: 'masks' }), light: { now: lit, most: lit } }, second: team!, ...(later.length && { more: later }) })
   }, [ready, part, table, of, seed, done, chosen])
   // Every part was won, and the game closed before the scene heard.
   const won = !!ready && done >= ready.parts.length && mine.fight?.of !== of, tell = (report: rpg.BattleReport) => { if (!told.current) { told.current = true; onDone(report) } }

@@ -2,6 +2,7 @@
 // walking itself is in streets.ts. Only what happened is kept, never every step, so closing the game puts you back where
 // you last did something.
 import { GOODS, type Good } from '../world/farms'
+import { SHORT } from '../world/upkeep'
 import { lineUp, result, type Carried, type Fight, type HeroSpec, type Order } from './battle'
 import type { Keepsake } from './elements'
 import type { Pane } from './glass'
@@ -95,7 +96,7 @@ export const CAMP = { market: 'tinted', hill: 'kindled', river: 'breather', work
 export const campKeepsake = (good: Good): Keepsake => CAMP[GOODS[good]]
 export interface Camp { who: string; good: Good; street: number }
 /** What the city gives a night: a lamp's extra Light, how many camps, and the Light each camp gives back. */
-export interface NightBoons { lampLight?: number; camps?: number; campLight?: number }
+export interface NightBoons { lampLight?: number; camps?: number; campLight?: number; /** Short of lamp fuel: a lamp gives half its Light (docs/city.md, "Upkeep"). */ half?: boolean }
 /** Tonight's camps. A night saved before there could be more than one has only `camp`. */
 export const campsOf = (night: Pick<Night, 'camp' | 'camps'>): Camp[] => night.camps ?? (night.camp ? [{ ...night.camp, street: -1 }] : [])
 /** Whether you can make camp here: at a lamp you've lit, one camp a lamp, as many a night as the city allows. */
@@ -143,7 +144,7 @@ export function beginNight(order: NightOrder, day: FromTheDay = {}, region: Regi
 }
 /** A lamp, lit: Light, health and Breath back, once a night, and it's where you'd wake (HR5, HR7). */
 function lit(night: Night, at: Spot): Night {
-  const light = { ...night.light, now: Math.min(night.light.most, night.light.now + N.lamp.light + (night.boons?.lampLight ?? 0)) }
+  const gives = Math.round((N.lamp.light + (night.boons?.lampLight ?? 0)) * (night.boons?.half ? SHORT.lamp : 1)), light = { ...night.light, now: Math.min(night.light.most, night.light.now + gives) }
   const team = Object.fromEntries(lineUp(lineOf(night.order)).heroes.map(one => { const had = night.team[one.id]!; return [one.id, { health: Math.min(one.most.health, Math.round(had.health + one.most.health * N.lamp.health)), breath: Math.min(one.most.breath, had.breath + N.lamp.breath), ring: had.ring }] }))
   return { ...night, at, light, team, lamps: [...night.lamps, night.street], wake: { street: night.street, at, light: light.now, team } }
 }

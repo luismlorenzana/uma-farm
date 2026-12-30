@@ -2,7 +2,7 @@
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import { placeOf, plainName, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { DatePicker, useLife } from '@luismlorenzana/uma-life/react'
-import { carried, CITY, dealKind, isCouncilDay, QUARTERS, stepOf, votesOn, waiting, WORK_EFFECTS, type Effect, type Matter, type Project, type Quarter } from '@farm/rules/world'
+import { carried, CITY, dealKind, DIALS, dimmed, isCouncilDay, QUARTERS, stepOf, STORES, UPKEEP, votesOn, waiting, WORK_EFFECTS, type Dial, type Effect, type Matter, type Project, type Quarter, type Store, type StoresView } from '@farm/rules/world'
 import { useRef, useState } from 'react'
 import { packId } from '../city/who'
 import { cityOf, deskMatter, KIND_WORDS, WORKS, type Ribbon, type Sit, type Town } from './projects'
@@ -45,8 +45,31 @@ export function Desk({ life }: { life: LifeState }) {
         <span>{projectName(one, place, one.her && herName(one.her))}</span>
         {step === 'ribbon' ? <button type="button" className="ue-button" data-do="ribbon" onClick={() => cut(one.id)}>Cut the ribbon</button> : <small>{STEP_WORDS[step]}</small>}
       </li> })}</ul>}
+      <Upkeep life={town} quarterName={quarterName} />
       {isCouncilDay(life.day) && city.sat !== life.day && <Council life={town} quarterName={quarterName} herName={herName} />}
     </aside>
+  </section>
+}
+
+const STORE_WORDS: Readonly<Record<Store, string>> = { power: 'Power', fuel: 'Lamp fuel', budget: 'The budget' }
+const DIAL_WORDS: Readonly<Record<Dial, string>> = { steady: 'Steady', lean: 'Save', bright: 'Stock up' }
+/** What a dial does each day, said plainly: +2 power, -1 lamp fuel. */
+const dialNote = (dial: Dial) => STORES.flatMap((store) => { const n = (UPKEEP.orders[dial] as Partial<Record<Store, number>>)[store]; return n ? [`${n > 0 ? '+' : ''}${n} ${STORE_WORDS[store].toLowerCase()}`] : [] }).join(', ')
+
+/** The city's upkeep (docs/city.md, "Upkeep: power, lantern fuel and the budget"): its three stores, the dial they settle on each
+ * day, what yesterday changed, and what's running short. */
+function Upkeep({ life, quarterName }: { life: Town; quarterName: (q: Quarter) => string }) {
+  const { state, send } = useGame(), view = state<StoresView & { order: string }>('stores')
+  if (!view) return null
+  const dark = dimmed(view, cityOf(life).standing), changed = view.last?.day === life.day ? view.last.changed : undefined
+  const turn = (order: Dial) => { send({ type: 'stores/order', order } as never) }
+  return <section className="fm-upkeep" aria-label="The city's upkeep">
+    <ul>{STORES.map((store) => { const have = view.have[store] ?? 0, cap = UPKEEP.stores[store].cap, short = view.short[store] ?? 0
+      return <li key={store} data-short={short || undefined}><span>{STORE_WORDS[store]}</span><meter min={0} max={cap} value={have} aria-label={`${have} of ${cap}`} /><b>{have}</b>
+        {changed?.[store] ? <small>{changed[store]! > 0 ? '+' : ''}{changed[store]}</small> : null}{short > 0 && <small>Short {short} {short === 1 ? 'day' : 'days'}</small>}</li> })}</ul>
+    {dark.length > 0 && <p className="fm-dark">Lights down this afternoon: {dark.map(quarterName).join(', ')}</p>}
+    <div className="fm-dials" role="group" aria-label="The budget's dial">{DIALS.map((dial) =>
+      <button key={dial} type="button" className="ue-button" data-dial={dial} aria-pressed={view.order === dial} onClick={() => turn(dial)}>{DIAL_WORDS[dial]}<small>{dialNote(dial)}</small></button>)}</div>
   </section>
 }
 
