@@ -1,0 +1,110 @@
+// A city's op on two fronts (docs/op.md): one lantern, one Light, and what falls on one front shows on the other.
+import { describe, expect, it } from 'vitest'
+import { FIVE, order } from '../sim/five'
+import { careful } from '../sim/players'
+import type { Fight } from './battle'
+import { applyRpg, rpg, startRpg, type RpgCommand, type RpgState } from './module'
+import { NUMBERS } from './numbers'
+import { link } from './op'
+import { createRules, story, type GameEvent, type Module } from '@luismlorenzana/uma-engine'
+
+const N = NUMBERS.op, OF = 'home/a-city/op/objective'
+const go = (state: RpgState, ...commands: RpgCommand[]) => commands.reduce(applyRpg, state)
+const begin = (seed = 3) => go(startRpg(), { type: 'rpg/op', of: OF, first: order('masks', { seed }), second: order(N.second, { seed }) })
+/** Plays the front the lantern's at, carefully, until `until` says stop or it's over. */
+function play(state: RpgState, until: (fight: Fight) => boolean = () => false, most = 200): RpgState {
+  let now = state
+  for (let i = 0; i < most && !now.fight!.now.over && !until(now.fight!.now); i++) now = go(now, { type: 'rpg/move', move: careful()(now.fight!.now) })
+  return now
+}
+/** Ends the front the lantern's at, as if it had been played. */
+const end = (state: RpgState, over: 'won' | 'lost', change: (fight: Fight) => void = () => undefined): RpgState => {
+  const now = structuredClone(state.fight!.now) as Fight
+  now.over = over; if (over === 'won') for (const foe of now.foes) foe.health = 0; else for (const one of now.heroes) one.health = 0
+  change(now)
+  return { ...state, fight: { ...state.fight!, now } }
+}
+const her = (fight: Fight) => fight.foes.find(foe => foe.masks)!
+
+describe('two fronts at once', () => {
+  it('starts with the lantern at the Leaders\' front, and both fronts on the op\'s one Light', () => {
+    const state = begin()
+    expect(state.op!.at).toBe(0); expect(state.fight!.of).toBe(OF); expect(state.op!.of).toBe(OF)
+    expect(state.fight!.now.foes.some(foe => foe.masks)).toBe(true); expect(state.op!.away.now.foes.some(foe => foe.masks)).toBe(false)
+    expect([state.fight!.now.light, state.op!.away.now.light]).toEqual([{ now: N.light, most: N.light }, { now: N.light, most: N.light }])
+  })
+  it('carries the lantern to the other front at one of your moves, with whatever Light is left', () => {
+    const spent = { ...begin(), fight: { ...begin().fight!, now: { ...begin().fight!.now, light: { now: 51, most: N.light } } } }
+    const there = go(spent, { type: 'rpg/carry' })
+    expect(there.op!.at).toBe(1); expect(there.fight!.now.light.now).toBe(51); expect(there.fight!.now.foes.some(foe => foe.masks)).toBe(false)
+    expect(go(there, { type: 'rpg/carry' }).op!.at).toBe(0)
+    expect(() => go(startRpg(), { type: 'rpg/carry' })).toThrow('only the one front')
+  })
+  it('takes a piece of her mask for each foe sent home on your team\'s front', () => {
+    const there = go(begin(), { type: 'rpg/carry' }), was = her(there.op!.away.now).health
+    const sent = play(there, fight => fight.foes.some(foe => foe.health <= 0))
+    const home = sent.fight!.now.foes.filter(foe => foe.health <= 0).length, now = her(sent.op!.away.now)
+    expect(home).toBeGreaterThan(0)
+    expect(now.health).toBe(Math.max(1, was - Math.round(now.most * N.home) * home))
+  })
+  it('knocks everybody on the other front down when a mask cracks on the Leaders\'', () => {
+    const cracked = play(begin(), fight => fight.events.some(event => event.is === 'mask'))
+    expect(cracked.fight!.now.events.some(event => event.is === 'mask')).toBe(true)
+    expect(cracked.op!.away.now.foes.filter(foe => foe.health > 0).every(foe => foe.dazzled)).toBe(true)
+  })
+})
+
+describe('the route, losing and winning', () => {
+  it('cuts the Leaders\' glass while your team\'s front is lost, and tries that front again on the Light that\'s left', () => {
+    const there = go(begin(), { type: 'rpg/carry' }), before = there.fight!.now
+    const lost = end(there, 'lost', fight => { fight.light.now = 37 }), cut = link(before, lost.fight!, there.op!)
+    expect(cut.away.now.panes).toEqual([]); expect(cut.cut).toEqual(order('masks').panes)
+    const again = go({ ...lost, op: cut }, { type: 'rpg/again' })
+    expect(again.op!.at).toBe(1); expect(again.fight!.now.over).toBeNull(); expect(again.fight!.now.light.now).toBe(37)
+    const won = link(again.fight!.now, end(again, 'won').fight!, again.op!)
+    expect(won.away.now.panes).toEqual(order('masks').panes); expect(won.cut).toBeUndefined()
+  })
+  it('loses the whole op when the Light goes out, and starts both fronts again', () => {
+    const out = end(begin(), 'lost', fight => { fight.light.now = 0 })
+    const again = go(out, { type: 'rpg/again' })
+    expect(again.op!.at).toBe(0); expect(again.fight!.now.light.now).toBe(N.light); expect(again.op!.away.now.over).toBeNull(); expect(again.fight!.tries).toBe(2)
+  })
+  it('carries the lantern back when your team\'s front is put away, and puts the op away once she\'s freed', () => {
+    const won = end(go(begin(), { type: 'rpg/carry' }), 'won')
+    const back = go(won, { type: 'rpg/leave' })
+    expect(back.op!.at).toBe(0); expect(back.fight!.now.foes.some(foe => foe.masks)).toBe(true)
+    const freed = go(end(back, 'won'), { type: 'rpg/leave' })
+    expect(freed.op).toBeUndefined(); expect(freed.fight).toBeUndefined(); expect(freed.front).toEqual({ id: OF, won: 1 })
+  })
+  it('is won by a careful player, playing your team\'s front first and then the Leaders\'', () => {
+    let wins = 0
+    for (let seed = 1; seed <= 12; seed++) {
+      let state = play(go(begin(seed), { type: 'rpg/carry' }))
+      if (state.fight!.now.over === 'lost') state = play(go(state, { type: 'rpg/again' }))
+      state = play(go(state, { type: 'rpg/leave' }))
+      if (state.fight!.now.over === 'won' && state.op!.at === 0) wins++
+    }
+    expect(wins).toBeGreaterThanOrEqual(8)
+  })
+})
+
+describe('what Life hears', () => {
+  it('hears the op once, when she\'s freed, with everybody on both fronts', () => {
+    const heard: GameEvent[] = []
+    const life: Module<null, { type: 'life/none' }> = { id: 'life', version: 1, start: () => null, apply: state => ({ state }), hear: (state, event) => { heard.push(event); return state } }
+    const rules = createRules('farm', [story, life, rpg]), send = (now: ReturnType<typeof rules.begin>, command: RpgCommand) => rules.send(now, command as never, 1)
+    let save = rules.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0003', seed: 1, at: 0 })
+    const second = FIVE.map(one => ({ ...one, id: `${one.id}-2` }))
+    save = send(save, { type: 'rpg/op', of: OF, first: order('masks'), second: order(N.second, { heroes: second, party: second.map(one => one.id) }) })
+    const mine = () => save.state.rpg as RpgState
+    const finish = () => { while (!mine().fight!.now.over) save = send(save, { type: 'rpg/move', move: careful()(mine().fight!.now) }) }
+    save = send(save, { type: 'rpg/carry' }); finish()
+    if (mine().fight!.now.over === 'lost') { save = send(save, { type: 'rpg/again' }); finish() }
+    save = send(save, { type: 'rpg/leave' }); expect(heard).toEqual([])
+    finish(); save = send(save, { type: 'rpg/leave' })
+    expect(heard).toHaveLength(1)
+    const report = (heard[0] as Extract<GameEvent, { type: 'battle/done' }>).report
+    expect(report.fought).toEqual(expect.arrayContaining([...FIVE.map(one => one.id), ...second.map(one => one.id)]))
+    expect(report.barSpent['gale-2']).toBe(NUMBERS.spark.fight); expect(report.barSpent['gale']).toBeGreaterThanOrEqual(NUMBERS.spark.boss)
+  })
+})

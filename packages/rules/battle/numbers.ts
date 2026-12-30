@@ -90,6 +90,9 @@ export const NUMBERS = {
   keepsake: { kindled: 34, breather: 4, lamplight: 1, patience: 1.2, farewell: 2, borrow: 2 },
   /** What a coven woman gives when you take her offer, and how far her mask cracks if you say what she lost. */
   offer: { light: 30, health: 0.6, breath: 6, known: 0.35 },
+  /** A city's op on two fronts (docs/op.md): the Light both share, how much of her mask each foe sent home on the second front
+   * takes, whether a crack on the first knocks the second down, what the second front faces, and whether losing it cuts the glass. */
+  op: { light: 80, home: 0.15, crack: true, second: 'chain', cut: true },
 } as const
 
 /** A night out (HR3, HR5, HR7): how much Light you carry, and what everything on the way costs or gives. */
