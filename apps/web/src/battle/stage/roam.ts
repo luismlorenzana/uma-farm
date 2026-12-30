@@ -22,8 +22,15 @@ export interface RoamEvents {
   shy(how: 'bright' | 'moving' | 'out'): void
   /** One of them has seen you, or lost you. */
   noticed(foe: string, mood: 'alert' | 'lost'): void
+  /** The coven whose half this is has just done something to you, by its rule (docs/night.md, "The covens' halves"). */
+  half(coven: rpg.Element): void
+  /** Storm's lightning, on a lantern held up too long. */
+  struck(): void
+  /** A raised lantern has withered one of Thorn's roots. */
+  withered(root: number): void
 }
-interface Out { out: rpg.Out; state: rpg.Prowler; figure: Figure<ThingPose>; cone: Mesh<CircleGeometry, MeshBasicMaterial>; phase: number }
+/** A lost thing on its beat. In Dream's half two of every three are only its reflections. */
+interface Out { out: rpg.Out; state: rpg.Prowler; figure: Figure<ThingPose>; cone: Mesh<CircleGeometry, MeshBasicMaterial>; phase: number; reflection?: true }
 interface Friend { who: Fighter; figure: Figure<Pose>; stride: boolean }
 
 export class Roam {
@@ -48,18 +55,43 @@ export class Roam {
   private hint: 'bright' | 'moving' | null = null
   /** Where whoever holds the heart waits. */
   private readonly holder: rpg.Spot
+  /** The coven whose half this street is, and the clocks its rule keeps (docs/night.md, "The covens' halves"): how long you've
+   * been in the street, since a lamp cooled it, with the lantern up, and standing still; how long you're frozen; the gusts and the
+   * tide so far; and Thorn's roots. */
+  readonly half: rpg.Element | null
+  private inStreet = 0
+  private cooled = 0
+  private raisedFor = 0
+  private stillFor = 0
+  private frozenFor = 0
+  private gusted = 0
+  private turned = false
+  private heat = 0
+  private readonly spotlight: Mesh<CircleGeometry, MeshBasicMaterial> | null = null
+  private readonly roots: rpg.Spot[]
 
   constructor(public plan: rpg.StreetPlan, private night: rpg.Night, team: readonly Fighter[], soft: Texture, glow: Texture, private readonly on: RoamEvents) {
     const tonight = rpg.tonightHere(night), region = rpg.regionOf(night)
+    this.half = rpg.halfOf(night); this.roots = rpg.rootsOf(rpg.streetsOf(night)[night.street]!)
     this.walker.set(night.at[0], 0, night.at[1])
     for (const out of tonight.out) {
       if (night.clear.includes(night.street + ':' + out.id)) continue
       const first = rpg.encounter(out.fight, { heroes: night.order.heroes, panes: night.panes }, [], { region: night.region ?? 'well', seed: out.seed }).foes.at(-1)!, thing = first.thing as 'umbrella', glass = GLASS[first.element]
-      const figure = new Figure((g: CanvasRenderingContext2D, pose: ThingPose) => drawThing(g, thing, glass.hue, glass.shape, pose), [THING_POSES.ready, THING_POSES.ready], soft, 1.95, first.thing === 'suitcase' ? 1.15 : 0.95)
-      const wide = Math.acos(N.cone), cone = new Mesh(new CircleGeometry(1, 28, -wide, wide * 2), new MeshBasicMaterial({ color: PAPER, transparent: true, opacity: 0, depthWrite: false }))
-      cone.rotation.order = 'YXZ'; cone.rotation.x = -Math.PI / 2; cone.position.y = 0.05
-      this.root.add(figure.root, cone); this.outs.push({ out, state: rpg.startBeat(out.beat), figure, cone, phase: Math.random() * 6 })
+      const walker = (state: rpg.Prowler, reflection = false, id = out.id) => {
+        const figure = new Figure((g: CanvasRenderingContext2D, pose: ThingPose) => drawThing(g, thing, glass.hue, glass.shape, pose), [THING_POSES.ready, THING_POSES.ready], soft, 1.95, first.thing === 'suitcase' ? 1.15 : 0.95)
+        const wide = Math.acos(N.cone), cone = new Mesh(new CircleGeometry(1, 28, -wide, wide * 2), new MeshBasicMaterial({ color: PAPER, transparent: true, opacity: 0, depthWrite: false }))
+        cone.rotation.order = 'YXZ'; cone.rotation.x = -Math.PI / 2; cone.position.y = 0.05
+        this.root.add(figure.root, cone); this.outs.push({ out: { ...out, id }, state, figure, cone, phase: Math.random() * 6, ...(reflection && { reflection: true as const }) })
+      }
+      walker(rpg.startBeat(out.beat))
+      // Dream: two of every three walking it are only its reflections, spread along the same beat.
+      if (this.half === 'dream') for (let k = 1; k <= rpg.HALVES.dream.reflections; k++) {
+        const along = k / (rpg.HALVES.dream.reflections + 1), { from, to } = out.beat
+        walker({ ...rpg.startBeat(out.beat), x: from[0] + (to[0] - from[0]) * along, z: from[1] + (to[1] - from[1]) * along }, true, `${out.id}~reflection-${k}`)
+      }
     }
+    // Radiance: a spotlight sweeping the street.
+    if (this.half === 'radiance') { this.spotlight = new Mesh(new CircleGeometry(rpg.HALVES.radiance.wide, 32), new MeshBasicMaterial({ color: AMBER, transparent: true, opacity: 0.22, depthWrite: false, blending: AdditiveBlending })); this.spotlight.rotation.x = -Math.PI / 2; this.spotlight.position.y = 0.06; this.root.add(this.spotlight) }
     team.forEach(who => { const figure = new Figure((g: CanvasRenderingContext2D, pose: Pose) => drawHeroine(g, who.look, pose), [POSES.stand, POSES.stand], soft, 2.45, 0.86); this.root.add(figure.root); this.friends.push({ who, figure, stride: false }) })
     this.holder = region.holder
     // Whoever holds the heart tonight, in her coven's colour: nobody, once a city's are all freed (docs/foes.md, "Who meets whom").
@@ -81,15 +113,21 @@ export class Roam {
     if (this.boss) this.boss.root.visible = !night.over
     // They're strung out behind you, the way you came.
     this.path = Array.from({ length: 40 }, (_, i) => ({ x: night.at[0] - i * 0.2, z: night.at[1] + Math.sin(i * 0.5) * 0.25 }))
-    for (const one of [...this.outs]) if (night.clear.includes(night.street + ':' + one.out.id)) { this.drop(one); this.outs.splice(this.outs.indexOf(one), 1) } else if (one.state.mood !== 'stroll') one.state = rpg.startBeat(one.out.beat)
+    for (const one of [...this.outs]) if (night.clear.includes(night.street + ':' + one.out.id.split('~')[0])) { this.drop(one); this.outs.splice(this.outs.indexOf(one), 1) } else if (one.state.mood !== 'stroll') one.state = rpg.startBeat(one.out.beat)
     this.place(0)
   }
   private drop({ figure, cone }: Out) { figure.root.removeFromParent(); figure.dispose(); cone.removeFromParent(); cone.geometry.dispose(); cone.material.dispose() }
   get you(): rpg.Walker { const { x, y } = this.input, go = Math.hypot(x, y) > 0.12; return { x: this.walker.x, z: this.walker.z, dx: go ? x : 0, dz: go ? y : 0, raised: this.input.raised } }
-  /** Whoever a flash would startle right now. */
-  get flashable(): string | null { return this.calm > 0 ? null : this.outs.find(one => rpg.canFlash(this.plan, one.state, this.you))?.out.id ?? null }
+  /** Whoever a flash would startle right now. Frozen, nobody. */
+  get flashable(): string | null { return this.calm > 0 || this.frozenFor > 0 ? null : this.outs.find(one => rpg.canFlash(this.plan, one.state, this.you))?.out.id ?? null }
+  /** Whether that's only one of Dream's reflections: a flash on it is wasted. */
+  isReflection(id: string): boolean { return !!this.outs.find(one => one.out.id === id)?.reflection }
+  /** A reflection a flash has shown up for what it is: gone. */
+  vanish(id: string) { const one = this.outs.find(other => other.out.id === id && other.reflection); if (one) { this.drop(one); this.outs.splice(this.outs.indexOf(one), 1) } }
+  /** Whether the tide's turned in Tide's half, for its mark. */
+  get tide(): boolean { return this.turned }
   /** Whether you can still find something here, and how clearly it shows: only by a raised lantern. */
-  private seen(at: rpg.Spot | null, gone: boolean) { return !at || gone || !this.input.raised ? 0 : Math.min(1, Math.max(0, (N.reach.raised - Math.hypot(at[0] - this.walker.x, (at[1] - this.walker.z) * 0.8)) / 1.2)) }
+  private seen(at: rpg.Spot | null, gone: boolean) { return !at || gone || !this.input.raised ? 0 : Math.min(1, Math.max(0, (rpg.reachHere(this.half, N.reach.raised) - Math.hypot(at[0] - this.walker.x, (at[1] - this.walker.z) * 0.8)) / 1.2)) }
   shown() {
     const { find, glass, door } = rpg.tonightHere(this.night), known = !!this.night.doors?.includes(this.night.street)
     // A side door you've found stays where you can see it.
@@ -118,8 +156,9 @@ export class Roam {
   private step(dt: number) {
     const { x, y } = this.input, size = Math.hypot(x, y), { walker } = this
     this.calm = Math.max(0, this.calm - dt)
-    if (size > 0.12) {
-      const much = Math.min(1, size) * N.speed * (this.input.raised ? 0.9 : 1) * dt / size, [px, pz] = rpg.push(this.plan, walker.x + x * much, walker.z + y * much * 0.85)
+    const stuck = this.coven(dt, size > 0.12)
+    if (size > 0.12 && !stuck) {
+      const much = Math.min(1, size) * N.speed * (this.input.raised ? 0.9 : 1) * (this.half === 'gale' ? rpg.intoTheWind(x) : 1) * dt / size, [px, pz] = rpg.push(this.plan, walker.x + x * much, walker.z + y * much * 0.85)
       walker.x = px; walker.z = pz; this.dir.x = x / size; this.dir.z = y / size
       const last = this.path[0]!
       if (Math.hypot(px - last.x, pz - last.z) > 0.2) { this.path.unshift({ x: px, z: pz }); this.path.length = Math.min(this.path.length, 48) }
@@ -129,7 +168,8 @@ export class Roam {
     if (this.input.raised && glass && !this.night.panes.includes(rpg.wallGlass(this.night)) && by(glass, N.pick + 0.3)) this.on.found('glass')
     if (this.input.raised && door && !this.night.doors?.includes(this.night.street) && by(door, N.pick + 0.3)) this.on.found('door')
     const near = rpg.atLamp(this.plan, walker.x, walker.z)
-    if (near !== this.near) { this.near = near; this.on.lamp(near) }
+    // A lamp cools Flame's street.
+    if (near !== this.near) { this.near = near; if (near) { this.cooled = this.inStreet; this.heat = 0 } this.on.lamp(near) }
     const { stop } = this.plan, done = !stop || (this.night.stops ?? []).includes(stop.kind), beside = !done && stop.kind !== 'shy' && by(stop.at, N.lamp) ? stop.kind : null
     if (beside !== this.beside) { this.beside = beside; this.on.stop(beside) }
     if (this.shy && !this.shy.gone && stop) {
@@ -140,12 +180,54 @@ export class Roam {
     }
     if (this.boss && by(this.holder, N.herald)) { this.on.met('herald', 'met'); return }
     for (const one of this.outs) {
-      const was = one.state.mood
-      // While it's calm, they walk and don't look.
-      one.state = this.calm > 0 ? rpg.prowl(this.plan, one.out.beat, one.state, { ...you, x: -99 }, dt) : rpg.prowl(this.plan, one.out.beat, one.state, you, dt)
+      const was = one.state.mood, { from, to } = one.out.beat, beat = this.turned ? { ...one.out.beat, from: to, to: from } : one.out.beat
+      // While it's calm, they walk and don't look. In Tide's half the tide sends them the other way; in Flame's they see further.
+      one.state = this.calm > 0 ? rpg.prowl(this.plan, beat, one.state, { ...you, x: -99 }, dt) : rpg.prowl(this.plan, beat, one.state, you, dt, this.heat)
       if (one.state.mood !== was && (one.state.mood === 'alert' || one.state.mood === 'lost')) this.on.noticed(one.out.id, one.state.mood)
-      const how = this.calm > 0 ? null : rpg.touched(one.state, you)
+      // One of Dream's reflections walks through you, and nothing comes of it.
+      const how = this.calm > 0 || one.reflection ? null : rpg.touched(one.state, you)
       if (how) { this.on.met(one.out.id, how); return }
+    }
+  }
+  /** What this half's coven does to walking here, by its rule (docs/night.md, "The covens' halves"). True while you can't move. */
+  private coven(dt: number, moving: boolean): boolean {
+    const { half, walker } = this
+    if (!half) return false
+    this.inStreet += dt
+    switch (half) {
+      case 'storm':
+        this.raisedFor = this.input.raised ? this.raisedFor + dt : 0
+        if (rpg.struck(this.raisedFor)) { this.raisedFor = 0; this.flash(); for (const one of this.outs) one.state = rpg.hear(one.state, [walker.x, walker.z]); this.on.struck(); this.on.half('storm') }
+        return false
+      case 'tide': { const turned = rpg.tideTurned(this.inStreet); if (turned !== this.turned) { this.turned = turned; this.on.half('tide') } return false }
+      case 'flame': { const heat = rpg.heatHere(this.inStreet - this.cooled); if (heat > this.heat) this.on.half('flame'); this.heat = heat; return false }
+      case 'radiance': {
+        const at = rpg.spotlightAt(this.inStreet, this.plan.length)
+        if (this.spotlight) this.spotlight.position.set(at, 0.06, walker.z)
+        if (this.calm <= 0 && rpg.inSpotlight(walker.x, this.inStreet, this.plan.length)) {
+          let seen = false
+          for (const one of this.outs) if ((one.state.mood === 'stroll' || one.state.mood === 'look') && !rpg.hidden(this.plan, [one.state.x, one.state.z], [walker.x, walker.z])) { one.state = { ...one.state, mood: 'alert', t: 0 }; seen = true }
+          if (seen) this.on.half('radiance')
+        }
+        return false
+      }
+      case 'frost':
+        if (this.frozenFor > 0) { this.frozenFor = Math.max(0, this.frozenFor - dt); return true }
+        this.stillFor = moving ? 0 : this.stillFor + dt
+        if (rpg.frozen(this.stillFor)) { this.stillFor = 0; this.frozenFor = rpg.HALVES.frost.frozen; this.on.half('frost'); return true }
+        return false
+      case 'gale': {
+        const gusts = rpg.gusts(this.inStreet)
+        if (gusts > this.gusted) { this.gusted = gusts; [walker.x, walker.z] = rpg.push(this.plan, walker.x + rpg.HALVES.gale.push, walker.z); this.on.half('gale') }
+        return false
+      }
+      case 'thorn': {
+        if (!this.input.raised) return false
+        const root = this.roots.findIndex((at, i) => !this.night.withered?.includes(`${this.night.street}:${i}`) && rpg.withers(at, [walker.x, walker.z]))
+        if (root >= 0) { this.on.withered(root); this.on.half('thorn') }
+        return false
+      }
+      default: return false
     }
   }
   /** The shy one: folded up tight, then an eye, then all of it. Then it goes home by itself. */
@@ -164,16 +246,18 @@ export class Roam {
   /** Puts the paper where the rules say. Everybody hops along, a little out of step. */
   private place(dt: number) {
     const { walker, clock } = this
-    for (const { state, figure, cone, phase } of this.outs) {
+    for (const { state, figure, cone, phase, reflection } of this.outs) {
       const moving = state.mood === 'stroll' || state.mood === 'chase', quick = state.mood === 'chase' ? 15 : 7, away = Math.hypot(state.x - walker.x, state.z - walker.z), hot = state.mood === 'alert' || state.mood === 'chase'
       figure.root.position.set(state.x, 0, state.z)
       figure.card.scale.x = state.dx > 0.05 ? -1 : 1
       figure.card.position.y = state.mood === 'alert' ? Math.max(0, Math.sin(Math.min(1, state.t / 0.35) * Math.PI)) * 0.55 : moving ? Math.abs(Math.sin(clock * quick * 0.5 + phase)) * 0.16 : 0
       figure.card.rotation.z = moving ? Math.sin(clock * quick * 0.5 + phase) * 0.07 : 0
       // Far from the lantern they're only shapes in the grey, but you can always see which way they're looking.
-      figure.card.material.color.setScalar(Math.min(1, Math.max(0.5, 1.25 - away / 16)))
+      // In Dream's half only a raised lantern shows which one has colour: its reflections go grey in it.
+      const shown = reflection && this.input.raised && away < rpg.NUMBERS.streets.reach.raised
+      figure.card.material.color.setScalar(shown ? 0.4 : Math.min(1, Math.max(0.5, 1.25 - away / 16))); figure.card.material.opacity = shown ? 0.55 : 1
       cone.position.x = state.x; cone.position.z = state.z; cone.rotation.y = Math.atan2(-state.dz, state.dx)
-      const reach = rpg.noticeFrom(this.input.raised); cone.scale.setScalar(cone.scale.x + (reach - cone.scale.x) * Math.min(1, dt * 9 || 1))
+      const reach = rpg.noticeFrom(this.input.raised) + this.heat; cone.scale.setScalar(cone.scale.x + (reach - cone.scale.x) * Math.min(1, dt * 9 || 1))
       cone.material.color.set(hot ? DANGER : PAPER); cone.material.opacity = state.mood === 'lost' ? 0 : (hot ? 0.36 : 0.3) * Math.min(1, Math.max(0, (13 - away) / 3))
     }
     const moving = !this.paused && Math.hypot(this.input.x, this.input.y) > 0.12
@@ -196,6 +280,6 @@ export class Roam {
   dispose() {
     for (const one of this.outs) this.drop(one)
     for (const { figure } of this.friends) figure.dispose()
-    this.boss?.dispose(); this.shy?.figure.dispose(); this.shy?.ring.geometry.dispose(); this.shy?.ring.material.dispose(); this.burst.geometry.dispose(); this.burst.material.dispose(); this.root.removeFromParent()
+    this.boss?.dispose(); this.shy?.figure.dispose(); this.shy?.ring.geometry.dispose(); this.shy?.ring.material.dispose(); this.burst.geometry.dispose(); this.burst.material.dispose(); this.spotlight?.geometry.dispose(); this.spotlight?.material.dispose(); this.root.removeFromParent()
   }
 }

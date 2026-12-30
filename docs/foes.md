@@ -170,7 +170,7 @@ How each region's kinds play, a whole night through at the region's own rank, 10
 | Region, its kinds | Reach its heart, playing carefully | Light on arrival | Reach it on the five's own colours alone |
 |---|---|---|---|
 | **The home crossing’s**: `blocker`, `sapper`, `flanker` | Always | 82 | 80% |
-| **Storm and Steel’s city**: `relay`, `tempo`, `blocker` | Always | 81 | 70% |
+| **Storm and Steel’s city**: `relay`, `tempo`, `blocker` | Always | 76 | 61% |
 | **Tide and Dream’s city**: `sweeper`, `dimmer`, `stalker` | Always | 79 | 82% |
 | **Flame and Radiance’s city**: `drainer`, `mender`, `slower` | Always | 69 | 22% |
 | **Shade and Frost’s city**: `marker`, `breaker`, `flanker` | Always | 83 | 81% |

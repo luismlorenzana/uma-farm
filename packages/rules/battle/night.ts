@@ -6,10 +6,11 @@ import { lineUp, result, type Carried, type Fight, type HeroSpec, type Order } f
 import type { Keepsake } from './elements'
 import type { Pane } from './glass'
 import { refuse, type BondView, type Moment } from './contracts'
-import { DIFFICULTY, NIGHT as N, NUMBERS } from './numbers'
+import { DIFFICULTY, HALVES, NIGHT as N, NUMBERS } from './numbers'
 import type { Lead } from './covens'
-import { REGIONS, tonight, type Region, type RegionId } from './regions'
-import type { Lost, Spot, Stop, StreetPlan } from './streets'
+import { halfOf, priceHere, rootsOf } from './halves'
+import { REGIONS, tonight, type Region, type RegionId, type Tonight } from './regions'
+import { planNow, type Lost, type Spot, type Stop, type StreetPlan } from './streets'
 
 /** Everything about a night that doesn't change once you're down there. */
 export type NightOrder = Omit<Order, 'encounter' | 'start' | 'light' | 'carried'>
@@ -39,6 +40,8 @@ export interface Night {
   mended?: number[]
   /** Suppers the café packed, still to eat. */
   suppers?: number
+  /** Thorn's roots a raised lantern has withered tonight, as `street:root` (docs/night.md, "The covens' halves"). */
+  withered?: string[]
   /** Streets whose side door you've found tonight. */
   doors?: number[]
   /** Who you've run into. The fight's in the save beside this. */
@@ -74,6 +77,11 @@ export type NightCommand =
   | { type: 'rpg/home' }
   /** Camp, at a lamp you've lit: one of this morning's goods, worked into her charm until you're home. */
   | { type: 'rpg/camp'; who: string; good: Good }
+  /** A coven's half of its city's mirror (docs/night.md, "The covens' halves"): Storm's lightning on a lantern held up too long,
+   * a flash wasted on one of Dream's reflections, and one of Thorn's roots withered by a raised lantern. */
+  | { type: 'rpg/struck' }
+  | { type: 'rpg/wasted' }
+  | { type: 'rpg/wither'; root: number }
 
 /** What each farm's good does in a charm, as the keepsake whose rule is nearest (docs/night.md, "Camp"). By the quarter it's
  * grown beyond. */
@@ -96,7 +104,21 @@ export const regionOf = (night: Pick<Night, 'region'>): Region => REGIONS[night.
 export const streetsOf = (night: Pick<Night, 'region'>): readonly StreetPlan[] => regionOf(night).streets
 export const wallGlass = (night: Pick<Night, 'region'>): Pane => regionOf(night).glass
 /** What tonight has in the street you're on. */
-export const tonightHere = (night: Pick<Night, 'region' | 'order' | 'street'>) => tonight(night.order.seed, night.street, night.region)
+export function tonightHere(night: Pick<Night, 'region' | 'order' | 'street' | 'holder'>): Tonight {
+  const here = tonight(night.order.seed, night.street, night.region)
+  // Thorn's roots have closed its half's side door.
+  return halfOf(night) === 'thorn' ? { ...here, door: null } : here
+}
+/** The street as it stands tonight: once the tram's bell has been rung it's gone, and in Thorn's half its roots grow across the
+ * lanes until a raised lantern withers them. */
+export function planTonight(night: Pick<Night, 'region' | 'street' | 'holder' | 'stops' | 'withered'>): StreetPlan {
+  const plan = planNow(streetsOf(night)[night.street]!, night.stops ?? [])
+  if (halfOf(night) !== 'thorn') return plan
+  const roots = rootsOf(plan).flatMap((at, i) => (night.withered?.includes(`${night.street}:${i}`) ? [] : [{ kind: 'bramble' as const, at }]))
+  return { ...plan, props: [...plan.props, ...roots] }
+}
+/** What something here costs in Light, outside a fight: never the last of it. */
+const pay = (night: Night, amount: number): Night => (amount ? { ...night, light: { ...night.light, now: Math.max(1, night.light.now - amount) } } : night)
 
 /** What the day sends down with you: the lamps you've mended, the suppers the café packed, and where you ride to. Lamps are
  * mended, and ridden to, only in the home crossing's region: the well is in your own yard. */
@@ -143,23 +165,35 @@ export function backOut(night: Night, fight: Fight): Night {
 }
 /** `goods` is what this morning's carts brought, when the game knows. */
 export function applyNight(night: Night, command: Exclude<NightCommand, { type: 'rpg/night' | 'rpg/meet' }>, goods?: readonly Good[]): Night {
-  const plan = streetsOf(night)[night.street]!, what = tonightHere(night), pane = wallGlass(night)
+  const plan = streetsOf(night)[night.street]!, what = tonightHere(night), pane = wallGlass(night), half = halfOf(night), price = priceHere(half)
   switch (command.type) {
     case 'rpg/at': return { ...night, at: command.at }
+    // In Steel's half everything has a price: a find or a lamp costs Light (docs/night.md, "The covens' halves").
     case 'rpg/find':
       if (command.what === 'glass') {
         if (!what.glass || night.panes.includes(pane)) return refuse('There\'s no glass here.')
-        return { ...night, at: command.at, panes: [...night.panes, pane] }
+        return pay({ ...night, at: command.at, panes: [...night.panes, pane] }, price)
       }
       if (command.what === 'door') {
         if (!what.door || night.doors?.includes(night.street)) return refuse('There\'s no way round here.')
-        return { ...night, at: command.at, doors: [...(night.doors ?? []), night.street] }
+        return pay({ ...night, at: command.at, doors: [...(night.doors ?? []), night.street] }, price)
       }
       if (!what.find || night.found.includes(what.find.id)) return refuse('There\'s nothing here.')
-      return { ...night, at: command.at, found: [...night.found, what.find.id] }
+      return pay({ ...night, at: command.at, found: [...night.found, what.find.id] }, price)
     case 'rpg/lamp':
       if (!plan.lamp || night.lamps.includes(night.street)) return refuse('That lamp\'s lit already.')
-      return lit(night, command.at)
+      return pay(lit(night, command.at), price)
+    case 'rpg/struck':
+      if (half !== 'storm') return refuse('There\'s no lightning here.')
+      return pay(night, HALVES.storm.light)
+    case 'rpg/wasted':
+      if (half !== 'dream') return refuse('There\'s nothing to flash at here.')
+      return pay(night, N.flash)
+    case 'rpg/wither': {
+      const key = `${night.street}:${command.root}`
+      if (half !== 'thorn' || !Number.isInteger(command.root) || !rootsOf(plan)[command.root] || night.withered?.includes(key)) return refuse('There\'s no root there.')
+      return { ...night, withered: [...(night.withered ?? []), key] }
+    }
     case 'rpg/door': {
       if (!plan.lamp || !night.doors?.includes(night.street)) return refuse('You haven\'t found a way round.')
       // Out the side door and round the back, to the lamp.

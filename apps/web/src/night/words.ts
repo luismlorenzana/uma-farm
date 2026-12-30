@@ -36,6 +36,16 @@ export const WORDS = {
     title: 'Before tonight', lamps: 'The street lamps', lamp: (n: number) => `Mend the ${['first', 'second', 'third'][n]} street’s`, mended: 'Mended', oneADay: 'One a day',
     supper: 'Ask the café to make up supper', packed: 'Supper’s ready: three to carry tonight', ride: 'Where to start', well: 'At the well', at: (n: number) => `At the ${['first', 'second', 'third'][n]} street’s lamp`,
   },
+  /** Each coven's half of its city's mirror (docs/night.md, "The covens' halves"): its mark, and what's said the first time its
+   * rule does something to you. */
+  half: (coven: string) => `${coven}’s half`,
+  tide: { high: 'High tide', low: 'Low tide' },
+  halves: {
+    storm: 'Lightning! Don’t hold the lantern up so long here.', shade: 'The lantern doesn’t reach far down here.', steel: 'Everything here has a price. That cost us some Light.',
+    tide: 'The tide’s turned. They’re all walking the other way.', dream: 'Only a reflection. That flash was wasted.', flame: 'It’s getting hotter. They’ll notice us from further off.',
+    radiance: 'The spotlight! Everybody in sight saw us.', frost: 'Stood still too long. We’re frozen for a moment. Keep moving.', gale: 'A gust! It pushes us on.',
+    thorn: 'The lantern withers the root. There’s a way through.',
+  } satisfies Record<rpg.Element, string>,
   /** The street as a list, for a phone that can't draw it. */
   paper: { meet: 'Walk up to it', creep: 'Creep up and flash it', look: 'Look about, lantern up', square: 'Walk up to her', gone: 'Sent home', out: (n: number) => `${n} on this street`, clear: 'Nobody holds it now. Not yet, anyway.' },
   camp: {

@@ -87,9 +87,11 @@ function Panels({ it, night, goods, talk, onDone, onSit, others }: { it: ReturnT
 }
 /** The street's name, tonight's list, and the lantern's Light, with supper and the way home beside it. */
 function Top({ night, onHome, onEat, place }: { night: rpg.Night; onHome?: () => void; onEat?: () => void; place?: Places | undefined }) {
-  const name = placeName(night, place)
+  const name = placeName(night, place), half = rpg.halfOf(night)
   return <>
     <header className="nw-place" data-region={night.region ?? 'well'}><h1 key={night.street}>{name}</h1>
+      {/* Whose half this street is, in a city's mirror (docs/night.md, "The covens' halves"). */}
+      {half && <i className="nw-half" data-coven={half} style={{ '--hue': GLASS[half].hue } as CSSProperties} role="img" aria-label={W.half(GLASS[half].name)} title={W.half(GLASS[half].name)} />}
       <ul aria-label={W.list}>{rpg.LOST.map(one => <li key={one} data-found={night.found.includes(one) || undefined} aria-label={W.lost[one] + (night.found.includes(one) ? ', ' + W.found : '')}><LostMark one={one} /></li>)}</ul></header>
     <div className="nw-purse" data-low={night.light.now < 35 || undefined}><Lantern /><b>{night.light.now}</b>
       {onEat && !!night.suppers && <button type="button" className="hw-command" data-do="eat" onClick={onEat}><span>{W.supper}</span><small>{night.suppers}</small></button>}
@@ -107,13 +109,17 @@ function Walk({ arena, night, goods, talk, onDone, others, place }: OutProps & {
   const [ids, setIds] = useState<string[]>([]), [by, setBy] = useState(false), [stop, setStop] = useState<rpg.Stop | null>(null), [line, setLine] = useState<string | null>(null)
   const push = useRef({ x: 0, y: 0 }), latest = useRef(night), here = useRef(part), layer = useRef<HTMLDivElement>(null), live = useRef(true)
   latest.current = night; here.current = part
-  const plan = planOf(night)
   const spot = (): rpg.Spot => { const { x, z } = arena.roam!.walker; return [Math.round(x * 100) / 100, Math.round(z * 100) / 100] }
+  /** What a coven's half does is said the first time it does it, and never again tonight (HR32). */
+  const said = useRef(new Set<rpg.Element>())
+  const halfSays = useCallback((coven: rpg.Element) => { if (said.current.has(coven)) return; said.current.add(coven); setLine(W.halves[coven]) }, [])
 
   /** You and somebody have run into each other. A word on how, and then the fight, right there. */
   const meet = useCallback(async (foe: string, how: rpg.Meeting) => {
     const { roam } = arena
     if (!roam || here.current !== 'walk') return
+    // A flash on one of Dream's reflections only shows it up: it's gone, and so is the Light.
+    if (how === 'flash' && roam.isReflection(foe)) { roam.flash(); if (send({ type: 'rpg/wasted' }).ok) { roam.vanish(foe); setIds(roam.ids.map(one => one.id)); halfSays('dream') } return }
     roam.paused = true; here.current = 'cut'; setPart('cut'); setFlash(null)
     if (how === 'flash') { roam.flash(); await arena.wait(260) }
     if (!live.current) return
@@ -124,7 +130,7 @@ function Walk({ arena, night, goods, talk, onDone, others, place }: OutProps & {
     if (!send({ type: 'rpg/meet', foe, how, at: spot() }).ok) { here.current = 'walk'; setPart('walk'); roam.paused = false; return }
     arena.stand(); setPart('fight')
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [arena, send])
+  }, [arena, send, halfSays])
 
   // Each street is built as you walk into it, behind a moment of dark.
   useEffect(() => {
@@ -134,18 +140,26 @@ function Walk({ arena, night, goods, talk, onDone, others, place }: OutProps & {
       if (!mine) return
       const now = latest.current, what = rpg.tonightHere(now), lit = now.lamps.includes(now.street)
       setStop(null); setLine(null); setBy(false)
-      arena.openStreet(rpg.planNow(planOf(now), now.stops ?? []), { find: what.find && !now.found.includes(what.find.id) ? what.find.at : null, lost: what.find?.id ?? null, glass: now.panes.includes(rpg.wallGlass(now)) ? null : what.glass, hue: paneOf(now).hue, lit, door: what.door, region: now.region ?? 'well' }, now, now.order.party.map(cast.fighter), {
+      arena.openStreet(rpg.planTonight(now), { find: what.find && !now.found.includes(what.find.id) ? what.find.at : null, lost: what.find?.id ?? null, glass: now.panes.includes(rpg.wallGlass(now)) ? null : what.glass, hue: paneOf(now).hue, lit, door: what.door, region: now.region ?? 'well' }, now, now.order.party.map(cast.fighter), {
         met: (foe, how) => void meet(foe, how),
         found: what => {
           if (!send({ type: 'rpg/find', what, at: spot() }).ok) return
           setNote(what === 'glass' ? W.glass(paneOf(latest.current).name) : what === 'door' ? W.door.found : W.got[rpg.LOST[latest.current.street]!])
+          if (rpg.halfOf(latest.current) === 'steel') halfSays('steel')
         },
         lamp: near => {
           setBy(near)
           if (!near || here.current !== 'walk') return
-          if (lamp()) arena.lightLamp(true)
+          if (lamp()) { arena.lightLamp(true); if (rpg.halfOf(latest.current) === 'steel') halfSays('steel') }
         },
         noticed: () => undefined, stop: setStop,
+        // A coven's half (docs/night.md, "The covens' halves"): what it did, Storm's lightning, and a root withered.
+        half: halfSays,
+        struck: () => { send({ type: 'rpg/struck' }) },
+        withered: root => {
+          const reply = send({ type: 'rpg/wither', root })
+          if (reply.ok && reply.state.night) arena.wither(rpg.rootsOf(planOf(latest.current))[root]!, rpg.planTonight(reply.state.night))
+        },
         shy: how => {
           if (how !== 'out') { setLine(W.shy[how]); return }
           if (send({ type: 'rpg/stop', at: spot() }).ok) { setLine(null); setNote(W.shyOut(rpg.NIGHT.shy)) }
@@ -178,6 +192,9 @@ function Walk({ arena, night, goods, talk, onDone, others, place }: OutProps & {
       const { roam } = arena
       if (!roam) return
       roam.input.x = push.current.x; roam.input.y = push.current.y
+      // Tide's mark says which way it's running.
+      const mark = roam.half === 'tide' ? layer.current?.querySelector<HTMLElement>('.nw-half') : null
+      if (mark && mark.dataset['tide'] !== (roam.tide ? 'low' : 'high')) { mark.dataset['tide'] = roam.tide ? 'low' : 'high'; mark.title = W.tide[roam.tide ? 'low' : 'high'] }
       if (!roam.paused && roam.flashable !== near) setFlash(near = roam.flashable)
       for (const { id, mood } of roam.ids) {
         const one = layer.current?.querySelector<HTMLElement>(`[data-mark="${id}"]`), at = one && arena.over(id)
@@ -187,12 +204,12 @@ function Walk({ arena, night, goods, talk, onDone, others, place }: OutProps & {
     return () => { arena.onFrame = null }
   }, [arena, part])
 
-  const lift = (up: boolean) => { if (part !== 'walk' || !arena.roam) return; arena.roam.input.raised = up; setRaised(up) }
+  const lift = (up: boolean) => { if (part !== 'walk' || !arena.roam) return; arena.roam.input.raised = up; setRaised(up); if (up && arena.roam.half === 'shade') halfSays('shade') }
   const key = (name: string) => { if (name === ' ') lift(!raised); if (name === 'f') { if (flash) void meet(flash, 'flash'); else if (stop) pause(); else if (by) lamp() } }
   /** The bell clears the road. The table's for sitting down at. */
   const pause = () => {
     if (stop === 'table') setPart('table')
-    else if (stop === 'tram' && send({ type: 'rpg/stop', at: spot() }).ok) { setStop(null); setNote(W.bell); arena.sendTram(rpg.planNow(plan, ['tram'])) }
+    else if (stop === 'tram' && send({ type: 'rpg/stop', at: spot() }).ok) { setStop(null); setNote(W.bell); arena.sendTram(rpg.planTonight({ ...night, stops: [...(night.stops ?? []), 'tram'] })) }
   }
   // The fight's put away, and the save has what it did: back on the street, which keeps some colour. Beaten, you wake at the
   // last lamp, and the street is built again if that's another one.
@@ -234,7 +251,12 @@ function Paper({ stage, night, goods, talk, onDone, others, place }: OutProps) {
   const it = useNight(night), { table, fighting, part, setPart, note, setNote, lamp, over } = it, { send } = table
   const plan = planOf(night), what = rpg.tonightHere(night), heart = night.street === heartOf(night)
   const meet = (foe: string, how: rpg.Meeting) => { const reply = send({ type: 'rpg/meet', foe, how, at: SPOT }); if (reply.ok) setPart(reply.state.fight ? 'fight' : 'walk') }
-  const find = (kind: 'lost' | 'glass' | 'door') => { if (send({ type: 'rpg/find', what: kind, at: (kind === 'lost' ? what.find?.at : kind === 'door' ? what.door : what.glass) ?? SPOT }).ok) setNote(kind === 'glass' ? W.glass(paneOf(night).name) : kind === 'door' ? W.door.found : W.got[rpg.LOST[night.street]!]) }
+  const find = (kind: 'lost' | 'glass' | 'door') => {
+    if (!send({ type: 'rpg/find', what: kind, at: (kind === 'lost' ? what.find?.at : kind === 'door' ? what.door : what.glass) ?? SPOT }).ok) return
+    const found = kind === 'glass' ? W.glass(paneOf(night).name) : kind === 'door' ? W.door.found : W.got[rpg.LOST[night.street]!]
+    // In Steel's half everything has a price (docs/night.md, "The covens' halves").
+    setNote(rpg.halfOf(night) === 'steel' ? `${found} ${W.halves.steel}` : found)
+  }
   const found = !!night.doors?.includes(night.street)
   const stopFor = (kind: rpg.Stop) => {
     if (kind === 'table') return setPart('table')
