@@ -13,6 +13,9 @@ import { mirrorOf } from './mirror'
 import './road.css'
 import { WORDS as W } from './words'
 
+/** How far a city's mirror's rank may be above your lantern's before the trip says it's a good deal stronger: 6 ranks is about
+ * a quarter more on every foe (HR24). */
+const ABOVE = 6
 export default function Road() {
   const { path, library, state, send, go, session, place } = useGame(), city = path.split('/')[1] ?? '', story = state<StoryState>('story'), mine = state<RoadState>('road') ?? {}
   const [steps, setSteps] = useState<Step[]>(), [teams, setTeams] = useState<{ number: number; name: string; lead?: string }[]>([]), [busy, setBusy] = useState(false), [note, setNote] = useState<string>()
@@ -71,6 +74,8 @@ export default function Road() {
         </section>}
         {region && !!parties.length && <section className="rd-night" aria-label={W.night.title} data-region={region}><h3>{W.night.title}</h3>
           <p>{place(rpg.placeOf(region, 'way'))?.name ?? W.night.way}</p>
+          {/* A lantern far below the mirror's rank finds it much harder (HR24): say so before anybody goes down. */}
+          {rpg.REGIONS[region].rank - rpg.rankOf(rpgNow) >= ABOVE && <p className="rd-above" data-above>{W.night.above}</p>}
           {life && rpgNow.lastNight === life.day ? <p role="status">{W.night.tomorrow}</p> : <div className="rd-jobs">{parties.map((party) => <button key={party.number} type="button" className="ue-button" data-do="mirror" disabled={busy} onClick={() => void down(party)}>{W.night.with(party.name ?? `Team ${party.number}`)}</button>)}</div>}
           {why && <p role="alert">{why}</p>}
         </section>}

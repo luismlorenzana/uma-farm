@@ -160,13 +160,28 @@ async function chapters(page, fight, released, street, story) {
   } else {
     await team()
     if (!await chatted()) throw new Error('No team had its party chat, so no line ran')
-    await mirror(page, street, pause)
+    if (await atTheWell(page, street, pause, 3)) await mirror(page, street, pause, 3)
+    else console.log('Mirror: the street is in 3D here, and only its paper version is walked. Run with CI=1 to play it.')
   }
 }
 
 // docs/night.md, "The regions", on a real pack: the train to the city of the team that's had its party chat, and one night in that
 // city's own mirror from its trip, through its three streets to whoever holds its square. On paper, as CI's Chrome draws it.
-async function mirror(page, street, pause) {
+async function mirror(page, street, pause, nights) {
+  // One night a day, wherever you go down: the well's was tonight, so the train's tomorrow.
+  const advance = '.ul-ticket, .ul-turn, .ul-done, .ul-door, .ul-after, .ul-stay, .ue-tap, .ue-choices button, .ue-earned, .ul-tier'
+  // The well says so until the evening's over.
+  const downTonight = async () => {
+    await page.go('/night'); await page.until('.nw-well article')
+    for (let i = 0; i < 20 && await page.has('.nw-well .ue-wait'); i++) await pause()
+    return page.eval("document.querySelector('.nw-well article').textContent.includes('You’ve been down tonight')")
+  }
+  for (let day = 0; day < 6 && await downTonight(); day++) {
+    await page.go('/home')
+    await page.until('.ul-day, .ul-evening')
+    for (let i = 0; i < 40; i++) if (!await page.press('.ul-early, ' + advance)) await pause()
+  }
+  if (await downTonight()) throw new Error('The evening never ended')
   await page.go('/city/station')
   await page.until('.cy [data-door]')
   // The platforms, one a city (`LINES` in packages/rules/world/house.ts): whichever has a train.
@@ -180,8 +195,9 @@ async function mirror(page, street, pause) {
     await page.touch('.ue-sheet [data-main]')
   }
   if (!found) throw new Error('No line ran from the station')
-  await page.until('.rd-trip')
-  await page.until('.rd-night [data-do=mirror]')
+  await page.until('.rd-arc')
+  for (let i = 0; i < 40 && !await page.has('.rd-night [data-do=mirror]'); i++) await pause()
+  if (!await page.has('.rd-night [data-do=mirror]')) throw new Error(`The trip had no way down by night: ${await page.has('.rd-night') ? await page.eval("document.querySelector('.rd-night').textContent") : 'no By night at all'}`)
   const city = await page.eval("location.pathname.split('/').pop()")
   await page.touch('.rd-night [data-do=mirror]')
   await page.until('.nw-out .nw-place')
@@ -191,6 +207,13 @@ async function mirror(page, street, pause) {
   // Every name on the way is the pack's: none of them is the game's plain one.
   const named = await page.eval("document.querySelector('.nw-place h1').textContent")
   if (named === 'The first street') throw new Error(`${region}'s first street has no name from the pack`)
+  await walk(page, street, region)
+  await page.until('.rd-arc')
+  console.log(`Mirror: a team's party chat on the pack, ${nights} nights at the well, the train, and a night in its city's own mirror (${region}) through three named streets to its square, and back on the trip`)
+}
+
+/** A night that's begun, on paper: every street's fights won, its lamp lit, on to the square, whoever holds it, and home. */
+async function walk(page, street, region) {
   /** Plays a fight until it's won: a loss wakes you at the last lamp, so it's straight back in. */
   const win = async (selector) => {
     for (let tries = 0; tries < 8; tries++) {
@@ -214,8 +237,29 @@ async function mirror(page, street, pause) {
   await win('[data-paper=herald]')
   await page.until('.nw-homeward')
   await page.touch('[data-do=goodnight]')
-  await page.until('.rd-arc')
-  console.log(`Mirror: a team's party chat on the pack, the train, and a night in its city's own mirror (${region}) through three named streets to its square, and back on the trip`)
+}
+
+/** Nights at the well before a city's mirror, as somebody sensible spends a first week (the battle spec, "Growing"): a lantern
+ * that hurries into a mirror far above it finds it much harder (HR24). On Stroll, which anybody may choose at the well. */
+async function atTheWell(page, street, pause, nights) {
+  const advance = '.ul-ticket, .ul-turn, .ul-done, .ul-door, .ul-after, .ul-stay, .ue-tap, .ue-choices button, .ue-earned, .ul-tier'
+  for (let n = 0; n < nights; n++) {
+    await page.go('/home')
+    await page.until('.ul-day, .ul-evening')
+    // Tomorrow evening: out of this one first, if it's evening now.
+    for (let i = 0; i < 120 && await page.has('.ul-evening'); i++) if (!await page.press('.ul-early, ' + advance)) await pause()
+    for (let i = 0; i < 160 && !await page.has('.ul-evening'); i++) if (!await page.press(advance)) await pause()
+    if (!await page.has('.ul-evening')) throw new Error('The day never got to the evening')
+    await page.go('/night')
+    await page.until('[data-do=down]')
+    await page.touch('[data-how=stroll]')
+    await page.touch('[data-do=down]')
+    await page.until('.nw-out')
+    if (!await page.has('.nw-paper')) return false
+    await walk(page, street, 'well')
+    await page.until('.ul-day, .ul-evening')
+  }
+  return true
 }
 
 // docs/night.md. After the party chat the well opens: a night from the crossing through three streets and the square to the coven

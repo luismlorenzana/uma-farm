@@ -125,7 +125,8 @@ what's in them changing from night to night. Every night before this was the hom
   `apps/web/src/road/mirror.ts`.
 - **A city's mirror, by night.** Once a city's line runs (its teams' party chat), its trip's screen has **By night**: one of
   that city's teams goes down into its mirror. It's the same night out as the well's, and the same one night a day: going down
-  anywhere counts. A trip keeps no calendar, so it needn't be evening. When you're home from it, you're back on the trip.
+  anywhere counts. When the mirror's rank is six or more above your lantern's (about a quarter more on every foe), it says
+  what's down there is a good deal stronger than your lantern yet, and that the well's nights are kinder. It never stops you. A trip keeps no calendar, so it needn't be evening. When you're home from it, you're back on the trip.
 - **What stays at home.** Lamps are mended by day only in the home crossing's, so riding to one is only from the well. Supper
   the café packed goes down with you anywhere.
 - **A city's op is fought in its own mirror:** the street behind its fights is dressed as that region, and its second front's lost
