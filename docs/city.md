@@ -15,7 +15,9 @@
 > canon wins. **Upkeep and gathering** (the city on power, lantern fuel and the budget, and a modern way of getting them) come
 > from uma-platform [#461](https://github.com/luismlorenzana/uma-platform/issues/461)'s research, as the Farm's packets
 > [#366](https://github.com/luismlorenzana/uma-farm/issues/366) and [#367](https://github.com/luismlorenzana/uma-farm/issues/367):
-> the upkeep is [below](#upkeep-power-lantern-fuel-and-the-budget), and so is [the gathering](#gathering).
+> the upkeep is [below](#upkeep-power-lantern-fuel-and-the-budget), and so is [the gathering](#gathering). **Planned** in the
+> review's second round: [lantern night](#lantern-night), [the green belt's agreements](#the-green-belts-agreements) and
+> [the radio's interview](#the-radios-interview).
 
 ## The short answer
 
@@ -287,6 +289,60 @@ bought on its cheapest day when power or fuel is under 8, and the dial turned we
 | The budget | 4 | 23 |
 
 Never short of anything, and nothing floods: what's gathered is spent on ribbons, the market and the café's menu.
+
+## Lantern night
+
+> **Planned** in [#407](https://github.com/luismlorenzana/uma-farm/issues/407), from the second round of
+> [the pillars](pillars.md). From the canon's `games/farm/hub.md` ("Lantern night") and `games/farm/player.md` ("The Lantern
+> House"). The numbers are to be `LANTERN_NIGHT` in `packages/rules/world/city.ts`.
+
+The winter festival is the season's biggest night. The city lowers lights into its wells "for the lost", and at the Lantern House
+you carry the lantern while the city thinks it's ceremony. It's the one night the city's custom and the well's work are the same.
+
+| | The rule |
+|---|---|
+| **When** | The winter festival's day, as Life's calendar has it. It has no contest ([the contests](contests.md)) |
+| **The lowering** | That evening, at the courtyard well: *Lower a light.* It costs no visit and no part of the day. Whoever you spent the festival with lowers one beside you |
+| **The city's lights in the Hollow** | That night, from the courtyard well: every street lamp of the home crossing starts lit, as a lamp mended by day does, and the lantern starts with 10 more Light for each light lowered beside yours, 30 at most |
+| **Supper on the city** | The city eats before and after: the café packs supper that evening whatever the budget, and one supper more |
+| **A good night to ask** | An evening with her that night (out, a date or supper) fills her Spark to full, as her Ember night does |
+| **No story asked** | A light lowered needs no words. The game says only what's lowered and by whom |
+
+## The green belt's agreements
+
+> **Planned** in [#408](https://github.com/luismlorenzana/uma-farm/issues/408), from the second round of
+> [the pillars](pillars.md). From the canon's `games/farm/hub.md` ("The green belt") and `games/farm/player.md` ("Who you are").
+> The numbers are to be `BELT` in `packages/rules/world/city.ts`.
+
+Each quarter's farm works under the Lantern House's old agreement with its crew. The crews farm, and the mayor keeps the
+agreements.
+
+| | The rule |
+|---|---|
+| **When** | The first five days of each season: the desk's matter is one farm's agreement a day, in the quarters' order. A door that was waiting comes the day after |
+| **Keep it as it stands** | Nothing changes |
+| **Give the crew what they ask** | 6 from the budget; its quarter's standing +1; and its cart brings a second good every morning that season, so camp can choose either |
+| **Short of the budget** | The second answer waits until the budget can pay. The first is always there |
+| **Never** | An agreement never lapses: one left unanswered stands as it is. It costs no visit and no part of the day |
+
+Five asks a season at 6 is 30 from the budget: the year's simulation must still never starve nor flood ([gathering](#gathering)).
+
+## The radio's interview
+
+> **Planned** in [#409](https://github.com/luismlorenzana/uma-farm/issues/409), from the second round of
+> [the pillars](pillars.md). From the canon's `games/farm/player.md` ("The mayor's chair": the radio wants you in its interview
+> room every week). The numbers are to be `RADIO` in `packages/rules/world/city.ts`.
+
+| | The rule |
+|---|---|
+| **When** | Once a week, the day before the council sits ([the council](#the-council)), at the radio in your kitchen or the market |
+| **The question** | About the line waiting for the council that has the fewest yeses; with none waiting, about the quarter with the lowest standing |
+| **Make the case for it** | Its quarter's standing +1, before tomorrow's vote |
+| **Talk about the whole city** | Every quarter at the lowest standing +1 |
+| **What it costs** | Nothing: no visit and no part of the day. Missed, the week goes on |
+| **The city hears it** | The next day's radio says which answer you gave, in the game's words. The host's lines are a `lane:story` piece |
+
+The council's pace must stay as [its table](#the-councils-pace) says, or the page says what changed.
 
 ## Cheap to change
 

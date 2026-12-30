@@ -33,6 +33,13 @@ describe('the design export', () => {
     expect(chart('fight.winrate').series[0]!.values.every(v => v !== null && v >= 0 && v <= 100)).toBe(true)
     expect(exported.life.tuning.bar.talk).toBeGreaterThan(0)
   })
+  it('charts all four pillars, and gives the place its stores and their season', () => {
+    const pillars = new Set(exported.charts.map(c => c.pillar))
+    expect([...pillars].sort()).toEqual(['bigger', 'bonds', 'fight', 'place'])
+    expect(exported.stores.stores.map(s => s.id)).toEqual(['power', 'fuel', 'budget'])
+    for (const store of exported.stores.stores) expect(exported.stores.season.have[store.id]).toHaveLength(exported.stores.season.days.length)
+    expect(exported.life.tuning.bar.supper).toBeGreaterThan(exported.charts.find(c => c.id === 'bonds.fill')!.series[1]!.values[2]!)
+  })
   it.runIf(process.env.DESIGN_EXPORT === '1')('writes the full export', () => {
     const file = join(root, '.cache', 'design', 'design.json')
     mkdirSync(dirname(file), { recursive: true })
