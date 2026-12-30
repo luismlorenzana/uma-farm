@@ -30,6 +30,8 @@ export interface Night {
   /** Fights won, as `street:beat`, and what you've picked up. */
   clear: string[]
   found: Lost[]
+  /** How many lamps were lit tonight when each thing was found: the run makes it worth more (HR6). */
+  finds?: Partial<Record<Lost, number>>
   /** What you've stopped for that wasn't a fight. */
   stops?: Stop[]
   /** Streets whose lamp you've lit. */
@@ -190,7 +192,7 @@ export function applyNight(night: Night, command: Exclude<NightCommand, { type: 
         return pay({ ...night, at: command.at, doors: [...(night.doors ?? []), night.street] }, price)
       }
       if (!what.find || night.found.includes(what.find.id)) return refuse('There\'s nothing here.')
-      return pay({ ...night, at: command.at, found: [...night.found, what.find.id] }, price)
+      return pay({ ...night, at: command.at, found: [...night.found, what.find.id], finds: { ...night.finds, [what.find.id]: night.lamps.length } }, price)
     case 'rpg/lamp':
       if (!plan.lamp || night.lamps.includes(night.street)) return refuse('That lamp\'s lit already.')
       return pay(lit(night, command.at), price)

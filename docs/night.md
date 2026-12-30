@@ -71,7 +71,8 @@ puts them on the screen.
 | **The square** | The coven woman, waiting. Free her and the night's over: everything's in colour | HR30 |
 | **Losing** | Try the fight again, or wake at the last lamp with everything you found | "Difficulty, and losing" |
 
-- **Who waits in the square** is the rules' own coven woman, with no name (the battle spec, "A night out"). Who holds each
+- **Who waits in the square** is the rules' own coven woman, with no name, of a different coven each night at the well
+  ([below](#the-wells-square-and-the-run)). Who holds each
   region by name is the story's (`games/farm/battle.md`), in slice 3.
 - **At a lamp you've mended:** Light, health and Breath back (once), two of them talking, camp (once a night), how hard and
   rush, and the choice: carry on, look around, or go home.
@@ -104,12 +105,12 @@ what's in them changing from night to night. Every night before this was the hom
 | Region | In the rules | Its city's covens | Rank | What stands in its streets | Its heart | Its pane | How you get there |
 |---|---|---|---|---|---|---|---|
 | **The home crossing's** | `well` | | 1 | Market stalls, planters, crates, café tables, a tram | A fountain | Flame | The well in your yard, by night |
-| **A city's mirror** | `storm-steel` | Storm, Steel | 16 | Strongboxes, postboxes, crates, tables, a tram | A vault door | Dream | That city's trip, by night |
-| **A city's mirror** | `tide-dream` | Tide, Dream | 22 | Bollards, crates, tables, a tram | A stage | Steel | That city's trip, by night |
-| **A city's mirror** | `flame-radiance` | Flame, Radiance | 27 | Machines, crates, tables, a tram | A chimney | Shade | That city's trip, by night |
-| **A city's mirror** | `shade-frost` | Shade, Frost | 31 | Snowbanks, postboxes, crates, tables, a tram | A stair | Radiance | That city's trip, by night |
-| **A city's mirror** | `gale-thorn` | Gale, Thorn | 35 | Hedges, planters, a stall, tables, a tram | A rotunda | Gale | That city's trip, by night |
-| **The deep** | `deep` | | 38 | Shelves, crates, tables, a postbox, a tram | A bell | Tide | Where the story says (slice 3) |
+| **A city's mirror** | `storm-steel` | Storm, Steel | 18 | Strongboxes, postboxes, crates, tables, a tram | A vault door | Dream | That city's trip, by night |
+| **A city's mirror** | `tide-dream` | Tide, Dream | 24 | Bollards, crates, tables, a tram | A stage | Steel | That city's trip, by night |
+| **A city's mirror** | `flame-radiance` | Flame, Radiance | 29 | Machines, crates, tables, a tram | A chimney | Shade | That city's trip, by night |
+| **A city's mirror** | `shade-frost` | Shade, Frost | 33 | Snowbanks, postboxes, crates, tables, a tram | A stair | Radiance | That city's trip, by night |
+| **A city's mirror** | `gale-thorn` | Gale, Thorn | 37 | Hedges, planters, a stall, tables, a tram | A rotunda | Gale | That city's trip, by night |
+| **The deep** | `deep` | | 41 | Shelves, crates, tables, a postbox, a tram | A bell | Tide | Where the story says (slice 3) |
 
 - **What every region has:** three streets, each with two lost things out on their beats, tonight's list's thing lying
   somewhere, a side door, a lamp at the end you can't walk past, and one of the three stops that aren't fights (the shy one,
@@ -134,7 +135,8 @@ what's in them changing from night to night. Every night before this was the hom
   fight: the story says when you get there, so no rank walls it off. The region's rank is for its nights.
 - **Who holds a heart:** in a city's mirror, one of its own two covens' women, the Lieutenants first and the Heralds once its op
   is won, each freed for good ([the foes' page](foes.md#who-meets-whom), [#350](https://github.com/luismlorenzana/uma-farm/issues/350)).
-  With them all freed, the heart is clear. The home crossing's and the deep keep the rules' own coven woman. Each coven has its
+  With them all freed, the heart is clear. The home crossing's keeps the rules' own coven woman, a different coven each night, and
+  the deep a Storm Herald, until the story opens it. Each coven has its
   own half of the mirror's streets ([below](#the-covens-halves)).
 - **Its lost things** are its own kinds, three or four to a region, on the four shapes of street fight
   ([the foes' page](foes.md#the-kinds), [#349](https://github.com/luismlorenzana/uma-farm/issues/349)).
@@ -357,11 +359,12 @@ From [the pillars review](pillars.md). Each packet sets its numbers here, in the
 
 ### The well's square, and the run
 
-> [#375](https://github.com/luismlorenzana/uma-farm/issues/375), from the battle spec's HR4, HR6 and HR30, and the canon's
-> `games/farm/foes.md` (ten covens). Found by the review: every night at the well ends against the same coven woman, a Storm
-> Herald (`masks` in `packages/rules/battle/encounters.ts`), and HR6's run is written and not built.
+> **Built** in [#375](https://github.com/luismlorenzana/uma-farm/issues/375), from the battle spec's HR4, HR6 and HR30, and the
+> canon's `games/farm/foes.md` (ten covens). The review found every night at the well ended against the same Storm Herald, and HR6's
+> run wasn't built. The rules are `squareTonight` in `packages/rules/battle/regions.ts`, `lastSquare` and the run's rank in
+> `module.ts`, and `finds` in `night.ts`; the numbers are `NIGHT.square` and `NIGHT.run`.
 
-- **A different coven each night.** The home crossing's square holds the rules' own coven woman, as now, and tonight's coven is
+- **A different coven each night.** The home crossing's square holds the rules' own coven woman, and tonight's coven is
   one of the ten, dealt from the night's seed, never last night's. She has her coven's rule, her rank's masks and one twist (the
   foes' page), and her pane is her coven's colour.
 - **Her rank grows with the lantern:** a Lieutenant, two masks, until the lantern's rank 10; a Herald, three masks, from there.
@@ -369,6 +372,11 @@ From [the pillars review](pillars.md). Each packet sets its numbers here, in the
   a thing on tonight's list brings the lantern 5 rank points more for each lamp lit before you found it, so 5, 10, 15 or 20. Going
   home keeps everything, and the next night's run starts again.
 - **The well's page** names tonight's coven by its colour, so you can bring the five who answer her.
+- **What it does to the odds:** a varied square is harder to plan for than the one Storm Herald was. A careful player who meets the
+  streets head on now frees her about 55 times in 100 once there (it was 69 against the Herald), 79 after working late and 81
+  after supper for six ([the battle spec's night table](rpg/definition.md#whats-built)). A loss there costs only the run.
+- **The run speeds the lantern:** each region's rank moved up two or three to match where a save now arrives (the table
+  [above](#the-regions), and the battle spec's campaign), and the campaign ends near rank 44.
 
 ## What the story lane writes
 

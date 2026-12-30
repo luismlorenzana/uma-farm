@@ -6,6 +6,7 @@ import { useGame } from '@luismlorenzana/uma-engine/react'
 import type { LifeState } from '@luismlorenzana/uma-life'
 import { useEffect, useState } from 'react'
 import { readCast } from '../battle/cast'
+import { GLASS } from '../battle/theme'
 import { nightSeed, streetLine, teamsReady } from './team'
 import { WORDS as W } from './words'
 
@@ -31,6 +32,7 @@ export default function Well() {
     } catch { setWhy(W.well.failed) }
     setGoing(false)
   }
+  const square = rpg.squareTonight(nightSeed(life?.seed ?? 0, life?.day ?? 0), rpg.rankOf(mine), mine.lastSquare)
   const shut = !teams ? null : !teams.length ? W.well.shut : life?.part !== 'evening' ? W.well.day : mine.lastNight === life.day ? W.well.tomorrow : null
   // The day's errands for tonight (docs/night.md, "The night's extras"): a street lamp mended, one a day, and supper packed.
   const errand = (command: rpg.RpgCommand) => { const reply = send(command); if (!reply.ok) setWhy(reply.reason) }
@@ -45,6 +47,8 @@ export default function Well() {
     <article>
       {!teams ? <div className="ue-wait" role="status"><i /></div> : shut ? <><p role="status">{shut}</p>{errands}{why && <p role="alert">{why}</p>}</> : <>
         {line && <p className="nw-street-line">{line}</p>}
+        {/* Who waits in the square tonight, by her colour, so you can bring the five who answer her (docs/night.md). */}
+        {life && <p className="nw-square" data-coven={square.coven}><i style={{ color: GLASS[square.coven].hue }} aria-hidden>◆</i> {W.well.square(GLASS[square.coven].name, square.rank === 'herald')}</p>}
         {errands}
         {teams.length > 1 && <fieldset className="nw-choose"><legend>{W.well.team}</legend>{teams.map((one) => <button key={one.number} type="button" className="ue-button" aria-pressed={one.number === chosen?.number} onClick={() => setTeam(one.number)}>{one.name ?? one.members.slice(0, 2).map(name).join(', ')}</button>)}</fieldset>}
         {teams.length === 1 && chosen && <p className="nw-five">{chosen.members.slice(0, 5).map(name).join(' · ')}</p>}

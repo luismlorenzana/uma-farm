@@ -137,7 +137,8 @@ All ten covens' street rules are on [the night's page](../night.md#the-covens-ha
 | Flashing a foe on the map: 2 | |
 
 **HR6. You can always go home, for free,** from anywhere outside a fight. What you give up is the **run**: each lamp you
-pass without going home makes what you find better. So staying is greed, never a trap.
+pass without going home makes what you find better: a thing on the list brings 5 more rank points for each lamp lit before
+it's found (the night's page, "The well's square, and the run"). So staying is greed, never a trap.
 
 **HR7. Lamps are where you rest.** At a lamp you change your five, eat, save and hear two of them talk. Some lamps stand
 there from the start. The rest are ones you mended by day.
@@ -431,8 +432,9 @@ so you feel who she is before you read a word about her.
 **HR24. The lantern has the rank, not the women.** Fights raise your lantern's rank, from 1 to 50, and every Heroine
 fights at it. With 200 of them, levels one by one would punish you for liking someone new.
 
-- **What raises it:** a fight you win gives 10, a boss 60, and a lost thing brought home 5. The next rank costs 20, and 4 more
-  for each rank you have. A loss gives nothing and takes nothing.
+- **What raises it:** a fight you win gives 10, a boss 60, and a lost thing brought home 5, and 5 more for each lamp you'd lit
+  that night before you found it (HR6, the run). The next rank costs 20, and 4 more for each rank you have. A loss gives nothing
+  and takes nothing.
 - **The numbers on the screen never grow.** What counts is the gap between your lantern and the place you're in: 4% a rank, on
   the foes' health and their blows. Level with it, a fight is as this page says.
 - **What it opens:** a pane more at ranks 10, 20 and 30, everybody's fourth skill at 10, and the third keepsake at 15.
@@ -450,25 +452,25 @@ campaigns, each about 34 nights:
 | Region | Its rank | The night you first go down there | Your lantern's rank then |
 |---|---|---|---|
 | **The home crossing’s** | 1 | 1 | 1 |
-| **Storm and Steel’s city** | 16 | 8 | 17 |
-| **Tide and Dream’s city** | 22 | 13 | 23 |
-| **Flame and Radiance’s city** | 27 | 17 | 27 |
-| **Shade and Frost’s city** | 31 | 21 | 31 |
-| **Gale and Thorn’s city** | 35 | 25 | 35 |
-| **The deep** | 38 | 30 | 39 |
+| **Storm and Steel’s city** | 18 | 8 | 18 |
+| **Tide and Dream’s city** | 24 | 13 | 25 |
+| **Flame and Radiance’s city** | 29 | 17 | 30 |
+| **Shade and Frost’s city** | 33 | 22 | 34 |
+| **Gale and Thorn’s city** | 37 | 26 | 38 |
+| **The deep** | 41 | 30 | 41 |
 
 How many nights each rank takes, in the same campaigns:
 
 <!-- sim: growing -->
 | What the rank opens | Rank | Nights down |
 |---|---|---|
-| **A fourth pane, and everybody’s fourth skill** | 10 | 4 |
+| **A fourth pane, and everybody’s fourth skill** | 10 | 3 |
 | **The third keepsake** | 15 | 6 |
-| **A fifth pane** | 20 | 10 |
-| **A sixth pane** | 30 | 19 |
+| **A fifth pane** | 20 | 8 |
+| **A sixth pane** | 30 | 17 |
 | **The top of the lantern** | 50 | |
 
-- **The top of the lantern** is past the campaign's end, which is near rank 42: the story's own fights, the Heralds of later
+- **The top of the lantern** is past the campaign's end, which is near rank 44: the story's own fights, the Heralds of later
   acts and the nights after them carry it the rest of the way.
 - **A save that dawdles** arrives above a region's rank, so its fights are softer; one that hurries arrives below, so they're
   harder, 4% a rank either way. A test fails when this page and the rules disagree, and `sim/campaign.test.ts` holds a save to
@@ -869,11 +871,11 @@ up after your third Full Bloom, when one of them speaks first.
 It's a real choice against a Full Bloom, on 150 nights each with no bonds:
 
 <!-- sim: talking -->
-| When they're all down, playing carefully | Reach the square | Light on arrival | Beat the Herald, once there |
+| When they're all down, playing carefully | Reach the square | Light on arrival | Free her in the square, once there |
 |---|---|---|---|
-| **Always strike together** | Always | 83 | 69% |
-| **Always talk, and guess** | 99% | 73 | 66% |
-| **Always talk, and read them right** | Always | 99 | 82% |
+| **Always strike together** | Always | 83 | 55% |
+| **Always talk, and guess** | 99% | 73 | 43% |
+| **Always talk, and read them right** | Always | 99 | 67% |
 
 **How she fights, on her page.** Its Battle tab has her element, her way of fighting and her part, her flourish, what fills her
 Colour, and her petals, which you can turn over at home. It's empty until you've been down there with her.
@@ -884,7 +886,8 @@ Colour, and her petals, which you can turn over at home. It's empty until you've
 well's you walk three streets with all five behind you: the market row, the tram
 bend and the café mile. Each has two lost things out on their beats, of the region's own kinds
 ([#349](https://github.com/luismlorenzana/uma-farm/issues/349)), something from tonight's list lying about, and a lamp at
-the end, which you can't walk past. The Herald waits in the square after them. In a city's mirror it's one of that city's
+the end, which you can't walk past. A coven woman waits in the square after them, of a different coven each night: a Lieutenant
+until the lantern's tenth rank, a Herald after. In a city's mirror it's one of that city's
 own two covens' women, a Lieutenant and then a Herald, each freed for good ([the foes' page](../foes.md#who-meets-whom), [#350](https://github.com/luismlorenzana/uma-farm/issues/350)).
 
 - **The lantern, up or down.** Down, you see three steps and they notice you from two. Up, you see seven, and what's hidden:
@@ -906,15 +909,15 @@ own two covens' women, a Lieutenant and then a Herald, each freed for good ([the
 - **Beaten,** you try again, or wake at the last lamp with everything you've found.
 
 <!-- sim: night -->
-| On Normal, 150 nights each, by a simple player in code | Reach the square | Light on arrival | Beat the Herald, once there |
+| On Normal, 150 nights each, by a simple player in code | Reach the square | Light on arrival | Free her in the square, once there |
 |---|---|---|---|
 | **Only striking** | Never | | |
 | **Your five's own colours, no passing or glass** | 79% | 32 of 100 | Never |
-| **Caught from behind four times in ten**, playing carefully | Always | 55 | 47% |
-| **Meeting them head on**, playing carefully | Always | 83 | 69% |
-| **The same, after working late** | Always | 83 | 95% |
-| **Flashing half of them**, playing carefully | Always | 92 | 73% |
-| **Meeting them head on, after supper for six** | Always | 98 | Always |
+| **Caught from behind four times in ten**, playing carefully | Always | 55 | 27% |
+| **Meeting them head on**, playing carefully | Always | 83 | 55% |
+| **The same, after working late** | Always | 83 | 79% |
+| **Flashing half of them**, playing carefully | Always | 92 | 55% |
+| **Meeting them head on, after supper for six** | Always | 98 | 81% |
 
 **Every kind of Heroine.** Forty made-up teams of five, 200 women with every choice drawn at random, stand in for the cast until
 the pack brings their sheets. Each team has five elements and all five parts, like the real ones. How they do, played by
@@ -945,7 +948,6 @@ a foe going home, a crowd, a jumping trouble. The second sides ask for more thou
 | What | Packet |
 |---|---|
 | Whether you noticed by day what a coven woman lost: a street's bout by day sets it ([the night's page](../night.md#what-you-noticed-by-day)). Until then, that answer to her offer isn't there | [#374](https://github.com/luismlorenzana/uma-farm/issues/374) |
-| The run (HR6): each lamp lit before you find a thing makes it better. And the well's square, a different coven each night | [#375](https://github.com/luismlorenzana/uma-farm/issues/375) |
 | HR29's other links: a street cleared by night coloured by day, and what a freed coven woman brings home ([running the city](../city.md)). A gate or a footbridge reopened by day is built: the city's *ways* ([#369](https://github.com/luismlorenzana/uma-farm/issues/369)) | [#373](https://github.com/luismlorenzana/uma-farm/issues/373) |
 | The 200 sheets | The story lane, [#293](https://github.com/luismlorenzana/uma-farm/issues/293), for the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) |
 | The foes' own pictures: the game shows a published one where the pack has it ([the foes' page](../foes.md#their-pictures)); the art itself is the art lane's, and the pack's to carry | The art lane, and uma-platform's packs |

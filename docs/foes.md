@@ -213,7 +213,8 @@ before the story names a woman (`holderOf` in `packages/rules/battle/regions.ts`
   With all of them freed, the heart is clear: nobody's there until the op is won and the Heralds come, and once they're freed
   too, it stays clear.
 - **The Queens are the story's,** at the city's node (Act IV), never by night.
-- **The home crossing's heart** keeps its gentle start, the rules' own Storm Herald, and so does the deep until the story opens it.
+- **The home crossing's heart** is the rules' own coven woman, of a different coven each night: a Lieutenant until the lantern's
+  tenth rank, a Herald after (the night's page, "The well's square, and the run"). The deep keeps a Storm Herald until the story opens it.
 
 **Freeing.** When the last mask cracks she's freed. `battle/done` carries her slot in `freed`, and a moment of kind `freed`, so
 the story and Life know who's free. Losing costs only the run, and never her.

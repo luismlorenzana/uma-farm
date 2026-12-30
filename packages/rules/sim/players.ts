@@ -14,7 +14,8 @@ export const strikes: Player = fight => (fight.deal !== null ? { do: 'refuse' } 
 
 /** Hits the weaknesses her own colour holds, and nothing else. `glass` shines panes, `cover` stands in front of the lantern. */
 export const colours = ({ glass = false, cover = false } = {}): Player => fight => {
-  const hero = holder(fight)!, able = hero.breath >= costOf(fight, 'colour'), open = standing(fight.foes).filter(foe => wouldDazzle(fight, hero, foe)), weakest = least(standing(fight.foes))
+  // Steel can buy her colour and lock it: the screen shows it, so she doesn't reach for it.
+  const hero = holder(fight)!, able = hero.breath >= costOf(fight, 'colour') && !fight.locked.includes(hero.id), open = standing(fight.foes).filter(foe => wouldDazzle(fight, hero, foe)), weakest = least(standing(fight.foes))
   if (fight.deal !== null) return { do: 'refuse' }
   if (fight.offer) return { do: 'bloom' }
   if (able && open.length) return { do: 'colour', at: (open.find(foe => foe.swinging) ?? open[0]!).id }

@@ -8,6 +8,7 @@ export const WORDS = {
     title: 'The well', day: 'It’s only a well by daylight. Come back after dark.', shut: 'Only a well, for now.',
     tomorrow: 'You’ve been down tonight. The list is new tomorrow evening.', team: 'Who comes down', how: 'How hard', down: 'Go down', back: 'Back',
     rush: 'Easy fights rush', on: 'On', off: 'Off', reading: 'Waking the street', failed: 'The well won’t open yet',
+    square: (colour: string, herald: boolean) => `In the square tonight: ${colour}, ${herald ? 'a Herald' : 'a Lieutenant'}`,
   },
   difficulty: { stroll: 'Stroll', normal: 'Normal', hard: 'Hard' } satisfies Record<rpg.Difficulty, string>,
   /** A region's three streets and its heart, until the pack names them (`place/hollow-<region>/<part>`). */
