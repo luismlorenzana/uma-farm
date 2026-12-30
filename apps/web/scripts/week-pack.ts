@@ -67,19 +67,19 @@ export async function openingPack() {
       { ...scene(prefix + '/ending', 'One more key', [{ narrate: 'We share a drawer.' }, { earn: 'ending' }]), heroine: id },
     )
   }
-  // Numeric selectors run backwards here. Every look has the same activity kind.
   const firstDate = path + '/date/1'
   const sample = pieces.filter(p => p.id === firstDate || p.id.startsWith(firstDate + '/'))
-  // Keep an unbound copy, as in the current pack. A number alone never chooses a look.
-  for (const piece of sample) pieces.push({ ...piece, id: piece.id.replace(firstDate, path + '/date/' + (DATE_LOOKS.length + 1)) })
-  for (const [i, dateLook] of DATE_LOOKS.entries()) {
-    const n = DATE_LOOKS.length - i
+  // Seven invented offers. Two panels have a second choice. The selector is not a group index.
+  const offers = [...DATE_LOOKS, ...DATE_LOOKS.slice(0, 2)]
+  for (const [i, dateLook] of offers.entries()) {
+    const n = offers.length - i
     for (const piece of sample) {
       const id = piece.id.replace(firstDate, path + '/date/' + n)
-      if (n === 1) {
-        if (piece.kind === 'date') piece.data = { ...piece.data, dateLook }
-      } else if (piece.kind === 'date') pieces.push({ ...piece, id, data: { ...piece.data, dateLook } })
-      else pieces.push({ ...piece, id })
+      if (piece.kind === 'date') {
+        const data = { ...piece.data, title: 'Activity ' + n, dateLook }
+        if (n === 1) piece.data = data
+        else pieces.push({ ...piece, id, data })
+      } else if (n !== 1) pieces.push({ ...piece, id })
     }
   }
   const { ref, files } = await buildPack({ game: 'farm', source: 'stand-in', release: 'sample-week', pieces })

@@ -32,7 +32,7 @@ export async function week({ home = false } = {}) {
   const read = async (until) => {
     for (let n = 0; n < 110; n++) {
       if (await p.has(until)) return
-      if (!await p.press('.ue-choices button, .ue-tap, .ue-earned, .ul-tier, .ul-after, .ul-done, .ul-door, .ul-main[data-go], .ul-turn')) await sleep(150)
+      if (!await p.press((until.includes('.ue-choices') ? '' : '.ue-choices button, ') + '.ue-tap, .ue-earned, .ul-tier, .ul-after, .ul-done, .ul-door, .ul-main[data-go], .ul-turn')) await sleep(150)
     }
     throw new Error('Never got to ' + until)
   }
@@ -130,6 +130,23 @@ export async function week({ home = false } = {}) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) await week({ home: process.argv.includes('--home') })
 
 async function together(game, p, read, press) {
+  // Inspect only this offline profile. The number identifies the scene even when two activities have the same splash.
+  const savedDate = async () => p.eval(`new Promise((done, fail) => {
+    const open = indexedDB.open('uma-farm-v1')
+    open.onerror = () => fail(open.error)
+    open.onsuccess = () => {
+      const rows = open.result.transaction('saves').objectStore('saves').getAll()
+      rows.onerror = () => fail(rows.error)
+      rows.onsuccess = () => {
+        open.result.close()
+        const latest = rows.result.map(row => row.save ?? row).sort((a, b) => b.savedAt - a.savedAt)[0]
+        const life = latest.state.life
+        const evening = life.evening
+        done({ day: life.day, night: life.bonds['sample-heroine'].night, n: evening?.date, look: evening?.dateLook, solo: evening?.with?.length === 1 && evening.with[0] === 'sample-heroine',
+          count: life.bonds['sample-heroine'].dates })
+      }
+    }
+  })`)
   const checkLook = async (selector, look) => {
     await p.until(selector + ' img:not([data-old])')
     const shown = await p.eval(`document.querySelector('${selector} img:not([data-old])').src.split('#').pop()`)
@@ -138,6 +155,7 @@ async function together(game, p, read, press) {
   const checkPicker = async (panel) => {
     const group = panel + ' .ul-looks'
     await p.until(group)
+    if (await p.eval(`document.querySelectorAll('${group} button').length`) !== DATE_LOOKS.length) throw new Error('Unexpected date offer count')
     for (const size of ['small', 'phone']) {
       await game.size(size)
       for (let i = 1; i <= DATE_LOOKS.length; i++) {
@@ -158,15 +176,10 @@ async function together(game, p, read, press) {
     await press('.ul-day[data-part=first] .ul-ticket')
     await press('.ul-day[data-part=second] .ul-ticket')
     await p.until('.ul-card:not(.ul-many) .ul-main')
-    if (day === 3) {
-      await checkPicker('.ul-evening')
-      await press('.ul-evening .ul-legacy')
-      await p.until('.ul-evening .ul-legacy[aria-pressed=true]')
-      await p.until('.ul-evening .ul-card-art:not(.date-splash) img')
-    } else if (await p.has('.ul-kinds button:enabled')) await press('.ul-kinds button:enabled')
+    if (day === 3) await checkPicker('.ul-evening')
+    else if (await p.has('.ul-kinds button:enabled')) await press('.ul-kinds button:enabled')
     await press('.ul-card:not(.ul-many) .ul-main')
     await read('.ul-play')
-    if (day === 3) await p.until('.ul-play .ul-her img')
     await p.tap('Watch it instead')
     await read('.ul-day, .ul-ask')
   }
@@ -192,16 +205,33 @@ async function together(game, p, read, press) {
   await p.until('.ul-visit')
   await press('.fm-shift')
   await press(group + ' button:nth-child(2)')
+  const choices = '.fm-early .ul-activities button'
+  await p.until(choices + ':nth-child(2)')
+  await press(choices + ':nth-child(2)')
+  await p.until(choices + ':nth-child(2)[aria-pressed=true]')
+  await press(group + ' button:nth-child(2)')
+  if (!await p.has(choices + ':nth-child(2)[aria-pressed=true]')) throw new Error('Repeated selection changed the activity')
+  const title = await p.eval(`document.querySelector('.fm-early .ul-activities button[aria-pressed=true]').textContent`)
+  const selected = Number(/^Activity (\d+)$/.exec(title)?.[1])
+  if (!selected || (await savedDate()).count !== 0) throw new Error('Invalid preview or premature credit')
   await press('.fm-early .ul-main')
   await read('.ul-play')
   await checkLook('.ul-play .ul-place', DATE_LOOKS[1])
   await p.go('/')
   await p.tap(/^Continue/)
   await checkLook('.ul-play .ul-place', DATE_LOOKS[1])
+  const resumed = await savedDate()
+  if (!resumed.solo || resumed.look !== DATE_LOOKS[1] || resumed.n !== selected || resumed.count !== 0) throw new Error('The saved activity changed')
   await p.tap('Watch it instead')
   await read('.ue-choices button:nth-child(2)')
-  await p.tap('Another day')
+  if ((await savedDate()).count !== 0) throw new Error('Unanswered invitation counted')
+  // Wait for the input guard. Auto-reading here would choose the first reply on a missed press.
+  await sleep(500)
+  await press('.ue-choices button:nth-child(2)')
+  await p.until('.ue-root:not(:has(.ue-choices))')
   await read('.ul-day, .ul-ask')
+  const declined = await savedDate()
+  if (declined.count !== 1 || declined.day !== resumed.day + 1 || declined.night === resumed.day) throw new Error('Decline changed the night')
   for (let day = 2; day < 6; day++) {
     await date(day)
     console.log('Date', day)
