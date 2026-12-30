@@ -43,7 +43,7 @@ export function Desk({ life }: { life: LifeState }) {
     </article>
     <aside className="fm-city" aria-label="The city">
       <ul className="fm-standing">{QUARTERS.map((quarter) => <li key={quarter}><span>{quarterName(quarter)}</span><b aria-label={`${city.standing[quarter]} of ${CITY.standing.most}`}>{pips(city.standing[quarter])}</b></li>)}</ul>
-      {hand.length > 0 && <ul className="fm-hand">{hand.map((one) => { const step = stepOf(one, life.day); return <li key={one.id}>
+      {hand.length > 0 && <ul className="fm-hand">{hand.map((one) => { const step = stepOf(one, life.day); return <li key={one.id} data-quarter={one.quarter}>
         <span>{projectName(one, place, one.her && herName(one.her))}</span>
         {step === 'ribbon' ? <button type="button" className="ue-button" data-do="ribbon" onClick={() => cut(one.id)}>Cut the ribbon<small> · −{ribbonCost(one)} budget</small></button> : <small>{STEP_WORDS[step]}</small>}
       </li> })}</ul>}

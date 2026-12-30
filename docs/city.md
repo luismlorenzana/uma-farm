@@ -362,3 +362,14 @@ The council's pace must stay as [its table](#the-councils-pace) says, or the pag
 `city.test.ts` holds what has to stay true: standing's bounds, the hand of three, the four steps, her project's rules (Friend or
 closer, one at a time, never twice, never a bond), the effects' levels, and the season's pace. `module.test.ts` holds that the
 effects reach the night and the bench, and `week.test.ts` plays a week of the desk through Life.
+
+## How the place is checked
+
+> **Built** in [#406](https://github.com/luismlorenzana/uma-farm/issues/406), from the second round of [the pillars](pillars.md).
+
+Two ways, and both run on every pull request:
+
+| | What it holds |
+|---|---|
+| **The rules,** in domain tests | `city.test.ts` (standing, the four steps, the council and its pace), `upkeep.test.ts` (the stores, their shortfalls and a year that neither starves nor floods), `upkeep.test.ts` in the web app (the stores beside Life, a ribbon's cost, the shift, the garden menu, the Hollow's fuel) and `week.test.ts` (a week of the desk through Life) |
+| **A person's thumb,** in CI's phone playthrough | `apps/web/scripts/check-play.mjs`, after the festival contest: days at the desk answering its matter, the dial turned to save, the gardens set up and gathered, a lot bought at the market, the council heard on its day (leaning on a seat when one's short), a ribbon cut at the desk and the next in its quarter's street; then the app closed and opened, with the dial and the gardens still there; a trade run sent from the platform whose line runs; and an evening's shift together in the market. Every press has to be in a thumb's reach |
