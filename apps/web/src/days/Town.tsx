@@ -49,7 +49,10 @@ export function LongDate({ life, her }: { life: LifeState; her: string }) {
 
 function EarlyPicker({ her, onBegin }: { her: string; onBegin: () => void }) {
   const it = useLife()
-  return <div className="ul-card"><DatePicker it={it} her={her} early onBegin={onBegin} /></div>
+  return <>
+    {it.trouble && <p role="alert">{it.trouble}</p>}
+    <div className="ul-card"><DatePicker it={it} her={her} early onBegin={onBegin} /></div>
+  </>
 }
 
 /** The first stop is a friendly throw. Any score takes the same stop. Life handles the stalls and shared dusk. */
