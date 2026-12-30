@@ -148,7 +148,7 @@ what's in them changing from night to night. Every night before this was the hom
 
 Each city is two covens' home turf, so its mirror has two halves, each with its coven's rule, and the rule also changes the
 streets. Each street rule is its coven's fight rule carried over to walking, the way HR4's two are. These are the defaults the
-owner can change at the phone play (uma-platform#439).
+owner can change after playing them live at M3's stop.
 
 - **Whose half:** the first street is the outer coven's, the second the inner's, and the third belongs to whoever holds the
   heart tonight, so the last street leads into her own ground (the inner coven's, when nobody does). The heart has no half.
