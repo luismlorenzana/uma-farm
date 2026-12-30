@@ -34,3 +34,7 @@
 .cy-good small { display: block; color: var(--ue-soft); } .cy-good b { font: 700 1.5em/1.2 var(--ue-display); }
 .ue-root .cy-shelf { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr)); gap: .5em; } .cy-shelf li { padding: .4em .7em .5em; background: rgb(122 78 42 / .1); border-radius: .4em; } .cy-shelf :is(b, small) { display: block; } .cy-shelf small { color: var(--ue-soft); }
 .ue-root .cy-news { display: grid; gap: .6em; }
+.cy-rooms { list-style: none; margin: 0; padding: 0; display: grid; gap: .5em; }
+.cy-rooms li { display: flex; flex-wrap: wrap; align-items: center; gap: .4em .6em; }
+.cy-rooms li small { opacity: .8; }
+.cy-rooms button { min-height: 44px; }

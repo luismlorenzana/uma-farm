@@ -4,7 +4,7 @@ import { seatPeople, type PlaceDesign, type PlaceDoor } from '@luismlorenzana/um
 import { HOUSE_PLACES } from './house'
 import { QUARTER_PLACES } from './quarters'
 
-export { LINES } from './house'
+export { homePart, LINES, SIDES, type Side } from './house'
 export { cartsOn, GOODS, goodsOf, type Good } from './farms'
 
 export const QUARTERS = ['market', 'hill', 'river', 'works', 'shore'] as const
@@ -20,9 +20,9 @@ export const HOME = 'house' satisfies PlaceId
 export const isPlace = (id: string): id is PlaceId => Object.hasOwn(PLACES, id)
 export const isQuarter = (id: string): id is Quarter => (QUARTERS as readonly string[]).includes(id)
 
-/** Some doors open a page and not a place: the tram's map, the radio, your desk, the pantry, a farm's cart, a train, the well, and
- * your workbench. */
-export const PAGES = ['map', 'radio', 'desk', 'pantry', 'farm', 'trains', 'well', 'bench'] as const
+/** Some doors open a page and not a place: the tram's map, the radio, your desk, the pantry, a farm's cart, a train, the well, your
+ * workbench, and the rooms upstairs (docs/city.md, "Your house"). */
+export const PAGES = ['map', 'radio', 'desk', 'pantry', 'farm', 'trains', 'well', 'bench', 'rooms'] as const
 export type Page = (typeof PAGES)[number]
 export const pageOf = (door: PlaceDoor): Page | undefined => PAGES.find((page) => page === door.to.place)
 
