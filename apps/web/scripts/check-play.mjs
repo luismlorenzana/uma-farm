@@ -1,5 +1,6 @@
 // Plays the game in a real Chrome the way a person does, from the title with a new save: her first scene and the fight in it, won, her
-// page, a day on the calendar, then the app closed and opened, and a second game where the fight's lost. It fails when one of the first
+// page, a day on the calendar, the well's night, the road, a festival contest and the city run from the desk, then the app closed and
+// opened, and a second game where the fight's lost. It fails when one of the first
 // ten minutes' promises comes too late, and when anything is gone afterwards. It runs with `build`, on the game as it goes live, with no
 // API and nobody signed in.
 //   pnpm --filter web play [--tell] [--minutes | --three] [--packs <folder>] [--record <folder>]
@@ -156,8 +157,9 @@ async function chapters(page, fight, released, street, story) {
       if (!kept) await pause()
     }
     if (!kept) throw new Error('The last two scenes weren’t in the Journal')
-    if (await night(page, street, pause)) await road(page, story, pause)
+    const rode = await night(page, street, pause) && await road(page, story, pause)
     await contest(page, pause)
+    await city(page, pause, rode)
   } else {
     await team()
     if (!await chatted()) throw new Error('No team had its party chat, so no line ran')
@@ -417,4 +419,110 @@ async function road(page, story, pause) {
   await page.touch('[data-do=station]')
   await page.until('.cy')
   console.log(`Road: the train, arrive, two streets won by day, the op on two fronts, the base fixed up, an evening there, a night in its mirror (${region}), and home`)
+  return true
+}
+
+// docs/city.md, "How the place is checked": the city run as a person runs it, by thumb. Days at the desk, answering its matter, the
+// dial turned to save, the gardens set up and gathered, a lot bought at the market, the council heard on its day, a ribbon cut at the
+// desk and another in the street; then the app closed and opened with all of it still there; a trade run from the platform whose line
+// runs; and an evening's shift with her.
+async function city(page, pause, rode) {
+  // Life's way through a day, a festival's stalls and dusk among it (as check-week.mjs plays them), and on from a contest's result,
+  // which shows again once the app's been opened anew.
+  const advance = '.ul-early, .ul-ticket, .ul-turn, .ul-done, .ul-door, .ul-after, .ul-stay, .ul-evening .ul-main, .fm-contest [data-do=done], .ul-booths button:not(:disabled), .ul-told-here button, .ul-picks button, .ul-at-dusk .ul-main, .ue-tap, .ue-choices button, .ue-earned, .ul-tier'
+  const home = async () => { if (await page.has('.rd-trip [data-do=station]')) { await page.touch('.rd-trip [data-do=station]'); await pause() } await page.go('/home') }
+  /** The desk, on the next part of a day that has one: never the evening and never a festival. */
+  const desk = async () => {
+    for (let i = 0; i < 60; i++) {
+      await page.go('/life/desk')
+      for (let j = 0; j < 4 && !await page.has('.fm-desk'); j++) await pause()
+      if (await page.has('.fm-desk')) return
+      // Play on through the day on the page you're on (a festival's dusk is the screen's own, and gone if the app's opened anew),
+      // until an ordinary part of a day comes round.
+      await home()
+      for (let j = 0; j < 60 && !(await page.has('.ul-day') && !await page.has('.ul-fair, .ul-evening')); j++) if (!await page.press(advance)) await pause()
+    }
+    throw new Error(`The desk never opened. At ${await page.eval('location.pathname')}: ${await page.eval("document.body.innerText.replace(/\\s+/g, ' ').slice(0, 300)")} · buttons: ${await page.eval("[...document.querySelectorAll('button')].map((b) => (b.className || '-') + (b.disabled ? '(off)' : '')).slice(0, 20).join(' ')")}`)
+  }
+  /** On to tomorrow: the evening, an early night, and the morning. */
+  const tomorrow = async () => {
+    await home()
+    for (let i = 0; i < 160 && !await page.has('.ul-evening'); i++) if (!await page.press(advance)) await pause()
+    for (let i = 0; i < 120 && await page.has('.ul-evening'); i++) if (!await page.press('.ul-early, ' + advance)) await pause()
+  }
+  const have = (store) => page.eval(`Number([...document.querySelectorAll('.fm-upkeep li')].find((li) => li.querySelector('span')?.textContent === '${store}')?.querySelector('b')?.textContent ?? NaN)`)
+  const did = { answered: 0, dial: false, gardens: false, bought: false, gathered: false, council: false, ribbon: false, street: false }
+  for (let day = 0; day < 40 && !(did.gathered && did.council && did.ribbon && did.street && did.bought); day++) {
+    await desk()
+    if (await page.press('.fm-desk [data-do=answer-0]')) did.answered++
+    if (!did.dial) {
+      await page.touch('[data-dial=lean]')
+      if (!await page.has('[data-dial=lean][aria-pressed=true]')) throw new Error('The dial didn’t turn')
+      did.dial = true
+    }
+    // A ribbon ready: the first cut at the desk, the next in its quarter's street.
+    const ready = await page.eval("[...document.querySelectorAll('.fm-hand li')].filter((li) => li.querySelector('[data-do=ribbon]')).map((li) => li.dataset.quarter)")
+    if (ready.length && !did.ribbon) {
+      await page.touch('.fm-hand [data-do=ribbon]')
+      if (await page.has('.fm-desk [role=alert]')) console.log(`City: the ribbon waited: ${await page.eval("document.querySelector('.fm-desk [role=alert]').textContent")}`)
+      else did.ribbon = true
+    } else if (ready.length && !did.street) {
+      await page.go(`/city/${ready[0]}`)
+      await page.until('.fm-street [data-do=ribbon]')
+      await page.touch('.fm-street [data-do=ribbon]')
+      for (let i = 0; i < 10 && await page.has('.fm-street [data-do=ribbon]'); i++) await pause()
+      if (await page.has('.fm-street [role=alert]')) console.log(`City: the street’s ribbon waited: ${await page.eval("document.querySelector('.fm-street [role=alert]').textContent")}`)
+      else if (await page.has('.fm-street [data-do=ribbon]')) throw new Error('The street’s ribbon was never cut')
+      else did.street = true
+      await desk()
+    }
+    if (!did.gardens && await page.has('[data-do=gardens]')) {
+      await page.touch('[data-do=gardens]')
+      if (await page.has('[data-do=gardens]')) throw new Error('The gardens were never set up')
+      did.gardens = true
+    }
+    if (did.gardens && await page.has('[data-do=gather]:not(:disabled)')) { await page.touch('[data-do=gather]'); did.gathered = true }
+    if (!did.bought && did.ribbon) {
+      const before = await have('Lamp fuel')
+      await page.touch('[data-do=buy-fuel]')
+      if (await page.has('.fm-upkeep [role=alert]')) console.log(`City: the market waited: ${await page.eval("document.querySelector('.fm-upkeep [role=alert]').textContent")}`)
+      else if (await have('Lamp fuel') <= before) throw new Error('The market’s lot never came')
+      else did.bought = true
+    }
+    if (await page.has('.fm-council [data-do=sit]')) {
+      await page.press('.fm-council [data-do=lean]')
+      await page.touch('.fm-council [data-do=sit]')
+      for (let i = 0; i < 10 && await page.has('.fm-council'); i++) await pause()
+      if (await page.has('.fm-council')) throw new Error('The council never sat')
+      did.council = true
+    }
+    await tomorrow()
+  }
+  const missed = Object.entries(did).filter(([, done]) => !done).map(([what]) => what)
+  if (missed.length) throw new Error(`The city wasn’t run: ${missed.join(', ')} never happened`)
+  // Closed and opened: the dial and the gardens are still the save's.
+  await desk()
+  await page.eval('location.reload()')
+  await desk()
+  if (!await page.has('[data-dial=lean][aria-pressed=true]')) throw new Error('The dial was forgotten')
+  if (await page.has('[data-do=gardens]')) throw new Error('The gardens were forgotten')
+  // A trade run from the platform whose line runs (docs/city.md, "Gathering").
+  if (rode) {
+    await page.go('/city/station')
+    await page.tap(/^Go to Down the line/)
+    await page.until('[data-do=trade], .ue-sheet [role=status]')
+    if (await page.has('[data-do=trade]')) await page.touch('[data-do=trade]')
+    await page.until('.ue-sheet [role=status]')
+    if (!await page.eval("document.querySelector('.ue-sheet [role=status]').textContent.includes('trade run')")) throw new Error('The trade run never left')
+    await page.touch('.ue-sheet [data-main]')
+  }
+  // An evening with nothing planned: a shift together in the market, and supper after.
+  await home()
+  for (let i = 0; i < 160 && !await page.has('.ul-evening'); i++) if (!await page.press('.ul-ticket, .ul-turn, .ul-done, .ul-door, .ul-after, .ul-stay, .ue-tap, .ue-choices button, .ue-earned, .ul-tier')) await pause()
+  await page.go('/city/market')
+  await page.until('.fm-street [data-do=shift]')
+  await page.touch('.fm-street [data-do=shift]')
+  for (let i = 0; i < 10 && await page.has('.fm-street [data-do=shift]'); i++) await pause()
+  if (await page.has('.fm-street [data-do=shift]')) throw new Error(`The shift was never worked: ${await page.eval("document.querySelector('.fm-street [role=alert]')?.textContent ?? 'no reason given'")}`)
+  console.log(`City: ${did.answered} days at the desk answered, the dial turned, the gardens set up and gathered, a lot bought, the council heard, a ribbon cut at the desk and one in the street, all still there after closing${rode ? ', a trade run sent' : ''}, and a shift worked together`)
 }
