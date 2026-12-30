@@ -51,6 +51,7 @@
 .fm-hand small { opacity: .8; text-align: end; }
 .fm-street { position: absolute; left: 50%; translate: -50%; bottom: calc(3.4em + var(--inset-bottom)); z-index: 3; display: grid; gap: .4em; justify-items: center; }
 .fm-street > .ue-button { min-height: 44px; }
+.fm-shift-with { display: flex; gap: .3em; align-items: center; } .fm-shift-with select { min-height: 44px; }
 .fm-street > p { margin: 0; padding: .45em .8em; border-radius: .5em; background: var(--ue-panel); }
 .fm-council { display: grid; gap: .4em; border-top: 1px solid var(--ue-line); padding-top: .5em; }
 .fm-council h3 { margin: 0; font-size: 1em; }

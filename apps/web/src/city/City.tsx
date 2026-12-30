@@ -56,7 +56,7 @@ export default function City() {
 
 export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; move: (to: PlaceId) => void; visit: (id: string) => void; busy: boolean; find?: { label: string; follow: () => void } } }) {
   const { life, name, farm, line, her, people, path, go, settings, art, files } = it, said = path.split('/')[1] ?? '', at: PlaceId = walk?.here ?? (isPlace(said) ? said : HOME), by = useRef<string>(undefined)
-  const [open, setOpen] = useState<{ page: Page; door: string }>(), [stage, setStage] = useState<PlaceStage | null>(null), [why, setWhy] = useState<string>()
+  const [open, setOpen] = useState<{ page: Page; door: string }>(), [stage, setStage] = useState<PlaceStage | null>(null), [why, setWhy] = useState<string>(), [partner, setPartner] = useState<string>()
   const knownTime = calendarOf('farm').parts[life.part]
   const weather = weatherOn({ game: 'farm', seed: life.seed }, life.day), dull = weather === 'rain' || weather === 'snow'
   const design = useMemo((): PlaceDesign => { const it: PlaceDesign = PLACES[at]; return dull && it.around ? { ...it, light: DULL } : it }, [at, dull])
@@ -90,6 +90,7 @@ export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; m
   const ready = (life as Town).city?.projects.find((one) => one.quarter === quarterOf(at) && stepOf(one, life.day) === 'ribbon')
   /** An evening with nothing planned: a part-time shift in this quarter, for the budget and its standing (docs/city.md, "Gathering"). */
   const shift = life.part === 'evening' && !life.evening && !life.fair && (life as Town).shift !== life.day
+  const friends = shift ? Object.keys(life.bonds).filter((id) => life.bonds[id]?.tier && life.cast[id]).sort((a, b) => her(a).localeCompare(her(b))) : []
   // What's on show here today (docs/city.md, "The night and the road come home"): a project's sign, a place whose colour came back
   // after last night, and in the market, a city's day once its base's business is open.
   const visiting = cityDayOn(life.day), visitor = visiting !== undefined ? it.cityOn(LINES[visiting]!) : undefined
@@ -112,7 +113,10 @@ export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; m
       {signs.length > 0 && <p className="fm-sign">{signs.join(' · ')}</p>}
       {(ready || shift || why) && !open && !walk?.busy && <div className="fm-street">
         {ready && <button type="button" className="ue-button" data-do="ribbon" onClick={() => { const command: Ribbon = { type: 'life/ribbon', project: ready.id }, reply = it.send(command); setWhy(reply.ok ? undefined : reply.reason) }}>{WORDS.ribbon(projectName(ready, it.place, ready.her && her(ready.her)))}<small> · −{ribbonCost(ready)} {WORDS.stores.budget}</small></button>}
-        {shift && <button type="button" className="ue-button" data-do="shift" onClick={() => { const command: Shift = { type: 'life/shift', quarter: quarterOf(at) }, reply = it.send(command); setWhy(reply.ok ? undefined : reply.reason) }}>{WORDS.shift(name(quarterOf(at)))}<small> · {WORDS.shiftNote(GATHER.shift.budget)}</small></button>}
+        {shift && friends.length > 0 && <span className="fm-shift-with">
+          <select aria-label={WORDS.shiftWith} value={partner ?? friends[0]} onChange={(e) => setPartner(e.target.value)}>{friends.map((id) => <option key={id} value={id}>{her(id)}</option>)}</select>
+          <button type="button" className="ue-button" data-do="shift" onClick={() => { const command: Shift = { type: 'life/shift', quarter: quarterOf(at), with: partner ?? friends[0]! }, reply = it.send(command); setWhy(reply.ok ? undefined : reply.reason) }}>{WORDS.shift(name(quarterOf(at)))}<small> · {WORDS.shiftNote(GATHER.shift.budget)}</small></button>
+        </span>}
         {why && <p role="alert">{why}</p>}
       </div>}
       {walk && !open && !walk.busy && canDraw3D() && <nav className="fm-near" aria-label="At this spot">

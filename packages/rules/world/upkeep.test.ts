@@ -2,7 +2,7 @@
 // before an op, and a year on uma-life's own settling that neither starves nor floods.
 import { settle, stores, type StoresState } from '@luismlorenzana/uma-life'
 import { describe, expect, it } from 'vitest'
-import { dimmed, DIALS, farmStores, GATHER, lotCost, priceOn, readiness, restDay, resting, SHORT, shortfallOf, STORES, UPKEEP, weekOf, type Dial } from './upkeep'
+import { cropOf, dimmed, DIALS, farmStores, GATHER, lotCost, priceOn, readiness, restDay, resting, SHORT, shortfallOf, STORES, UPKEEP, weekOf, type Dial } from './upkeep'
 import { startCity } from './city'
 
 const config = UPKEEP as unknown as Parameters<typeof settle>[1]
@@ -32,9 +32,9 @@ const weekly = (state: StoresState, day: number): Dial | undefined => {
 }
 
 describe('the city\'s stores', () => {
-  it('are three, each with a cap, and the gardens\' harvest beside them, and three dials, steady first', () => {
-    expect(Object.keys(UPKEEP.stores)).toEqual([...STORES, 'harvest']); expect(Object.keys(UPKEEP.orders)).toEqual([...DIALS])
-    expect(fresh()).toMatchObject({ have: { power: 20, fuel: 12, budget: 30, harvest: 0 }, order: 'steady' })
+  it('are three, each with a cap, never more, and three dials, steady first', () => {
+    expect(Object.keys(UPKEEP.stores)).toEqual([...STORES]); expect(Object.keys(UPKEEP.orders)).toEqual([...DIALS])
+    expect(fresh()).toMatchObject({ have: { power: 20, fuel: 12, budget: 30 }, order: 'steady' })
   })
   it('never starve nor flood for somebody who turns the dial once a week', () => {
     const { low, full, short } = year(weekly)
@@ -85,12 +85,15 @@ describe('gathering (docs/city.md, "Gathering")', () => {
     expect(() => run({ ...fresh(), have: { ...fresh().have, budget: 1 } }, { type: 'stores/buy', store: 'power' })).toThrow(/budget/)
     expect(() => run(fresh(), { type: 'stores/buy', store: 'budget' })).toThrow()
   })
-  it('sets the gardens up once, from the budget, and their harvest builds to its cap', () => {
+  it('sets the gardens up once, from the budget; their crop builds to its cap, and is the café\'s menu until it\'s sold', () => {
     let state = run(fresh(), { type: 'stores/build', source: 'gardens' })
     expect(state.have.budget).toBe(30 - GATHER.gardens.setup); expect(() => run(state, { type: 'stores/build', source: 'gardens' })).toThrow()
     for (let day = 2; day <= 9; day++) state = hear(state, { type: 'life/day', day }, day)
-    expect(state.open.gardens).toEqual({ harvest: UPKEEP.sources.gardens.cap.harvest })
-    expect(run(state, { type: 'stores/gather' }).have.harvest).toBe(UPKEEP.sources.gardens.cap.harvest)
+    expect(cropOf(state)).toBe(UPKEEP.sources.gardens.cap.budget)
+    const eaten = hear(state, { type: 'farm/stores', draw: { source: 'gardens', amounts: { budget: GATHER.menu.crop } } })
+    expect(cropOf(eaten)).toBe(UPKEEP.sources.gardens.cap.budget - GATHER.menu.crop)
+    const sold = run(eaten, { type: 'stores/gather' })
+    expect(sold.have.budget).toBe(eaten.have.budget! + UPKEEP.sources.gardens.cap.budget - GATHER.menu.crop); expect(cropOf(sold)).toBe(0)
   })
   it('brings a trade run back after its days, never failing, gathered in one tap', () => {
     let state = run(fresh(), { type: 'stores/send', run: 'trade', who: ['a-city'] })
@@ -120,7 +123,7 @@ describe('gathering (docs/city.md, "Gathering")', () => {
       state = hear(state, { type: 'life/day', day }, day)
       if (day % 7 < 4) state = hear(state, { type: 'farm/stores', add: { fuel: 2 * GATHER.back.fuel } }, day)
       if (day % 7 === 5) state = hear(state, { type: 'farm/stores', add: { budget: GATHER.shift.budget } }, day)
-      if (day % 7 % 2 === 1 && state.have.harvest! >= GATHER.menu.harvest) state = hear(state, { type: 'farm/stores', spend: { harvest: GATHER.menu.harvest } }, day)
+      if (day % 7 % 2 === 1 && cropOf(state) >= GATHER.menu.crop) state = hear(state, { type: 'farm/stores', draw: { source: 'gardens', amounts: { budget: GATHER.menu.crop } } }, day)
       if (!state.away.length) state = run(state, { type: 'stores/send', run: 'trade', who: ['a-city'] }, day)
       if (day % 4 === 0) try { state = run(state, { type: 'stores/gather' }, day) } catch { /* nothing ready */ }
       // The city's projects: a ribbon every four days while the works go up, then every five, paid when the budget can.
@@ -129,7 +132,7 @@ describe('gathering (docs/city.md, "Gathering")', () => {
       for (const store of ['power', 'fuel'] as const)
         if ((state.have[store] ?? 0) < 8 && priceOn(store, day, SEED) === GATHER.market.low && state.have.budget! >= lotCost(store, day, SEED)) state = run(state, { type: 'stores/buy', store }, day)
       if (day % 7 === 0) state = { ...state, order: state.have.fuel! > 18 || state.have.power! > 32 ? 'lean' : state.have.fuel! < 8 || state.have.power! < 8 ? 'bright' : 'steady' }
-      for (const store of [...STORES, 'harvest'] as const) { low[store] = Math.min(low[store] ?? Infinity, state.have[store]!); if (state.have[store] === UPKEEP.stores[store].cap) full[store] = (full[store] ?? 0) + 1; if (state.short[store]) short[store] = (short[store] ?? 0) + 1 }
+      for (const store of STORES) { low[store] = Math.min(low[store] ?? Infinity, state.have[store]!); if (state.have[store] === UPKEEP.stores[store].cap) full[store] = (full[store] ?? 0) + 1; if (state.short[store]) short[store] = (short[store] ?? 0) + 1 }
     }
     return { low, full, short }
   }
@@ -138,6 +141,5 @@ describe('gathering (docs/city.md, "Gathering")', () => {
     if (process.env.SHOW) console.log('GATHER', JSON.stringify({ low, full, short }))
     expect(short).toEqual({})
     for (const store of STORES) { expect(low[store], store).toBeGreaterThan(0); expect(full[store] ?? 0, store).toBeLessThan(40) }
-    expect(full.harvest ?? 0, 'harvest').toBeLessThan(40)
   })
 })

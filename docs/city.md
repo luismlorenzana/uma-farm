@@ -32,7 +32,7 @@
 - **Your house fills as you marry:** a room upstairs for each woman who moves in.
 - **The city runs on power, lamp fuel and the budget,** settled each day by a dial on your desk, and gathered the modern way:
   rooftop gardens for the café's menu, the women's shops, a market you can read a week ahead, trade runs by train, an evening's
-  shift, and what the Hollow gives back.
+  shift with her, and what the Hollow gives back.
 - **Never a trade.** The office never fills a bond and never buys a yes. A project pays the city, never her heart
   (`games/farm/player.md`, "The city's projects").
 
@@ -258,17 +258,18 @@ sends it checks first, so nothing is ever paid twice or half.
 
 | Way | What you do | What it brings | Its rule |
 |---|---|---|---|
-| **Rooftop gardens and the city farm** | Set them up once at the desk, for 12 from the budget | 1 harvest a day, to 3 waiting, gathered at the desk | The harvest (most 8) stocks the café: a meal with her (a meal visit or a supper evening, Life's own, with its bond) takes 2 and sends **a supper more down with you that night**, packed or not. Once a day |
-| **The women's shops** | Open with the first of their projects, when you cut its ribbon | 3 for the budget a day, to 9 waiting | Each keeper works six days and rests one, a day of her own in the week (`restDay`). On a day every keeper rests, the shops take nothing. The desk says who's resting |
+| **Rooftop gardens and the city farm** | Set them up once at the desk, for 12 from the budget | 2 a day, to 6 waiting, sold through the café into the budget when you gather | **Until it's sold, what they grew is the café's garden menu:** a meal with her (a meal visit or a supper evening, Life's own, with its bond) eats 2 of it and sends **a supper more down with you that night**, packed or not. Once a day. Gather it, or eat it with her |
+| **The women's shops** | Open with the first of their projects, when you cut its ribbon | 2 for the budget a day, to 6 waiting | Each keeper works six days and rests one, a day of her own in the week (`restDay`). On a day every keeper rests, the shops take nothing. The desk says who's resting |
 | **The market** | Buy a lot of 4 power or 4 lamp fuel at the desk | The lot, at today's price | A unit costs 1 to 3 from the budget, moving day to day, the same for a save every time; the board shows the week ahead, today's cheapest marked |
 | **A trade run by train** | Send one from a platform whose line runs | 4 power and 2 for the budget, back after 4 days | Never fails. One to each city at a time; gathered at the desk once it's back |
-| **An evening's shift** | In a quarter, an evening with nothing planned | 6 for the budget, and 1 of that quarter's standing | It is the evening: nothing else is planned that night |
+| **An evening's shift together** | In a quarter, an evening with nothing planned, with a woman you know | 6 for the budget, and 1 of that quarter's standing | You work it with her and eat after: Life's supper evening with her, its bond and the garden menu if the café has it. It's an evening with her, never one taken from her |
 | **What the Hollow gives back** | Give a lost thing back the next day, as ever ([the night](night.md)) | 1 lamp fuel | Its light, burning bright for the city |
 
 **What the budget pays for,** beside the dial: each ribbon ([the four steps](#the-four-steps)), the gardens once, and the market.
 
-**Never a chore.** Nothing builds past its cap and nothing spoils: a week away from the desk loses only what wouldn't fit. No way
-costs a visit or a part of the day but the shift, which is an evening.
+**Never a chore, and never her time** (uma-platform's `docs/ecosystem/place.md`, its rules for all three games): the city keeps
+three stores, never more; nothing builds past its cap and nothing spoils, so a week away from the desk loses only what wouldn't
+fit; no way costs a visit or a part of the day, and the shift is an evening spent with her.
 
 **Not yet:** a keeper's rest day is the Farm's own; where Life places her that day waits on Life knowing her shop
 ([#392](https://github.com/luismlorenzana/uma-farm/issues/392), on uma-platform
@@ -283,8 +284,7 @@ bought on its cheapest day when power or fuel is under 8, and the dial turned we
 |---|---|---|
 | Power | 3 | 0 |
 | Lamp fuel | 11 | 17 |
-| The budget | 4 | 20 |
-| The harvest | 0 | 0 |
+| The budget | 4 | 23 |
 
 Never short of anything, and nothing floods: what's gathered is spent on ribbons, the market and the café's menu.
 

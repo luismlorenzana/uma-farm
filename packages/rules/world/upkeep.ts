@@ -6,8 +6,6 @@ import { QUARTERS, type Quarter } from './index'
 
 export const STORES = ['power', 'fuel', 'budget'] as const
 export type Store = (typeof STORES)[number]
-/** What the gardens grow for the café: kept beside the three, never settled by the dial and never short. */
-export type Good = Store | 'harvest'
 /** The dials: what each standing order does to the stores every day. The first is where a new game starts. */
 export const DIALS = ['steady', 'lean', 'bright'] as const
 export type Dial = (typeof DIALS)[number]
@@ -15,7 +13,7 @@ export type Dial = (typeof DIALS)[number]
 /** The Farm's stores, as uma-life's `stores(config)` takes them (uma-platform's docs/ecosystem/place.md). Every number here is the
  * page's, so tuning is an edit. */
 export const UPKEEP = {
-  stores: { power: { start: 20, cap: 40 }, fuel: { start: 12, cap: 24 }, budget: { start: 30, cap: 90 }, harvest: { start: 0, cap: 8 } },
+  stores: { power: { start: 20, cap: 40 }, fuel: { start: 12, cap: 24 }, budget: { start: 30, cap: 90 } },
   orders: {
     /** The city as it runs: the grid draws a day's power, the lamps burn a night's fuel, and the budget gathers a little. */
     steady: { power: -1, fuel: -1, budget: 2 },
@@ -26,14 +24,15 @@ export const UPKEEP = {
   },
   /** What builds up while you play, to a cap, gathered in one tap at the desk (docs/city.md, "Gathering"). */
   sources: {
-    /** The rooftop gardens and the city farm, once you set them up: what they grow goes on the café's menu. */
-    gardens: { daily: { harvest: 1 }, cap: { harvest: 3 } },
+    /** The rooftop gardens and the city farm, once you set them up: what they grow, sold through the café when you gather it, and
+     * until then the café's garden menu, eaten with her. */
+    gardens: { daily: { budget: 2 }, cap: { budget: 6 } },
     /** The shops the women run, once the first of their projects opens: their takings, but on a day every keeper rests. */
-    shops: { daily: { budget: 3 }, cap: { budget: 9 } },
+    shops: { daily: { budget: 2 }, cap: { budget: 6 } },
   },
   /** Trade runs by train: one to each city whose line runs, back after four days, never failing. */
   runs: { trade: { days: 4, brings: { power: 4, budget: 2 } } },
-} as const satisfies { stores: Record<Good, { start: number; cap: number }>; orders: Record<Dial, Partial<Record<Store, number>>>; sources: Record<string, { daily: Partial<Record<Good, number>>; cap: Partial<Record<Good, number>> }>; runs: Record<string, { days: number; brings: Partial<Record<Store, number>> }> }
+} as const satisfies { stores: Record<Store, { start: number; cap: number }>; orders: Record<Dial, Partial<Record<Store, number>>>; sources: Record<string, { daily: Partial<Record<Store, number>>; cap: Partial<Record<Store, number>> }>; runs: Record<string, { days: number; brings: Partial<Record<Store, number>> }> }
 
 /** Gathering the modern way (docs/city.md, "Gathering"): the market's prices, an evening's shift, and what the Hollow gives back. */
 export const GATHER = {
@@ -41,9 +40,9 @@ export const GATHER = {
   market: { lot: 4, low: 1, high: 3, ahead: 7 },
   /** Setting up the rooftop gardens and the city farm: once, from the budget. */
   gardens: { setup: 12 },
-  /** A meal with her when the gardens have stocked the café: what it takes of the harvest, and the suppers it sends down tonight. */
-  menu: { harvest: 2, suppers: 1 },
-  /** An evening's part-time shift in a quarter: what it pays the budget, and the standing it earns there. */
+  /** A meal with her from the garden menu: what it eats of the gardens' unsold crop, and the suppers it sends down tonight. */
+  menu: { crop: 2, suppers: 1 },
+  /** An evening's part-time shift with her in a quarter: what it pays the budget, and the standing it earns there. */
   shift: { budget: 6, standing: 1 },
   /** A shop's keeper works six days and rests the seventh, on a day of her own. */
   rest: { every: 7 },
@@ -86,7 +85,7 @@ declare module '@luismlorenzana/uma-engine' {
   interface GameEvents {
     /** Another of the Farm's rules paid from the city's stores, added to them or set a source up (docs/city.md, "Gathering"): a
      * ribbon cut, a meal from the garden menu, a shift's pay, what the Hollow gave back. The rule that sent it checked it first. */
-    'farm/stores': { spend?: Readonly<Record<string, number>>; add?: Readonly<Record<string, number>>; open?: string }
+    'farm/stores': { spend?: Readonly<Record<string, number>>; add?: Readonly<Record<string, number>>; open?: string; draw?: { source: string; amounts: Readonly<Record<string, number>> } }
   }
 }
 
@@ -151,10 +150,16 @@ export function farmStores<S extends Kept, C extends Command>(base: Module<S, C>
     },
   }
 }
-/** Pays, adds (to each store's cap) and sets a source up. A spend never goes below nothing: whoever sent it checked first. */
-export function paid<S extends Kept>(state: S, what: { spend?: Readonly<Record<string, number>>; add?: Readonly<Record<string, number>>; open?: string }): S {
+/** Pays, adds (to each store's cap), sets a source up, and draws on what a source has built up. Nothing goes below nothing:
+ * whoever sent it checked first. */
+export function paid<S extends Kept>(state: S, what: { spend?: Readonly<Record<string, number>>; add?: Readonly<Record<string, number>>; open?: string; draw?: { source: string; amounts: Readonly<Record<string, number>> } }): S {
   const have = { ...state.have }
   for (const [store, n] of Object.entries(what.spend ?? {})) have[store] = Math.max(0, (have[store] ?? 0) - n)
   for (const [store, n] of Object.entries(what.add ?? {})) have[store] = Math.min(capOf(store), (have[store] ?? 0) + n)
-  return { ...state, have, ...(what.open && !state.open[what.open] && { open: { ...state.open, [what.open]: {} } }) }
+  let open = what.open && !state.open[what.open] ? { ...state.open, [what.open]: {} } : state.open
+  const built = what.draw && open[what.draw.source]
+  if (what.draw && built) open = { ...open, [what.draw.source]: Object.fromEntries(Object.entries(built).map(([store, n]) => [store, Math.max(0, n - (what.draw!.amounts[store] ?? 0))])) }
+  return { ...state, have, open }
 }
+/** What the gardens have grown and not yet sold: the café's garden menu. */
+export const cropOf = (view: StoresView | undefined): number => view?.open?.gardens?.budget ?? 0

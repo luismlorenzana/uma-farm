@@ -2,7 +2,7 @@
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import { placeOf, plainName, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { DatePicker, useLife } from '@luismlorenzana/uma-life/react'
-import { carried, CITY, dealKind, DIALS, dimmed, GATHER, isCouncilDay, keepersOf, lotCost, QUARTERS, resting, stepOf, ribbonCost, STORES, UPKEEP, votesOn, waiting, weekOf, WORK_EFFECTS, type Dial, type Effect, type FarmStoresCommand, type Matter, type Project, type Quarter, type Store } from '@farm/rules/world'
+import { carried, CITY, cropOf, dealKind, DIALS, dimmed, GATHER, isCouncilDay, keepersOf, lotCost, QUARTERS, resting, stepOf, ribbonCost, STORES, UPKEEP, votesOn, waiting, weekOf, WORK_EFFECTS, type Dial, type Effect, type FarmStoresCommand, type Matter, type Project, type Quarter, type Store } from '@farm/rules/world'
 import { ready, type StoresConfig, type StoresState } from '@luismlorenzana/uma-life'
 import { useRef, useState } from 'react'
 import { packId } from '../city/who'
@@ -54,7 +54,7 @@ export function Desk({ life }: { life: LifeState }) {
   </section>
 }
 
-const STORE_WORDS: Readonly<Record<Store | 'harvest', string>> = { power: 'Power', fuel: 'Lamp fuel', budget: 'The budget', harvest: 'From the gardens' }
+const STORE_WORDS: Readonly<Record<Store, string>> = { power: 'Power', fuel: 'Lamp fuel', budget: 'The budget' }
 const DIAL_WORDS: Readonly<Record<Dial, string>> = { steady: 'Steady', lean: 'Save', bright: 'Stock up' }
 const DAY_WORDS = ['Today', 'Tomorrow']
 /** What a dial does each day, said plainly: +2 power, -1 lamp fuel. */
@@ -72,14 +72,13 @@ function Upkeep({ life, quarterName }: { life: Town; quarterName: (q: Quarter) =
   const turn = (order: Dial) => act({ type: 'stores/order', order })
   const due = ready(view, UPKEEP as unknown as StoresConfig), gather = amountsNote(due.amounts)
   const keepers = keepersOf(city.projects), rest = view.open.shops && keepers.length > 0 && keepers.every((her) => resting(her, life.day, life.seed))
-  const menu = (view.have.harvest ?? 0) >= GATHER.menu.harvest
+  const menu = cropOf(view) >= GATHER.menu.crop
   return <section className="fm-upkeep" aria-label="The city's upkeep">
-    <ul>{([...STORES, 'harvest'] as const).map((store) => { const have = view.have[store] ?? 0, cap = UPKEEP.stores[store].cap, short = view.short[store] ?? 0
-      if (store === 'harvest' && !view.open.gardens && !have) return null
+    <ul>{STORES.map((store) => { const have = view.have[store] ?? 0, cap = UPKEEP.stores[store].cap, short = view.short[store] ?? 0
       return <li key={store} data-short={short || undefined}><span>{STORE_WORDS[store]}</span><meter min={0} max={cap} value={have} aria-label={`${have} of ${cap}`} /><b>{have}</b>
         {changed?.[store] ? <small>{changed[store]! > 0 ? '+' : ''}{changed[store]}</small> : null}{short > 0 && <small>Short {short} {short === 1 ? 'day' : 'days'}</small>}</li> })}</ul>
     {dark.length > 0 && <p className="fm-dark">Lights down this afternoon: {dark.map(quarterName).join(', ')}</p>}
-    {menu && <p className="fm-menu">The café has a garden menu: a meal with her sends a supper more down with you tonight.</p>}
+    {menu && <p className="fm-menu">The café has a garden menu from what the gardens grew: a meal with her sends a supper more down with you tonight. Gather it, and it’s sold instead.</p>}
     <div className="fm-dials" role="group" aria-label="The budget's dial">{DIALS.map((dial) =>
       <button key={dial} type="button" className="ue-button" data-dial={dial} aria-pressed={view.order === dial} onClick={() => turn(dial)}>{DIAL_WORDS[dial]}<small>{dialNote(dial)}</small></button>)}</div>
     <div className="fm-gather">

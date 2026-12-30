@@ -2,7 +2,7 @@
 // city's own step, with no second write and no bond points. Old saves start with no city, and get one at their next turn.
 import { refuse, type Module, type StoryState } from '@luismlorenzana/uma-engine'
 import { festivalOn, life, MAPS, MOMENTS_KEPT, moodOf, nextWith, placeOf, skyOf, tuneLife, type LifeState, type LifeCommand, type TuningOverrides } from '@luismlorenzana/uma-life'
-import { answer, cleared, CITY, council, cut, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
+import { answer, cleared, CITY, council, cropOf, cut, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
 import { contestOn, playContest, spiritsOf, type Contest, type Result } from '@farm/rules/contest'
 import type { Part } from '@farm/rules/battle'
 
@@ -43,8 +43,8 @@ export type CityToday = City & { deskOn?: { day: number; matter: Matter } }
 export type Town = LifeState & { weddings?: Record<string, Booking>; sites?: Partial<Record<Quarter, Site>>; city?: CityToday; contests?: Record<number, Entered>; rooms?: Record<string, Side>
   /** The day you last ate from the garden menu with her (docs/city.md, "Gathering"), and the last evening you worked a shift. */
   menu?: number; shift?: number }
-/** An evening's part-time shift in a quarter, instead of an evening with anybody (docs/city.md, "Gathering"). */
-export type Shift = { type: 'life/shift'; quarter: Quarter }
+/** An evening's part-time shift with her in a quarter, and supper after: an evening together (docs/city.md, "Gathering"). */
+export type Shift = { type: 'life/shift'; quarter: Quarter; with: string }
 
 /** The city as it stands, for a save that hasn't had a turn since there was one. */
 export const cityOf = (state: Pick<Town, 'city' | 'day'>): CityToday => state.city ?? refill(startCity(), state.day)
@@ -121,11 +121,12 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
       return { state: { ...state, city: { ...cityOf(state), ...after } }, ...(project && kept && { events: [{ type: 'farm/stores' as const, spend: { budget: ribbonCost(project) }, ...(project.her && !kept.open?.shops && { open: 'shops' }) }] }) }
     }
     if (command.type === 'life/shift') {
-      if (state.part !== 'evening' || state.fair) return refuse('Shifts are in the evening.')
-      if (state.evening || state.shift === state.day) return refuse('Tonight is already taken.')
       if (!isQuarter(command.quarter)) return refuse('There\'s no such quarter.')
-      const city = cityOf(state), standing = { ...city.standing, [command.quarter]: Math.min(CITY.standing.most, city.standing[command.quarter] + GATHER.shift.standing) }
-      return { state: { ...state, shift: state.day, city: { ...city, standing } }, events: [{ type: 'farm/stores', add: { budget: GATHER.shift.budget } }] }
+      if (state.shift === state.day) return refuse('Tonight is already taken.')
+      // Life's own evening with her, supper after the shift: her bond, and the garden menu if the café has it.
+      const evening = farmLife.apply(state, { type: 'life/evening', as: 'supper', with: [command.with] }, world), after = evening.state, city = cityOf(after)
+      const standing = { ...city.standing, [command.quarter]: Math.min(CITY.standing.most, city.standing[command.quarter] + GATHER.shift.standing) }
+      return { state: { ...after, shift: state.day, city: { ...city, standing } }, events: [...(evening.events ?? []), { type: 'farm/stores', add: { budget: GATHER.shift.budget } }] }
     }
     if (command.type === 'life/contest') {
       const contest = contestToday(state, world.read<StoryState>('story')) ?? refuse('There\'s no contest for you today.')
@@ -159,8 +160,7 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
     // A meal with her when the gardens have stocked the café: the garden menu, and a supper more down with you tonight (docs/city.md,
     // "Gathering"). Life's own meal gives the bond.
     if ((command.type === 'life/visit' && command.as === 'eat') || (command.type === 'life/evening' && command.as === 'supper')) {
-      const harvest = world.read<StoresView>('stores')?.have.harvest ?? 0
-      if (harvest >= GATHER.menu.harvest && state.menu !== state.day) return { ...result, state: { ...result.state, menu: state.day }, events: [...(result.events ?? []), { type: 'farm/stores', spend: { harvest: GATHER.menu.harvest } }] }
+      if (cropOf(world.read<StoresView>('stores')) >= GATHER.menu.crop && state.menu !== state.day) return { ...result, state: { ...result.state, menu: state.day }, events: [...(result.events ?? []), { type: 'farm/stores', draw: { source: 'gardens', amounts: { budget: GATHER.menu.crop } } }] }
     }
     if (command.type === 'life/turn' && result.state.day > state.day) {
       // Life's own paper would otherwise report a different file the next day.

@@ -15,12 +15,12 @@ describe('the city\'s upkeep in the game', () => {
     let save = rules.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0011', seed: 1, at: 0 })
     const send = (command: unknown) => { save = rules.send(save, command as never, 1) }
     const stores = () => save.state['stores'] as StoresState
-    expect(stores().have).toEqual({ power: 20, fuel: 12, budget: 30, harvest: 0 })
+    expect(stores().have).toEqual({ power: 20, fuel: 12, budget: 30 })
     const day = () => { for (const command of [{ type: 'life/turn' }, { type: 'life/turn' }, { type: 'life/evening', as: 'early', with: [] }, { type: 'life/turn' }]) send(command); if ((save.state['life'] as Town).morning) send({ type: 'life/morning-done' }) }
     day()
-    expect(stores().have).toEqual({ power: 19, fuel: 11, budget: 32, harvest: 0 }); expect(stores().last?.changed).toEqual(UPKEEP.orders.steady)
+    expect(stores().have).toEqual({ power: 19, fuel: 11, budget: 32 }); expect(stores().last?.changed).toEqual(UPKEEP.orders.steady)
     send({ type: 'stores/order', order: 'bright' }); day()
-    expect(stores().have).toEqual({ power: 21, fuel: 13, budget: 28, harvest: 0 })
+    expect(stores().have).toEqual({ power: 21, fuel: 13, budget: 28 })
   })
   it('closes the afternoon\'s visits in a district the grid can\'t keep lit, and only in the afternoon', () => {
     const ids = ['one'], area = MAPS.farm.areas[0]!.id
@@ -37,19 +37,17 @@ describe('the city\'s upkeep in the game', () => {
 })
 
 describe('gathering in the game (docs/city.md, "Gathering")', () => {
-  const begin = () => {
-    const rules = createRules('farm', [story, farmLife, upkeep, rpg])
-    let save = rules.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0012', seed: 1, at: 0 })
-    return { send: (command: unknown) => { save = rules.send(save, command as never, 1) }, stores: () => save.state['stores'] as StoresState, life: () => save.state['life'] as Town }
-  }
-  it('trades an evening with nothing planned for a shift: the budget\'s pay and the quarter\'s standing, and no evening besides', () => {
-    const { send, stores, life } = begin()
-    expect(() => send({ type: 'life/shift', quarter: 'market' })).toThrow('evening')
-    send({ type: 'life/turn' }); send({ type: 'life/turn' })
-    const standing = cityOf(life()).standing.market
-    send({ type: 'life/shift', quarter: 'market' })
-    expect(stores().have.budget).toBe(30 + GATHER.shift.budget); expect(cityOf(life()).standing.market).toBe(standing + GATHER.shift.standing)
-    expect(() => send({ type: 'life/shift', quarter: 'market' })).toThrow('taken'); expect(() => send({ type: 'life/evening', as: 'early', with: [] })).toThrow('shift')
+  it('works an evening\'s shift with her, supper after: her evening, the budget\'s pay and the quarter\'s standing', () => {
+    const area = MAPS.farm.areas[0]!.id
+    const start = { ...farmLife.start({ game: 'farm', random: () => () => .32, read: () => undefined } as unknown as World), cast: { one: { party: 1, area } }, bonds: { one: { ...STRANGER, tier: 'friend' as const } } } as Town
+    const world = { game: 'farm', random: () => () => .32, read: (id: string) => (id === 'stores' ? { have: { budget: 30 }, short: {}, open: {} } : undefined) } as unknown as World
+    const shift = { type: 'life/shift', quarter: 'market', with: 'one' } as never
+    expect(() => farmLife.apply(start, shift, world)).toThrow('evening')
+    const evening = { ...start, part: 'evening' as const }, worked = farmLife.apply(evening, shift, world)
+    expect(worked.state.evening).toMatchObject({ as: 'supper', with: ['one'] }); expect(worked.state.bonds.one!.bar).toBeGreaterThan(evening.bonds.one!.bar)
+    expect(cityOf(worked.state).standing.market).toBe(cityOf(evening).standing.market + GATHER.shift.standing)
+    expect(worked.events).toContainEqual({ type: 'farm/stores', add: { budget: GATHER.shift.budget } })
+    expect(() => farmLife.apply(worked.state, shift, world)).toThrow('taken'); expect(() => farmLife.apply(worked.state, { type: 'life/evening', as: 'early', with: [] } as never, world)).toThrow()
   })
   it('pays a ribbon from the budget, refuses it when the budget can\'t, and sets the shops up with her first', () => {
     const project: Project = { id: 'hers/one', quarter: 'market', her: 'one', kind: 'shop', step: 'build', since: -99 }
@@ -61,11 +59,11 @@ describe('gathering in the game (docs/city.md, "Gathering")', () => {
   it('serves the garden menu at a meal with her once the gardens have stocked the café, and sends a supper more down tonight', () => {
     const area = MAPS.farm.areas[0]!.id
     const state = { ...farmLife.start({ game: 'farm', random: () => () => .32, read: () => undefined } as unknown as World), cast: { one: { party: 1, area } }, bonds: { one: { ...STRANGER, tier: 'friend' as const } } } as Town
-    const world = (harvest: number) => ({ game: 'farm', random: () => () => .32, read: (id: string) => (id === 'stores' ? { have: { harvest }, short: {}, open: {} } : undefined) }) as unknown as World
+    const world = (crop: number) => ({ game: 'farm', random: () => () => .32, read: (id: string) => (id === 'stores' ? { have: {}, short: {}, open: { gardens: { budget: crop } } } : undefined) }) as unknown as World
     const meal = { type: 'life/visit', with: ['one'], as: 'eat' } as never
-    const served = farmLife.apply(state, meal, world(GATHER.menu.harvest))
-    expect(served.state.menu).toBe(state.day); expect(served.events).toContainEqual({ type: 'farm/stores', spend: { harvest: GATHER.menu.harvest } })
-    expect(farmLife.apply(state, meal, world(GATHER.menu.harvest - 1)).state.menu).toBeUndefined()
+    const served = farmLife.apply(state, meal, world(GATHER.menu.crop))
+    expect(served.state.menu).toBe(state.day); expect(served.events).toContainEqual({ type: 'farm/stores', draw: { source: 'gardens', amounts: { budget: GATHER.menu.crop } } })
+    expect(farmLife.apply(state, meal, world(GATHER.menu.crop - 1)).state.menu).toBeUndefined()
   })
   it('turns what the Hollow gives back into lamp fuel for the city', () => {
     const world = { game: 'farm', random: () => () => .32, read: (id: string) => (id === 'life' ? { day: 3, seed: 1 } : undefined) } as unknown as World
