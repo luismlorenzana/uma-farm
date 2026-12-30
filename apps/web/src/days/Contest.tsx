@@ -18,8 +18,10 @@ export const KNACK: Readonly<Record<Part, string>> = { striker: 'Strength', guar
 const SPIRITS: Readonly<Record<Spirits, string>> = { up: 'Bright today', even: '', down: 'Tired today' }
 const W = { title: 'The contest', against: ([a, b]: string[]) => `Against ${a} and ${b}`, beat: 'To beat', cheer: 'Cheer', start: 'Start', won: 'The contest’s yours', lost: 'A ribbon each', prize: 'Take the prize', onward: 'On to the stalls', handoff: (n: number) => `Hand-off +${n}`, pick: 'Tap one of the five, then an event' }
 
-export default function Contest({ life }: { life: Town }) {
-  const { state, library, send, go, place } = useGame(), story = state<StoryState>('story')
+export default function Contest({ life, onDone }: { life: Town; onDone: () => void }) {
+  const { state, library, send, place } = useGame(), story = state<StoryState>('story')
+  // Played already, and you're back (a reload, say): it's the recorded result, and on to the stalls.
+  const played = life.contests?.[life.day]
   const contest = useMemo(() => contestToday(life, story), [life, story])
   const five = life.fair?.with ?? [], [parts, setParts] = useState<Record<string, { part: Part; name: string }>>()
   useEffect(() => {
@@ -36,6 +38,10 @@ export default function Contest({ life }: { life: Town }) {
     const left = [...five]
     setSeats(contest.leans.map((lean) => { const i = Math.max(0, left.findIndex((id) => parts[id]!.part === lean)); return left.splice(i, 1)[0]! }))
   }, [contest, parts, seats, five])
+  if (played && !result) return <section className="ue-pick fm-paper fm-contest" aria-label={W.title}><article>
+    <h2>{W.title}</h2><p role="status">{played.won ? W.won : W.lost} · {played.wins} of {CONTEST.events}</p>
+    <button type="button" className="ue-button" data-main data-do="done" onClick={onDone}>{W.onward}</button>
+  </article></section>
   if (!contest || !parts || !seats) return <div className="ue-wait" role="status"><i /></div>
   const against = forecast(contest), entries = seats.map((who) => ({ who, part: parts[who]!.part, spirits: spirits(who) }))
   const seat = (event: number) => {
@@ -50,7 +56,7 @@ export default function Contest({ life }: { life: Town }) {
     const command: Enter = { type: 'life/contest', seats: entries.map(({ who, part }) => ({ who, part })), cheer }
     if (send(command).ok) setResult(played)
   }
-  const prize = () => { send({ type: 'rpg/prize' }); go('home') }
+  const prize = () => { send({ type: 'rpg/prize' }); onDone() }
   return <section className="ue-pick fm-paper fm-contest" aria-label={W.title}>
     <article>
       <h2>{W.title}</h2>
@@ -69,7 +75,7 @@ export default function Contest({ life }: { life: Town }) {
       <ul className="fm-five">{five.map((id) => <li key={id}><b>{parts[id]!.name}</b><small>{KNACK[parts[id]!.part]}{SPIRITS[spirits(id)] && ` · ${SPIRITS[spirits(id)]}`}</small></li>)}</ul>
       {!result ? <button type="button" className="ue-button" data-main data-do="start" onClick={begin}>{W.start}</button>
         : <><p role="status">{result.won ? W.won : W.lost} · {result.wins} of {CONTEST.events}</p>
-          <button type="button" className="ue-button" data-main data-do="done" onClick={result.won ? prize : () => go('home')}>{result.won ? W.prize : W.onward}</button></>}
+          <button type="button" className="ue-button" data-main data-do="done" onClick={result.won ? prize : onDone}>{result.won ? W.prize : W.onward}</button></>}
     </article>
   </section>
 }

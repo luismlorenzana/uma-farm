@@ -103,7 +103,7 @@ export default function Chapters() {
 /** Keep Life's own calendar, automatic page and day transitions. Finish the opening before mounting the day. */
 export function Day({ Home }: { Home: ComponentType }) {
   const { library, path, story, life, session, go, start, busy, error, save, state, person } = useChapter()
-  const [checked, setChecked] = useState<StoryState>(), [failed, setFailed] = useState(false)
+  const [checked, setChecked] = useState<StoryState>(), [failed, setFailed] = useState(false), [onward, setOnward] = useState<number>()
   const saved = !!save
   const home = path === 'home' || path === 'life'
   const her = path.startsWith('life/her/') ? path.split('/')[2] : undefined
@@ -150,7 +150,10 @@ export function Day({ Home }: { Home: ComponentType }) {
   if (home && save && story && !story.run && story !== checked) return <div className="ue-wait" role="status"><i /></div>
   if (life && !story?.run && !life.morning) {
     if (path === 'life/desk' && life.part !== 'evening' && !life.fair) return <Desk life={life} />
-    if (home && life.fair && !life.fair.stops.length) return contestToday(life as Town, story) ? <Suspense fallback={<div className="ue-wait" role="status"><i /></div>}><Contest life={life as Town} /></Suspense> : <Throw life={life} />
+    // The contest takes the festival's first stop; its result stays up until you go on to the stalls (docs/contests.md).
+    const played = (life as Town).contests?.[life.day]
+    if (home && life.fair && ((!life.fair.stops.length && contestToday(life as Town, story)) || (played && onward !== life.day))) return <Suspense fallback={<div className="ue-wait" role="status"><i /></div>}><Contest life={life as Town} onDone={() => setOnward(life.day)} /></Suspense>
+    if (home && life.fair && !life.fair.stops.length) return <Throw life={life} />
   }
   // Until the first visit there is nobody to pin. Give the empty week a way into today's walk.
   const meet = path === 'life/calendar' && life?.first && !life.bonds[life.first]?.tier && !life.evening && !life.fair
