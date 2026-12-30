@@ -11,7 +11,7 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as checks from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
-import { loadPlayers, playFight } from './fight.ts'
+import { loadPlayers, nightApproach, playFight, winOnPaper } from './fight.ts'
 import { openingPieces } from '../src/opening.ts'
 
 /** What this game can't do yet, and the packet that brings it. The day it can, the check says to take it out of here. */
@@ -52,7 +52,7 @@ else {
   }
   let run = 0
   /** A night's fight: played well, and put away, won or lost. Only her opening has to show the extra turn. */
-  const street = async (page) => { const end = await playFight(page, 'well', players); await page.touch(end === 'won' ? `[data-do='done']` : `[data-do='later']`); return end }
+  const street = async (page, tries) => { const end = await playFight(page, 'well', players, { player: nightApproach(players, tries) }); await page.touch(end === 'won' ? `[data-do='done']` : `[data-do='later']`); return end }
   /** A chapter's fight on the road, played until it's won: a loss there starts it again. */
   const story = async (page) => { for (let tries = 0; tries < 6; tries++) { if (await playFight(page, 'well', players, { tries }) === 'won') { await page.touch(`[data-do='done']`); return } await page.touch(`[data-do='again']`) } throw new Error('A fight on the road was never won') }
   const options = { dist, record, packs, tell, only, notYet: NOT_YET, fight, more: (page) => chapters(page, fight, !!packs, street, story) }
@@ -214,17 +214,7 @@ async function mirror(page, street, pause, nights) {
 
 /** A night that's begun, on paper: every street's fights won, its lamp lit, on to the square, whoever holds it, and home. */
 async function walk(page, street, region) {
-  /** Plays a fight until it's won: a loss wakes you at the last lamp, so it's straight back in. */
-  const win = async (selector) => {
-    for (let tries = 0; tries < 8; tries++) {
-      await page.until(selector)
-      await page.touch(selector)
-      if (await street(page) === 'won') return
-      await page.until('.nw-list')
-      if (await page.has('[data-paper=lamp]') && !await page.has(selector)) { await page.touch('[data-paper=lamp]'); await page.touch('[data-do=onward]') }
-    }
-    throw new Error(`A fight in ${region} was never won`)
-  }
+  const win = (selector) => winOnPaper(page, selector, street, 8, `A fight in ${region} was never won`)
   for (let at = 0; at < 3; at++) {
     await page.until('.nw-list')
     while (await page.has('[data-paper^=meet-]')) await win('[data-paper^=meet-]')
@@ -282,17 +272,7 @@ async function night(page, fight, pause) {
   await page.touch('[data-do=down]')
   await page.until('.nw-out')
   if (!await page.has('.nw-paper')) { console.log('Night: the street is in 3D here, and only its paper version is walked. Run with CI=1 to play it.'); return }
-  /** Plays whatever fight is on until it's won: a loss wakes you at the last lamp, so it's straight back in. */
-  const win = async (selector) => {
-    for (let tries = 0; tries < 6; tries++) {
-      await page.until(selector)
-      await page.touch(selector)
-      if (await fight(page) === 'won') return
-      await page.until('.nw-list')
-      if (await page.has('[data-paper=lamp]') && !await page.has(selector)) { await page.touch('[data-paper=lamp]'); await page.touch('[data-do=onward]') }
-    }
-    throw new Error('A night’s fight was never won')
-  }
+  const win = (selector) => winOnPaper(page, selector, fight, 6, 'A night’s fight was never won')
   for (let street = 0; street < 3; street++) {
     await page.until('.nw-list')
     if (await page.has('[data-paper=find]')) await page.touch('[data-paper=find]')

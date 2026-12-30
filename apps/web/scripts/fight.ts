@@ -52,10 +52,34 @@ export async function press(page: Page, move: Move): Promise<boolean> {
   return pick === null || tap(pick === 'foe' ? `.hw-tag [data-foe='${move.at}']` : move.at === 'lantern' ? 'button.hw-lantern' : `.hw-party [data-hero='${move.at}']`)
 }
 
+/** Keep the opening line on the first try, then vary how the player spends her turns. */
+function approach(careful: Known['careful'], tries: number) {
+  const ways = [careful({ parts: true }), careful({ parts: false }), careful({ glass: false, parts: true })]
+  return ways[tries % ways.length]!
+}
+
+/** A lamp can leave very little light. Try faster attacks, then cover the lantern when a foe targets it.
+ * On the last two tries, go back on the attack after the first three rounds. */
+export function nightApproach({ careful, colours }: Known, tries: number): Players.Player {
+  const attack = careful({ parts: true }), steady = careful(), quick = colours({ glass: true })
+  const plan = tries % 6
+  if (plan === 0) return attack
+  if (plan === 1) return steady
+  if (plan === 2) return quick
+  return fight => {
+    if (plan >= 4 && fight.round > 3) return plan === 4 ? quick(fight) : attack(fight)
+    const move = steady(fight)
+    const threatened = fight.foes.some(foe => foe.health > 0 && !foe.dazzled && foe.aim === 'lantern')
+    const covered = fight.heroes.some(hero => hero.guards.includes('lantern'))
+    if (threatened && !covered && (move.do === 'strike' || move.do === 'colour' || move.do === 'part')) return { do: 'guard', at: 'lantern' }
+    return move
+  }
+}
+
 /** A fight to its end, `well` or `badly`. `seen` is called at each choice, before it's made, to look at the screen. The same moves
  * would end the same way, so each of the `tries` is played a little differently. */
-export async function playFight(page: Page, how: 'well' | 'badly', { careful, colours, strikes }: Known, { seen = async () => {}, most = 160, tries = 0 }: { seen?: (what: Moment, fight?: Fight) => Promise<void>; most?: number; tries?: number } = {}): Promise<'won' | 'lost'> {
-  const ways = [careful({ parts: true }), careful({ parts: false }), careful({ glass: false, parts: true })], first = how === 'badly' ? strikes : ways[tries % ways.length]!
+export async function playFight(page: Page, how: 'well' | 'badly', { careful, colours, strikes }: Known, { seen = async () => {}, most = 160, tries = 0, player }: { seen?: (what: Moment, fight?: Fight) => Promise<void>; most?: number; tries?: number; player?: Players.Player } = {}): Promise<'won' | 'lost'> {
+  const first = how === 'badly' ? strikes : player ?? approach(careful, tries)
   if (await page.until('.hw-bloom', '.hw-fight') === '.hw-bloom') { await seen('her first Bloom'); if (page.touch) await page.touch('.hw-bloom'); else await page.press('.hw-bloom') }
   for (let n = 0; n < most; n++) {
     const at = await waitForTurn(page), fight = (await readFight(page))!
@@ -70,4 +94,21 @@ export async function playFight(page: Page, how: 'well' | 'badly', { careful, co
     await page.eval(`document.querySelector('.hw-fight[data-busy]')?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))`)
   }
   throw new Error('The fight never ended')
+}
+
+/** After a defeat the lamp restores the same encounter. Pass the attempt to the player so it can change tactics. */
+export async function winOnPaper<P extends Required<Pick<Page, 'until' | 'has' | 'touch'>>>(
+  page: P, selector: string, fight: (page: P, tries: number) => Promise<'won' | 'lost'>, limit: number, failure: string,
+): Promise<void> {
+  for (let tries = 0; tries < limit; tries++) {
+    await page.until(selector)
+    await page.touch(selector)
+    if (await fight(page, tries) === 'won') return
+    await page.until('.nw-list')
+    if (await page.has('[data-paper=lamp]') && !await page.has(selector)) {
+      await page.touch('[data-paper=lamp]')
+      await page.touch('[data-do=onward]')
+    }
+  }
+  throw new Error(failure)
 }
