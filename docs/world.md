@@ -42,7 +42,8 @@
 | **The pantry** | What five carts brought in this morning |
 | **A farm's cart,** in every quarter | Its good today, and what else it sends |
 | **A platform** | Where the line goes, and its train once one of that city's teams has had its party chat ([the road](night.md#the-road)). Until then, that it isn't running yet |
-| **The well,** in the yard | [The night](night.md): only a well by day, and the way down by night once a team has had its party chat |
+| **The well,** in the yard | [The night](night.md): only a well by day, and the way down by night once a team has had its party chat. By day it also has the errands for tonight: a street lamp to mend and supper to ask for |
+| **Your workbench,** in the house | A keepsake made once a week ([the night's extras](night.md#the-nights-extras)) |
 
 ## Finding her
 

@@ -63,6 +63,8 @@ export const NUMBERS = {
     far: 8,
   },
   charm: { few: 2, more: 3 },
+  /** Days between keepsakes made at your workbench (docs/night.md, "The night's extras"). */
+  make: 7,
   /** Nights down with you before each of her first three petals opens. The other two open in her own story. */
   petals: { nights: [1, 4, 9], tiers: ['friend', 'trusted'] },
   /** What flourishes do. The ones that aren't here need no number: `finisher`, `exposes`, `revives`, `jumps` and `keeps` among them. */
@@ -104,6 +106,8 @@ export const NIGHT = {
   freed: 4,
   /** What a lamp gives back, once a night each. */
   lamp: { light: 12, health: 0.4, breath: 12 },
+  /** A supper the café packed: what it gives the lantern, and how many you carry (HR5). */
+  supper: { light: 15, carried: 3 },
   /** What the shy one leaves you. */
   shy: 8,
   /** Whoever was out stands up after the fight with this much of her health. */

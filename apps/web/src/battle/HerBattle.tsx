@@ -15,7 +15,22 @@ export default function HerBattle({ heroine }: { heroine: string }) {
   // You know how she fights once you've been down there with her.
   if (!mine.fought?.includes(heroine)) return <div className="hb"><p>{W.unseen}</p></div>
   const turn = (petals: rpg.Petals) => { const command: rpg.RpgCommand = { type: 'rpg/petal', who: heroine, petals }; send(command) }
-  return sheet ? <HowSheFights sheet={sheet} up={rpg.petalsUp(mine, heroine)} away={!!mine.fight || !!mine.night} onTurn={turn} /> : null
+  const charm = (keepsakes: rpg.Keepsake[]) => { const command: rpg.RpgCommand = { type: 'rpg/charm', who: heroine, keepsakes }; send(command) }
+  return sheet ? <><HowSheFights sheet={sheet} up={rpg.petalsUp(mine, heroine)} away={!!mine.fight || !!mine.night} onTurn={turn} />
+    <Charm have={mine.keepsakes ?? []} hers={mine.charms?.[heroine] ?? []} holds={rpg.charmHolds(mine)} away={!!mine.fight || !!mine.night} onChange={charm} /></> : null
+}
+
+/** Her charm: which of your keepsakes she carries, two of them and later three (docs/rpg/definition.md, HR26; docs/night.md). A keepsake
+ * that goes in hers leaves anybody else's. */
+export function Charm({ have, hers, holds, away, onChange }: { have: readonly rpg.Keepsake[]; hers: readonly rpg.Keepsake[]; holds: number; away: boolean; onChange: (keepsakes: rpg.Keepsake[]) => void }) {
+  const toggle = (one: rpg.Keepsake) => onChange(hers.includes(one) ? hers.filter((other) => other !== one) : [...hers, one])
+  return <div className="hb hb-charm">
+    <h3>{W.charm} <small>{W.holds(hers.length, holds)}</small></h3>
+    {!have.length ? <p className="hb-note">{W.noKeepsakes}</p> : <ul className="hb-keepsakes">{have.map((one) => {
+      const on = hers.includes(one)
+      return <li key={one}><button type="button" className="ue-button" aria-pressed={on} data-keepsake={one} disabled={away || (!on && hers.length >= holds)} onClick={() => toggle(one)}><b>{WORDS.keepsake[one]}</b><small>{WORDS.keepsakeAbout[one]}</small></button></li>
+    })}</ul>}
+  </div>
 }
 
 export function HowSheFights({ sheet, up, away, onTurn }: { sheet: rpg.HeroineSheet; up: rpg.Petals; away: boolean; onTurn: (petals: rpg.Petals) => void }) {

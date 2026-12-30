@@ -15,6 +15,7 @@ export const WORDS = {
     petals: 'Her petals', opensAt: ['After a night down with you', 'After four nights', 'After nine nights', 'In her own story', 'In her own story'],
     on: { colour: 'Her colour', part: 'What she’s for', strike: 'Her Strike', stand: 'Her Guard', full: 'In full colour' },
     down: 'You can turn a petal over at home, between nights.',
+    charm: 'Her charm', holds: (has: number, most: number) => `${has} of ${most}`, noKeepsakes: 'Nothing for her charm yet. A keepsake can be found down there, or made at your workbench.',
   },
 
   /** One rule each: its name, and what it does. The name is stamped on it when it happens. */
@@ -42,6 +43,13 @@ export const WORDS = {
   /** Stamped when it works. */
   keepsake: {
     quick: 'A head start', gift: 'On the house', footing: 'Still standing', clings: 'Not tonight', kindled: 'Already warm', breather: 'Breathe', tinted: 'In her colour', lamplight: 'A little light', patience: 'Worth the wait', farewell: 'For all of you', borrow: 'Borrowed', whisper: 'Listen',
+  } satisfies Record<rpg.Keepsake, string>,
+  /** What each keepsake does, until the pack has its name (docs/rpg/definition.md, HR26). */
+  keepsakeAbout: {
+    quick: 'She starts each fight Swift', gift: 'Her first skill on a passed light is free, once a fight', footing: 'The first time she’d be knocked down, she isn’t',
+    clings: 'Once a fight, a blow that would put her out leaves her standing', kindled: 'She starts each fight a third in colour', breather: 'Whoever she guards gets 4 Breath',
+    tinted: 'Her first Strike of a fight carries her colour', lamplight: 'Knocking a foe down gives the lantern 1 Light', patience: 'Last to move in a round, she hits harder',
+    farewell: 'If she’s out, everybody else is Bright for two turns', borrow: 'Glass costs 2 Light less on her turn', whisper: 'She can tell which answer a lost thing would like',
   } satisfies Record<rpg.Keepsake, string>,
 
   fight: {

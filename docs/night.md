@@ -205,6 +205,31 @@ Once the `base` chapter is done, the trip's screen has the base: its name from t
   from the base, once the `base` chapter is done, where the canon puts it in Act II (`games/farm/index.md`). It plays as a
   chapter: its scene, then back to the trip.
 
+## The night's extras
+
+> Built in [#340](https://github.com/luismlorenzana/uma-farm/issues/340), from the battle spec's HR1, HR5, HR7, HR26 and HR29.
+
+Five things that make a night your own: what you do by day for it, and what you find and change down there.
+
+| | By day | By night | The rule |
+|---|---|---|---|
+| **A lamp mended by day** | At the well's page, by day: mend one of the three street lamps, one a day. It stays mended | Its street's lamp is lit when you come into the street: its gift comes at once, it's where you'd wake, and you can go on from anywhere in that street. **You can ride** from the well straight to any street whose lamp you've mended, and start there | HR7, HR29 |
+| **Supper** | At the well's page, by day: ask the café to make up supper, once a day | You carry three down that night. **Eat one** outside a fight for 15 Light | HR5, HR29 |
+| **A side door** | | Each of the three streets has a hidden way round, in a different place each night. A raised lantern finds it, and then it takes you straight to that street's lamp | HR1 |
+| **Changing your five** | | At a lamp you've mended: anybody whose party chat you've had, up to five. Whoever stays keeps how she is; whoever comes in is rested | HR7 |
+| **Keepsakes** | At your workbench, at home: make one, once a week | Free her in the square, and what she leaves behind is a keepsake | HR26 |
+
+- **Which keepsake.** The next one you haven't got, in the battle spec's order (HR26). There are twelve, so finding and making
+  them goes on for a long time, and the last one found is the last one there is.
+- **Putting one in her charm** is on her page's Battle tab, at home: her charm holds two, and three from the lantern's 15th rank.
+  A keepsake that goes in one charm leaves any other (HR26).
+- **Riding past streets** leaves what's in them: their fights, their lamps' gifts and the thing on tonight's list there. It's a
+  shortcut, not a free night.
+- **What it costs:** nothing but the choice. Mending, packing and making each take a tap at home and no part of the day, as
+  the Mayor's errands do on the desk.
+- **The words** are the game's plain labels. A keepsake's name is the pack's (HR26), and until it has one, the screen says what
+  the keepsake does.
+
 ## What the story lane writes
 
 The code builds on what's there and says plain words of its own until the story has its piece.
@@ -228,7 +253,7 @@ The code builds on what's there and says plain words of its own until the story 
 | The trains, the trip and a city's arc | `apps/web/src/road` | [#338](https://github.com/luismlorenzana/uma-farm/issues/338) |
 | A bout by day | `packages/rules/road` | #338 |
 | The base and its evenings | `apps/web/src/road` | #338 |
-
-**Not in this packet:** a lamp you mend by day standing lit by night, suppers, side doors, changing your five at a lamp, and
-where keepsakes are found ([the battle spec](rpg/definition.md), "What's left"). They're
-[#340](https://github.com/luismlorenzana/uma-farm/issues/340), in M3.
+| Lamps mended by day, riding to one, and supper | `packages/rules/battle/night.ts` and `module.ts` (`rpg/mend`, `rpg/pack`, `rpg/eat`), `apps/web/src/night/Well.tsx` | [#340](https://github.com/luismlorenzana/uma-farm/issues/340) |
+| Side doors | `packages/rules/battle/streets.ts` (`doors`), `night.ts` (`rpg/door`), the street on the stage | #340 |
+| Changing your five | `night.ts` (`rpg/five`), `apps/web/src/night/Five.tsx` | #340 |
+| Keepsakes found and made, and her charm | `module.ts` (`rpg/make`), `apps/web/src/city/Pages.tsx` (the workbench), `apps/web/src/battle/HerBattle.tsx` | #340 |

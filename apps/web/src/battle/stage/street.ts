@@ -112,6 +112,13 @@ const lostThing = (what: rpg.Lost) => canvas(128, 128, g => {
   const path = { key: 'M42 24a22 22 0 1 0 6 42l36 38 14-14-8-8 8-9-10-10-8 8-14-15a22 22 0 0 0-24-32zm-2 14a8 8 0 1 1 0 16 8 8 0 0 1 0-16z', watch: 'M54 14h20v12h-20zM64 28a40 40 0 1 1 0 80 40 40 0 0 1 0-80zm0 12a28 28 0 1 0 0 56 28 28 0 0 0 0-56zm-4 8h8v18l12 8-5 7-15-10z', letter: 'M14 34h100v64H14zM22 42l42 30 42-30z' }[what]
   g.lineJoin = 'round'; g.strokeStyle = INK; g.lineWidth = 12; g.stroke(new Path2D(path)); g.fillStyle = { key: '#ffd24a', watch: '#ffe3ae', letter: '#fff7e6' }[what]; g.fill(new Path2D(path), 'evenodd')
 })
+/** A side door: a gap in the wall with warm light through it, and a step (docs/night.md, "The night's extras"). */
+const sideDoor = () => canvas(192, 320, g => {
+  g.fillStyle = INK; g.fillRect(10, 10, 172, 300)
+  const warm = g.createLinearGradient(0, 30, 0, 300); warm.addColorStop(0, '#ffe3ae'); warm.addColorStop(1, '#ffb352')
+  g.fillStyle = warm; g.fillRect(30, 30, 132, 262)
+  g.fillStyle = INK; g.fillRect(30, 292, 132, 12); g.fillRect(118, 150, 14, 14)
+})
 const wallGlass = (hue: string) => canvas(256, 376, g => {
   g.fillStyle = INK; g.beginPath(); g.moveTo(8, 368); g.lineTo(8, 130); g.quadraticCurveTo(8, 8, 128, 8); g.quadraticCurveTo(248, 8, 248, 130); g.lineTo(248, 368); g.fill()
   g.save(); g.clip(); const random = seeded(9)
@@ -142,11 +149,11 @@ export interface Street {
   /** Lights the lamp at the end. */
   light(on: boolean): void
   /** What only a raised lantern finds, 0 hidden to 1 shown: the thing on the ground and the glass in the wall. */
-  show(lost: number, glass: number): void
+  show(lost: number, glass: number, door?: number): void
   dispose(): void
 }
 /** What's in this street tonight, for the stage. */
-export interface Tonight { find: rpg.Spot | null; lost: rpg.Lost | null; glass: rpg.Spot | null; hue: string; lit: boolean }
+export interface Tonight { find: rpg.Spot | null; lost: rpg.Lost | null; glass: rpg.Spot | null; hue: string; lit: boolean; door?: rpg.Spot | null }
 export function buildStreet(reveal: Reveal, plan?: rpg.StreetPlan, tonight?: Tonight): Street {
   const root = new Group(), made: { dispose(): void }[] = [], textures: Texture[] = [], props: { group: Group; x: number }[] = []
   // The first street runs behind the fight. A region's streets run from where you come in to the lamp.
@@ -265,7 +272,8 @@ export function buildStreet(reveal: Reveal, plan?: rpg.StreetPlan, tonight?: Ton
   // The lamp you rest at, on this side of the road, and what's hidden in the street tonight.
   const flame = new MeshBasicMaterial({ color: '#4a4850' }), warm = new MeshBasicMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0 }), foundMaterial = new MeshBasicMaterial({ transparent: true, opacity: 0, side: DoubleSide }), glassMaterial = new MeshBasicMaterial({ transparent: true, opacity: 0 }), sparkle = new MeshBasicMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, opacity: 0 })
   const glints: Mesh[] = []
-  made.push(flame, warm, foundMaterial, glassMaterial, sparkle)
+  const doorMaterial = new MeshBasicMaterial({ transparent: true, opacity: 0 })
+  made.push(flame, warm, foundMaterial, glassMaterial, sparkle, doorMaterial)
   const shine = glow(); textures.push(shine); warm.map = sparkle.map = shine
   const flat = (geometry: BufferGeometry, material: MeshBasicMaterial, fx: number, fy: number, fz: number) => { const mesh = new Mesh(geometry, material); mesh.position.set(fx, fy, fz); made.push(geometry); root.add(mesh); return mesh }
   if (plan?.lamp) {
@@ -281,6 +289,10 @@ export function buildStreet(reveal: Reveal, plan?: rpg.StreetPlan, tonight?: Ton
   if (tonight?.glass) {
     const map = wallGlass(tonight.hue); textures.push(map); glassMaterial.map = map
     flat(new PlaneGeometry(1.7, 2.5), glassMaterial, tonight.glass[0], 2.35, -6.42); flat(new PlaneGeometry(4.6, 5), sparkle, tonight.glass[0], 2.35, -6.4)
+  }
+  if (tonight?.door) {
+    const map = sideDoor(); textures.push(map); doorMaterial.map = map
+    flat(new PlaneGeometry(1.4, 2.35), doorMaterial, tonight.door[0], 1.18, -6.43)
   }
 
   const map = above(); textures.push(map)
@@ -303,7 +315,7 @@ export function buildStreet(reveal: Reveal, plan?: rpg.StreetPlan, tonight?: Ton
     },
     clear(fight) { for (const { group, x } of props) group.visible = fight === null || Math.abs(x - fight) > 8.4 || group.position.z < -3.4 },
     leave(k) { if (car) { car.group.position.x = car.from - k * k * 44; car.group.visible = k < 1 } },
-    show(lost, glass) { foundMaterial.opacity = lost; glassMaterial.opacity = glass; sparkle.opacity = Math.max(lost, glass) * 0.55 },
+    show(lost, glass, door = 0) { foundMaterial.opacity = lost; glassMaterial.opacity = glass; doorMaterial.opacity = door; sparkle.opacity = Math.max(lost, glass) * 0.55 },
     dispose() { for (const one of [...made, ...textures]) one.dispose(); root.traverse(one => { if (one instanceof InstancedMesh) one.dispose() }) },
   }
 }

@@ -15,8 +15,8 @@ import { VARIABLES } from '../battle/theme'
 import { useStage } from '../battle/useStage'
 import { WORDS as BATTLE } from '../battle/words'
 import './night.css'
-import { Out, type Talk } from './Streets'
-import { lampTalk } from './team'
+import { Out, type Others, type Talk } from './Streets'
+import { lampTalk, teamsReady } from './team'
 
 const Well = lazy(() => import('./Well')), Back = lazy(() => import('./Back'))
 
@@ -29,11 +29,13 @@ export default function Night() {
 
 /** Who's down there, read once: their names, sheets and looks, and what they say. */
 function Down({ night }: { night: rpg.Night }) {
-  const { library, session, state, settings, send, sound, config, go } = useGame(), mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg(), life = state<LifeState>('life'), story = state<StoryState>('story')
+  const { library, session, state, settings, send, sound, config, go, person } = useGame(), mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg(), life = state<LifeState>('life'), story = state<StoryState>('story')
   const five = night.order.party, key = five.join()
   const [read, setRead] = useState<{ cast: Cast; lines: Lines; party: number | undefined }>(), [failed, setFailed] = useState(false)
   useEffect(() => {
     let live = true
+    // A new five is read before the street opens again round them.
+    setRead(undefined)
     const player = session.view().save?.player, say = (line: string) => (player ? fill(line, player, { title: config.words.office }) : line)
     void Promise.all([readCast(library, five), readLines(library, five, [], say), library.person(five[0]!)]).then(([cast, lines, first]) => { if (live) setRead({ cast, lines, party: first?.party }) }, (error: unknown) => { console.warn('Reading the night:', error); if (live) setFailed(true) })
     return () => { live = false }
@@ -49,17 +51,33 @@ function Down({ night }: { night: rpg.Night }) {
   }, [read, mine, settings.still, sound, send, session, go])
   const talk = useCallback<Talk>((street) => (read?.party === undefined ? Promise.resolve([]) : lampTalk(library, read.party, five, (id) => hasPlayed(story, id), street)), [library, read, story, key])  // eslint-disable-line react-hooks/exhaustive-deps -- the five, not the array
   const goods = useMemo(() => (life ? Object.values(cartsOn(life.seed, life.day)) : []), [life?.seed, life?.day])  // eslint-disable-line react-hooks/exhaustive-deps -- today's carts
+  // Everybody whose party chat you've had could come down instead (docs/night.md, "The night's extras").
+  const [choices, setChoices] = useState<{ id: string; name: string }[]>([])
+  useEffect(() => {
+    let live = true
+    void teamsReady(library, story).then((teams) => { if (live) setChoices(teams.flatMap((team) => team.members.slice(0, 5)).map((id) => ({ id, name: person(id)?.short ?? person(id)?.name.split(' ')[0] ?? '' }))) }, () => undefined)
+    return () => { live = false }
+  }, [library, story?.played.length, person])  // eslint-disable-line react-hooks/exhaustive-deps -- only a scene that ended changes who's ready
+  const others = useMemo<Others>(() => ({
+    choices,
+    async onChange(party) {
+      try {
+        const cast = await readCast(library, party), command: rpg.RpgCommand = { type: 'rpg/five', party, heroes: party.map((id) => rpg.readyFor(mine, id, cast.fighter(id).sheet)) }
+        return send(command).ok
+      } catch { return false }
+    },
+  }), [choices, library, mine, send])
   if (failed) return <div className="hw" data-hollow data-ready style={VARIABLES as CSSProperties}><section className="hw-card hw-card-lost"><h2>{BATTLE.failed}</h2><div><button type="button" className="hw-command hw-on" onClick={() => go('home')}><span>{BATTLE.lost.later}</span></button></div></section></div>
   if (!table) return <div className="hw" data-hollow><div className="hw-cover" /></div>
-  return <TableProvider value={table}><Street night={night} goods={goods} talk={talk} onDone={() => { if (send({ type: 'rpg/leave' }).ok) go('home') }} /></TableProvider>
+  return <TableProvider value={table}><Street key={key} night={night} goods={goods} talk={talk} others={others} onDone={() => { if (send({ type: 'rpg/leave' }).ok) go('home') }} /></TableProvider>
 }
 
 /** The street on its stage: in 3D where the phone can, and on paper where it can't. */
-function Street({ night, goods, talk, onDone }: { night: rpg.Night; goods: readonly Good[]; talk: Talk; onDone: () => void }) {
+function Street({ night, goods, talk, others, onDone }: { night: rpg.Night; goods: readonly Good[]; talk: Talk; others: Others; onDone: () => void }) {
   const { canvas, stage, ready, paper } = useStage()
   return <div className="hw nw" data-hollow style={VARIABLES as CSSProperties} data-ready={ready || undefined}>
     <canvas key={paper ? 'paper' : 'street'} ref={canvas} className="hw-stage" aria-hidden="true" />
-    {stage && ready && <Out stage={stage} night={night} goods={goods} talk={talk} onDone={onDone} />}
+    {stage && ready && <Out stage={stage} night={night} goods={goods} talk={talk} others={others} onDone={onDone} />}
     <div className="hw-cover" aria-hidden="true" />
   </div>
 }

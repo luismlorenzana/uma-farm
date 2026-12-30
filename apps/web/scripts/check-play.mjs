@@ -151,7 +151,11 @@ async function night(page, fight, pause) {
   if (!await page.has('.ul-evening')) throw new Error('The day never got to the evening')
   await page.go('/night')
   await page.until('[data-do=down]')
-  await page.touch('.nw-well fieldset:first-of-type button:first-of-type')
+  // The day's errands for tonight: the first street's lamp mended, and supper packed (docs/night.md, "The night's extras").
+  await page.touch('[data-mend="0"]')
+  await page.touch('[data-do=pack]')
+  await page.until('[data-do=pack]:disabled')
+  await page.touch('[data-how=stroll]')
   await page.touch('[data-do=down]')
   await page.until('.nw-out')
   if (!await page.has('.nw-paper')) { console.log('Night: the street is in 3D here, and only its paper version is walked. Run with CI=1 to play it.'); return }
@@ -170,6 +174,20 @@ async function night(page, fight, pause) {
     await page.until('.nw-list')
     if (await page.has('[data-paper=find]')) await page.touch('[data-paper=find]')
     if (await page.has('[data-paper=glass]')) await page.touch('[data-paper=glass]')
+    if (street === 0) {
+      // The lamp mended by day is lit already, and supper's warm.
+      if (!await page.eval("document.querySelector('[data-paper=lamp]').textContent.includes('Still lit')")) throw new Error('The lamp mended by day wasn’t lit')
+      await page.touch('[data-do=eat]')
+      await page.until('.nw-found')
+    }
+    if (street === 1) {
+      // Round by the side door, past everybody, to the lamp.
+      await page.touch('[data-paper=door-find]')
+      await page.touch('[data-paper=door]')
+      await page.until('.nw-rest')
+      await page.touch('[data-do=onward]')
+      continue
+    }
     while (await page.has('[data-paper^=meet-]')) await win('[data-paper^=meet-]')
     await page.touch('[data-paper=lamp]')
     await page.until('.nw-rest')
@@ -185,6 +203,7 @@ async function night(page, fight, pause) {
   await win('[data-paper=herald]')
   await page.until('.nw-homeward')
   if (!await page.eval("document.querySelector('.nw-homeward').textContent.includes('home')")) throw new Error('Nothing was carried home')
+  if (!await page.has('.nw-homeward [data-keepsake]')) throw new Error('She left no keepsake when she was freed')
   await page.touch('[data-do=goodnight]')
   await page.until('.ul-day, .ul-evening')
   // The next day, whoever carried it home gives it back. An early night gets there without anybody's evening.
@@ -201,7 +220,7 @@ async function night(page, fight, pause) {
     for (let i = 0; i < 10 && !await page.has('.fm-given'); i++) await pause()
   }
   if (await page.has('.fm-given')) throw new Error('Something was never given back')
-  console.log('Night: the well, three streets, camp, the square, home, and given back the next day')
+  console.log('Night: a lamp mended and supper packed by day, the well, three streets with supper, camp and a side door, the square and a keepsake, home, and given back the next day')
   return true
 }
 

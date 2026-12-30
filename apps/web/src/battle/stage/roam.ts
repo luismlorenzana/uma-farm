@@ -13,8 +13,8 @@ const SHY = { hid: { lean: 0.12, open: 0.02, squash: 0.14, eye: 0.15, shut: 1 },
 export interface RoamEvents {
   /** You and a lost thing have run into each other. */
   met(foe: string, how: rpg.Meeting): void
-  /** You're standing on something, or at the lamp. */
-  found(what: 'lost' | 'glass'): void
+  /** You're standing on something, or by a way round. */
+  found(what: 'lost' | 'glass' | 'door'): void
   lamp(near: boolean): void
   /** You're beside something you could stop for, or you've walked on. */
   stop(near: rpg.Stop | null): void
@@ -85,7 +85,11 @@ export class Roam {
   get flashable(): string | null { return this.calm > 0 ? null : this.outs.find(one => rpg.canFlash(this.plan, one.state, this.you))?.out.id ?? null }
   /** Whether you can still find something here, and how clearly it shows: only by a raised lantern. */
   private seen(at: rpg.Spot | null, gone: boolean) { return !at || gone || !this.input.raised ? 0 : Math.min(1, Math.max(0, (N.reach.raised - Math.hypot(at[0] - this.walker.x, (at[1] - this.walker.z) * 0.8)) / 1.2)) }
-  shown() { const { find, glass } = rpg.tonight(this.night.order.seed, this.night.street); return { lost: this.seen(find?.at ?? null, !!find && this.night.found.includes(find.id)), glass: this.seen(glass, this.night.panes.includes(rpg.WALL_GLASS)) } }
+  shown() {
+    const { find, glass, door } = rpg.tonight(this.night.order.seed, this.night.street), known = !!this.night.doors?.includes(this.night.street)
+    // A side door you've found stays where you can see it.
+    return { lost: this.seen(find?.at ?? null, !!find && this.night.found.includes(find.id)), glass: this.seen(glass, this.night.panes.includes(rpg.WALL_GLASS)), door: known ? 1 : this.seen(door, false) }
+  }
   /** What you've picked up since. */
   know(night: rpg.Night) { this.night = night }
 
@@ -115,9 +119,10 @@ export class Roam {
       const last = this.path[0]!
       if (Math.hypot(px - last.x, pz - last.z) > 0.2) { this.path.unshift({ x: px, z: pz }); this.path.length = Math.min(this.path.length, 48) }
     }
-    const { you } = this, { find, glass } = rpg.tonight(this.night.order.seed, this.night.street), by = (at: rpg.Spot, room: number) => Math.hypot(at[0] - walker.x, at[1] - walker.z) < room
+    const { you } = this, { find, glass, door } = rpg.tonight(this.night.order.seed, this.night.street), by = (at: rpg.Spot, room: number) => Math.hypot(at[0] - walker.x, at[1] - walker.z) < room
     if (this.input.raised && find && !this.night.found.includes(find.id) && by(find.at, N.pick)) this.on.found('lost')
     if (this.input.raised && glass && !this.night.panes.includes(rpg.WALL_GLASS) && by(glass, N.pick + 0.3)) this.on.found('glass')
+    if (this.input.raised && door && !this.night.doors?.includes(this.night.street) && by(door, N.pick + 0.3)) this.on.found('door')
     const near = rpg.atLamp(this.plan, walker.x, walker.z)
     if (near !== this.near) { this.near = near; this.on.lamp(near) }
     const { stop } = this.plan, done = !stop || (this.night.stops ?? []).includes(stop.kind), beside = !done && stop.kind !== 'shy' && by(stop.at, N.lamp) ? stop.kind : null

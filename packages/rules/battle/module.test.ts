@@ -188,6 +188,27 @@ describe('the night and the day above it (docs/night.md)', () => {
     const lamp = run(down, { type: 'rpg/lamp', at: [43, 0] }, { type: 'rpg/setting', difficulty: 'stroll', rush: false })
     expect(ours(lamp).night!.order.difficulty).toBe('stroll'); expect(ours(lamp).setting).toEqual({ difficulty: 'stroll', rush: false })
   })
+  it('mends one street lamp a day, for good, and only at home', () => {
+    const once = run(fresh(), { type: 'rpg/mend', street: 1 })
+    expect(ours(once)).toMatchObject({ mended: [1], mendedOn: 1 })
+    expect(() => run(once, { type: 'rpg/mend', street: 0 })).toThrow('One lamp a day')
+    expect(() => run(once, turn, { type: 'rpg/mend', street: 1 })).toThrow('mended already')
+    expect(() => run(once, turn, { type: 'rpg/mend', street: 3 })).toThrow('no lamp there')
+    expect(ours(run(once, turn, { type: 'rpg/mend', street: 0 })).mended).toEqual([0, 1])
+    expect(() => run(fresh(), night, { type: 'rpg/mend', street: 0 })).toThrow('at home')
+  })
+  it('packs supper for tonight only', () => {
+    const packed = run(fresh(), { type: 'rpg/pack' })
+    expect(() => run(packed, { type: 'rpg/pack' })).toThrow('packed already')
+    expect(ours(run(packed, night)).night!.suppers).toBe(3)
+    expect(ours(run(packed, turn, night)).night!.suppers).toBeUndefined()
+  })
+  it('makes a keepsake at your workbench once a week, the next you haven\'t got', () => {
+    const made = run(fresh(), { type: 'rpg/make' })
+    expect(ours(made)).toMatchObject({ keepsakes: ['quick'], madeOn: 1 })
+    expect(() => run(made, turn, turn, turn, turn, turn, turn, { type: 'rpg/make' })).toThrow('a week')
+    expect(ours(run(made, turn, turn, turn, turn, turn, turn, turn, { type: 'rpg/make' })).keepsakes).toEqual(['quick', 'gift'])
+  })
   it('camps only with this morning\'s goods', () => {
     const lamp = run(fresh(), night, { type: 'rpg/lamp', at: [43, 0] }), carts = Object.values(cartsOn(7, 1))
     expect(ours(run(lamp, { type: 'rpg/camp', who: 'sun', good: carts[0]! })).night!.camp).toEqual({ who: 'sun', good: carts[0] })
