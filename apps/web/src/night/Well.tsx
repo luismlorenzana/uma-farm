@@ -11,7 +11,7 @@ import { WORDS as W } from './words'
 
 export default function Well() {
   const { library, state, send, go, person } = useGame(), life = state<LifeState>('life'), story = state<StoryState>('story'), mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg()
-  const [teams, setTeams] = useState<Party[]>(), [team, setTeam] = useState<number>(), [line, setLine] = useState<string>(), [going, setGoing] = useState(false), [why, setWhy] = useState<string>()
+  const [teams, setTeams] = useState<Party[]>(), [team, setTeam] = useState<number>(), [line, setLine] = useState<string>(), [going, setGoing] = useState(false), [why, setWhy] = useState<string>(), [from, setFrom] = useState<number>()
   useEffect(() => {
     let live = true
     void teamsReady(library, story).then((found) => { if (live) setTeams(found) }, () => { if (live) setTeams([]) })
@@ -26,20 +26,32 @@ export default function Well() {
     setGoing(true); setWhy(undefined)
     try {
       const five = chosen.members.slice(0, 5), cast = await readCast(library, five)
-      const command: rpg.RpgCommand = { type: 'rpg/night', order: { party: [...five], bonds: [], seed: nightSeed(life.seed, life.day), heroes: five.map((id) => rpg.readyFor(mine, id, cast.fighter(id).sheet)) } }, reply = send(command)
+      const command: rpg.RpgCommand = { type: 'rpg/night', order: { party: [...five], bonds: [], seed: nightSeed(life.seed, life.day), heroes: five.map((id) => rpg.readyFor(mine, id, cast.fighter(id).sheet)) }, ...(from !== undefined && { from }) }, reply = send(command)
       if (!reply.ok) setWhy(reply.reason)
     } catch { setWhy(W.well.failed) }
     setGoing(false)
   }
   const shut = !teams ? null : !teams.length ? W.well.shut : life?.part !== 'evening' ? W.well.day : mine.lastNight === life.day ? W.well.tomorrow : null
+  // The day's errands for tonight (docs/night.md, "The night's extras"): a street lamp mended, one a day, and supper packed.
+  const errand = (command: rpg.RpgCommand) => { const reply = send(command); if (!reply.ok) setWhy(reply.reason) }
+  const today = life?.day, mended = mine.mended ?? [], packed = mine.packed !== undefined && mine.packed === today
+  const errands = !!teams?.length && <section className="nw-day" aria-label={W.day.title}>
+    <h3>{W.day.lamps}</h3>
+    <div className="nw-choose">{[0, 1, 2].map((street) => <button key={street} type="button" className="ue-button" data-mend={street} disabled={mended.includes(street) || mine.mendedOn === today} onClick={() => errand({ type: 'rpg/mend', street })}>{mended.includes(street) ? `${W.day.lamp(street)} · ${W.day.mended}` : W.day.lamp(street)}</button>)}</div>
+    <button type="button" className="ue-button" data-do="pack" disabled={packed} onClick={() => errand({ type: 'rpg/pack' })}>{packed ? W.day.packed : W.day.supper}</button>
+  </section>
   return <section className="ue-pick fm-paper nw-well">
     <header><button type="button" className="ue-button" onClick={() => go('city/yard')}>{W.well.back}</button><h2>{W.well.title}</h2></header>
     <article>
-      {!teams ? <div className="ue-wait" role="status"><i /></div> : shut ? <p role="status">{shut}</p> : <>
+      {!teams ? <div className="ue-wait" role="status"><i /></div> : shut ? <><p role="status">{shut}</p>{errands}{why && <p role="alert">{why}</p>}</> : <>
         {line && <p className="nw-street-line">{line}</p>}
+        {errands}
         {teams.length > 1 && <fieldset className="nw-choose"><legend>{W.well.team}</legend>{teams.map((one) => <button key={one.number} type="button" className="ue-button" aria-pressed={one.number === chosen?.number} onClick={() => setTeam(one.number)}>{one.name ?? one.members.slice(0, 2).map(name).join(', ')}</button>)}</fieldset>}
         {teams.length === 1 && chosen && <p className="nw-five">{chosen.members.slice(0, 5).map(name).join(' · ')}</p>}
-        <fieldset className="nw-choose"><legend>{W.well.how}</legend>{(['stroll', 'normal', 'hard'] as const).map((one) => <button key={one} type="button" className="ue-button" aria-pressed={(setting.difficulty ?? 'normal') === one} onClick={() => set({ difficulty: one })}>{W.difficulty[one]}</button>)}</fieldset>
+        <fieldset className="nw-choose"><legend>{W.well.how}</legend>{(['stroll', 'normal', 'hard'] as const).map((one) => <button key={one} type="button" className="ue-button" data-how={one} aria-pressed={(setting.difficulty ?? 'normal') === one} onClick={() => set({ difficulty: one })}>{W.difficulty[one]}</button>)}</fieldset>
+        {mended.length > 0 && <fieldset className="nw-choose"><legend>{W.day.ride}</legend>
+          <button type="button" className="ue-button" aria-pressed={from === undefined} onClick={() => setFrom(undefined)}>{W.day.well}</button>
+          {mended.map((street) => <button key={street} type="button" className="ue-button" data-ride={street} aria-pressed={from === street} onClick={() => setFrom(street)}>{W.day.at(street)}</button>)}</fieldset>}
         {!!Object.keys(mine.downs ?? {}).length && <fieldset className="nw-choose"><legend>{W.well.rush}</legend>{([true, false] as const).map((on) => <button key={String(on)} type="button" className="ue-button" aria-pressed={!!setting.rush === on} onClick={() => set({ rush: on })}>{on ? W.well.on : W.well.off}</button>)}</fieldset>}
         {why && <p role="alert">{why}</p>}
         <button type="button" className="ue-button" data-main data-do="down" disabled={going} onClick={() => void down()}>{going ? W.well.reading : W.well.down}</button>

@@ -1,9 +1,11 @@
 // What a door opens on when it isn't another place: the radio, a farm's cart, the pantry, a train and your desk.
 import { cartsOn, goodsOf, quarterOf, QUARTERS, type Page, type PlaceId } from '@farm/rules/world'
 import { happenings, skyOf, STORY_DAYS, weatherOn } from '@luismlorenzana/uma-life'
+import * as rpg from '@farm/rules/battle'
 import type { StoryState } from '@luismlorenzana/uma-engine'
 import { emphasis, Sheet } from '@luismlorenzana/uma-engine/react'
 import { useEffect, useState } from 'react'
+import { WORDS as BATTLE } from '../battle/words'
 import { lineRuns } from '../road/arc'
 import type { InTheCity } from './City'
 import { WORDS } from './words'
@@ -17,7 +19,22 @@ export function PageSheet({ it, page, door, at, onClose }: { it: InTheCity; page
   }
   if (page === 'pantry') return <Sheet title={WORDS.pantry.title} onClose={onClose}><ul className="cy-shelf">{QUARTERS.map((quarter) => <li key={quarter}><b>{WORDS.goods[carts[quarter]]}</b><small>{farm(quarter)}</small></li>)}</ul><p>{WORDS.pantry.note}</p></Sheet>
   if (page === 'trains') return <Platform it={it} door={door} onClose={onClose} />
+  if (page === 'bench') return <Bench it={it} onClose={onClose} />
   return <Sheet title={WORDS.desk.title} onClose={onClose}><p>{WORDS.desk.clear}</p></Sheet>
+}
+
+/** Your workbench: a keepsake made at home, once a week, the next you haven't got (docs/night.md, "The night's extras"). */
+function Bench({ it, onClose }: { it: InTheCity; onClose: () => void }) {
+  const { life, state, send } = it, mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg(), next = rpg.nextKeepsake(mine), [made, setMade] = useState(false)
+  const wait = mine.madeOn === undefined ? 0 : Math.max(0, rpg.NUMBERS.make - (life.day - mine.madeOn))
+  const make = () => { const command: rpg.RpgCommand = { type: 'rpg/make' }; if (send(command).ok) setMade(true) }
+  return <Sheet title={WORDS.bench.title} onClose={onClose}>
+    {made ? <p role="status">{WORDS.bench.made}</p> : !next ? <p>{WORDS.bench.all}</p> : <>
+      <p className="cy-good"><small>{WORDS.bench.next}</small><b>{BATTLE.keepsake[next]}</b></p><p>{BATTLE.keepsakeAbout[next]}.</p>
+      {wait ? <p>{WORDS.bench.wait(wait)}</p> : <button type="button" className="ue-button" data-main data-do="make" onClick={make}>{WORDS.bench.make}</button>}
+    </>}
+    {(made || wait > 0 || !next) && <button type="button" className="ue-button" onClick={onClose}>{WORDS.bench.done}</button>}
+  </Sheet>
 }
 
 /** A platform: where its line goes, and a train once one of that city's teams is home with you (docs/night.md, "The road"). */

@@ -37,6 +37,8 @@ const house: PlaceDesign = {
     { id: 'yard', x: 11, z: 13, wide: 2, side: 's', to: { place: 'yard', door: 'house' } },
     { id: 'stairs', x: 25, z: 8, wide: 2, side: 'e', to: { place: 'upstairs', door: 'stairs' } },
     { id: 'desk', x: 3, z: 9, side: 'n', to: page('desk') }, { id: 'radio', x: 10, z: 2, side: 'n', to: page('radio') }, { id: 'pantry', x: 22, z: 2, side: 'n', to: page('pantry') },
+    // The workbench, where a keepsake is made (docs/night.md, "The night's extras").
+    { id: 'bench', x: 15, z: 2, side: 'n', to: page('bench') },
   ],
   // Your own rooms: whoever's here was asked in.
   spots: [{ id: 'table', x: 13, z: 8, faces: 'left' }, { id: 'table-2', x: 6, z: 7, faces: 'front' }, { id: 'workshop', x: 17, z: 4, faces: 'left' }],

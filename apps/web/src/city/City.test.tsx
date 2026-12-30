@@ -67,6 +67,9 @@ it('is walked from the kitchen to every quarter, the station and whoever’s loo
   // There's a matter even on the first morning, and the pantry has what five carts brought in.
   await tap(`Go to ${WORDS.doors.desk}`); await vi.waitFor(() => expect(path).toBe('/life/desk')); await tap(/^Back/); await tap('Menu'); await tap(/^The city/); await vi.waitFor(() => expect(path).toBe('/city'))
   await tap(`Go to ${WORDS.doors.pantry}`); expect(document.querySelectorAll('.cy-shelf li')).toHaveLength(5); await tap('Close')
+  // The workbench makes a keepsake, and the next waits a week (docs/night.md, "The night's extras").
+  await tap(`Go to ${WORDS.doors.bench}`); await tap(WORDS.bench.make); expect(document.querySelector('.ue-sheet [role=status]')?.textContent).toBe(WORDS.bench.made); await tap(WORDS.bench.done)
+  await tap(`Go to ${WORDS.doors.bench}`); expect(document.querySelector('.ue-sheet')!.textContent).toContain(WORDS.bench.wait(7)); await tap(WORDS.bench.done)
   await tap(`Go to ${WORDS.doors.radio}`); expect(document.querySelector('.ue-sheet p')?.textContent).toMatch(/\w/); await tap(WORDS.radio.off)
 
   // One tap from any quarter to any other.

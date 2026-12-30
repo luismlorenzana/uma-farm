@@ -8,9 +8,9 @@ import { elementOf, herPane, holds, melt, type Pane } from './glass'
 import { cartsOn, type Good } from '../world/farms'
 import { applyNight, backOut, beginNight, meet, nightReport, type Night, type NightCommand } from './night'
 import { beginOp, carry, link, mayCarry, opLost, opTold, opWon, type Op } from './op'
-import { NUMBERS as N, type Difficulty } from './numbers'
+import { NIGHT, NUMBERS as N, type Difficulty } from './numbers'
 import { fighterOf, type HeroineSheet } from './sheets'
-import { WALL_GLASS, type Lost } from './streets'
+import { REGION, WALL_GLASS, type Lost } from './streets'
 
 /** A lost thing you brought home, who carried it, and the day it came up (docs/night.md, "Lost things, and the Lost"). */
 export interface Carrying { id: Lost; by: string; day: number }
@@ -49,6 +49,12 @@ export interface RpgState {
   back?: Carrying[]
   /** The day of the last night you went down: one an evening. */
   lastNight?: number
+  /** The street lamps you've mended by day, for good, and the day you last mended one (docs/night.md, "The night's extras"). */
+  mended?: number[]
+  mendedOn?: number
+  /** The day the café last packed supper, and the day you last made a keepsake at your workbench. */
+  packed?: number
+  madeOn?: number
   /** How hard, and whether easy fights rush themselves. Chosen before you go down, or at a lamp. */
   setting?: { difficulty?: Difficulty; rush?: boolean }
 }
@@ -78,6 +84,12 @@ export type RpgCommand =
   | { type: 'rpg/return'; id: Lost }
   /** How hard, and rush. At home, or at a lamp you've mended. */
   | { type: 'rpg/setting'; difficulty?: Difficulty; rush?: boolean }
+  /** By day: mend one of the three street lamps, one a day. */
+  | { type: 'rpg/mend'; street: number }
+  /** By day: the café packs supper for tonight. */
+  | { type: 'rpg/pack' }
+  /** By day, at your workbench: the next keepsake you haven't got, once a week. */
+  | { type: 'rpg/make' }
   | NightCommand
 
 export const startRpg = (): RpgState => ({ won: {}, glass: [] })
@@ -96,6 +108,8 @@ export const petalsOpen = (state: RpgState, who: string): number => Math.min(PET
 /** Her petals as they are: the side you turned up, or the first. */
 export const petalsUp = (state: RpgState, who: string): Petals => Array.from({ length: petalsOpen(state, who) }, (_, i) => state.petals?.[who]?.[i] ?? 0)
 export const charmHolds = (state: RpgState): number => (rankOf(state) >= N.rank.charm ? N.charm.more : N.charm.few)
+/** The keepsake you'd find or make next: the first you haven't got, in the battle spec's order (HR26). */
+export const nextKeepsake = (state: RpgState): Keepsake | undefined => KEEPSAKES.find(one => !state.keepsakes?.includes(one))
 /** She, as she goes down tonight: her sheet, and everything you two have made of her. */
 export const readyFor = (state: RpgState, who: string, sheet: HeroineSheet): HeroSpec => fighterOf(who, sheet, { petals: petalsUp(state, who), keepsakes: state.charms?.[who] ?? [] })
 
@@ -168,7 +182,9 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
         const downs = { ...state.downs }
         for (const one of Object.keys(night.team)) downs[one] = (downs[one] ?? 0) + 1
         const back = [...(state.back ?? []), ...carried(night, today?.day ?? state.lastNight ?? 0)]
-        return glow({ ...rest, downs, ...(back.length && { back }) }, N.rank.gives.lost * night.found.length)
+        // Freed, she leaves something behind: the next keepsake you haven't got.
+        const left = night.over === 'freed' ? nextKeepsake(state) : undefined
+        return glow({ ...rest, downs, ...(back.length && { back }), ...(left && { keepsakes: [...(state.keepsakes ?? []), left] }) }, N.rank.gives.lost * night.found.length)
       }
       if (!fight?.now.over) return refuse('Finish the fight first.')
       const won = fight.now.over === 'won' ? N.rank.gives[fight.now.foes.some(foe => foe.masks) ? 'boss' : 'fight'] : 0
@@ -201,7 +217,27 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       if (fight || (night && !night.over)) return refuse('You\'re out already.')
       if (today && state.lastNight === today.day) return refuse('Tomorrow night.')
       const difficulty = command.order.difficulty ?? state.setting?.difficulty
-      return { ...state, ...(today && { lastNight: today.day }), night: beginNight({ ...command.order, ...(difficulty && { difficulty }), rank: command.order.rank ?? rankOf(state), panes: command.order.panes ?? lanternPanes(state, command.order) }) }
+      if (command.from !== undefined && !state.mended?.includes(command.from)) return refuse('You can only ride to a lamp you\'ve mended.')
+      const suppers = state.packed !== undefined && (!today || state.packed === today.day) ? NIGHT.supper.carried : 0
+      return { ...state, ...(today && { lastNight: today.day }), night: beginNight({ ...command.order, ...(difficulty && { difficulty }), rank: command.order.rank ?? rankOf(state), panes: command.order.panes ?? lanternPanes(state, command.order) }, { ...(state.mended && { mended: state.mended }), suppers, ...(command.from !== undefined && { from: command.from }) }) }
+    }
+    case 'rpg/mend': {
+      home()
+      if (today && state.mendedOn === today.day) return refuse('One lamp a day.')
+      if (!Number.isInteger(command.street) || !REGION[command.street]?.lamp) return refuse('There\'s no lamp there.')
+      if (state.mended?.includes(command.street)) return refuse('That one\'s mended already.')
+      return { ...state, mended: [...(state.mended ?? []), command.street].sort(), ...(today && { mendedOn: today.day }) }
+    }
+    case 'rpg/pack':
+      home()
+      if (state.packed !== undefined && (!today || state.packed === today.day)) return refuse('Supper\'s packed already.')
+      return { ...state, packed: today?.day ?? 0 }
+    case 'rpg/make': {
+      home()
+      if (today && state.madeOn !== undefined && today.day - state.madeOn < N.make) return refuse('Your bench needs a week between them.')
+      const made = nextKeepsake(state)
+      if (!made) return refuse('You\'ve all twelve already.')
+      return { ...state, keepsakes: [...(state.keepsakes ?? []), made], ...(today && { madeOn: today.day }) }
     }
     case 'rpg/return': {
       home()
@@ -240,7 +276,8 @@ function told(before: RpgState, command: RpgCommand): BattleReport | null {
 }
 /** Who's going down is the player's choice. What she is to you isn't: that comes from Life, through the world. */
 const known = (command: RpgCommand, world: World): RpgCommand =>
-  (command.type === 'rpg/begin' || command.type === 'rpg/night' ? { ...command, order: { ...command.order, bonds: command.order.party.map(world.bond) } } as RpgCommand : command)
+  (command.type === 'rpg/begin' || command.type === 'rpg/night' ? { ...command, order: { ...command.order, bonds: command.order.party.map(world.bond) } } as RpgCommand
+    : command.type === 'rpg/five' ? { ...command, bonds: command.party.map(world.bond) } : command)
 
 export const rpg: Module<RpgState, RpgCommand> = {
   id: 'rpg',

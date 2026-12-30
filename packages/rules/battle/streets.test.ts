@@ -20,7 +20,7 @@ describe('the streets', () => {
         for (const [dx, dz] of [[0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]] as const) { const to = push(plan, x + dx, z + dz); if (Math.hypot(to[0] - x, to[1] - z) < 0.9 && !seen.has(key(to))) { seen.add(key(to)); queue.push(to) } }
       }
       const reach = ([x, z]: Spot) => [...seen].some(one => { const [a, b] = one.split(',').map(n => Number(n) / 2) as [number, number]; return Math.hypot(a - x, b - z) < N.pick * 0.8 })
-      for (const spot of [...plan.finds, ...(plan.glass ? [plan.glass] : []), ...(plan.lamp ? [plan.lamp] : []), ...(plan.stop ? [plan.stop.at] : []), ...plan.beats.flatMap(one => [one.from, one.to])]) expect(reach(spot), `${plan.id} ${spot}`).toBe(true)
+      for (const spot of [...plan.finds, ...(plan.doors ?? []), ...(plan.glass ? [plan.glass] : []), ...(plan.lamp ? [plan.lamp] : []), ...(plan.stop ? [plan.stop.at] : []), ...plan.beats.flatMap(one => [one.from, one.to])]) expect(reach(spot), `${plan.id} ${spot}`).toBe(true)
     }
   })
   it('has lost things that walk their whole beat and never get stuck', () => {

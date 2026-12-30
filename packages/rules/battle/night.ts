@@ -2,10 +2,10 @@
 // walking itself is in streets.ts. Only what happened is kept, never every step, so closing the game puts you back where
 // you last did something.
 import { GOODS, type Good } from '../world/farms'
-import { lineUp, result, type Carried, type Fight, type Order } from './battle'
+import { lineUp, result, type Carried, type Fight, type HeroSpec, type Order } from './battle'
 import type { Keepsake } from './elements'
 import type { Pane } from './glass'
-import { refuse, type Moment } from './contracts'
+import { refuse, type BondView, type Moment } from './contracts'
 import { DIFFICULTY, NIGHT as N, NUMBERS } from './numbers'
 import { REGION, tonight, WALL_GLASS, type Lost, type Spot, type Stop } from './streets'
 
@@ -28,6 +28,12 @@ export interface Night {
   lamps: number[]
   /** The farm good worked into one of their charms at camp, once a night (docs/night.md, "Camp"). */
   camp?: { who: string; good: Good }
+  /** Streets whose lamp you mended by day: lit as you come in (docs/night.md, "The night's extras"). */
+  mended?: number[]
+  /** Suppers the café packed, still to eat. */
+  suppers?: number
+  /** Streets whose side door you've found tonight. */
+  doors?: number[]
   /** Who you've run into. The fight's in the save beside this. */
   meeting: { foe: string; how: Meeting } | null
   /** Where you'd wake: the last lamp, or the way in. */
@@ -41,11 +47,18 @@ export interface Night {
 /** You flashed them, they caught you from behind, or you met head on. */
 export type Meeting = 'flash' | 'caught' | 'met'
 export type NightCommand =
-  | { type: 'rpg/night'; order: NightOrder }
+  /** Down the well. `from` rides you straight to a street whose lamp you mended by day. */
+  | { type: 'rpg/night'; order: NightOrder; from?: number }
   /** Where you are, now and then, so you come back to the same spot. */
   | { type: 'rpg/at'; at: Spot }
   | { type: 'rpg/meet'; foe: string; how: Meeting; at: Spot }
-  | { type: 'rpg/find'; what: 'lost' | 'glass'; at: Spot }
+  | { type: 'rpg/find'; what: 'lost' | 'glass' | 'door'; at: Spot }
+  /** Through the side door you've found, to this street's lamp. */
+  | { type: 'rpg/door' }
+  /** One of the suppers the café packed: some Light back. */
+  | { type: 'rpg/eat' }
+  /** At a lamp you've lit: anybody whose party chat you've had, up to five. Their bonds come from Life, as a night's do. */
+  | { type: 'rpg/five'; party: string[]; heroes: HeroSpec[]; bonds?: BondView[] }
   | { type: 'rpg/lamp'; at: Spot }
   /** Sees the shy one home, rings the tram's bell, or sits down at the table with one of them. */
   | { type: 'rpg/stop'; at: Spot; with?: string }
@@ -70,10 +83,21 @@ const lineOf = (order: NightOrder) => ({ ...order, encounter: 'masks' })
 const rested = (order: NightOrder): Record<string, Carried> => Object.fromEntries(lineUp(lineOf(order)).heroes.map(one => [one.id, { health: one.health, breath: one.breath, ring: 0 }]))
 const most = (night: Night, id: string) => lineUp(lineOf(night.order)).heroes.find(one => one.id === id)!.most
 
-export function beginNight(order: NightOrder): Night {
-  const light = Math.round(N.light * DIFFICULTY[order.difficulty ?? 'normal'].light), team = rested(order)
-  return { order, light: { now: light, most: light }, team, panes: order.panes ?? [], street: 0, at: START, clear: [], found: [], stops: [], lamps: [], meeting: null, wake: { street: 0, at: START, light, team }, over: null, spent: {}, moments: [], fights: 0 }
+/** What the day sends down with you: the lamps you've mended, the suppers the café packed, and where you ride to. */
+export interface FromTheDay { mended?: readonly number[]; suppers?: number; from?: number }
+export function beginNight(order: NightOrder, day: FromTheDay = {}): Night {
+  const light = Math.round(N.light * DIFFICULTY[order.difficulty ?? 'normal'].light), team = rested(order), street = day.from ?? 0
+  const night: Night = { order, light: { now: light, most: light }, team, panes: order.panes ?? [], street, at: START, clear: [], found: [], stops: [], lamps: [], meeting: null, wake: { street, at: START, light, team }, over: null, spent: {}, moments: [], fights: 0, ...(day.mended?.length && { mended: [...day.mended] }), ...(day.suppers && { suppers: day.suppers }) }
+  return arrive(night)
 }
+/** A lamp, lit: Light, health and Breath back, once a night, and it's where you'd wake (HR5, HR7). */
+function lit(night: Night, at: Spot): Night {
+  const light = { ...night.light, now: Math.min(night.light.most, night.light.now + N.lamp.light) }
+  const team = Object.fromEntries(lineUp(lineOf(night.order)).heroes.map(one => { const had = night.team[one.id]!; return [one.id, { health: Math.min(one.most.health, Math.round(had.health + one.most.health * N.lamp.health)), breath: Math.min(one.most.breath, had.breath + N.lamp.breath), ring: had.ring }] }))
+  return { ...night, at, light, team, lamps: [...night.lamps, night.street], wake: { street: night.street, at, light: light.now, team } }
+}
+/** Coming into a street: a lamp you mended by day is lit already. */
+const arrive = (night: Night): Night => (REGION[night.street]?.lamp && night.mended?.includes(night.street) && !night.lamps.includes(night.street) ? lit(night, night.at) : night)
 /** Whether the place is so far below your lantern that a flash is all it takes (HR3). */
 export const farBelow = ({ order }: Pick<Night, 'order'>): boolean => order.depth !== undefined && (order.rank ?? 1) - order.depth >= NUMBERS.rank.far
 /** The fight you've just run into, with everything you brought. Or none: a lost thing far below your lantern goes home the
@@ -111,13 +135,31 @@ export function applyNight(night: Night, command: Exclude<NightCommand, { type: 
         if (!what.glass || night.panes.includes(WALL_GLASS)) return refuse('There\'s no glass here.')
         return { ...night, at: command.at, panes: [...night.panes, WALL_GLASS] }
       }
+      if (command.what === 'door') {
+        if (!what.door || night.doors?.includes(night.street)) return refuse('There\'s no way round here.')
+        return { ...night, at: command.at, doors: [...(night.doors ?? []), night.street] }
+      }
       if (!what.find || night.found.includes(what.find.id)) return refuse('There\'s nothing here.')
       return { ...night, at: command.at, found: [...night.found, what.find.id] }
-    case 'rpg/lamp': {
+    case 'rpg/lamp':
       if (!plan.lamp || night.lamps.includes(night.street)) return refuse('That lamp\'s lit already.')
-      const light = { ...night.light, now: Math.min(night.light.most, night.light.now + N.lamp.light) }
-      const team = Object.fromEntries(lineUp(lineOf(night.order)).heroes.map(one => { const had = night.team[one.id]!; return [one.id, { health: Math.min(one.most.health, Math.round(had.health + one.most.health * N.lamp.health)), breath: Math.min(one.most.breath, had.breath + N.lamp.breath), ring: had.ring }] }))
-      return { ...night, at: command.at, light, team, lamps: [...night.lamps, night.street], wake: { street: night.street, at: command.at, light: light.now, team } }
+      return lit(night, command.at)
+    case 'rpg/door': {
+      if (!plan.lamp || !night.doors?.includes(night.street)) return refuse('You haven\'t found a way round.')
+      // Out the side door and round the back, to the lamp.
+      return night.lamps.includes(night.street) ? { ...night, at: plan.lamp } : lit(night, plan.lamp)
+    }
+    case 'rpg/eat':
+      if (!night.suppers) return refuse('There\'s no supper left.')
+      return { ...night, suppers: night.suppers - 1, light: { ...night.light, now: Math.min(night.light.most, night.light.now + N.supper.light) } }
+    case 'rpg/five': {
+      if (!night.lamps.includes(night.street)) return refuse('Change who\'s with you at a lamp you\'ve mended.')
+      const { party, heroes } = command
+      if (!party.length || party.length > 5 || new Set(party).size !== party.length || heroes.length !== party.length || heroes.some((one, i) => one.id !== party[i])) return refuse('One to five of them, each once.')
+      // Whoever stays is as she was. Whoever comes in is rested.
+      const order = { ...night.order, party: [...party], heroes: [...heroes], bonds: command.bonds ?? night.order.bonds.filter(one => party.includes(one.heroine)) }, fresh = rested(order)
+      const team = Object.fromEntries(party.map(id => [id, night.team[id] ?? fresh[id]!]))
+      return { ...night, order, team, wake: { ...night.wake, team: Object.fromEntries(party.map(id => [id, night.wake.team[id] ?? fresh[id]!])) } }
     }
     case 'rpg/stop': {
       const kind = plan.stop?.kind
@@ -133,7 +175,7 @@ export function applyNight(night: Night, command: Exclude<NightCommand, { type: 
     }
     case 'rpg/cross':
       if (!night.lamps.includes(night.street)) return refuse('Light the lamp first.')
-      return { ...night, street: night.street + 1, at: START }
+      return arrive({ ...night, street: night.street + 1, at: START })
     case 'rpg/home': return { ...night, over: 'home' }
     case 'rpg/camp': {
       if (night.camp) return refuse('You\'ve made camp tonight already.')

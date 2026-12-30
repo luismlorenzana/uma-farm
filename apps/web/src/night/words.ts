@@ -26,6 +26,15 @@ export const WORDS = {
   sum: (sent: number, blooms: number, saves: number) => [`${sent} ${sent === 1 ? 'fight' : 'fights'} won`, blooms && `${blooms} Full ${blooms === 1 ? 'Bloom' : 'Blooms'}`, saves && `${saves} ${saves === 1 ? 'rescue' : 'rescues'}`].filter(Boolean).join(', '),
   carried: (name: string, thing: string) => `${name} carries ${thing.toLowerCase()} home`,
   walk: { move: 'Move', raise: 'Raise', lower: 'Lower' },
+  /** The night's extras (docs/night.md). */
+  supper: 'Supper', ate: (light: number) => `Still warm. +${light} Light`,
+  door: { look: 'Look for a way round', found: 'A door in the wall, and light through it.', go: 'Through the side door' },
+  five: { change: 'Change your five', title: 'Who’s with you', pick: (n: number) => `${n} of 5`, these: 'These ones', reading: 'Calling them over' },
+  keepsake: (about: string) => `Something for a charm: ${about.toLowerCase()}`,
+  day: {
+    title: 'Before tonight', lamps: 'The street lamps', lamp: (n: number) => `Mend the ${['first', 'second', 'third'][n]} street’s`, mended: 'Mended', oneADay: 'One a day',
+    supper: 'Ask the café to make up supper', packed: 'Supper’s ready: three to carry tonight', ride: 'Where to start', well: 'At the well', at: (n: number) => `At the ${['first', 'second', 'third'][n]} street’s lamp`,
+  },
   /** The street as a list, for a phone that can't draw it. */
   paper: { meet: 'Walk up to it', creep: 'Creep up and flash it', look: 'Look about, lantern up', square: 'Walk up to her', gone: 'Sent home', out: (n: number) => `${n} on this street` },
   camp: {

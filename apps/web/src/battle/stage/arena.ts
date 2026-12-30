@@ -573,10 +573,10 @@ export class Arena implements FightStage {
   }
   /** Every frame on foot: the lantern goes where you go, and shows as far as it's raised. */
   private follow() {
-    const roam = this.roam!, { lost, glass } = roam.shown()
+    const roam = this.roam!, { lost, glass, door } = roam.shown()
     this.walker.copy(roam.walker); this.light.position.x = this.walker.x + 0.5; this.light.position.z = this.walker.z + 0.2
     this.reach = roam.input.raised ? rpg.NUMBERS.streets.reach.raised : rpg.NUMBERS.streets.reach.lowered
-    this.look(); this.key(roam.walker.x); this.street.show(lost, glass)
+    this.look(); this.key(roam.walker.x); this.street.show(lost, glass, door)
   }
   /** Where a mark over somebody in the street goes on the screen, in CSS px. */
   over(id: string): { x: number; y: number } | null {

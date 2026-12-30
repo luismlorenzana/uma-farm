@@ -7,7 +7,8 @@ import { cartsOn } from '../world/farms'
 import { applyRpg, playRpg, startRpg, type RpgCommand, type RpgState, type Today } from './module'
 import { CAMP, campKeepsake, nightReport, type Meeting } from './night'
 import { NIGHT, NUMBERS as N } from './numbers'
-import { tonight, WALL_GLASS } from './streets'
+import { REGION, tonight, WALL_GLASS } from './streets'
+import { KEEPSAKES } from './elements'
 
 const down = (seed = 1): RpgState => applyRpg(startRpg(), { type: 'rpg/night', order: { party: FIVE.map(one => one.id), bonds: [], seed, heroes: [...FIVE], panes: ['dream', 'tide', 'thorn'] } })
 const go = (state: RpgState, ...commands: RpgCommand[]) => commands.reduce(applyRpg, state)
@@ -94,6 +95,54 @@ describe('a night out', () => {
     expect(() => go(meet(down()), { type: 'rpg/home' })).toThrow('not out')
     expect(() => go(down(), { type: 'rpg/night', order: down().night!.order })).toThrow('out already')
     expect(() => go(startRpg(), { type: 'rpg/home' })).toThrow('not out')
+  })
+})
+
+describe('the night\'s extras (docs/night.md)', () => {
+  const going = (more: Partial<RpgState>, from?: number) => applyRpg({ ...startRpg(), ...more }, { type: 'rpg/night', order: { party: FIVE.map(one => one.id), bonds: [], seed: 1, heroes: [...FIVE], panes: ['dream'] }, ...(from !== undefined && { from }) })
+  it('lights a lamp you mended by day as you come into its street, and rides you to one', () => {
+    const mended = going({ mended: [0, 2] })
+    expect(mended.night!.lamps).toEqual([0]); expect(mended.night!.wake.street).toBe(0)
+    expect(go(mended, { type: 'rpg/cross' }).night!.lamps).toEqual([0])
+    // The second street's isn't mended: walk to it. The third's is lit as you come in.
+    const third = go(end(meet(end(meet(go(mended, { type: 'rpg/cross' })), 'won')), 'won'), { type: 'rpg/lamp', at: [47, 0] }, { type: 'rpg/cross' })
+    expect(third.night!.lamps).toEqual([0, 1, 2]); expect(third.night!.street).toBe(2)
+    const ridden = going({ mended: [0, 2] }, 2)
+    expect(ridden.night!.street).toBe(2); expect(ridden.night!.lamps).toEqual([2]); expect(ridden.night!.found).toEqual([])
+    expect(() => going({ mended: [0] }, 1)).toThrow('ride to a lamp you\'ve mended')
+  })
+  it('carries three suppers down when the café packed them, each worth some Light', () => {
+    const packed = going({ packed: 0 }), hungry = { ...packed, night: { ...packed.night!, light: { now: 50, most: 100 } } }
+    expect(packed.night!.suppers).toBe(NIGHT.supper.carried); expect(going({}).night!.suppers).toBeUndefined()
+    const fed = go(hungry, { type: 'rpg/eat' }, { type: 'rpg/eat' }, { type: 'rpg/eat' })
+    expect(fed.night!.light.now).toBe(50 + 3 * NIGHT.supper.light); expect(fed.night!.suppers).toBe(0)
+    expect(() => go(fed, { type: 'rpg/eat' })).toThrow('no supper left')
+    expect(() => go(meet(packed), { type: 'rpg/eat' })).toThrow('not out on the streets')
+  })
+  it('finds the side door by a raised lantern, a different one each night, and goes round to the lamp', () => {
+    expect(new Set(Array.from({ length: 30 }, (_, seed) => tonight(seed, 0).door!.join())).size).toBeGreaterThan(1)
+    expect(() => go(down(), { type: 'rpg/door' })).toThrow('found a way round')
+    const found = go(down(), { type: 'rpg/find', what: 'door', at: tonight(1, 0).door! })
+    expect(found.night!.doors).toEqual([0]); expect(() => go(found, { type: 'rpg/find', what: 'door', at: [0, 0] })).toThrow('no way round')
+    const round = go({ ...found, night: { ...found.night!, light: { now: 60, most: 100 } } }, { type: 'rpg/door' })
+    expect(round.night!.lamps).toEqual([0]); expect(round.night!.light.now).toBe(60 + NIGHT.lamp.light); expect(round.night!.at).toEqual(REGION[0]!.lamp)
+    expect(go(round, { type: 'rpg/cross' }).night!.street).toBe(1)
+  })
+  it('changes the five at a lamp: whoever stays is as she was, and whoever comes in is rested', () => {
+    const lit = go(end(meet(down()), 'won', now => { for (const one of now.heroes) one.health = 9 }), { type: 'rpg/lamp', at: [43, 0] })
+    const newcomer = { ...FIVE[0]!, id: 'wren' }, party = ['wren', ...FIVE.slice(1).map(one => one.id)], heroes = [newcomer, ...FIVE.slice(1)]
+    expect(() => go(down(), { type: 'rpg/five', party, heroes })).toThrow('at a lamp')
+    expect(() => go(lit, { type: 'rpg/five', party: [...party, 'extra'], heroes })).toThrow('One to five')
+    const changed = go(lit, { type: 'rpg/five', party, heroes })
+    expect(changed.night!.order.party).toEqual(party); expect(changed.night!.team['gale']).toBeUndefined()
+    expect(changed.night!.team['storm']).toEqual(lit.night!.team['storm']); expect(changed.night!.team['wren']!.health).toBe(FIVE[0]!.health)
+    expect(meet(go(changed, { type: 'rpg/cross' })).fight!.order.party).toEqual(party)
+  })
+  it('leaves a keepsake where she stood when she\'s freed: the next one you haven\'t got', () => {
+    const freed = end(meet([0, 1, 2].reduce(street, down())), 'won'), home = go(freed, { type: 'rpg/leave' })
+    expect(home.keepsakes).toEqual([KEEPSAKES[0]])
+    expect(go({ ...freed, keepsakes: [KEEPSAKES[0]!] }, { type: 'rpg/leave' }).keepsakes).toEqual([KEEPSAKES[0], KEEPSAKES[1]])
+    expect(go(go(down(), { type: 'rpg/home' }), { type: 'rpg/leave' }).keepsakes).toBeUndefined()
   })
 })
 

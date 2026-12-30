@@ -66,6 +66,14 @@
 .nw-goods button[aria-pressed='true'] { background: var(--amber) !important; color: var(--ink) !important; }
 .nw-goods button[aria-pressed='true'] small { color: var(--ink); }
 .nw-ask { max-width: 62%; }
+/* Changing your five: everybody you could bring, a pane each. */
+.nw-many { grid-template-columns: repeat(auto-fill, minmax(4.6em, 1fr)); }
+.nw-many button { background: var(--pane) !important; color: var(--paper) !important; }
+.nw-many button[aria-pressed='true'] { background: var(--amber) !important; color: var(--ink) !important; outline: none; }
+.nw-purse .hw-command small { margin-left: .4em; }
+/* By day at the well: the errands for tonight. */
+.nw-day { display: grid; gap: .5em; }
+.nw-day h3 { margin: .3em 0 0; }
 
 /* ── home ── */
 .nw-homeward ul { margin: 0 0 0 .8em; padding: 0; display: grid; gap: .22em; list-style: none; }

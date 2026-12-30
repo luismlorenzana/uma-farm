@@ -11,7 +11,7 @@ import { Flat } from '../battle/stage/flat'
 import type { RoamEvents } from '../battle/stage/roam'
 import type { FightStage } from '../battle/stage/stage'
 import { CAST, FIVE } from '../battle/testing'
-import { Out, type Talk } from './Streets'
+import { Out, type Others, type Talk } from './Streets'
 
 const GOODS = ['fruit', 'tea', 'milk', 'thread', 'honey'] as const
 const talk: Talk = async () => [{ who: 'ada', line: 'Mind the step.' }, { who: 'bel', line: 'What step?' }]
@@ -27,10 +27,15 @@ const walking = () => Object.assign(new Flat(document.createElement('canvas')), 
   openStreet: vi.fn((plan: rpg.StreetPlan, _what: unknown, night: rpg.Night, _team: unknown, on: RoamEvents) => { events = on; (stage as unknown as { roam: unknown }).roam = roam = fakeRoam(plan, night) }),
 })
 const arena = () => stage as unknown as ReturnType<typeof walking>
+/** Everybody whose party chat you've had: the five, and one more who could come down instead. */
+const others: Others = {
+  choices: [...FIVE, 'wren'].map(id => ({ id, name: id[0]!.toUpperCase() + id.slice(1) })),
+  onChange: async party => { try { state = rpg.applyRpg(state, { type: 'rpg/five', party, heroes: party.map(id => rpg.fighterOf(id, CAST.fighter(id === 'wren' ? 'ada' : id).sheet)) }); await draw(); return true } catch { return false } },
+}
 const draw = async () => {
   const render = () => root.render(createElement(TableProvider, { value: { state, still: true, sound: SILENT, cast: CAST, lines: NO_LINES, face: () => null,
     send: command => { try { state = rpg.applyRpg(state, command) } catch (error) { return { ok: false, why: (error as Error).message } } render(); return { ok: true, state } } } satisfies Table },
-  state.night ? createElement(Out, { stage, night: state.night, goods: GOODS, talk, onDone: done as () => void }) : null))
+  state.night ? createElement(Out, { stage, night: state.night, goods: GOODS, talk, onDone: done as () => void, others }) : null))
   await act(async () => render())
 }
 const says = (text: string) => { const found = [...box.querySelectorAll('button')].find(one => one.textContent!.includes(text)); if (!found) throw new Error('No button says ' + text); return found }
@@ -156,6 +161,43 @@ describe('on paper', () => {
     await onto(3); await press('[data-paper="herald"]'); expect(state.fight!.order.encounter).toBe('masks')
     await finish('won'); await click('Carry on')
     expect(state.night!.over).toBe('freed'); expect(box.querySelector('.nw-homeward h2')!.textContent).toBe('Colour, everywhere')
+  })
+})
+
+describe('the night\'s extras (docs/night.md)', () => {
+  it('eats a supper the café packed, and the lantern burns brighter', async () => {
+    await start(new Flat(document.createElement('canvas')), { packed: 0 })
+    state = { ...state, night: { ...state.night!, light: { now: 50, most: 100 } } }; await draw()
+    await press('[data-do=eat]')
+    expect(state.night!.light.now).toBe(50 + rpg.NIGHT.supper.light); expect(state.night!.suppers).toBe(2)
+    expect(box.querySelector('[data-do=eat] small')!.textContent).toBe('2')
+  })
+  it('finds the side door on paper, and goes round to the lamp', async () => {
+    await start(new Flat(document.createElement('canvas')))
+    expect(box.querySelector('[data-paper=door]')).toBeNull()
+    await press('[data-paper=door-find]'); expect(state.night!.doors).toEqual([0])
+    await press('[data-paper=door]')
+    expect(state.night!.lamps).toEqual([0]); expect(box.textContent).toContain('+12 Light')
+  })
+  it('goes round by the side door on foot once a raised lantern has found it', async () => {
+    await start(walking())
+    await act(async () => { events.found('door') })
+    expect(state.night!.doors).toEqual([0]); expect(box.querySelector('.nw-found')!.textContent).toContain('A door in the wall')
+    await press('[data-do=door]')
+    expect(state.night!.at).toEqual(rpg.REGION[0]!.lamp); expect(arena().lightLamp).toHaveBeenCalledWith(true); expect(roam.resume).toHaveBeenLastCalledWith(state.night)
+  })
+  it('changes the five at a lamp, from everybody whose party chat you\'ve had', async () => {
+    await start(new Flat(document.createElement('canvas')))
+    await press('[data-paper=lamp]'); await press('[data-do=five]')
+    expect(box.querySelectorAll('.nw-many button')).toHaveLength(6)
+    await press('.nw-many [data-who=ada]'); await press('.nw-many [data-who=wren]')
+    await press('[data-do=these]')
+    expect(state.night!.order.party).toEqual(['bel', 'cass', 'dot', 'eve', 'wren']); expect(box.querySelector('[data-do=onward]')).not.toBeNull()
+  })
+  it('says what she left behind when she\'s freed', async () => {
+    await start(new Flat(document.createElement('canvas')))
+    await onto(3); await press('[data-paper=herald]'); await finish('won'); await click('Carry on')
+    expect(box.querySelector('.nw-homeward [data-keepsake]')!.textContent).toContain('starts each fight swift')
   })
 })
 
