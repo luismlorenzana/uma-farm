@@ -2,6 +2,7 @@
 // each three streets and a heart, made by hand (HR1). What's in them changes each night, from a seed. A region's places go by id:
 // their names are the pack's (`place/hollow-<region>/<part>`), never the code's. Nor is a city named here. A city's mirror is the
 // one its own two covens hold, so the game finds it from the coven women the city's chapters name in the pack.
+import type { Lead } from './covens'
 import type { Element } from './elements'
 import type { Pane } from './glass'
 import type { KindId } from './kinds'
@@ -179,7 +180,18 @@ const DEEP: Region = {
   ],
 }
 
-export const REGIONS: Readonly<Record<RegionId, Region>> = { well: WELL, 'storm-steel': STORM_STEEL, 'tide-dream': TIDE_DREAM, 'flame-radiance': FLAME_RADIANCE, 'shade-frost': SHADE_FROST, 'gale-thorn': GALE_THORN, deep: DEEP }
+/** Who holds a city's mirror by night, in turn (docs/foes.md, "Who meets whom"): its outer coven's Lieutenant, then its inner
+ * coven's; once that city's op is won, its outer coven's Herald, then its inner coven's. The Queens are the story's (Act IV). Each
+ * is unnamed until the pack names her (slice 3): her coven and her rank are all she is here. Null where nobody's left to hold it,
+ * and undefined in the home crossing's and the deep, which keep the rules' own coven woman. */
+export function holderOf(region: RegionId, freed: number, op = false): Lead | null | undefined {
+  const covens = REGIONS[region].covens
+  if (!covens) return undefined
+  const ranks = op ? (['lieutenant', 'herald'] as const) : (['lieutenant'] as const), all = ranks.flatMap(rank => covens.map(coven => ({ slot: '', coven, rank })))
+  return all[freed] ?? null
+}
+
+export const REGIONS: Readonly<Record<RegionId, Region>> ={ well: WELL, 'storm-steel': STORM_STEEL, 'tide-dream': TIDE_DREAM, 'flame-radiance': FLAME_RADIANCE, 'shade-frost': SHADE_FROST, 'gale-thorn': GALE_THORN, deep: DEEP }
 export const isRegion = (id: unknown): id is RegionId => (REGION_IDS as readonly unknown[]).includes(id)
 /** The mirror held by a city whose covens include this one. */
 export const mirrorOf = (coven: Element): RegionId | undefined => REGION_IDS.find(id => REGIONS[id].covens?.includes(coven))

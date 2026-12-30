@@ -62,7 +62,9 @@ export class Roam {
     }
     team.forEach(who => { const figure = new Figure((g: CanvasRenderingContext2D, pose: Pose) => drawHeroine(g, who.look, pose), [POSES.stand, POSES.stand], soft, 2.45, 0.86); this.root.add(figure.root); this.friends.push({ who, figure, stride: false }) })
     this.holder = region.holder
-    this.boss = night.street === region.streets.length - 1 && !night.over ? new Figure((g: CanvasRenderingContext2D, pose: Pose) => drawHeroine(g, rivalLook(undefined, 'storm', 0, 3), pose), [POSES.stand, POSES.stand], soft, 2.45, 1.16) : null
+    // Whoever holds the heart tonight, in her coven's colour: nobody, once a city's are all freed (docs/foes.md, "Who meets whom").
+    const holder = night.holder, masks = holder ? (holder.rank === 'lieutenant' ? 2 : 3) : 3
+    this.boss = night.street === region.streets.length - 1 && !night.over && holder !== null ? new Figure((g: CanvasRenderingContext2D, pose: Pose) => drawHeroine(g, rivalLook(undefined, holder?.coven ?? 'storm', 0, masks), pose), [POSES.stand, POSES.stand], soft, 2.45, holder?.rank === 'lieutenant' ? 1.08 : 1.16) : null
     if (this.boss) { this.boss.card.scale.x = -1; this.boss.root.position.set(region.holder[0], 0, region.holder[1]); this.root.add(this.boss.root) }
     if (plan.stop?.kind === 'shy' && !(night.stops ?? []).includes('shy')) {
       const pane = GLASS.dream, figure = new Figure((g: CanvasRenderingContext2D, pose: ThingPose) => drawThing(g, 'umbrella', pane.hue, pane.shape, pose, 0.35), [SHY.hid, SHY.hid], soft, 1.95, 0.8)

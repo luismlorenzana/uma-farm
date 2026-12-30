@@ -1,7 +1,8 @@
 # The Farm's foes
 
 > **Status: 30 December 2026. Built:** the rules in `packages/rules/battle`, and the screens in `apps/web/src/battle`; the
-> kinds of lost thing in each region since [#349](https://github.com/luismlorenzana/uma-farm/issues/349). Who the covens are, what they want and how each woman goes
+> kinds of lost thing in each region since [#349](https://github.com/luismlorenzana/uma-farm/issues/349), and each city's
+> mirror held by its own covens by night since [#350](https://github.com/luismlorenzana/uma-farm/issues/350). Who the covens are, what they want and how each woman goes
 > home is the canon's: `games/farm/foes.md` and `games/farm/battle.md`, and the shared `pages/antagonists.md`. Where this page
 > and the canon differ, the canon wins. How a fight works is [the battle spec](rpg/definition.md).
 
@@ -202,6 +203,17 @@ The ladder is the canon's, and the chapters and the pack bring it: a fight's ord
 | **III** | A pair's two Lieutenants, back again | Two fights, one after the other |
 | | A pair against its Herald, with both Lieutenants back beside her | Up to three lead foes. A Lieutenant who's back has only her own face left, about a third of her strength, and one move a round. A coven's rule works once, however many of its women are there |
 | **IV** | A city's two Queens | Two fights, one after the other. `meetingsOf` splits them, and the save remembers the first |
+| **By night** | Whoever holds a city's mirror: its outer coven's Lieutenant, then its inner coven's; once the city's op is won, its outer coven's Herald, then its inner's | One lead foe in the mirror's heart, at the region's rank ([#350](https://github.com/luismlorenzana/uma-farm/issues/350)) |
+
+**By night, in a city's mirror.** Each of the ten covens holds its own city's mirror in turn, so all ten rules play by night
+before the story names a woman (`holderOf` in `packages/rules/battle/regions.ts`).
+
+- **She's unnamed** until the pack names her (slice 3): her coven and her rank are all she is, and Life hears of nobody freed.
+- **Freed stays freed.** The save counts each mirror's women you've freed (`mirrors`), and the next night the next one holds it.
+  With all of them freed, the heart is clear: nobody's there until the op is won and the Heralds come, and once they're freed
+  too, it stays clear.
+- **The Queens are the story's,** at the city's node (Act IV), never by night.
+- **The home crossing's heart** keeps its gentle start, the rules' own Storm Herald, and so does the deep until the story opens it.
 
 **Freeing.** When the last mask cracks she's freed. `battle/done` carries her slot in `freed`, and a moment of kind `freed`, so
 the story and Life know who's free. Losing costs only the run, and never her.

@@ -223,3 +223,51 @@ describe('the regions of the Hollow (docs/night.md, "The regions")', () => {
     }
   }, 60_000)
 })
+
+describe('a city\'s mirror held by its own two covens, by night (docs/foes.md, "Who meets whom")', () => {
+  /** Down into a region, through its three streets, and up to whoever holds its heart. */
+  const toHeart = (state: RpgState, region: RegionId, op = false) => {
+    let now = applyRpg(state, { type: 'rpg/night', region, ...(op && { op }), order: { party: FIVE.map(one => one.id), bonds: [], seed: 4, heroes: [...FIVE], panes: ['thorn'], rank: REGIONS[region].rank } })
+    for (let n = 0; n < 3; n++) now = street(now)
+    return now
+  }
+  /** Frees whoever holds it, and comes home. */
+  const free = (state: RpgState) => go(end(meet(state), 'won'), { type: 'rpg/leave' })
+  it('meets each of the ten covens in its own city\'s mirror: the Lieutenants first, the Heralds once the op is won', () => {
+    const met: string[] = []
+    for (const region of REGION_IDS.filter(id => REGIONS[id].covens)) {
+      const [outer, inner] = REGIONS[region].covens!
+      let state = startRpg()
+      for (const [coven, rank, op] of [[outer, 'lieutenant', false], [inner, 'lieutenant', false], [outer, 'herald', true], [inner, 'herald', true]] as const) {
+        const at = toHeart(state, region, op), fight = meet(at).fight!
+        expect(fight.order.leads, `${region} ${coven} ${rank}`).toEqual([{ slot: '', coven, rank }])
+        // A Dream woman puts her doubles round her, so she's the one with masks.
+        expect(fight.now.foes.find(foe => foe.masks)!.masks, region).toHaveLength(rank === 'herald' ? 3 : 2)
+        met.push(coven)
+        state = free(at)
+      }
+      expect(state.mirrors?.[region]).toBe(4)
+    }
+    expect(new Set(met).size).toBe(10)
+  })
+  it('keeps her freed: with both Lieutenants freed and no op won, the heart is clear until the op', () => {
+    let state = startRpg()
+    for (let n = 0; n < 2; n++) state = free(toHeart(state, 'tide-dream'))
+    const clear = toHeart(state, 'tide-dream')
+    expect(clear.night!.holder).toBeNull(); expect(() => meet(clear)).toThrow('nobody there')
+    expect(go(clear, { type: 'rpg/home' }).night!.over).toBe('home')
+    expect(toHeart(state, 'tide-dream', true).night!.holder).toEqual({ slot: '', coven: 'tide', rank: 'herald' })
+  })
+  it('is nobody yet: unnamed, so Life hears of nobody freed, until the pack names her', () => {
+    const at = toHeart(startRpg(), 'gale-thorn'), won = end(meet(at), 'won')
+    expect(won.night!.over).toBe('freed'); expect(nightReport(won.night!).won).toBe(true)
+    expect(meet(at).fight!.now.foes.every(foe => !foe.slot)).toBe(true)
+  })
+  it('keeps the home crossing\'s gentle start, and the deep\'s, with the rules\' own coven woman', () => {
+    for (const region of ['well', 'deep'] as const) {
+      const at = toHeart(startRpg(), region), fight = meet(at).fight!
+      expect(at.night!.holder, region).toBeUndefined(); expect(fight.order.leads, region).toBeUndefined(); expect(fight.now.foes[0]!.masks![0]!.rule).toBe('storm')
+      expect(free(at).mirrors, region).toBeUndefined()
+    }
+  })
+})

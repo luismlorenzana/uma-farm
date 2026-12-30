@@ -37,7 +37,7 @@ export const WORDS = {
     supper: 'Ask the café to make up supper', packed: 'Supper’s ready: three to carry tonight', ride: 'Where to start', well: 'At the well', at: (n: number) => `At the ${['first', 'second', 'third'][n]} street’s lamp`,
   },
   /** The street as a list, for a phone that can't draw it. */
-  paper: { meet: 'Walk up to it', creep: 'Creep up and flash it', look: 'Look about, lantern up', square: 'Walk up to her', gone: 'Sent home', out: (n: number) => `${n} on this street` },
+  paper: { meet: 'Walk up to it', creep: 'Creep up and flash it', look: 'Look about, lantern up', square: 'Walk up to her', gone: 'Sent home', out: (n: number) => `${n} on this street`, clear: 'Nobody holds it now. Not yet, anyway.' },
   camp: {
     make: 'Make camp', title: 'Camp', who: 'Whose charm', what: 'This morning’s carts', work: 'Work it in', made: (good: string, name: string) => `${good}, in ${name}’s charm`,
     has: 'She has that already', tonight: 'Until you’re home', done: 'Camp’s made for tonight',

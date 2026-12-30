@@ -9,7 +9,7 @@ import { cartsOn, type Good } from '../world/farms'
 import { applyNight, backOut, beginNight, meet, nightReport, wallGlass, type Night, type NightCommand } from './night'
 import { beginOp, carry, link, mayCarry, opLost, opTold, opWon, type Op } from './op'
 import { NIGHT, NUMBERS as N, type Difficulty } from './numbers'
-import { isRegion, REGION, REGIONS } from './regions'
+import { holderOf, isRegion, REGION, REGIONS, type RegionId } from './regions'
 import { fighterOf, type HeroineSheet } from './sheets'
 import type { Lost } from './streets'
 
@@ -58,6 +58,8 @@ export interface RpgState {
   madeOn?: number
   /** How hard, and whether easy fights rush themselves. Chosen before you go down, or at a lamp. */
   setting?: { difficulty?: Difficulty; rush?: boolean }
+  /** How many of each city's mirror's coven women you've freed by night: each stays freed (docs/foes.md, "Who meets whom"). */
+  mirrors?: Partial<Record<RegionId, number>>
 }
 export type RpgCommand =
   | { type: 'rpg/begin'; order: Order; of?: string }
@@ -183,9 +185,10 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
         const downs = { ...state.downs }
         for (const one of Object.keys(night.team)) downs[one] = (downs[one] ?? 0) + 1
         const back = [...(state.back ?? []), ...carried(night, today?.day ?? state.lastNight ?? 0)]
-        // Freed, she leaves something behind: the next keepsake you haven't got.
-        const left = night.over === 'freed' ? nextKeepsake(state) : undefined
-        return glow({ ...rest, downs, ...(back.length && { back }), ...(left && { keepsakes: [...(state.keepsakes ?? []), left] }) }, N.rank.gives.lost * night.found.length)
+        // Freed, she leaves something behind: the next keepsake you haven't got. A city's coven woman stays freed.
+        const left = night.over === 'freed' ? nextKeepsake(state) : undefined, mirror = night.over === 'freed' && night.holder && night.region
+        const mirrors = mirror ? { mirrors: { ...state.mirrors, [mirror]: (state.mirrors?.[mirror] ?? 0) + 1 } } : {}
+        return glow({ ...rest, downs, ...(back.length && { back }), ...(left && { keepsakes: [...(state.keepsakes ?? []), left] }), ...mirrors }, N.rank.gives.lost * night.found.length)
       }
       if (!fight?.now.over) return refuse('Finish the fight first.')
       const won = fight.now.over === 'won' ? N.rank.gives[fight.now.foes.some(foe => foe.masks) ? 'boss' : 'fight'] : 0
@@ -223,7 +226,9 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       const suppers = state.packed !== undefined && (!today || state.packed === today.day) ? NIGHT.supper.carried : 0
       // The place's own rank against your lantern's is what changes its fights (HR24).
       const order = { ...command.order, ...(difficulty && { difficulty }), rank: command.order.rank ?? rankOf(state), depth: command.order.depth ?? REGIONS[region].rank, panes: command.order.panes ?? lanternPanes(state, command.order) }
-      return { ...state, ...(today && { lastNight: today.day }), night: beginNight(order, { ...(state.mended && { mended: state.mended }), suppers, ...(command.from !== undefined && { from: command.from }) }, region) }
+      // Whoever holds its heart tonight: the next of its city's coven women you haven't freed.
+      const holder = holderOf(region, state.mirrors?.[region] ?? 0, command.op)
+      return { ...state, ...(today && { lastNight: today.day }), night: beginNight(order, { ...(state.mended && { mended: state.mended }), suppers, ...(command.from !== undefined && { from: command.from }) }, region, holder) }
     }
     case 'rpg/mend': {
       home()
