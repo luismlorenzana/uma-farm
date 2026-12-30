@@ -114,7 +114,7 @@ function lit(night: Night, at: Spot): Night {
 }
 /** Coming into a street: a lamp you mended by day is lit already. */
 const arrive = (night: Night): Night => (streetsOf(night)[night.street]?.lamp && night.mended?.includes(night.street) && !night.lamps.includes(night.street) ? lit(night, night.at) : night)
-/** Whether the place is so far below your lantern that a flash is all it takes (HR3). */
+/** Whether the place is so far below your lantern that a flash is all it takes (HR3), and its fights rush themselves (HR24). */
 export const farBelow = ({ order }: Pick<Night, 'order'>): boolean => order.depth !== undefined && (order.rank ?? 1) - order.depth >= NUMBERS.rank.far
 /** The fight you've just run into, with everything you brought. Or none: a lost thing far below your lantern goes home the
  * moment it's caught in a flash. */

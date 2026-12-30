@@ -104,20 +104,21 @@ what's in them changing from night to night. Every night before this was the hom
 | Region | In the rules | Its city's covens | Rank | What stands in its streets | Its heart | Its pane | How you get there |
 |---|---|---|---|---|---|---|---|
 | **The home crossing's** | `well` | | 1 | Market stalls, planters, crates, café tables, a tram | A fountain | Flame | The well in your yard, by night |
-| **A city's mirror** | `storm-steel` | Storm, Steel | 8 | Strongboxes, postboxes, crates, tables, a tram | A vault door | Dream | That city's trip, by night |
-| **A city's mirror** | `tide-dream` | Tide, Dream | 14 | Bollards, crates, tables, a tram | A stage | Steel | That city's trip, by night |
-| **A city's mirror** | `flame-radiance` | Flame, Radiance | 20 | Machines, crates, tables, a tram | A chimney | Shade | That city's trip, by night |
-| **A city's mirror** | `shade-frost` | Shade, Frost | 26 | Snowbanks, postboxes, crates, tables, a tram | A stair | Radiance | That city's trip, by night |
-| **A city's mirror** | `gale-thorn` | Gale, Thorn | 32 | Hedges, planters, a stall, tables, a tram | A rotunda | Gale | That city's trip, by night |
-| **The deep** | `deep` | | 40 | Shelves, crates, tables, a postbox, a tram | A bell | Tide | Where the story says (slice 3) |
+| **A city's mirror** | `storm-steel` | Storm, Steel | 16 | Strongboxes, postboxes, crates, tables, a tram | A vault door | Dream | That city's trip, by night |
+| **A city's mirror** | `tide-dream` | Tide, Dream | 22 | Bollards, crates, tables, a tram | A stage | Steel | That city's trip, by night |
+| **A city's mirror** | `flame-radiance` | Flame, Radiance | 27 | Machines, crates, tables, a tram | A chimney | Shade | That city's trip, by night |
+| **A city's mirror** | `shade-frost` | Shade, Frost | 31 | Snowbanks, postboxes, crates, tables, a tram | A stair | Radiance | That city's trip, by night |
+| **A city's mirror** | `gale-thorn` | Gale, Thorn | 35 | Hedges, planters, a stall, tables, a tram | A rotunda | Gale | That city's trip, by night |
+| **The deep** | `deep` | | 38 | Shelves, crates, tables, a postbox, a tram | A bell | Tide | Where the story says (slice 3) |
 
 - **What every region has:** three streets, each with two lost things out on their beats, tonight's list's thing lying
   somewhere, a side door, a lamp at the end you can't walk past, and one of the three stops that aren't fights (the shy one,
   the tram's bell and the laid table), each street a different one. The second street has a pane in its wall. Then the heart,
   with its landmark, and whoever holds it.
 - **Its rank** is the place's (HR24): the gap between it and your lantern's rank is what changes its fights, 4% a rank. A
-  lantern eight ranks above a region frees its lost things with a flash (HR3). The ranks above are where each region starts;
-  [#351](https://github.com/luismlorenzana/uma-farm/issues/351) tunes them over a whole campaign.
+  lantern eight ranks above a region frees its lost things with a flash (HR3), and its fights rush themselves (HR24). Each
+  region's rank is where one save's lantern stands as it first goes down there, over a whole campaign the simulator plays
+  ([the battle spec, "Growing"](rpg/definition.md#growing), [#351](https://github.com/luismlorenzana/uma-farm/issues/351)).
 - **Which city's mirror is which.** No city is named in the code. A city's mirror is the one held by its own two covens, so the
   game reads it from the pack: the coven women the city's own chapters name, and each one's sheet (`foe/<slot>/sheet`), which
   says her coven. A city whose chapters name nobody takes the mirror of its place in the pack's order. `mirrorOf` in

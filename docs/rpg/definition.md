@@ -435,7 +435,43 @@ fights at it. With 200 of them, levels one by one would punish you for liking so
 - **The numbers on the screen never grow.** What counts is the gap between your lantern and the place you're in: 4% a rank, on
   the foes' health and their blows. Level with it, a fight is as this page says.
 - **What it opens:** a pane more at ranks 10, 20 and 30, everybody's fourth skill at 10, and the third keepsake at 15.
-- **Eight ranks below you,** a flash frees a lost thing on the spot (HR3), and a fight can rush itself.
+- **Eight ranks below you,** a flash frees a lost thing on the spot (HR3), and a fight rushes itself, whether or not you've
+  turned rush on.
+
+**A whole campaign of growing** ([#351](https://github.com/luismlorenzana/uma-farm/issues/351)). Each region of the Hollow has
+a rank ([the night's page](../night.md#the-regions)), set where one save's lantern stands as it first goes down there. The
+simulator carries that save night after night, by somebody who plays carefully: a week at the well, then each city's mirror in
+the story's order until all four of its coven women are freed (its op won once its two Lieutenants are), then the deep. Every
+night it finds what's on the list and the pane in the wall, and meets every fight head on. One night a day, every day. Six
+campaigns, each about 34 nights:
+
+<!-- sim: campaign -->
+| Region | Its rank | The night you first go down there | Your lantern's rank then |
+|---|---|---|---|
+| **The home crossing’s** | 1 | 1 | 1 |
+| **Storm and Steel’s city** | 16 | 8 | 17 |
+| **Tide and Dream’s city** | 22 | 13 | 23 |
+| **Flame and Radiance’s city** | 27 | 17 | 27 |
+| **Shade and Frost’s city** | 31 | 21 | 31 |
+| **Gale and Thorn’s city** | 35 | 25 | 35 |
+| **The deep** | 38 | 30 | 39 |
+
+How many nights each rank takes, in the same campaigns:
+
+<!-- sim: growing -->
+| What the rank opens | Rank | Nights down |
+|---|---|---|
+| **A fourth pane, and everybody’s fourth skill** | 10 | 4 |
+| **The third keepsake** | 15 | 6 |
+| **A fifth pane** | 20 | 10 |
+| **A sixth pane** | 30 | 19 |
+| **The top of the lantern** | 50 | |
+
+- **The top of the lantern** is past the campaign's end, which is near rank 42: the story's own fights, the Heralds of later
+  acts and the nights after them carry it the rest of the way.
+- **A save that dawdles** arrives above a region's rank, so its fights are softer; one that hurries arrives below, so they're
+  harder, 4% a rank either way. A test fails when this page and the rules disagree, and `sim/campaign.test.ts` holds a save to
+  arriving within two ranks of each region's.
 
 **HR25. What's hers is five petals.** Each petal is a choice between two changes to one of the five things she does, so there
 are 32 ways to build her. The first three open after 1, 4 and 9 nights down with you, and the other two in her own story, when
@@ -910,7 +946,6 @@ a foe going home, a crowd, a jumping trouble. The second sides ask for more thou
 | Whether you noticed by day what a coven woman lost. Until Life says so, that answer to her offer isn't there | [#276](https://github.com/luismlorenzana/uma-farm/issues/276) |
 | The 200 sheets | The story lane, [#293](https://github.com/luismlorenzana/uma-farm/issues/293), for the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) |
 | Each coven's half of its city's mirror, with its rule in the streets (HR4) | [#356](https://github.com/luismlorenzana/uma-farm/issues/356) |
-| The lantern's rank across the regions, tuned over a whole campaign | [#351](https://github.com/luismlorenzana/uma-farm/issues/351) |
 | The foes' art in a fight | [#352](https://github.com/luismlorenzana/uma-farm/issues/352) |
 
 | To change | Where |
@@ -920,6 +955,7 @@ a foe going home, a crowd, a jumping trouble. The second sides ask for more thou
 | **The odds on this page** | Run `pnpm --filter @farm/rules simulate`, and write what it prints. A test fails when the page and the rules disagree |
 | **The streets** | `packages/rules/battle/regions.ts`: every region's streets, what stands where, and each beat, and its rank. The tests check you can walk everywhere in every region. How a lost thing walks is `streets.ts` |
 | **A night's Light** | `NIGHT` and `STREET_FIGHTS` in `numbers.ts`, and how lost things notice you in `NUMBERS.streets` |
+| **How the lantern grows** | What raises it in `NUMBERS.rank`, each region's rank in `regions.ts`, and how the campaign goes in `sim/campaign.ts`. Then run `simulate` and write the campaign's tables here |
 | **The bonds** | `bonds` and `ring` in `numbers.ts`. Who has which light comes from Life |
 | **The glass** | `packages/rules/battle/glass.ts`, and `shine` in `battle.ts`. Give a fight no panes and it plays without |
 | **The look** | `apps/web/src/battle/theme.ts`: element colours and shapes, the interface's colours, how long a hit holds. `hollow.css` is the layout, in letters |

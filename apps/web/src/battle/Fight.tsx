@@ -122,7 +122,8 @@ export function Fight({ stage, more, onDone }: { stage: FightStage; more: boolea
     return show(reply.state.fight!.now, from)
   }
   // Rush (docs/night.md): out on the streets, an easy fight plays its own plain moves, twice as fast, until something needs you.
-  const rushing = !!(state.setting?.rush && state.night)
+  // Far below your lantern it does by itself (HR24).
+  const rushing = rpg.rushes(state)
   useEffect(() => {
     if (!rushing || busy || over) return
     const move = rpg.rush(view)

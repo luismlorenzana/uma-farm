@@ -6,7 +6,7 @@ import { lastMask, prepare, result, step, type Fight, type HeroSpec, type Move, 
 import { KEEPSAKES, OPPOSITE, PETAL_COUNT, type Element, type Keepsake, type Petals } from './elements'
 import { elementOf, herPane, holds, melt, type Pane } from './glass'
 import { cartsOn, type Good } from '../world/farms'
-import { applyNight, backOut, beginNight, meet, nightReport, wallGlass, type Night, type NightCommand } from './night'
+import { applyNight, backOut, beginNight, farBelow, meet, nightReport, wallGlass, type Night, type NightCommand } from './night'
 import { beginOp, carry, link, mayCarry, opLost, opTold, opWon, type Op } from './op'
 import { NIGHT, NUMBERS as N, type Difficulty } from './numbers'
 import { holderOf, isRegion, REGION, REGIONS, type RegionId } from './regions'
@@ -115,6 +115,9 @@ export const charmHolds = (state: RpgState): number => (rankOf(state) >= N.rank.
 export const nextKeepsake = (state: RpgState): Keepsake | undefined => KEEPSAKES.find(one => !state.keepsakes?.includes(one))
 /** She, as she goes down tonight: her sheet, and everything you two have made of her. */
 export const readyFor = (state: RpgState, who: string, sheet: HeroineSheet): HeroSpec => fighterOf(who, sheet, { petals: petalsUp(state, who), keepsakes: state.charms?.[who] ?? [] })
+
+/** Whether a night's easy fights play themselves: when you've said so, or when the place is far below your lantern (HR24). */
+export const rushes = (state: RpgState): boolean => !!state.night && (!!state.setting?.rush || farBelow(state.night))
 
 /** The lantern's rank after what you did. */
 function glow(state: RpgState, more: number): RpgState {
