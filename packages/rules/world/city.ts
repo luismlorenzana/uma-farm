@@ -25,6 +25,17 @@ export const LANTERN_NIGHT = { light: 10, most: 30, suppers: 1 } as const
 /** The Light the city's lowered lights add to the night, for this many lowered beside yours. */
 export const lanternLight = (beside: number): number => Math.min(LANTERN_NIGHT.most, LANTERN_NIGHT.light * Math.max(0, beside))
 
+/** The green belt's agreements (docs/city.md, "The green belt's agreements"): from the second season, the first five days of each
+ * are one farm's agreement a day at the desk, in the quarters' order. Given what its crew asks, it costs the budget `ask`, gladdens
+ * its quarter, and its cart brings a second good every morning that season. Seasons are Life's thirty days. */
+export const BELT = { from: 31, season: 30, days: 5, ask: 6, standing: 1 } as const
+/** The season a day is in, counting from 0. */
+export const seasonOf = (day: number): number => Math.floor((day - 1) / BELT.season)
+/** The farm whose agreement is on the desk today, or none. */
+export const beltOn = (day: number): Quarter | undefined => { const at = (day - 1) % BELT.season; return day >= BELT.from && at < BELT.days ? QUARTERS[at] : undefined }
+/** The farms whose crews were given what they asked this season: each one's cart brings two. */
+export const givenOn = (city: Pick<City, 'belt'> | undefined, day: number): Quarter[] => QUARTERS.filter((quarter) => city?.belt?.[quarter] === seasonOf(day))
+
 export const CITY = {
   standing: { start: 3, most: 10, desk: 1, door: 0, open: 1, lean: 2 },
   /** What each project asks of a seat, and the days of work after its vote. Public works by rank. */
@@ -73,6 +84,8 @@ export interface City {
   colour?: Partial<Record<Mirrored, number>>
   /** The last day a cleared street gladdened each quarter. */
   glad?: Partial<Record<Quarter, number>>
+  /** The green belt's agreements (docs/city.md): the season each farm's crew was last given what they asked. */
+  belt?: Partial<Record<Quarter, number>>
 }
 /** The home crossing's three streets mirror real places round your house: the market row, the tram bend and the café mile. */
 export const MIRRORED = ['market', 'river', 'cafe'] as const
@@ -128,10 +141,13 @@ export function whoBrings(city: City, bonds: Readonly<Record<string, { tier: str
  * waiting for its door, then a small matter between two quarters. */
 export type Matter =
   | { kind: 'hers'; her: string; quarter: Quarter; lowest: Quarter }
+  | { kind: 'belt'; quarter: Quarter }
   | { kind: 'door'; project: Project }
   | { kind: 'small'; quarters: readonly [Quarter, Quarter] }
 export function matterOn(city: City, day: number, seed: number, brings?: { her: string; quarter: Quarter }): Matter {
   if (brings && isQuarterOf(brings.quarter)) return { kind: 'hers', ...brings, lowest: lowest(city) }
+  const farm = beltOn(day)
+  if (farm) return { kind: 'belt', quarter: farm }
   const door = city.projects.find(one => one.step === 'door')
   if (door) return { kind: 'door', project: door }
   const a = (day + Math.abs(seed)) % QUARTERS.length, b = (a + 1 + ((day * 7 + Math.abs(seed)) % (QUARTERS.length - 1))) % QUARTERS.length
@@ -143,6 +159,8 @@ const lowest = (city: City): Quarter => [...QUARTERS].sort((a, b) => city.standi
 /** Your answer to the day's matter. Either answer is a good one, and moves a project on or pleases a quarter. */
 export function answer(city: City, matter: Matter, choice: 0 | 1, day: number, kind?: Kind): City {
   if (matter.kind === 'small') return raise(city, matter.quarters[choice], CITY.standing.desk)
+  // Kept as it stands, nothing changes; given what they ask, the quarter's glad and its cart brings two this season.
+  if (matter.kind === 'belt') return choice === 0 ? city : raise({ ...city, belt: { ...city.belt, [matter.quarter]: seasonOf(day) } }, matter.quarter, BELT.standing)
   if (matter.kind === 'door') {
     const projects = city.projects.map(one => (one.id === matter.project.id ? { ...one, step: 'vote' as const, since: day, choice } : one))
     return raise({ ...city, projects }, matter.project.quarter, CITY.standing.door)

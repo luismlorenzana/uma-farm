@@ -2,7 +2,7 @@
 // game, the well brings you back to the street you were on.
 import * as rpg from '@farm/rules/battle'
 import type { RoadState } from '@farm/rules/road'
-import { cartsOn, type Good } from '@farm/rules/world'
+import { givenOn, goodsOn, type City, type Good } from '@farm/rules/world'
 import { fill, hasPlayed, type StoryState } from '@luismlorenzana/uma-engine'
 import { Picture, useGame } from '@luismlorenzana/uma-engine/react'
 import type { LifeState } from '@luismlorenzana/uma-life'
@@ -53,7 +53,9 @@ function Down({ night }: { night: rpg.Night }) {
     },
   }, [read, mine, settings.still, sound, send, session, go, pictures])
   const talk = useCallback<Talk>((street) => (read?.party === undefined ? Promise.resolve([]) : lampTalk(library, read.party, five, (id) => hasPlayed(story, id), street)), [library, read, story, key])  // eslint-disable-line react-hooks/exhaustive-deps -- the five, not the array
-  const goods = useMemo(() => (life ? Object.values(cartsOn(life.seed, life.day)) : []), [life?.seed, life?.day])  // eslint-disable-line react-hooks/exhaustive-deps -- today's carts
+  // This morning's carts, with a second good from each farm whose crew was given what they asked (docs/city.md).
+  const given = life ? givenOn((life as LifeState & { city?: City }).city, life.day).join() : ''
+  const goods = useMemo(() => (life ? goodsOn(life.seed, life.day, givenOn((life as LifeState & { city?: City }).city, life.day)) : []), [life?.seed, life?.day, given])  // eslint-disable-line react-hooks/exhaustive-deps -- today's carts
   // Everybody whose party chat you've had could come down instead (docs/night.md, "The night's extras").
   const [choices, setChoices] = useState<{ id: string; name: string }[]>([])
   useEffect(() => {
