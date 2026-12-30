@@ -1,8 +1,9 @@
 // docs/life.md. The day and its overlays share Life's one clock.
 import { useGame } from '@luismlorenzana/uma-engine/react'
-import { datesWith, mayTake, placeOf, TUNINGS, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
+import { placeOf, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { useState } from 'react'
 import { matterFor, streetSign, WORKS } from './projects'
+import { earlyDates, startEarly } from './early'
 import './town.css'
 
 export function Desk({ life }: { life: LifeState }) {
@@ -30,14 +31,15 @@ export function Desk({ life }: { life: LifeState }) {
 /** On her shift, a date can start right where you found her. A day off takes the same two parts. */
 export function LongDate({ life, her }: { life: LifeState; her: string }) {
   const { send, go, place } = useGame()
-  if (life.part !== 'second' || life.visitsLeft !== TUNINGS.farm.visits || life.fair || !mayTake(life, her, 'date')) return null
+  const options = earlyDates(life, her)
+  const first = options[0]
+  if (!first) return null
   const where = placeOf(life, 'farm', her)
-  const work = where.doing === 'work', options = datesWith(life, 'farm', her, 7)
-  const date = (work && options.find((d) => d.kind === 'hands')) || options[0]
-  if (!date || life.visited.includes(her) || life.plans.some((plan) => plan.day === life.day && plan.heroine !== her)) return null
+  const work = where.doing === 'work'
+  const date = (work && options.find((d) => d.kind === 'hands')) || first
   const begin = () => {
-    const command: LifeCommand = { type: 'life/evening', as: 'date', with: [her], date: date.n, early: true }
-    if (send(command).ok) go('home')
+    const command = startEarly(life, her, date.n)
+    if (command && send(command).ok) go('home')
   }
   return <button type="button" className="ue-button fm-shift" onClick={begin}>
     {work ? 'Work date' : 'Start early'} · {place(where.spot)?.name ?? 'Here'}

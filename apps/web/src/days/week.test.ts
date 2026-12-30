@@ -1,7 +1,8 @@
 // docs/life.md. Play a week through the shipped Life command handlers with an invented cast.
 import type { World } from '@luismlorenzana/uma-engine'
-import { calendarOf, DATE_KINDS, datesWith, festivalOn, keepCalendar, MAPS, placeOf, STRANGER, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
+import { calendarOf, dateOf, DATE_KINDS, datesWith, festivalOn, keepCalendar, MAPS, placeOf, STRANGER, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { describe, expect, it } from 'vitest'
+import { earlyDates, startEarly } from './early'
 import { farmLife, matterFor, streetSign, WORKS } from './projects'
 
 const world = { game: 'farm', random: () => () => .32, read: () => undefined } as unknown as World
@@ -96,6 +97,28 @@ describe('the Farm week', () => {
       }
       expect(state.day).toBe(8)
     } finally { keepCalendar('farm', plain) }
+  })
+  it('keeps distinct early activities across reload and refuses stale choices', () => {
+    const day = play(start(), turn)
+    const offers = [
+      { n: 9, kind: 'walk' as const, dateLook: 'night-out' },
+      { n: 2, kind: 'walk' as const, dateLook: 'day-out' },
+      { n: 4, kind: 'walk' as const, seasons: [(dateOf('farm', day.day).season + 1) % 4] },
+    ]
+    const life = { ...day, cast: { ...day.cast, one: { ...day.cast.one!, dates: offers } } }
+    expect(earlyDates(life, 'one').map(d => d.n).sort()).toEqual([2, 9])
+    expect(startEarly(life, 'one', 4)).toBeUndefined()
+    expect(startEarly({ ...life, visited: ['one'] }, 'one', 2)).toBeUndefined()
+    expect(startEarly({ ...life, visitsLeft: 0 }, 'one', 2)).toBeUndefined()
+    expect(startEarly({ ...life, cast: day.cast }, 'one', 9)).toBeUndefined()
+    const prior = play(day, startEarly(day, 'one', 1)!)
+    expect(JSON.parse(JSON.stringify(prior)).evening.date).toBe(1)
+    for (const offer of offers.slice(0, 2)) {
+      const saved: LifeState = JSON.parse(JSON.stringify(play(life, startEarly(life, 'one', offer.n)!)))
+      expect(saved.evening?.date).toBe(offer.n)
+      expect(saved.cast.one?.dates?.find(d => d.n === saved.evening?.date)).toMatchObject({ dateLook: offer.dateLook })
+      expect(earlyDates(saved, 'one')).toEqual([])
+    }
   })
   it('offers each kind in season and honours either answer', () => {
     const day = play(start(), turn)
