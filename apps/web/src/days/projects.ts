@@ -1,8 +1,10 @@
 // docs/life.md and docs/city.md. The desk's answer and the city it changes are one command: Life's once-a-day check, then the
 // city's own step, with no second write and no bond points. Old saves start with no city, and get one at their next turn.
-import { refuse, type Module } from '@luismlorenzana/uma-engine'
-import { festivalOn, life, MAPS, nextWith, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
-import { answer, council, cut, isCouncilDay, isQuarter, matterOn, QUARTERS, refill, signIn, startCity, whoBrings, type City, type Matter, type Quarter } from '@farm/rules/world'
+import { refuse, type Module, type StoryState } from '@luismlorenzana/uma-engine'
+import { festivalOn, life, MAPS, MOMENTS_KEPT, moodOf, nextWith, skyOf, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
+import { answer, council, cut, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, signIn, startCity, whoBrings, type City, type Matter, type Quarter } from '@farm/rules/world'
+import { contestOn, playContest, spiritsOf, type Contest, type Result } from '@farm/rules/contest'
+import type { Part } from '@farm/rules/battle'
 
 /** The game's own words for each quarter's three public works, until the pack names them (`works/<quarter>/<n>`): the work, and
  * its two ways. The first rank is what the desk asked before there were ranks. */
@@ -25,9 +27,13 @@ export type Book = { type: 'life/book'; her: string; when: Booking }
 export type Ribbon = { type: 'life/ribbon'; project: string }
 /** Hears the council's vote today, leaning on one seat for one line if you choose (docs/city.md, "The council"). */
 export type Sit = { type: 'life/council'; lean?: { seat: Quarter; project: string } }
+/** Your team's festival contest (docs/contests.md): who takes each event, by her part from the pack's sheet, and where you cheer. */
+export type Enter = { type: 'life/contest'; seats: { who: string; part: Part }[]; cheer: number[] }
+/** What a festival's contest came to, kept for the day so the prize is given once. */
+export interface Entered { festival: string; won: boolean; wins: number; with: string[] }
 /** The city, and the day's matter fixed when the day began, so the same file stays on the desk all day. */
 export type CityToday = City & { deskOn?: { day: number; matter: Matter } }
-export type Town = LifeState & { weddings?: Record<string, Booking>; sites?: Partial<Record<Quarter, Site>>; city?: CityToday }
+export type Town = LifeState & { weddings?: Record<string, Booking>; sites?: Partial<Record<Quarter, Site>>; city?: CityToday; contests?: Record<number, Entered> }
 
 /** The city as it stands, for a save that hasn't had a turn since there was one. */
 export const cityOf = (state: Pick<Town, 'city' | 'day'>): CityToday => state.city ?? refill(startCity(), state.day)
@@ -59,6 +65,18 @@ export function freeDay(state: Town, day: number, her: string) {
     !Object.entries(state.weddings ?? {}).some(([id, plan]) => id !== her && plan.day === day)
 }
 
+/** Life's stall the contest stands in for, as the friendly throw's contest always has. */
+export const CONTEST_STALL = 3
+/** Today's festival contest, when there is one for you (docs/contests.md, "When and who"): a festival but the winter one, at its
+ * first stop, with five of one team whose party chat you've had, and not played yet. */
+export function contestToday(state: Town, story: StoryState | undefined): Contest | undefined {
+  const fair = state.fair, festival = festivalOn('farm', state.day, state.days), party = fair?.with[0] && state.cast[fair.with[0]]?.party
+  if (!fair || !festival || festival.season === 3 || fair.stops.length || fair.with.length !== 5 || party === undefined || state.contests?.[state.day]) return undefined
+  if (!story?.played.some(one => one.scene.startsWith(`party/${party}/chat`))) return undefined
+  return contestOn(festival.id, state.day, state.seed, Math.floor((state.day - 1) / 120))
+}
+export type { Result }
+
 /** A new day for the city: a council day you didn't open sits without you at its end, and the desk's matter is settled for the
  * day just begun. `before` is the day that's ending. */
 function newDay(state: Town, before: Town): CityToday {
@@ -66,7 +84,7 @@ function newDay(state: Town, before: Town): CityToday {
   return { ...city, deskOn: { day: state.day, matter: matterOn(city, state.day, state.seed, brings(state, city)) } }
 }
 
-export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit> = {
+export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter> = {
   ...life,
   apply(state: Town, command, world) {
     if (command.type === 'life/book') {
@@ -82,6 +100,17 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit> = {
       const after = cut(cityOf(state), command.project, state.day)
       if (typeof after === 'string') return refuse(after)
       return { state: { ...state, city: { ...cityOf(state), ...after } } }
+    }
+    if (command.type === 'life/contest') {
+      const contest = contestToday(state, world.read<StoryState>('story')) ?? refuse('There\'s no contest for you today.')
+      const result = playContest(contest, command.seats.map(one => ({ ...one, spirits: spiritsOf(moodOf(skyOf(state, 'farm'), one.who, state.day)) })), command.cheer, levels(state.city).cheer)
+      if (typeof result === 'string') return refuse(result)
+      if (command.seats.some(one => !state.fair!.with.includes(one.who))) return refuse('Everybody takes one event.')
+      // It's the festival's contest stop, and the five each have a moment of it for Life to talk about.
+      const stopped = life.apply(state, { type: 'life/stop', stall: CONTEST_STALL }, world).state as Town, city = cityOf(state)
+      const glad = result.won ? { ...city, standing: Object.fromEntries(QUARTERS.map(one => [one, Math.min(10, city.standing[one] + 1)])) as City['standing'] } : city
+      return { state: { ...stopped, city: glad, contests: { ...state.contests, [state.day]: { festival: contest.festival, won: result.won, wins: result.wins, with: [...state.fair!.with] } },
+        toTalkAbout: [...stopped.toTalkAbout, ...state.fair!.with.map(by => ({ kind: result.won ? 'contest-won' : 'contest', by }))].slice(-MOMENTS_KEPT) } }
     }
     if (command.type === 'life/council') {
       const city = cityOf(state)

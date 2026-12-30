@@ -55,3 +55,14 @@
 .fm-council li { display: grid; grid-template-columns: 1fr auto; gap: .3em .6em; align-items: center; }
 .fm-lean { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .3em; }
 .fm-council button { min-height: 44px; }
+
+/* The festival contest (docs/contests.md): five events down the left, the five beside them. */
+.fm-contest article { max-width: 92%; width: 92%; grid-template-columns: 1fr minmax(9em, 30%); text-align: start; }
+.fm-contest h2, .fm-contest > article > p, .fm-contest [role=status], .fm-contest [data-main] { grid-column: 1 / -1; margin: 0; }
+.fm-events { list-style: none; margin: 0; padding: 0; display: grid; gap: .3em; }
+.fm-events li { display: grid; grid-template-columns: minmax(7em, 1fr) minmax(8em, 1.4fr) auto; gap: .5em; align-items: center; }
+.fm-events li[data-won=true] { outline: 2px solid var(--ue-accent, #3a7); }
+.fm-event { display: grid; } .fm-event small, .fm-events button small, .fm-five small { display: block; opacity: .8; }
+.fm-events button { min-height: 44px; text-align: start; }
+.fm-five { list-style: none; margin: 0; padding: 0; display: grid; gap: .3em; align-content: start; }
+.fm-score { white-space: nowrap; }

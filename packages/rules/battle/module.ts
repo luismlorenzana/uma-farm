@@ -17,7 +17,7 @@ import type { Lost } from './streets'
 /** A lost thing you brought home, who carried it, and the day it came up (docs/night.md, "Lost things, and the Lost"). */
 export interface Carrying { id: Lost; by: string; day: number }
 /** What the rules need to know about the day above, from Life: which day it is, and the save's seed for the carts. */
-export interface Today { day: number; seed: number; /** What the city's finished projects give (docs/city.md). */ boons?: Boons }
+export interface Today { day: number; seed: number; /** What the city's finished projects give (docs/city.md). */ boons?: Boons; /** Today's festival contest was won (docs/contests.md). */ contestWon?: boolean }
 /** Days between keepsakes at your bench: a week, less what the city's workshops give (docs/city.md, "Bench"). */
 export const benchDays = (today?: Pick<Today, 'boons'>): number => N.make - (today?.boons?.bench ?? 0)
 
@@ -61,6 +61,8 @@ export interface RpgState {
   /** The day the café last packed supper, and the day you last made a keepsake at your workbench. */
   packed?: number
   madeOn?: number
+  /** The days a festival contest's prize was given: the next keepsake, made at once (docs/contests.md). */
+  prizes?: number[]
   /** How hard, and whether easy fights rush themselves. Chosen before you go down, or at a lamp. */
   setting?: { difficulty?: Difficulty; rush?: boolean }
   /** How many of each city's mirror's coven women you've freed by night: each stays freed (docs/foes.md, "Who meets whom"). */
@@ -99,6 +101,8 @@ export type RpgCommand =
   | { type: 'rpg/pack' }
   /** By day, at your workbench: the next keepsake you haven't got, once a week. */
   | { type: 'rpg/make' }
+  /** A won contest's prize: the next keepsake, with no week's wait. Once a festival day. */
+  | { type: 'rpg/prize' }
   | NightCommand
 
 export const startRpg = (): RpgState => ({ won: {}, glass: [] })
@@ -253,6 +257,14 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       home()
       if (state.packed !== undefined && (!today || state.packed === today.day)) return refuse('Supper\'s packed already.')
       return { ...state, packed: today?.day ?? 0 }
+    case 'rpg/prize': {
+      home()
+      if (!today?.contestWon) return refuse('There\'s no prize today.')
+      if (state.prizes?.includes(today.day)) return refuse('You\'ve had today\'s prize.')
+      const made = nextKeepsake(state)
+      if (!made) return refuse('You\'ve all twelve already.')
+      return { ...state, keepsakes: [...(state.keepsakes ?? []), made], prizes: [...(state.prizes ?? []), today.day] }
+    }
     case 'rpg/make': {
       home()
       if (today && state.madeOn !== undefined && today.day - state.madeOn < benchDays(today)) return refuse('Your bench needs a week between them.')
@@ -309,7 +321,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
   version: 1,
   start: startRpg,
   apply(state, command, world) {
-    const life = world.read<Partial<Today> & { city?: City }>('life'), today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...(life.city && { boons: boonsOf(levels(life.city)) }) } : undefined
+    const life = world.read<Partial<Today> & { city?: City; contests?: Record<number, { won: boolean }> }>('life'), today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...(life.city && { boons: boonsOf(levels(life.city)) }), ...(life.contests?.[life.day]?.won && { contestWon: true }) } : undefined
     const next = playRpg(state, known(command, world), today), report = told(state, command), events: GameEvent[] = report ? [{ type: 'battle/done', report }] : []
     return { state: next, events }
   },

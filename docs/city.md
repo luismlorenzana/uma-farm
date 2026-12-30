@@ -105,7 +105,7 @@ gives a level of its own. A level past the third still puts up its sign and adds
 | **Ways** | 1 · 2 · 3 of the home crossing's streets start each night with their side door found | None | HR29: a gate or a footbridge reopened by day, a shortcut by night |
 | **Bench** | A keepsake every 6 · 5 · 4 days | 7 (`NUMBERS.make`) | Keepsakes (HR26) |
 | **Camp** | Camp at 2 · 3 lamps a night, one camp a lamp · and each camp gives the lantern 10 Light | 1 | Camp ([the night](night.md#camp)) |
-| **Cheer** | +1 · +2 · +3 to your team in each event of a festival contest | None | [The festival contests](contests.md) |
+| **Cheer** | Your cheer at a festival contest is 3 · 4 · and you have a second one of 1 | A cheer of 2 | [The festival contests](contests.md) |
 
 **Each quarter's public works,** by rank, give one of two effects, as you choose at the desk:
 

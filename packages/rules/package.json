@@ -8,7 +8,8 @@
   "exports": {
     "./battle": "./battle/index.ts",
     "./road": "./road/index.ts",
-    "./world": "./world/index.ts"
+    "./world": "./world/index.ts",
+    "./contest": "./contest/index.ts"
   },
   "scripts": {
     "lint": "tsc --noEmit",
