@@ -248,6 +248,16 @@ describe('what the city\'s projects give the night (docs/city.md)', () => {
     const two = applyNight({ ...night1, street: 1, lamps: [...night1.lamps, 1], light: { ...night1.light, now: 60 } }, { type: 'rpg/camp', who: 'gale', good: carts[1]! })
     expect(campsOf(two)).toHaveLength(2); expect(two.light.now).toBe(70)
   })
+  it('gives a won contest\'s prize once, the next keepsake with no wait, and nothing on any other day (docs/contests.md)', () => {
+    const won: Module<Day & { contests: Record<number, { won: boolean }> }, { type: 'life/turn' }> = { id: 'life', version: 1, start: () => ({ day: 1, seed: 7, city, contests: { 1: { won: true } } }), apply: state => ({ state: { ...state, day: state.day + 1 } }), bond: (_, her) => bond(her, 0) }
+    const rules = createRules('farm', [story, won, rpg]), begun = rules.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0006', seed: 1, at: 0 })
+    const send = (now: typeof begun, ...commands: (RpgCommand | { type: 'life/turn' })[]) => commands.reduce((before, command) => rules.send(before, command as never, 1), now)
+    const made = send(begun, { type: 'rpg/make' }, { type: 'rpg/prize' })
+    expect((made.state.rpg as RpgState)).toMatchObject({ keepsakes: ['quick', 'gift'], prizes: [1], madeOn: 1 })
+    expect(() => send(made, { type: 'rpg/prize' })).toThrow('today\'s prize')
+    expect(() => send(made, turn, { type: 'rpg/prize' })).toThrow('no prize today')
+    expect(() => send(fresh(), { type: 'rpg/prize' })).toThrow('no prize today')
+  })
   it('makes keepsakes sooner at the bench', () => {
     expect(benchDays({ boons: boonsOf(levels(city)) })).toBe(NUMBERS.make - 3)
     const made = run(fresh(), { type: 'rpg/make' })

@@ -2,7 +2,7 @@
 import { partyPiece, type Library, type Party, type StoryState } from '@luismlorenzana/uma-engine'
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import { knowsHer, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
-import { useEffect, useRef, useState, type ComponentType } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 'react'
 import { continueOpening, firstStop, nextPart, together } from './chapters'
 import './chapters.css'
 import { readyFor } from './days/House'
@@ -11,7 +11,10 @@ import type { RpgState } from '@farm/rules/battle'
 import type { RoadState } from '@farm/rules/road'
 import { waiting } from './night/team'
 import { isCouncilDay, waiting as lines } from '@farm/rules/world'
-import { cityOf, type Town } from './days/projects'
+import { cityOf, contestToday, type Town } from './days/projects'
+
+/** The festival contest loads only when there's one to play (docs/contests.md). */
+const Contest = lazy(() => import('./days/Contest'))
 import { WORDS as NIGHT } from './night/words'
 
 type Start = { scene: string; heroine: string }
@@ -147,7 +150,7 @@ export function Day({ Home }: { Home: ComponentType }) {
   if (home && save && story && !story.run && story !== checked) return <div className="ue-wait" role="status"><i /></div>
   if (life && !story?.run && !life.morning) {
     if (path === 'life/desk' && life.part !== 'evening' && !life.fair) return <Desk life={life} />
-    if (home && life.fair && !life.fair.stops.length) return <Throw life={life} />
+    if (home && life.fair && !life.fair.stops.length) return contestToday(life as Town, story) ? <Suspense fallback={<div className="ue-wait" role="status"><i /></div>}><Contest life={life as Town} /></Suspense> : <Throw life={life} />
   }
   // Until the first visit there is nobody to pin. Give the empty week a way into today's walk.
   const meet = path === 'life/calendar' && life?.first && !life.bonds[life.first]?.tier && !life.evening && !life.fair

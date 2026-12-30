@@ -1,13 +1,13 @@
 # The festival contests
 
-> **Status: 30 December 2026. Planned for M4** ([the pillars, reviewed](pillars.md)), in
-> [#371](https://github.com/luismlorenzana/uma-farm/issues/371), which sets its numbers here in the same pull request as its
-> code. The Farm's bigger mode has two halves (the canon's `games/farm/index.md`, "Four pillars"): [a city's op](op.md), built,
-> and the festival contests, which this page makes. From the canon's `pages/duality.md` ("Festivals": a whole day, with one
-> woman, her five or alone, and dusk together), `games/farm/hub.md` (the year's festivals), `games/farm/power.md` (her part comes
-> from who she is; no Bloom in daylight) and `pages/combat.md` ("Keep them apart"). Where this page and the canon differ, the
-> canon wins. **Built today:** a festival day is Life's: seven stalls and a dusk, with a friendly hoop toss at the first stall where
-> any score takes the same stop ([the day](life.md#days-out), `Throw` in `apps/web/src/days/Town.tsx`).
+> **Status: 30 December 2026. Built** in [#371](https://github.com/luismlorenzana/uma-farm/issues/371), from
+> [the pillars, reviewed](pillars.md): the rules in `packages/rules/contest`, the save in `apps/web/src/days/projects.ts`
+> (`life/contest`) and the rpg module (`rpg/prize`), and the screen in `apps/web/src/days/Contest.tsx`. The Farm's bigger mode has
+> two halves (the canon's `games/farm/index.md`, "Four pillars"): [a city's op](op.md), and the festival contests. From the canon's
+> `pages/duality.md` ("Festivals": a whole day, with one woman, her five or alone, and dusk together), `games/farm/hub.md` (the
+> year's festivals), `games/farm/power.md` (her part comes from who she is; no Bloom in daylight) and `pages/combat.md` ("Keep them
+> apart"). Where this page and the canon differ, the canon wins. A festival day is otherwise Life's: seven stalls and a dusk. With
+> one woman, or alone, or with a team before its party chat, the first stall is the friendly hoop toss it always was.
 
 ## The short answer
 
@@ -31,16 +31,17 @@
 
 | | |
 |---|---|
-| **Its lean** | One of the five parts (`games/farm/power.md`, "Her part in a fight"): **Striker** strength, **Guard** holding on, **Blaster** aim, **Support** keeping someone going, **Trickster** misdirection. Each festival puts the five in its own order, the pack's `fair/<id>/contest`, and until it has one, an order dealt from the festival's id |
-| **Your score** | 2, and 2 more if her part is the event's lean, and the hand-off, and the cheer |
+| **Its lean** | One of the five parts (`games/farm/power.md`, "Her part in a fight"), said by day as a knack: **strength** (Striker), **holding on** (Guard), **aim** (Blaster), **keeping going** (Support), **misdirection** (Trickster). Every team has all five, so the dealt order has **one knack twice and one not at all**: where your matches go is the choice. It's dealt from the festival, its day and the save |
+| **Your score** | 2, and 2 more if her knack is the event's, and her day, and the hand-off, and the cheer |
 | **Her day** | Life's mood for her today: fired-up or sunny, 1 more; worn out, 1 less (`pages/duality.md`, her mood). It's read from how she's behaving, as on her page, plainer the better you know her |
 | **The hand-off** | 1 more for each event your team has won in a row just before this one, up to 3. Passing the light is the Farm's signature (`pages/combat.md`), and the hand-off is its daylight rhyme: no colour, no Bloom, just the five handing on a good run |
-| **The cheer** | The city's projects' cheer, 1 to 3 in every event ([running the city](city.md#what-a-finished-project-changes)), and once a contest your own: 2 more on one event, chosen before it starts. You open the festival and judge nothing; the cheer is from the crowd and you |
+| **The cheer** | Once a contest, your own: 2 more on one event, chosen before it starts. The city's projects make it louder: 3 and 4 at their first two levels, and at the third you have a second, quieter cheer of 1 ([running the city](city.md#what-a-finished-project-changes)). You open the festival and judge nothing; the cheer is from the crowd and you |
 | **The other side's score** | Each club's score for the event, dealt from 2 to 6. You see the better of the two before you choose, as a forecast: nothing's hidden and nothing's rolled after you choose |
 | **Who wins it** | Your score beats the better club's. A tie wins nothing, and breaks the run |
 
-**You choose the five events' order of women before the first,** everybody once, and change your mind freely until the first
-event starts. Then it plays out, an event a beat, with each woman's part, her score and theirs, and the hand-off as it builds.
+**You seat the five before the first event,** everybody once: the screen starts with each event's knack matched where it can be,
+and you tap one of the five, then an event, to swap. Then **Start** plays it out, with each woman's score and theirs, a tick for
+each event won, and the hand-off as it builds. A city's cheer, a mood and the forecast are all on the screen before you start.
 
 ## Winning and losing
 
@@ -48,7 +49,7 @@ event starts. Then it plays out, an event a beat, with each woman's part, her sc
 |---|---|
 | **Three events or more** | The contest's yours. The prize is a keepsake: the next one you haven't got, made at once, as the workbench makes it, with no week's wait (the battle spec, HR26). With all twelve, the prize is the ribbon and the glory. Every quarter's standing goes up 1 ([standing](city.md#standing)) |
 | **Fewer** | Everyone gets a ribbon. Nothing's lost, and the day goes on to dusk (`pages/combat.md`: losing never takes anything) |
-| **Either way** | Each of the five hears it as a moment (`contest`, by her), with the festival's other moments, for Life to talk about over breakfast |
+| **Either way** | Each of the five has a moment of it (`contest-won` or `contest`, by her), for Life to talk about over breakfast. The contest is the festival's contest stall, so two stalls are left before dusk |
 
 - **It costs no Spark.** It isn't a fight, so no bar drains (`pages/duality.md`, the romance bar).
 - **It fills no bond beyond the festival's own.** Life gives the day what a festival gives, win or lose.
@@ -56,15 +57,18 @@ event starts. Then it plays out, an event a beat, with each woman's part, her sc
 
 ## How hard it is
 
-The model's starting numbers, for the packet's simulator to check and set:
+600 contests for each kind of player, every one a different festival day with its five in mixed moods
+(`packages/rules/contest/contest.test.ts`, which fails if these drift):
 
-| A careful player, with… | Wins the contest |
+| Who | Wins the contest |
 |---|---|
-| **A fresh team, choosing by part only** | About half |
-| **Choosing by part, mood and the forecast, and saving the run for the hardest event** | About two in three |
-| **The same, with the city's cheer at its third level** | About nine in ten |
+| **Seats each event's knack where it can, cheers the first, and reads nothing else** | 38% |
+| **Plans: every seating and every cheer, with the forecast and the moods** | 65% |
+| **The same, with the city's cheer at its first level** | 70% |
+| **At its second level** | 73% |
+| **At its third, with a second cheer** | 90% |
 
-The clubs grow a point stronger each year after the first, so the cheer keeps mattering.
+The clubs grow a point stronger each year after the first, so the city's cheer keeps mattering.
 
 ## Kept apart
 
@@ -78,9 +82,11 @@ story's (`fair/<id>/contest/<n>`, a `lane:story` piece), and until it's written,
 
 ## Cheap to change
 
-| To change | Where, once it's built |
+| To change | Where |
 |---|---|
-| An event's base, the lean's bonus and the mood's | `CONTEST.score` in `packages/rules` |
+| How many events, and how many win it | `CONTEST.events`, `CONTEST.wins` in `packages/rules/contest/index.ts` |
+| An event's base, the knack's bonus and the mood's | `CONTEST.score` |
 | The hand-off's step and its most | `CONTEST.handoff` |
-| Your cheer, and the clubs' range and yearly step | `CONTEST.cheer`, `CONTEST.clubs` |
-| How many events win it | `CONTEST.wins` |
+| Your cheer, and the second one | `CONTEST.cheer`, `CONTEST.second`, and how the city's levels add up in `cheersOf` |
+| The clubs' range and yearly step | `CONTEST.clubs` |
+| Which festivals have one, and the stall it stands in for | `contestToday` and `CONTEST_STALL` in `apps/web/src/days/projects.ts` |
