@@ -5,7 +5,7 @@ import { hasPlayed, isDone, partyPiece, type Chapter, type Library, type Party, 
 /** A city's arc, in its order (uma-canon `games/farm/homes.md`, "A city's arc"). */
 export const ARC = ['arrive', 'street-1', 'street-2', 'op', 'base'] as const
 export type ArcChapter = (typeof ARC)[number]
-export interface Step { id: string; chapter: ArcChapter | 'evening'; data: Chapter; done: boolean; open: boolean; next?: string; party?: number }
+export interface Step { id: string; chapter: ArcChapter | 'evening' | 'node'; data: Chapter; done: boolean; open: boolean; next?: string; party?: number }
 
 /** The cities the story goes to, from its own chapters (`home/<city>/…`), in the order the station's platforms take them. */
 export async function citiesOf(library: Library): Promise<string[]> {
@@ -69,6 +69,13 @@ export async function arcOf(library: Library, story: StoryState | undefined, cit
     if (!data) continue
     const next = nextOf(data, story)
     steps.push({ id, chapter: 'evening', data, done: await isDone(library, story, id), open: true, party: party.number, ...(next && { next }) })
+  }
+  // Act IV's node, the two who rule the dark here (docs/night.md, "A city's arc"): open once everything in its `after` is done, the
+  // city's pair's homecoming in the golden campaign.
+  const nodeId = `home/${city}/node`, node = (await library.find(nodeId, 'chapter').catch(() => undefined))?.data
+  if (node && base?.done) {
+    const next = nextOf(node, story), open = (await Promise.all(node.after.map((id) => isDone(library, story, id)))).every(Boolean)
+    steps.push({ id: nodeId, chapter: 'node', data: node, done: await isDone(library, story, nodeId), open, ...(next && { next }) })
   }
   return steps
 }

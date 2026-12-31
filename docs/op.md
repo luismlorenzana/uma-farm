@@ -106,6 +106,13 @@ front could too.
 stepping in on a won or a lost wave, with the way through open again; the lantern carried back after the last; and a careful player
 who holds the second front first still winning at least eight ops in twelve with three teams.
 
+## After the op: the city's node
+
+> **Built** in [#433](https://github.com/luismlorenzana/uma-farm/issues/433). A city's op frees its mirror's Herald; Act IV's node is
+> the city's last fight: its two Queens, one after the other (the battle spec's IV, `meetingsOf`), in the city's own mirror, on its
+> trip once the city's pair is home ([the night](night.md#a-citys-arc)). It's fought by the chapter's five on one front: the two
+> fronts are the op's and a pair's stronghold's ([after a city's base](story.md#after-a-citys-base)).
+
 ## Cheap to change
 
 | To change | Where |

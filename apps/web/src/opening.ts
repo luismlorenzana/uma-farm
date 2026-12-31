@@ -89,6 +89,8 @@ function townOf(met: Scene): Piece[] {
     ...fought('pair/1/crossing', 'The other depot', 'story/reveal', members, 3, ['party/1/evening']),
     ...fought('pair/1/free', 'The sheds, all at once', 'pair/1/crossing', members, 3),
     ...chapter('pair/1/homecoming', 'Everybody home', [['scene', [{ narrate: 'Ten of them, and a few guests, and not enough chairs.' }]]], ['pair/1/free'], members, 3),
+    // Act IV: the town's node, the two who rule the dark there, on its trip once the pair's home (docs/night.md, "A city's arc").
+    ...chapter(`${TOWN_ARC}/node`, 'The two at the end of the line', [['fight', [{ narrate: 'Two of them, and they’ve been expecting you.' }, { battle: `${TOWN_ARC}/node/fight` }]], ['end', [{ say: 'her', line: 'Last stop. Everybody off.' }]]], ['pair/1/homecoming'], members, 4),
   ]
 }
 export function openingPieces(): Piece[] {

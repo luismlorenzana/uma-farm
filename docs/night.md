@@ -281,9 +281,14 @@ The arc's order is the canon's (`games/farm/homes.md`). What each chapter is, in
 | **street-1, street-2** | One side of the place, taken back; then the other side | Its scenes in order, and each `@battle` step is **a bout by day** (below), never a fight |
 | **op** | Five Leaders free the place together | Its scenes, and its fights in the Hollow: its objective is [the op on two fronts](op.md) |
 | **base** | It's theirs to look after now | A quiet chapter, then the base's page |
+| **node** (Act IV) | The two who rule the dark in this place | On the trip once everything in its `after` is done, the city's pair's homecoming in the golden campaign ([after a city's base](story.md#after-a-citys-base)). Its fights are in the city's own mirror, its two Queens one after the other as the battle spec's IV splits them, with the foes the chapter names ([#433](https://github.com/luismlorenzana/uma-farm/issues/433)) |
 
-Each opens when the one before it is done. A chapter plays its scenes one after another, and when its last one ends, you're
-back on the trip's screen.
+Each of the first five opens when the one before it is done. A chapter plays its scenes one after another, and when its last
+one ends, you're back on the trip's screen.
+
+**A city freed by its node.** Once its node is done, the city is free for good: on its city's day the market's sign says so
+([running the city](city.md#the-night-and-the-road-come-home)), as well as that its base has a stall. Held by `arc.test.ts`, and
+CI's playthrough takes the train back and plays the invented town's node.
 
 ### A bout by day
 

@@ -5,7 +5,7 @@ import type { Job, Kind } from '@farm/rules/road'
 export const WORDS = {
   trip: { back: 'Back to the station', wait: 'The board says not yet. When one of its teams is home with you, there’ll be a train.', city: 'This city' },
   line: { take: 'Take the train', runs: 'The next train is on the board.' },
-  chapters: { arrive: 'Arriving', 'street-1': 'The first street', 'street-2': 'The second street', op: 'The op', base: 'The base', evening: 'An evening at the base' },
+  chapters: { arrive: 'Arriving', 'street-1': 'The first street', 'street-2': 'The second street', op: 'The op', base: 'The base', evening: 'An evening at the base', node: 'The two who rule here' },
   play: 'Play', again: 'Again', done: 'Done', later: 'Not yet',
   base: { name: 'The base', jobs: 'Fixing it up', open: 'Open for business', done: 'Done' },
   jobs: { weather: 'Keep the weather out', home: 'Make it somewhere to live', business: 'Open its business' } satisfies Record<Job, string>,

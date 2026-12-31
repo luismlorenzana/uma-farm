@@ -23,6 +23,8 @@ interface Ready { five: readonly string[]; parts: rpg.StoryFight[]; cast: Cast; 
   teams?: readonly { name?: string; members: readonly string[] }[] }
 /** A city's op objective: two fronts (docs/op.md). */
 const OP = /^home\/([^/]+)\/op\/objective$/
+/** A city's node: its two Queens, one after the other (the battle spec's IV). */
+const NODE = /^home\/([^/]+)\/node\/[^/]+$/
 /** Who could hold the op's second front: the city's teams you've sat down with, each without whoever's on the first front, the
  * most free first and the pack's order on a tie (docs/op.md, "The second front, held by three teams"). */
 async function secondFronts(library: Library, story: StoryState | undefined, city: string, first: readonly string[]): Promise<{ name?: string; members: string[] }[]> {
@@ -37,7 +39,8 @@ async function readStory(library: Library, encounter: string, heroine: string | 
   // A city's op is fought in its own mirror (docs/night.md, "The regions").
   const city = OP.exec(encounter)?.[1], pair = PAIR_FREE.test(encounter) ? await pairFront(library, five) : undefined
   const teams = city ? await secondFronts(library, story, city, five) : pair?.teams ?? [], second = teams[0]?.members ?? []
-  const where = city ?? pair?.city, region = where ? await mirrorOf(library, where) : undefined
+  // A city's node is fought in its own mirror too (docs/night.md, "A city's arc").
+  const where = city ?? pair?.city ?? NODE.exec(encounter)?.[1], region = where ? await mirrorOf(library, where) : undefined
   const everyone = [...five, ...teams.flatMap((team) => team.members)]
   const foes = encounter.endsWith('/road') ? [] : chapter?.foes ?? [], cast = await readCast(library, everyone, foes)
   const named = foes.flatMap((slot): rpg.Named[] => { const rival = cast.rival(slot); return rival ? [{ slot, ...rival.sheet }] : [] })

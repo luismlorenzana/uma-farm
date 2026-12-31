@@ -29,6 +29,8 @@ export const WORDS = {
   ribbon: (what: string) => `Cut the ribbon · ${what}`,
   /** Somebody the Hollow took is home (docs/night.md, "Lost things, and the Lost"): the game's words until the story's. */
   home: 'Somebody who was lost is home, and the whole street knows',
+  /** A city's day once its node is freed (docs/night.md, "A city's arc"). */
+  cityFree: (city: string) => `${city} is free, and its people are here to say so`,
   /** A freed coven woman on her city's day (docs/foes.md, "Freed"): the game's words until the pack names her. */
   freedHome: (colour: string, herald: boolean) => `Visiting with her city today: the ${colour} coven’s ${herald ? 'Herald' : 'Lieutenant'}, freed, and nobody’s worse for it`,
   colour: 'Bunting’s up, and music from somewhere',
