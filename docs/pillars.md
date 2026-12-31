@@ -1,15 +1,14 @@
 # The four pillars, reviewed
 
-> **Status: 30 December 2026. Round 5** of this game's review ([#437](https://github.com/luismlorenzana/uma-farm/issues/437)),
-> in M4 ([the roadmap's pillars](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md#the-pillars-m4)).
-> Round 4 ([#425](https://github.com/luismlorenzana/uma-farm/issues/425)) found the golden road stopping at a city's base, and its
-> packets are all merged: the reveal and a pair's Act III ([#432](https://github.com/luismlorenzana/uma-farm/issues/432)), a city's
-> node ([#433](https://github.com/luismlorenzana/uma-farm/issues/433)), and the finale and the ending
-> ([#434](https://github.com/luismlorenzana/uma-farm/issues/434)); and the playthrough's night can no longer fail on a roll
-> ([#438](https://github.com/luismlorenzana/uma-farm/pull/438)). This round sets each of the canon's four pillars for the Farm
-> (`games/farm/index.md` in uma-canon, "Four pillars") against **main as built today** and the golden campaign's whole road, and
-> reads every line the docs still leave for later. **The stop is every pillar deep, built and the Farm's own.** Where this page
-> and the canon differ, the canon wins.
+> **Status: 30 December 2026. Round 6: the M4 stop** ([#444](https://github.com/luismlorenzana/uma-farm/issues/444)), in M4
+> ([the roadmap's pillars](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md#the-pillars-m4)).
+> Round 5 ([#437](https://github.com/luismlorenzana/uma-farm/issues/437)) left one canon direction: her project is hers, her work
+> too. Its packet is merged ([#441](https://github.com/luismlorenzana/uma-farm/issues/441), on uma-life 5.11's placement from uma-platform
+> [#500](https://github.com/luismlorenzana/uma-platform/issues/500)). This round sets each of the canon's four pillars for the Farm
+> (`games/farm/index.md` in uma-canon, "Four pillars") against **main as built today**, the golden campaign's whole road, and every
+> line the docs leave for later. **Every pillar reads deep, built and the Farm's own: this is the Farm's M4 stop.** What's left is
+> the story's words, each a `lane:story` issue with no milestone, and the foes' pictures, the art lane's. Where this page and the
+> canon differ, the canon wins.
 
 ## The short answer
 
@@ -17,13 +16,11 @@
 |---|---|---|---|
 | **The fight** | **Deep:** the battle spec's HR1 to HR34, [the foes](foes.md) and [the night](night.md), with numbers, tests and the simulator's odds | All of it, through the golden road: the fight, the coven women, the night with its run and camp, seven regions with the deep, a freed woman coming home, a chapter's lost thing, a pair's stronghold, a city's two Queens and the finale | None |
 | **The bigger mode** | **Deep:** [the op](op.md) and [the contests](contests.md), each with its rules, numbers and odds held by tests | A city's op on two fronts with three teams once its team has played Act I, a pair's stronghold and the finale on two fronts, a city's node, and the festival contests | None |
-| **Bonds** | **Deep:** [bonds in the Farm](life.md#bonds-in-the-farm), one table of every way the Farm touches a bond, its numbers held to the code by `bonds.test.ts` | Life's whole road on the Farm's own Spark table, her project, the wedding, her room and the guest room, the shift, the garden menu, lantern night, the Lost come home, the game's ending, and the shell's true ending | Her work at her own project, with the place's ([#441](https://github.com/luismlorenzana/uma-farm/issues/441)) |
-| **The place you run** | **Deep:** [running the city](city.md), with numbers and year-long simulations | All of it, from a new save, and played by thumb on CI | **Her project is hers, her work too:** she works her own shop and rests from it, which waits on Life placing her there ([#441](https://github.com/luismlorenzana/uma-farm/issues/441), on uma-platform [#500](https://github.com/luismlorenzana/uma-platform/issues/500)) |
+| **Bonds** | **Deep:** [bonds in the Farm](life.md#bonds-in-the-farm), one table of every way the Farm touches a bond, its numbers held to the code by `bonds.test.ts` | Life's whole road on the Farm's own Spark table, her project (worked by her, with a rest day), the wedding, her room and the guest room, the shift, the garden menu, lantern night, the Lost come home, the game's ending, and the shell's true ending | None |
+| **The place you run** | **Deep:** [running the city](city.md), with numbers and year-long simulations | All of it, from a new save, played by thumb on CI: the desk, the council, the city's projects and the women working their own, the house, upkeep, gathering, lantern night, the green belt and the radio | None |
 
-**Ranked across the four,** the golden road is played end to end, and the fight and the bigger mode read deep, built and the
-Farm's own. One canon direction is left, shared by the place and bonds: her project is hers, "her name on the door, her work,
-her say", and today she isn't found working it. It needs a small option in uma-life (uma-platform
-[#500](https://github.com/luismlorenzana/uma-platform/issues/500)); the Farm's packet takes it up the day it's released.
+**Across the four,** every pillar is deep, built and the Farm's own, and the golden road is played end to end. Nothing is left
+to build in M4. The Farm's M4 stops here.
 
 ## How it was checked
 
@@ -39,7 +36,7 @@ her say", and today she isn't found working it. It needs a small option in uma-l
   CI's playthrough on its fixture: the opening, the party chat, Act I from the book, a city's arc and its node on the trip, the
   reveal, a pair's Act III, the finale and the ending from the book; the true ending is the shared shell's.
 - **Every line the docs leave for later:** each "not yet", "until the pack" and "the story's" in `docs/` was read. What's left is
-  the story's words, each a `lane:story` issue, and one mechanic, her work at her own project ([#441](https://github.com/luismlorenzana/uma-farm/issues/441)).
+  the story's words, each a `lane:story` issue with no milestone, and the foes' pictures, the art lane's. No mechanic waits.
 
 ## The fight
 
@@ -63,7 +60,7 @@ fight, only striking never does), the lantern's rank across a campaign, and what
 
 **The gaps, ranked:**
 
-1. **None.** The pack's names for the coven women and the deep's holder are the story's
+1. **None.** The Farm's M4 stop. The pack's names for the coven women and the deep's holder are the story's
    ([#429](https://github.com/luismlorenzana/uma-farm/issues/429)).
 
 ## The bigger mode
@@ -85,7 +82,7 @@ one or two, 83% with all three).
 
 **The gaps, ranked:**
 
-1. **None.**
+1. **None.** The Farm's M4 stop.
 
 ## Bonds
 
@@ -101,14 +98,14 @@ is everything the Farm adds, on one page.
 | **The shift together, the garden menu, lantern night's evening** | [Running the city](city.md#gathering) | `days/projects.ts` | Built and reachable ([#367](https://github.com/luismlorenzana/uma-farm/issues/367), [#407](https://github.com/luismlorenzana/uma-farm/issues/407)) |
 | **The Lost:** a person the Hollow took, brought home | [Bonds in the Farm](life.md#bonds-in-the-farm) | `days/projects.ts` (`lostHome`) | Built and reachable ([#421](https://github.com/luismlorenzana/uma-farm/issues/421)) |
 | **The game's ending, and the true ending** | [The finale, and the ending](story.md#the-finale-and-the-ending) | `road/arc.ts`; the shell's Light page | Built and reachable ([#434](https://github.com/luismlorenzana/uma-farm/issues/434)); the true ending the shared shell offers once every side is lit |
-| **Her work at her own project** | [Running the city](city.md#gathering) | | **Not built:** Life places her at her cast workplace ([#441](https://github.com/luismlorenzana/uma-farm/issues/441), on uma-platform [#500](https://github.com/luismlorenzana/uma-platform/issues/500)) |
+| **Her work at her own project,** and her rest day | [She works her own project](city.md#she-works-her-own-project) | `days/projects.ts` (`placedAtWork`) | Built and reachable ([#441](https://github.com/luismlorenzana/uma-farm/issues/441)) |
 
 **The charts:** what a night spends of her Spark, and what time together fills it by on the Farm's own table beside Life's
 shared one, which the export hands uma-platform for Life's charts.
 
 **The gaps, ranked:**
 
-1. **Her work at her own project,** where a visit finds her ([#441](https://github.com/luismlorenzana/uma-farm/issues/441)).
+1. **None.** The Farm's M4 stop.
 
 ## The place you run
 
@@ -124,7 +121,7 @@ The canon: `games/farm/index.md` ("Four pillars": the mayor's desk, the council,
 | **Upkeep and gathering** | [Running the city](city.md#upkeep-power-lantern-fuel-and-the-budget) | `world/upkeep.ts`, `days/upkeep.ts` | Built and reachable |
 | **Lantern night, the green belt's agreements, the radio's interview** | [Running the city](city.md#lantern-night) | `world/city.ts`, `days/projects.ts`, `Well.tsx`, `Town.tsx`, `Pages.tsx` | Built and reachable ([#407](https://github.com/luismlorenzana/uma-farm/issues/407), [#408](https://github.com/luismlorenzana/uma-farm/issues/408), [#409](https://github.com/luismlorenzana/uma-farm/issues/409)) |
 | **Played as a person plays it** | [Running the city](city.md#how-the-place-is-checked) | CI's playthrough | Built ([#406](https://github.com/luismlorenzana/uma-farm/issues/406)) |
-| **Her project is hers, her work too:** she works her own shop on her work days, and rests on her rest day | [Running the city](city.md#gathering) | `restDay` in the stores | **Half built:** the stores keep her rest day; Life still places her at her cast workplace ([#441](https://github.com/luismlorenzana/uma-farm/issues/441), on uma-platform [#500](https://github.com/luismlorenzana/uma-platform/issues/500)) |
+| **Her project is hers, her work too:** she works her own project on her work days, and rests on her rest day | [She works her own project](city.md#she-works-her-own-project) | `days/projects.ts`, `world/upkeep.ts` (`restDay`, `weekdayOf`) | Built and reachable ([#441](https://github.com/luismlorenzana/uma-farm/issues/441)) |
 
 **The charts:** the city's three stores over a year as somebody plays it (never short, every crew of the green belt given what it
 asks); the projects a season at the desk opens with the council voting (about eight by day 30, all fifteen public works by day
@@ -132,8 +129,7 @@ asks); the projects a season at the desk opens with the council voting (about ei
 
 **The gaps, ranked:**
 
-1. **She works her own project, and rests from it** ([#441](https://github.com/luismlorenzana/uma-farm/issues/441)), once uma-life
-   can place her at a workplace the game names (uma-platform [#500](https://github.com/luismlorenzana/uma-platform/issues/500)).
+1. **None.** The Farm's M4 stop.
 
 ## Does any pillar play like another game's?
 
@@ -146,11 +142,13 @@ asks); the projects a season at the desk opens with the council voting (about ei
 
 ## The packets, in order
 
-Round 5, in M4, labelled `slice:pillars`, with its own `**Pillar:**` line.
+No packets are left for M4: every pillar is deep, built and the Farm's own.
 
-| Order | Packet | Pillar | Size | Needs |
-|---|---|---|---|---|
-| 1 | [#441](https://github.com/luismlorenzana/uma-farm/issues/441): she works her own project, and rests from it | The place you run, bonds | S | uma-platform [#500](https://github.com/luismlorenzana/uma-platform/issues/500) |
+Round 5, merged:
+
+| Packet | Pillar |
+|---|---|
+| [#441](https://github.com/luismlorenzana/uma-farm/issues/441): she works her own project, and rests from it | The place you run, bonds |
 
 Round 4, all merged:
 
