@@ -13,7 +13,7 @@ import { WORDS as W } from './words'
 
 export default function Well() {
   const { library, state, send, go, person } = useGame(), life = state<LifeState>('life'), story = state<StoryState>('story'), mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg()
-  const [teams, setTeams] = useState<Party[]>(), [team, setTeam] = useState<number>(), [line, setLine] = useState<string>(), [going, setGoing] = useState(false), [why, setWhy] = useState<string>(), [from, setFrom] = useState<number>()
+  const [teams, setTeams] = useState<Party[]>(), [team, setTeam] = useState<number>(), [line, setLine] = useState<string>(), [going, setGoing] = useState(false), [why, setWhy] = useState<string>(), [from, setFrom] = useState<number>(), [deep, setDeep] = useState(false)
   useEffect(() => {
     let live = true
     void teamsReady(library, story).then((found) => { if (live) setTeams(found) }, () => { if (live) setTeams([]) })
@@ -28,7 +28,7 @@ export default function Well() {
     setGoing(true); setWhy(undefined)
     try {
       const five = chosen.members.slice(0, 5), cast = await readCast(library, five)
-      const command: rpg.RpgCommand = { type: 'rpg/night', order: { party: [...five], bonds: [], seed: nightSeed(life.seed, life.day), heroes: five.map((id) => rpg.readyFor(mine, id, cast.fighter(id).sheet)) }, ...(from !== undefined && { from }) }, reply = send(command)
+      const command: rpg.RpgCommand = { type: 'rpg/night', order: { party: [...five], bonds: [], seed: nightSeed(life.seed, life.day), heroes: five.map((id) => rpg.readyFor(mine, id, cast.fighter(id).sheet)) }, ...(deep ? { region: 'deep' as const } : from !== undefined && { from }) }, reply = send(command)
       if (!reply.ok) setWhy(reply.reason)
     } catch { setWhy(W.well.failed) }
     setGoing(false)
@@ -59,12 +59,17 @@ export default function Well() {
       {!teams ? <div className="ue-wait" role="status"><i /></div> : shut ? <><p role="status">{shut}</p>{errands}{why && <p role="alert">{why}</p>}</> : <>
         {line && <p className="nw-street-line">{line}</p>}
         {/* Who waits in the square tonight, by her colour, so you can bring the five who answer her (docs/night.md). */}
-        {life && <p className="nw-square" data-coven={square.coven}><i style={{ color: GLASS[square.coven].hue }} aria-hidden>◆</i> {W.well.square(GLASS[square.coven].name, square.rank === 'herald')}</p>}
+        {life && (deep ? (() => { const queen = rpg.holderOf('deep', mine.mirrors?.deep ?? 0)!; return <p className="nw-square" data-coven={queen.coven}><i style={{ color: GLASS[queen.coven].hue }} aria-hidden>◆</i> {W.well.queen(GLASS[queen.coven].name)}</p> })()
+          : <p className="nw-square" data-coven={square.coven}><i style={{ color: GLASS[square.coven].hue }} aria-hidden>◆</i> {W.well.square(GLASS[square.coven].name, square.rank === 'herald')}</p>)}
         {errands}
         {teams.length > 1 && <fieldset className="nw-choose"><legend>{W.well.team}</legend>{teams.map((one) => <button key={one.number} type="button" className="ue-button" aria-pressed={one.number === chosen?.number} onClick={() => setTeam(one.number)}>{one.name ?? one.members.slice(0, 2).map(name).join(', ')}</button>)}</fieldset>}
         {teams.length === 1 && chosen && <p className="nw-five">{chosen.members.slice(0, 5).map(name).join(' · ')}</p>}
         <fieldset className="nw-choose"><legend>{W.well.how}</legend>{(['stroll', 'normal', 'hard'] as const).map((one) => <button key={one} type="button" className="ue-button" data-how={one} aria-pressed={(setting.difficulty ?? 'normal') === one} onClick={() => set({ difficulty: one })}>{W.difficulty[one]}</button>)}</fieldset>
-        {mended.length > 0 && <fieldset className="nw-choose"><legend>{W.day.ride}</legend>
+        {/* The deep opens once every city's mirror is clear (docs/night.md, "The deep"). */}
+        {rpg.deepOpen(mine.mirrors) && <fieldset className="nw-choose"><legend>{W.well.where}</legend>
+          <button type="button" className="ue-button" aria-pressed={!deep} onClick={() => setDeep(false)}>{W.well.crossing}</button>
+          <button type="button" className="ue-button" data-where="deep" aria-pressed={deep} onClick={() => setDeep(true)}>{W.well.deep}</button></fieldset>}
+        {!deep && mended.length > 0 && <fieldset className="nw-choose"><legend>{W.day.ride}</legend>
           <button type="button" className="ue-button" aria-pressed={from === undefined} onClick={() => setFrom(undefined)}>{W.day.well}</button>
           {mended.map((street) => <button key={street} type="button" className="ue-button" data-ride={street} aria-pressed={from === street} onClick={() => setFrom(street)}>{W.day.at(street)}</button>)}</fieldset>}
         {!!Object.keys(mine.downs ?? {}).length && <fieldset className="nw-choose"><legend>{W.well.rush}</legend>{([true, false] as const).map((on) => <button key={String(on)} type="button" className="ue-button" aria-pressed={!!setting.rush === on} onClick={() => set({ rush: on })}>{on ? W.well.on : W.well.off}</button>)}</fieldset>}

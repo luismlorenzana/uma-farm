@@ -111,7 +111,7 @@ what's in them changing from night to night. Every night before this was the hom
 | **A city's mirror** | `flame-radiance` | Flame, Radiance | 29 | Machines, crates, tables, a tram | A chimney | Shade | That city's trip, by night |
 | **A city's mirror** | `shade-frost` | Shade, Frost | 33 | Snowbanks, postboxes, crates, tables, a tram | A stair | Radiance | That city's trip, by night |
 | **A city's mirror** | `gale-thorn` | Gale, Thorn | 37 | Hedges, planters, a stall, tables, a tram | A rotunda | Gale | That city's trip, by night |
-| **The deep** | `deep` | | 41 | Shelves, crates, tables, a postbox, a tram | A bell | Tide | Where the story says (slice 3) |
+| **The deep** | `deep` | | 41 | Shelves, crates, tables, a postbox, a tram | A bell | Tide | From the courtyard well, once every city's mirror is clear ([below](#the-deep)) |
 
 - **What every region has:** three streets, each with two lost things out on their beats, tonight's list's thing lying
   somewhere, a side door, a lamp at the end you can't walk past, and one of the three stops that aren't fights (the shy one,
@@ -137,11 +137,27 @@ what's in them changing from night to night. Every night before this was the hom
 - **Who holds a heart:** in a city's mirror, one of its own two covens' women, the Lieutenants first and the Heralds once its op
   is won, each freed for good ([the foes' page](foes.md#who-meets-whom), [#350](https://github.com/luismlorenzana/uma-farm/issues/350)).
   With them all freed, the heart is clear. The home crossing's keeps the rules' own coven woman, a different coven each night, and
-  the deep a Storm Herald, until the story opens it. Each coven has its
+  the deep a Queen ([below](#the-deep)). Each coven has its
   own half of the mirror's streets ([below](#the-covens-halves)).
 - **Its lost things** are its own kinds, three or four to a region, on the four shapes of street fight
   ([the foes' page](foes.md#the-kinds), [#349](https://github.com/luismlorenzana/uma-farm/issues/349)).
-- **The deep** is built and tested, and nothing opens it yet: the story does, in slice 3.
+- **The deep** opens once every city's mirror is clear ([below](#the-deep)).
+
+### The deep
+
+> **Built** in [#423](https://github.com/luismlorenzana/uma-farm/issues/423), on the golden stand-ins. From the canon's
+> `games/farm/battle.md` (the deep lies under all the mirrors). `deepOpen`, `holderOf` and `CLEAR_MIRRORS` in
+> `packages/rules/battle/regions.ts`; the gate on `rpg/night` in `module.ts`; the way down on the well's page
+> (`apps/web/src/night/Well.tsx`). Held by `night.test.ts` and the campaign simulator (`campaign.test.ts`).
+
+| | The rule |
+|---|---|
+| **When it opens** | Once every city's mirror is clear: all four of its coven women freed, its two Lieutenants and, after its op, its two Heralds. Until then the rules refuse a night there |
+| **The way down** | From the courtyard well, after dark: the well's page offers *Down to: the crossing, or the deep*. No riding to a lamp: the deep is walked from its way in |
+| **A night there** | Its three streets and its heart, at its rank (41), with its own lost things and its own pane, as any region's |
+| **Who holds its heart** | A Queen, in the rules' own plain words, of another coven each time one is freed: every coven in turn, the outer then the inner of each city's mirror. Freed, she leaves a keepsake as any coven woman does, and the save counts her |
+| **Freeing it** | The deep stays open, and the next Queen holds its heart the next night. The game's last chapter is the story's to write; the deep by night is play |
+| **The pace** | The campaign simulator, a careful player one night a day, clears every mirror and goes down into the deep, where the page's region table gives its odds |
 
 ### The covens' halves
 

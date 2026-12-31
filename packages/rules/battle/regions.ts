@@ -186,6 +186,8 @@ const DEEP: Region = {
  * is unnamed until the pack names her (slice 3): her coven and her rank are all she is here. Null where nobody's left to hold it,
  * and undefined in the home crossing's and the deep, which keep the rules' own coven woman. */
 export function holderOf(region: RegionId, freed: number, op = false): Lead | null | undefined {
+  // The deep's heart (docs/night.md, "The deep"): a Queen, of another coven each time one is freed, in the rules' own plain words.
+  if (region === 'deep') return { slot: '', coven: DEEP_COVENS[freed % DEEP_COVENS.length]!, rank: 'queen' }
   const covens = REGIONS[region].covens
   if (!covens) return undefined
   const ranks = op ? (['lieutenant', 'herald'] as const) : (['lieutenant'] as const), all = ranks.flatMap(rank => covens.map(coven => ({ slot: '', coven, rank })))
@@ -194,6 +196,15 @@ export function holderOf(region: RegionId, freed: number, op = false): Lead | nu
 
 export const REGIONS: Readonly<Record<RegionId, Region>> ={ well: WELL, 'storm-steel': STORM_STEEL, 'tide-dream': TIDE_DREAM, 'flame-radiance': FLAME_RADIANCE, 'shade-frost': SHADE_FROST, 'gale-thorn': GALE_THORN, deep: DEEP }
 export const isRegion = (id: unknown): id is RegionId => (REGION_IDS as readonly unknown[]).includes(id)
+/** The five cities' mirrors. */
+export const MIRROR_IDS = REGION_IDS.filter(id => REGIONS[id].covens)
+/** Every coven, the outer then the inner of each city's mirror: who holds the deep's heart, in turn. */
+const DEEP_COVENS = MIRROR_IDS.flatMap(id => REGIONS[id].covens!)
+/** The deep opens from the courtyard well once every city's mirror is clear: all four of its coven women freed, its two
+ * Lieutenants and, after its op, its two Heralds (docs/night.md, "The deep"). */
+/** A save with every city's mirror clear, as the deep needs: for tests and the simulator. */
+export const CLEAR_MIRRORS: Readonly<Record<string, number>> = Object.fromEntries(MIRROR_IDS.map(id => [id, 2 * REGIONS[id].covens!.length]))
+export const deepOpen = (mirrors: Partial<Record<string, number>> | undefined): boolean => MIRROR_IDS.every(id => (mirrors?.[id] ?? 0) >= 2 * REGIONS[id].covens!.length)
 /** The mirror held by a city whose covens include this one. */
 export const mirrorOf = (coven: Element): RegionId | undefined => REGION_IDS.find(id => REGIONS[id].covens?.includes(coven))
 

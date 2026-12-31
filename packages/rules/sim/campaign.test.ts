@@ -4,7 +4,7 @@ import { expect, it } from 'vitest'
 import { FIVE } from './five'
 import { applyRpg, rushes, startRpg, type RpgState } from '../battle/module'
 import { NUMBERS as N } from '../battle/numbers'
-import { REGION_IDS, REGIONS, tonight, type RegionId } from '../battle/regions'
+import { CLEAR_MIRRORS, REGION_IDS, REGIONS, tonight, type RegionId } from '../battle/regions'
 import { campaign } from './campaign'
 
 it('carries one save from the home crossing\'s to the deep, arriving at each region near its rank', () => {
@@ -22,7 +22,7 @@ it('carries one save from the home crossing\'s to the deep, arriving at each reg
 }, 120_000)
 
 it('lets a lantern far above any region free its lost things with a flash, and its fights rush themselves (HR3, HR24)', () => {
-  const down = (region: RegionId, rank: number, more: Partial<RpgState> = {}) => applyRpg({ ...startRpg(), ...more }, { type: 'rpg/night', region, order: { party: FIVE.map(one => one.id), bonds: [], seed: 5, heroes: [...FIVE], rank } })
+  const down = (region: RegionId, rank: number, more: Partial<RpgState> = {}) => applyRpg({ ...startRpg(), ...(region === 'deep' && { mirrors: { ...CLEAR_MIRRORS } }), ...more }, { type: 'rpg/night', region, order: { party: FIVE.map(one => one.id), bonds: [], seed: 5, heroes: [...FIVE], rank } })
   for (const region of REGION_IDS) {
     const above = down(region, REGIONS[region].rank + N.rank.far), level = down(region, REGIONS[region].rank)
     expect(rushes(above), region).toBe(true); expect(rushes(level), region).toBe(false); expect(rushes(down(region, REGIONS[region].rank, { setting: { rush: true } })), region).toBe(true)
