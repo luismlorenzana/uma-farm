@@ -151,7 +151,7 @@ export function step(before: Fight, move: Move): Fight {
     }
     case 'pass':
       fight.chain.count += hero.perks.trusted || friend!.perks.trusted ? N.bonds.trusted : 1; fight.chain.held.push(friend!.id); fight.marked = friend!.id
-      fill(fight, hero, 'pass'); fill(fight, friend!, 'held'); fight.tally.passes++; fight.turn = friend!.id; fight.again = fight.offer = false; fight.tint = null
+      fill(fight, hero, 'pass'); fill(fight, friend!, 'held'); fight.tally.passes++; fight.turn = friend!.id; fight.again = fight.offer = false; fight.tint = fight.heat = null
       friend!.breath = Math.min(friend!.most.breath, friend!.breath + N.pass.breath); tick(hero)
       fight.events.push({ is: 'pass', by: hero.id, to: friend!.id, count: fight.chain.count })
       if (flair(fight, hero, 'lends', friend)) put(fight, hero.id, friend!, 'bright', 1)
@@ -200,12 +200,17 @@ function skill(fight: Fight, hero: Hero, how: Skill, foe: Foe | undefined, frien
   const element = colourNow(fight, hero), up = standing(fight.foes), passed = fight.chain.count > 0
   // A wide pane is everybody's, and weaker for it.
   const wide = !fight.tint && fight.wash ? N.wide : 1, times = full * wide, tint = fight.tint
-  const hit = (one: Foe, much: number, reach = 1) => one.health > 0 && land(fight, hero, one, much * times, how, element, reach)
+  // A Frost woman's glass leaves every foe her hit lands on Slow and Dim (docs/foes.md, "The pane she gives you").
+  const hit = (one: Foe, much: number, reach = 1) => {
+    if (one.health <= 0) return false
+    const down = land(fight, hero, one, much * times, how, element, reach)
+    if (frost && one.health > 0) { put(fight, hero.id, one, 'slow'); put(fight, hero.id, one, 'dim') }
+    return down
+  }
   const storm = tint && cutOf(tint) === 'hers' && element === 'storm', frost = tint && cutOf(tint) === 'hers' && element === 'frost'
   const deep = (one: Foe | undefined) => {
-    // Lightning finds a second foe, and a Frost woman's glass leaves whoever it lands on Slow and Dim.
+    // Lightning finds a second foe.
     if (storm) { const other = standing(fight.foes).find(foe => foe !== one); if (other) land(fight, hero, other, HERS.storm, 'through', 'storm') }
-    if (frost && one && one.health > 0) { put(fight, hero.id, one, 'slow'); put(fight, hero.id, one, 'dim') }
     if (one && one.health > 0 && tint && cutOf(tint) === 'deep') stick(fight, hero, one, element) }
   const next = up.find(one => one !== foe && isOpen(one) && drops(element, one)) ?? up.find(one => one !== foe)
 
@@ -281,8 +286,8 @@ function hersNow(fight: Fight, hero: Hero, pane: Pane): void {
     case 'steel': { const at = fight.line.findIndex(id => !ours(id)); if (at >= 0) fight.line = fight.line.filter((_, i) => i !== at); break }
     case 'tide': fight.line = [...fight.line].reverse(); break
     case 'dream': hero.double = true; break
-    case 'flame': put(fight, hero.id, hero, 'bare', 2); break
-    case 'radiance': for (const foe of foes) if (!foe.swinging) foe.aim = hero.id; break
+    case 'flame': put(fight, hero.id, hero, 'bare', 2); fight.heat = { who: hero.id, coven: 'flame' }; break
+    case 'radiance': for (const foe of foes) if (!foe.swinging) foe.aim = hero.id; fight.heat = { who: hero.id, coven: 'radiance' }; break
     case 'shade': fight.unlit = true; break
     case 'gale': fight.line = [...fight.line.filter(ours), ...fight.line.filter(id => !ours(id))]; break
     case 'thorn': warm(fight, hero, HERS.thorn); break
@@ -368,7 +373,7 @@ function stand(fight: Fight, hero: Hero, guards: string[], answers: number): Fig
 function end(fight: Fight, hero: Hero): Fight {
   if (!fight.line.some(id => fight.heroes.some(one => one.id === id && one.health > 0))) fill(fight, hero, 'last')
   tick(hero)
-  fight.turn = fight.tint = null; fight.again = fight.offer = false; fight.chain = { count: 0, held: [] }
+  fight.turn = fight.tint = fight.heat = null; fight.again = fight.offer = false; fight.chain = { count: 0, held: [] }
   runOn(fight)
   return fight
 }

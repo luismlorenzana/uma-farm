@@ -89,10 +89,10 @@ her coven's rule round for your side:
 | **Steel** | Whichever foe is next to move this round loses that move |
 | **Tide** | The rest of the round's line runs backwards |
 | **Dream** | The next blow at her finds one of her that isn't her |
-| **Flame** | Her hits this turn are 40% harder, and she's Bare for a turn |
-| **Radiance** | Her hits this turn are half as hard again, and every foe that isn't winding up looks at her |
+| **Flame** | Her hits this turn are 40% harder, every one of them, going again included, and she's Bare for a turn |
+| **Radiance** | Her hits this turn are half as hard again, every one of them, going again included, and every foe that isn't winding up looks at her |
 | **Shade** | Nobody can find the lantern until the round ends |
-| **Frost** | Whoever she hits is Slow and Dim |
+| **Frost** | Whoever she hits is Slow and Dim: every foe her hit lands on, a Spell's every one |
 | **Gale** | Everybody of yours who's still to move this round goes first |
 | **Thorn** | Everybody standing mends 6 health |
 
@@ -205,7 +205,7 @@ The ladder is the canon's, and the chapters and the pack bring it: a fight's ord
 | **I** | A team against its Lieutenant | One lead foe |
 | **II** | A city's op, against the Herald who holds its mirror | One lead foe. Its second front is [#281](https://github.com/luismlorenzana/uma-farm/issues/281)'s |
 | **III** | A pair's two Lieutenants, back again | Two fights, one after the other |
-| | A pair against its Herald, with both Lieutenants back beside her | Up to three lead foes. A Lieutenant who's back has only her own face left, about a third of her strength, and one move a round. A coven's rule works once, however many of its women are there |
+| | A pair against its Herald, with both Lieutenants back beside her | Up to three lead foes. A Lieutenant who's back has only her own face left, about a third of her strength, and one move a round. A coven's rule works once, however many of its women are there: Flame's heat, Thorn's healing from the roots and wild Radiance's moving light run for one of them, the highest rank standing (`holdsRule`) |
 | **IV** | A city's two Queens | Two fights, one after the other. `meetingsOf` splits them, and the save remembers the first |
 | **By night** | Whoever holds a city's mirror: its outer coven's Lieutenant, then its inner coven's; once the city's op is won, its outer coven's Herald, then its inner's | One lead foe in the mirror's heart, at the region's rank ([#350](https://github.com/luismlorenzana/uma-farm/issues/350)) |
 

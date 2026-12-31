@@ -1,6 +1,6 @@
 // The moments a fight stops for: they're all down, somebody wants a word, she makes an offer, and the end, either way.
 import * as rpg from '@farm/rules/battle'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useTable } from './host'
 import { paneName, useNames } from './Hud'
 import { hue, Mark, Said } from './parts'
@@ -50,16 +50,25 @@ export function Won({ view, won, more, onDone }: { view: rpg.Fight; won: readonl
     <p>{pane ? <><i style={hue(rpg.elementOf(pane))}><Mark element={rpg.elementOf(pane)} /></i><span>{boss ? `${WORDS.won.freed}: ${GLASS[rpg.elementOf(pane)].name}` : `${view.heroes.length === 1 ? WORDS.won.first : WORDS.won.pane}: ${paneName(pane)}`}</span></> : note}</p>
     <button type="button" data-do="done" className="hw-command hw-on" onClick={onDone}><span>{more ? WORDS.won.next : WORDS.won.button}</span></button></section>
 }
-/** The end, and straight back in: from the mask you'd reached, or from the start. Whoever saw it says what went wrong. */
+/** The end, and straight back in: from the mask you'd reached, or from the start. Her first fight starts again by itself in two
+ * seconds, and a tap starts it sooner. Against a coven woman, the second loss to the same one brings a hint, said by one of the five;
+ * any other fight says only to try again (the battle spec, HR32). */
 export function Lost({ view, onAgain }: { view: rpg.Fight; onAgain: (from: 'start' | 'mask') => void }) {
   // An op is never replayed to the mask you'd reached: its links changed a front from outside it (docs/op.md, "Losing").
-  const { lines, leave, state } = useTable(), alone = view.heroes.length === 1, cracked = !state.op && view.foes.some((foe) => foe.mask > 0), what = rpg.whatHappened(view)
+  const { lines, leave, state, cast } = useTable(), alone = view.heroes.length === 1, cracked = !state.op && view.foes.some((foe) => foe.mask > 0), what = rpg.whatHappened(view)
   // On the op's second front, the lantern's carried back unless the whole op's lost: the Light out, as on either front.
   const carry = state.op?.at === 1 && view.light.now > 0, opLost = !!state.op && !carry
-  const hint = useMemo(() => (alone && what === 'let-it-swing' ? lines.first(view.heroes[0]!.id, 'first-hint') : undefined) ?? lines.hint(what).replace('our colours', alone ? 'my colour' : 'our colours'), [lines, view.heroes, alone, what])
-  return <section className="hw-card hw-card-lost"><h2>{view.light.now <= 0 ? WORDS.lost.out : alone ? WORDS.lost.alone : WORDS.lost.guttered}</h2><p>“<Said text={hint} />”</p>
+  const first = view.encounter === 'first', boss = view.foes.find((foe) => foe.masks), twice = !!boss && (state.losses?.[rpg.bossKey(boss)] ?? 0) >= 2
+  // Whoever saw it: her, alone; or the first of the five still standing, else the first of them.
+  const who = alone ? view.heroes[0]! : rpg.standing(view.heroes)[0] ?? view.heroes[0]!
+  const hint = useMemo(() => (!alone && !twice ? undefined : (alone && what === 'let-it-swing' ? lines.first(view.heroes[0]!.id, 'first-hint') : undefined) ?? lines.hint(what).replace('our colours', alone ? 'my colour' : 'our colours')), [lines, view.heroes, alone, twice, what])
+  useEffect(() => { if (!first) return; const timer = setTimeout(() => onAgain('start'), RESTART); return () => clearTimeout(timer) }, [first])  // eslint-disable-line react-hooks/exhaustive-deps -- once, as the card comes up
+  return <section className="hw-card hw-card-lost"><h2>{view.light.now <= 0 ? WORDS.lost.out : alone ? WORDS.lost.alone : WORDS.lost.guttered}</h2>
+    {hint && <p className="hw-hint">“<Said text={hint} />”{!alone && <small className="hw-said-by">{cast.fighter(who.id).name}</small>}</p>}
     {opLost && <p className="hw-op-lost" role="status">{WORDS.lost.opLost}</p>}
     <div>{cracked && <button type="button" data-do="mask" className="hw-command hw-on" onClick={() => onAgain('mask')}><span>{WORDS.lost.mask}</span></button>}
       <button type="button" data-do="again" className={`hw-command${cracked ? '' : ' hw-on'}`} onClick={() => onAgain('start')}><span>{cracked ? WORDS.lost.start : WORDS.lost.again}</span></button>
       {leave && <button type="button" data-do="later" className="hw-command hw-later" onClick={leave}><span>{carry ? WORDS.lost.carry : state.night ? WORDS.lost.lamp : WORDS.lost.later}</span></button>}</div></section>
 }
+/** How long her first fight's loss card waits before it starts again by itself, in ms (the battle spec, "Her opening"). */
+export const RESTART = 2000

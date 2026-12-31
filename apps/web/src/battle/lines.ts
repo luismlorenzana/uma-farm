@@ -55,6 +55,8 @@ export async function readLines(library: Library, ids: readonly string[], slots:
     // Each kind's own, and its name (docs/foes.md, "The kinds").
     ...(ids.length > 1 ? KIND_IDS.flatMap((kind) => [...['ask', ...Object.values(ANSWERS), 'well', 'badly'].map((what) => all(`thing/${kind}/${what}`)), one(`thing/${kind}/name`)]) : []),
     ...(Object.keys(WORDS.lost.hint) as (keyof typeof WORDS.lost.hint)[]).map((what) => all(`hint/${what}`)),
+    // The plain hints the Farm asks for (`hint/<n>`), for a loss whose own hint isn't written.
+    all('hint'),
   ])
   const turns = new Map<string, number>()
   /** They come round in order, so nobody says the same thing twice running. */
@@ -73,7 +75,7 @@ export async function readLines(library: Library, ids: readonly string[], slots:
     },
     takes: (mood, well, kind) => { const what = well ? 'well' : 'badly'; return (kind && next(`thing/${kind}/${what}`)) || next(`thing/${mood}/${what}`) || WORDS.ask[mood][what] },
     named: (kind) => plain(found.get(`thing/${kind}/name`)?.[0]),
-    hint: (what) => starred(`hint/${what}`) ?? WORDS.lost.hint[what],
+    hint: (what) => starred(`hint/${what}`) ?? starred('hint') ?? WORDS.lost.hint[what],
   }
 }
 /** The world's lines are written as a scene with one step. */

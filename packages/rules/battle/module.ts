@@ -5,7 +5,7 @@ import { refuse, type BattleReport } from './contracts'
 import { lastMask, prepare, result, step, type Fight, type HeroSpec, type Move, type Order } from './battle'
 import { KEEPSAKES, OPPOSITE, PETAL_COUNT, type Element, type Keepsake, type Petals } from './elements'
 import { elementOf, holds, melt, type Pane } from './glass'
-import { panesFreed } from './covens'
+import { bossKey, panesFreed } from './covens'
 import { goodsOn, type Good } from '../world/farms'
 import { baseEffects, boonsOf, givenOn, LANTERN_NIGHT, lanternLight, levels, type Boons, type City } from '../world/city'
 import type { Quarter } from '../world'
@@ -68,6 +68,8 @@ export interface RpgState {
   madeOn?: number
   /** The lamp talks you've heard (docs/night.md, "The night's extras"), so the next lamp has one they haven't had. */
   talked?: string[]
+  /** How many times each coven woman has beaten you, by `bossKey`: the hint comes on the second (the battle spec, HR32). */
+  losses?: Record<string, number>
   /** The days a festival contest's prize was made: the next keepsake, at once, with the win (docs/contests.md). With all twelve the
    * prize is the ribbon and the glory, and no day is kept. */
   prizes?: number[]
@@ -202,7 +204,9 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
     case 'rpg/move': {
       if (!fight) return refuse('There\'s no fight on.')
       const now = step(fight.now, command.move), moved = { ...fight, now, moves: [...fight.moves, command.move] }
-      const next = { ...state, fight: moved, ...(command.move.do === 'bloom' && { blooms: (state.blooms ?? 0) + 1 }), ...(state.op && { op: link(fight.now, moved, state.op) }) }
+      // Lost to a coven woman: the save counts it, by her, so the hint comes on the second loss to the same one (HR32).
+      const boss = now.over === 'lost' && !fight.now.over ? now.foes.find(foe => foe.masks) : undefined, key = boss && bossKey(boss)
+      const next = { ...state, fight: moved, ...(command.move.do === 'bloom' && { blooms: (state.blooms ?? 0) + 1 }), ...(state.op && { op: link(fight.now, moved, state.op) }), ...(key && { losses: { ...state.losses, [key]: (state.losses?.[key] ?? 0) + 1 } }) }
       // Out on the streets, glass is something you find.
       if (now.over !== 'won' || (night && now.encounter !== 'masks')) return next
       // Whoever you've freed gives you a pane of her own, named or not. Anybody else leaves the colour she fought in.

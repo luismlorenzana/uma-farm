@@ -128,19 +128,28 @@ export const openness = (foe: Foe) => 1 + foe.heat * L.flame.take
 /** Whoever's in the spotlight hits harder too. */
 export const inLight = (fight: Fight, hero: Hero) => (fight.spot === hero.id ? L.radiance.hers : 1)
 
+/** Who a coven woman is, for counting how often she's beaten you: her slot once the pack names her, or her coven and how many masks
+ * she wears (her rank) until then. */
+export const bossKey = (foe: Pick<Foe, 'slot' | 'masks'>): string => foe.slot || `${foe.masks?.[0]?.rule ?? 'none'}:${foe.masks?.length ?? 0}`
+/** A coven's rule works once, however many of its women are there (docs/foes.md, "Who meets whom"): her own hooks run for one of
+ * them, the highest rank standing (the most masks), the first on a tie. */
+export function holdsRule(fight: Fight, foe: Foe, rule: Element): boolean {
+  const hers = standing(fight.foes).filter(one => one.masks?.[one.mask]?.rule === rule)
+  return hers.reduce<Foe | undefined>((top, one) => (!top || one.masks!.length > top.masks!.length ? one : top), undefined) === foe
+}
 /** Flame: hotter each move, until she burns out. */
 export function heatUp(fight: Fight, foe: Foe): void {
   const mask = foe.masks?.[foe.mask]
-  if (mask?.rule !== 'flame') return
+  if (mask?.rule !== 'flame' || !holdsRule(fight, foe, 'flame')) return
   foe.heat = foe.heat >= L.flame.most ? 0 : Math.min(L.flame.most, foe.heat + (mask.how === 'gentle' ? 1 : 2))
   fight.events.push({ is: 'heat', who: foe.id, heat: foe.heat })
 }
 /** Radiance, wild: the light moves on after each blow. Thorn: every root heals her as she moves. */
 export function afterMove(fight: Fight, foe: Foe): void {
   const mask = foe.masks?.[foe.mask]
-  if (mask?.rule === 'radiance' && mask.how === 'wild' && standing(fight.heroes).length) spotlight(fight, foe, fight.spot)
+  if (mask?.rule === 'radiance' && mask.how === 'wild' && standing(fight.heroes).length && holdsRule(fight, foe, 'radiance')) spotlight(fight, foe, fight.spot)
   const roots = standing(fight.foes).filter(one => one.plan === 'root').length
-  if (mask?.rule === 'thorn' && roots && foe.health < foe.most) { const amount = Math.min(foe.most - foe.health, roots * L.thorn.heals); foe.health += amount; fight.events.push({ is: 'mended', who: foe.id, amount, left: foe.health }) }
+  if (mask?.rule === 'thorn' && roots && foe.health < foe.most && holdsRule(fight, foe, 'thorn')) { const amount = Math.min(foe.most - foe.health, roots * L.thorn.heals); foe.health += amount; fight.events.push({ is: 'mended', who: foe.id, amount, left: foe.health }) }
 }
 /** Gale: a pass is a step up the line for her too. */
 export function onPass(fight: Fight): void {

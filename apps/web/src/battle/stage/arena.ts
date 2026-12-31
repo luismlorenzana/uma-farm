@@ -32,6 +32,9 @@ const SHOTS = {
 
 interface FoeOnStage { figure: Figure<ThingPose> | Figure<Pose>; spec: rpg.Foe; warm: number; home: Spot; paint: () => void }
 
+/** How much faster a rushed fight plays: double. */
+export const RUSH = 2
+
 export class Arena implements FightStage {
   private readonly stage: SceneStage
   private readonly reveal = newReveal()
@@ -170,7 +173,8 @@ export class Arena implements FightStage {
 
   // ── the clock ──
   private frame(dt: number) {
-    let ms = dt * 1000 * (this.hurry ? 2.2 : 1)
+    // Rush, or a tap while they move: twice as fast (the battle spec, "Rush").
+    let ms = dt * 1000 * (this.hurry ? RUSH : 1)
     if (this.frozen > 0) { this.frozen -= dt * 1000; ms = 0 }
     this.clock += ms / 1000
     for (const tween of [...this.tweens]) {

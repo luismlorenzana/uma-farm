@@ -208,7 +208,7 @@ shows the shape that opens her, so there's nothing to memorise.
 |---|---|---|---|
 | **Cracked** | Flame, Frost | Loses a little health each turn | Blade |
 | **Blinded** | Radiance, Shade | Hits someone at random | Shot |
-| **Drenched** | Storm, Tide | Her troubles spread to the foe beside her | Spell |
+| **Drenched** | Storm, Tide | Her troubles spread to the foe beside her: a trouble left on her lands on that foe too, once a move (`stick`) | Spell |
 | **Snared** | Gale, Thorn | Acts last | Shot |
 | **Dozing** | Steel, Dream | Skips her move; any hit wakes her | Anything |
 
@@ -631,7 +631,7 @@ not a list. Beaten, she's freed, never killed, and gives you her glass.
 | **What it never costs** | A day, a bond, a thing you found, or a Heroine |
 | **Easy fights** | **Rush:** double speed, and they strike on their own until something needs you |
 | **How hard a new boss is** | On Normal, a player who plays well beats her about three times in four, with an instant retry |
-| **After two losses to the same boss** | One of your five says what she's noticed. A real hint, in words |
+| **After two losses to the same boss** | One of your five says what she's noticed, by name: the first of them still standing. A real hint, in words. The save counts each loss to a coven woman, by her slot, or by her coven and rank while she's unnamed (`losses`, `bossKey`). Any other fight's loss says only to try again ([#452](https://github.com/luismlorenzana/uma-farm/issues/452)) |
 
 **The model's numbers.** 2,000 nights for each kind of player: three streets of two fights, then a boss with three masks.
 It leaves out openings, lifts, keepsakes, suppers and bonds, so a real player has more help. It also leaves out foes who
@@ -791,7 +791,7 @@ Everything said in a fight comes from the pack. Until it has a kind of line, pla
 | **An idea matters for the first time** | `heroine/<id>/battle/teach/<idea>`, by whoever it helps. Asked for in [#298](https://github.com/luismlorenzana/uma-farm/issues/298) |
 | **Talking to a lost thing** | `thing/<mood>/ask`, and your `kind`, `cheeky` and `practical` answers. How it takes them, `well` and `badly`, is asked for |
 | **A coven woman** | `foe/<slot>/talk` as she arrives, `offer`, `lost` when you say what she lost, and `home`. How she takes your answer is asked for |
-| **After a loss** | What went wrong, `hint/<what>`, is asked for |
+| **After a loss** | What went wrong, `hint/<what>`, is asked for; with none for that loss, a plain `hint/<n>`, the Farm's own ask; then the game's words |
 
 **The ideas:** two against one (`first`), five together (`five`), a woman with a mask (`masks`), something winding up (`swing`), going
 again (`again`), a foe who's braced (`wary`), the lantern running low (`low`) and hit (`blow`), passing the light (`pass`), striking

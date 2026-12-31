@@ -4,6 +4,7 @@ import { act } from 'react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { NO_LINES } from './lines'
 import { table } from './testing'
+import { RESTART } from './Moments'
 
 let at: ReturnType<typeof table>
 afterEach(async () => { vi.useRealTimers(); await at.clear() })
@@ -32,6 +33,36 @@ it('warns before the blow lands, and says what went wrong after a loss', async (
   expect(at.state().fight).toMatchObject({ tries: 2, moves: [] }); expect(at.has('.hw-card')).toBe(false); expect(at.command('colour').disabled).toBe(false)
   // It was explained the first time, so nobody explains it again.
   expect(at.state().met).toEqual(expect.arrayContaining(['swing', 'blow'])); await at.does('strike', 'small'); expect(at.says()).toBeNull()
+})
+
+it('starts her first fight again by itself two seconds after a loss (the battle spec, "Her opening")', async () => {
+  vi.useFakeTimers()
+  try {
+    at = table('first'); at.moment('ada', (fight) => { fight.over = 'lost'; fight.light.now = 0 }); await at.draw()
+    expect(at.has('.hw-card-lost')).toBe(true)
+    await act(async () => { vi.advanceTimersByTime(RESTART - 1) }); expect(at.state().fight!.tries).toBe(1)
+    await act(async () => { vi.advanceTimersByTime(1) }); expect(at.state().fight).toMatchObject({ tries: 2, moves: [] })
+  } finally { vi.useRealTimers() }
+})
+
+const lostToHer = (fight: rpg.Fight) => { fight.over = 'lost'; for (const one of fight.heroes.slice(1)) one.health = 0 }
+it('says only try again on the first loss to a coven woman (HR32)', async () => {
+  at = table('masks', {}, { losses: { 'storm:3': 1 } }); at.moment('ada', lostToHer); await at.draw()
+  expect(at.has('.hw-card-lost')).toBe(true); expect(at.has('.hw-hint')).toBe(false)
+})
+it('gives a hint on the second loss to the same coven woman, said by one of the five still standing (HR32)', async () => {
+  at = table('masks', {}, { losses: { 'storm:3': 2 } }); at.moment('ada', lostToHer); await at.draw()
+  expect(at.box.querySelector('.hw-hint')!.textContent).toMatch(/“.+”/); expect(at.box.querySelector('.hw-said-by')!.textContent).toBe('Ada')
+})
+
+it('says only try again after losing an ordinary fight, with no hint', async () => {
+  at = table('five'); at.moment('ada', (fight) => { fight.over = 'lost' }); await at.draw()
+  expect(at.has('.hw-card-lost')).toBe(true); expect(at.has('.hw-hint')).toBe(false); expect(at.has('[data-do=again]')).toBe(true)
+})
+
+it('shows the next eight in the turn line, in a fight for one too', async () => {
+  at = table('first'); at.moment('ada'); await at.draw()
+  expect(at.box.querySelectorAll('.hw-line li')).toHaveLength(8)
 })
 
 it('lets you leave a lost fight for later', async () => {

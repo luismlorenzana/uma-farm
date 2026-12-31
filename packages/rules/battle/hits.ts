@@ -19,8 +19,8 @@ function more(fight: Fight, hero: Hero, foe: Foe, how: Blow, reach: number): num
   let by = how === 'part' && hero.part === 'striker' && fight.chain.count > 0 ? N.striker.passed : 1
   const own = (which: Flourish, when: boolean, times: number) => { if (when && flair(fight, hero, which)) by *= times }
   const out = fight.heroes.length - standing(fight.heroes).length, up = counted(fight).length
-  // With a freed woman's pane on her: Flame's heat, or Radiance's light.
-  const lit = fight.tint && cutOf(fight.tint) === 'hers' ? elementOf(fight.tint) : null
+  // With a freed woman's pane on her: Flame's heat, or Radiance's light, on every hit she makes this turn.
+  const lit = fight.tint && cutOf(fight.tint) === 'hers' ? elementOf(fight.tint) : fight.heat?.who === hero.id ? fight.heat.coven : null
   if (lit === 'flame' || lit === 'radiance') by *= HERS[lit]
   own('avenger', out > 0, 1 + F.avenger * out)
   if (hero.flourish === 'opener' && !hero.once.includes('opener')) { hero.once.push('opener'); own('opener', true, F.opener) }
@@ -90,10 +90,16 @@ function open(fight: Fight, hero: Hero, foe: Foe): void {
 }
 
 /** Leaves her trouble on a foe, for two of its moves. */
-export function stick(fight: Fight, hero: Hero, foe: Foe, element: Element): void {
+/** Leaves a trouble on a foe. On a Drenched foe it runs off onto whoever's beside her too (HR15: her troubles spread), once a move:
+ * what spreads doesn't spread again. */
+export function stick(fight: Fight, hero: Hero, foe: Foe, element: Element, spread = true): void {
+  const drenched = foe.trouble === 'drenched' && foe.troubled > 0
   foe.trouble = troubleOf(element); foe.by = hero.id
   foe.troubled = 2 + (has(hero, 'deep') ? N.petal.deep : 0) + (flair(fight, hero, 'outlasts', foe) ? F.outlasts : 0)
   fight.events.push({ is: 'trouble', who: foe.id, trouble: foe.trouble })
+  if (!spread || !drenched) return
+  const at = standing(fight.foes), here = at.indexOf(foe), beside = at[here + 1] ?? at[here - 1]
+  if (beside && beside !== foe) stick(fight, hero, beside, element, false)
 }
 /** Leaves a Blaster's drop on a foe: longer on a passed turn, and by the first side of her petal. */
 export function stain(fight: Fight, hero: Hero, foe: Foe, full: boolean): void {
