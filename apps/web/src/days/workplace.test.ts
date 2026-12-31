@@ -1,7 +1,7 @@
 // docs/city.md, "Projects" and "Gathering", on uma-life's own placement: a woman whose project is open works at it, in her quarter,
 // and is off on her rest day, the same day the stores hold her shop's takings, by Life's own weekday.
 import type { World } from '@luismlorenzana/uma-engine'
-import { restDay, resting, weekdayOf, type Project } from '@farm/rules/world'
+import { restDay, resting, standing, weekdayOf, type Project } from '@farm/rules/world'
 import { dateOf, MAPS, placeOf, STRANGER } from '@luismlorenzana/uma-life'
 import { describe, expect, it } from 'vitest'
 import { farmLife, projectsSpot, type Town } from './projects'
@@ -32,5 +32,22 @@ describe('she works her own project, and rests from it', () => {
     expect(week.filter((day) => resting('one', day, opened.seed))).toHaveLength(1)
     expect(dateOf('farm', off).weekday).toBe(weekdayOf(off)); expect(weekdayOf(off)).toBe(restDay('one', opened.seed))
     expect(at(off)).toBe(false); expect(week.filter((day) => day !== off).some(at)).toBe(true)
+  })
+})
+
+describe('nobody else at a workplace that isn\'t open (main\'s "Nobody new came by")', () => {
+  const ids = Array.from({ length: 30 }, (_, i) => `w${i}`)
+  const cast = Object.fromEntries(ids.map((id, i) => [id, { party: 1 + (i % 6), area: MAPS.farm.areas[i % 5]!.id }]))
+  const at = (state: Town) => ids.flatMap((id) => (['first', 'second'] as const).map((part) => placeOf({ ...state, part }, 'farm', id).spot))
+  it('places nobody at a quarter\'s projects until a woman\'s own project opens there, on any seed or day', () => {
+    const spots = Array.from({ length: 40 }, (_, seed) => Array.from({ length: 8 }, (_, day) => at({ ...farmLife.start(world()), seed: seed + 1, day: day + 1, cast, bonds: {}, asked: ids[seed % 30] } as Town))).flat(2)
+    expect(spots.filter((spot) => spot.endsWith('-projects'))).toEqual([])
+  })
+  it('opens her quarter\'s workplace when her project opens', () => {
+    expect(open().opened).toContain(projectsSpot('river'))
+  })
+  it('draws anybody Life places at a spot the place doesn\'t draw at its next free one, so nobody is out of reach', () => {
+    const drawn = standing('river', [{ heroine: 'one', quarter: 'river', spot: projectsSpot('river') }], 'first')
+    expect(drawn.here).toHaveLength(1); expect(drawn.here[0]!.spot.startsWith('about')).toBe(false)
   })
 })

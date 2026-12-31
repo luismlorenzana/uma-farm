@@ -10,10 +10,11 @@ import type { Part } from '@farm/rules/battle'
  * give more than the shared table, and a festival is all colour. Everything else is Life's shared table. */
 export { FARM_TUNING }
 tuneLife('farm', FARM_TUNING)
-/** Where the women's own projects stand on Life's map (docs/city.md, "Projects"): one workplace in each quarter, named by the pack's
- * `place/<quarter>-projects`. A woman whose project is open works there, and rests on her own day (`life/workplace`). */
+/** Where the women's own projects stand on Life's map (docs/city.md, "She works her own project"): one workplace in each quarter, named
+ * by the pack's `place/<quarter>-projects`. Each starts shut, so Life places nobody there, and opens when a woman's own project opens
+ * in its quarter (`life/open`); she works there, and rests on her own day (`life/workplace`). */
 export const projectsSpot = (quarter: Quarter): string => `${quarter}-projects`
-placeLife('farm', Object.fromEntries(QUARTERS.map((quarter, i) => [MAPS.farm.areas[i]!.id, [{ id: projectsSpot(quarter), work: true as const, indoors: true as const }]])))
+placeLife('farm', Object.fromEntries(QUARTERS.map((quarter, i) => [MAPS.farm.areas[i]!.id, [{ id: projectsSpot(quarter), work: true as const, indoors: true as const, closed: true as const }]])))
 
 /** The game's own words for each quarter's three public works, until the pack names them (`works/<quarter>/<n>`): the work, and
  * its two ways. The first rank is what the desk asked before there were ranks. */
@@ -85,6 +86,7 @@ function placedAtWork(state: Town, world: Parameters<typeof life.apply>[2]): Tow
     if (!project.her || project.step !== 'open' || !state.cast[project.her]) continue
     const workplace = { area: MAPS.farm.areas[QUARTERS.indexOf(project.quarter)]!.id, spot: projectsSpot(project.quarter), rests: restDay(project.her, state.seed) }, now = state.workplaces?.[project.her]
     if (now?.area === workplace.area && now.spot === workplace.spot && now.rests === workplace.rests) continue
+    if (!next.opened?.includes(workplace.spot)) next = life.apply(next, { type: 'life/open', place: workplace.spot }, world).state as Town
     next = life.apply(next, { type: 'life/workplace', heroine: project.her, workplace }, world).state as Town
   }
   return next
