@@ -42,7 +42,13 @@ export const city = async (page) => {
   const first = MAPS.farm.areas[0].id, SAYS = { street: named(first), cart: named(`${first}-farm`), radio: CITY.doors.radio, pantry: CITY.doors.pantry, train: CITY.line(4), yard: CITY.places.yard }
   const walk = async (door) => { if (!await page.press(`[aria-label="Go to ${SAYS[door]}"]`)) throw new Error(`There’s no way to ${SAYS[door]}`) }, sheet = async (name, what) => { await walk(name); await page.until('.ue-sheet'); await page.look(what); await page.press('.ue-close') }
   await page.go('/city/cafe'); await there('cafe'); await page.look('the café')
-  await walk('street'); await there('market'); await page.look('the market quarter'); await sheet('cart', 'a farm’s cart'); await sheet('radio', 'the radio')
+  await walk('street'); await there('market'); await page.look('the market quarter')
+  // docs/world.md, "How it looks": the name and the buttons stand along the bottom, by your thumbs, and the city's words are never fewer
+  // than 43 across and 22 down, at both phone sizes and both ends of the text sizes.
+  const fit = await page.eval(`(() => { const cy = document.querySelector('.cy'), px = parseFloat(getComputedStyle(cy).fontSize), box = cy.getBoundingClientRect(), low = [...cy.querySelectorAll('.cy-where, .cy-tools')].map((one) => one.getBoundingClientRect()); return { across: box.width / px, down: box.height / px, low: low.length, bottom: low.every((one) => one.bottom > box.bottom - box.height * 0.25) } })()`)
+  if (fit.across < 42.5 || fit.down < 21.5) throw new Error(`The city's words are ${fit.across.toFixed(1)} across and ${fit.down.toFixed(1)} down, fewer than 43 by 22`)
+  if (fit.low < 2 || !fit.bottom) throw new Error('The city’s name and buttons aren’t along the bottom')
+  await sheet('cart', 'a farm’s cart'); await sheet('radio', 'the radio')
   for (const quarter of ['hill', 'works', 'river', 'shore']) {
     await page.press('.cy-tools button'); await page.until('.cy-map'); if (quarter === 'hill') await page.look('the map')
     await page.press(`[data-of='${quarter}']`); await there(quarter); await page.look(quarter)

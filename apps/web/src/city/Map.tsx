@@ -4,25 +4,24 @@ import { calendarOf, seasonalLook } from '@luismlorenzana/uma-life'
 import { cartsOn, QUARTERS, quarterOf, type PlaceId } from '@farm/rules/world'
 import { Picture, useLayer } from '@luismlorenzana/uma-engine/react'
 import type { InTheCity } from './City'
-import { busyIn } from './who'
+import { facesOf, laterIn } from './who'
 import { WORDS } from './words'
 import { streetSign } from '../days/projects'
 
-const FACES = 4
 export function CityMap({ it, at, onGo, onClose }: { it: InTheCity; at: PlaceId; onGo: (place: PlaceId) => void; onClose: () => void }) {
-  const { life, name, farm, her, people } = it, busy = busyIn(life), carts = cartsOn(life.seed, life.day)
+  const { life, name, farm, her, people } = it, carts = cartsOn(life.seed, life.day)
   useLayer(onClose)
   return (
     <div className="cy-map" role="dialog" aria-modal aria-label={WORDS.whole}>
       <Paper />
       <header><h2>{WORDS.whole}</h2><span>{calendarOf('farm').parts[life.part]}</span><button type="button" onClick={onClose}>{WORDS.close}</button></header>
       {QUARTERS.map((quarter) => {
-        const there = people.filter((p) => p.quarter === quarter), later = !!busy && busy !== quarter, known = there.filter((p) => p.known).map((p) => her(p.heroine))
+        const there = people.filter((p) => p.quarter === quarter), later = laterIn(life, quarter), faces = facesOf(there), known = there.filter((p) => p.known).map((p) => her(p.heroine))
         return (
           <button key={quarter} type="button" className="cy-quarter" data-of={quarter} data-here={quarterOf(at) === quarter || undefined} data-later={later || undefined} autoFocus={quarterOf(at) === quarter} onClick={() => onGo(quarter)}
             aria-label={`${name(quarter)}. ${known.length ? WORDS.here(known) : WORDS.nobody}`}>
             <b>{name(quarter)}</b>
-            <span className="cy-faces">{there.slice(0, FACES).map((p) => (p.known ? <i key={p.heroine} data-wants={p.wants || undefined}><Picture slot={{ kind: 'expression', subject: p.heroine, look: seasonalLook(life, p.heroine) }} /></i> : <i key={p.heroine} data-new>?</i>))}{there.length > FACES && <small>+{there.length - FACES}</small>}{!there.length && <small>{WORDS.nobody}</small>}</span>
+            <span className="cy-faces">{faces.shown.map((p) => (p.known ? <i key={p.heroine} data-wants={p.wants || undefined}><Picture slot={{ kind: 'expression', subject: p.heroine, look: seasonalLook(life, p.heroine) }} /></i> : <i key={p.heroine} data-new>?</i>))}{faces.more > 0 && <small>+{faces.more}</small>}{!there.length && <small>{WORDS.nobody}</small>}</span>
             <small>{streetSign(life, quarter) ?? (later && there.length ? WORDS.later : WORDS.brings(WORDS.goods[carts[quarter]], farm(quarter)))}</small>
           </button>
         )

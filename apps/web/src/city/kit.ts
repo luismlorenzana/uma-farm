@@ -7,7 +7,7 @@ import {
 } from 'three'
 
 /** Each quarter's walls and roofs. */
-const PAINT = {
+export const PAINT = {
   market: { front: '#fff0dc', roof: '#e09a78' }, hill: { front: '#d3dbea', roof: '#93a6c4' }, river: { front: '#cfe3e2', roof: '#86a9b2' }, works: { front: '#eca78a', roof: '#a87462' }, shore: { front: '#fff8ee', roof: '#86bccb' },
 } as const
 const SAND = ['#dcc79a', '#e4d1a6', '#d3bc8c', '#ead9b2']

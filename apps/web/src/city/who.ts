@@ -35,3 +35,22 @@ export function about(life: LifeState): About[] {
 }
 /** The quarter this part of the day's visits belong to, once there's been one. */
 export const busyIn = (life: LifeState): Quarter | undefined => QUARTERS.find((quarter) => areaOf(quarter).id === life.at)
+
+/** Her mark over her in the street (docs/world.md, "Finding her"): `!` when she has something for you, `?` when you haven't met,
+ * `•••` otherwise; and none at all, with no visit, when you've seen her today, there's no time left, it's evening, or this part of
+ * the day belongs to another quarter. The stage draws `•••` itself over anybody who isn't quiet. */
+export const markOf = (p: Pick<About, 'may' | 'wants' | 'known'>): '!' | '?' | '•••' | undefined => (!p.may ? undefined : p.wants ? (p.known ? '!' : '?') : '•••')
+/** The map shows four faces a quarter, then how many more (docs/world.md, "Finding her"). */
+export const FACES = 4
+export const facesOf = <P>(there: readonly P[]): { shown: P[]; more: number } => ({ shown: there.slice(0, FACES), more: Math.max(0, there.length - FACES) })
+/** A quarter whose people are for another time of day: this part's visits already belong to another (the map fades them there). */
+export const laterIn = (life: LifeState, quarter: Quarter): boolean => { const busy = busyIn(life); return !!busy && busy !== quarter }
+/** A wet or snowy day is grey, with the lamps on (docs/world.md, "How it looks"): outdoors only. */
+export const dullDay = (weather: string): boolean => weather === 'rain' || weather === 'snow'
+export const DULL = { first: 'grey', second: 'grey', evening: 'dusk' } as const
+/** Whoever's only passing through (docs/world.md, "The places"): two at a place's `about` spots, outdoors, in the café and in the
+ * station; never a Heroine, nothing to say, no mark, and never the same two all day. Your own rooms have no `about` spot. */
+const PASSING = ['cook', 'docker', 'constable', 'steward', 'chandler', 'teacher']
+export function passersBy(design: { spots: readonly { id: string }[] }, at: string, day: number, part: string): { id: string; spot: string; name: ''; quiet: true }[] {
+  return design.spots.filter((s) => s.id.startsWith('about')).map((s, i) => ({ id: `passing/${PASSING[(day * 2 + i + at.length + (part === 'second' ? 3 : 0)) % PASSING.length]!}`, spot: s.id, name: '', quiet: true }))
+}
