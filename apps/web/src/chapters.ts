@@ -1,6 +1,6 @@
 // docs/story.md. The journal is the save for chapters, including a scene finished just before closing the app.
 import { hasPlayed, heroinePiece, partyPiece, type Library, type Party, type StoryState } from '@luismlorenzana/uma-engine'
-import { nextOnTheRoad } from './road/arc'
+import { actOneOf, nextOnTheRoad } from './road/arc'
 
 export const FIRST_DAY = 'story/first-day/scene'
 
@@ -26,14 +26,20 @@ export async function partyOf(library: Library, id: string) {
   return (await library.find(partyPiece(number), 'party'))?.data
 }
 
-export async function together(library: Library, story: StoryState, party: Party) {
+/** What the team plays together next from the book: the gathering, the party chat, then its Act I, a chapter at a time. With
+ * `within`, only the rest of that chapter: one chapter never runs on into the next by itself. */
+export async function together(library: Library, story: StoryState, party: Party, within?: string): Promise<{ scene: string; heroine: string; title?: string } | undefined> {
   const leader = party.members[0]
   if (!leader || party.members.length !== 5 || party.members.some((id) => nextPart(story, id))) return
   const gathering = heroinePiece(leader, 'gathering')
-  if (!hasPlayed(story, gathering)) return { scene: gathering, heroine: leader }
-  const chat = await library.find(`party/${party.number}/chat`, 'chapter')
-  const step = chat?.data.steps.find(({ scene }) => !hasPlayed(story, scene))
-  if (step) return { scene: step.scene, heroine: leader }
+  if (!hasPlayed(story, gathering)) return within ? undefined : { scene: gathering, heroine: leader }
+  const chapters = [{ id: `party/${party.number}/chat`, data: (await library.find(`party/${party.number}/chat`, 'chapter'))?.data }, ...await actOneOf(library, party)]
+  for (const { id, data } of chapters) {
+    const step = data?.steps.find(({ scene }) => !hasPlayed(story, scene))
+    if (!step) continue
+    if (within && within !== id) return
+    return { scene: step.scene, heroine: leader, ...(data!.act === 1 && { title: data!.title }) }
+  }
 }
 
 /** The engine joins the two halves. Also recover the seam if the app closed on a chapter boundary. */
@@ -46,13 +52,17 @@ export async function continueOpening(library: Library, story: StoryState) {
     if (next) return { scene: next, heroine }
   }
   if (heroine && (scene === heroinePiece(heroine, 'opening-2') || scene === heroinePiece(heroine, 'gathering'))) {
-    const party = await partyOf(library, heroine)
-    if (party) return together(library, story, party)
+    // On to the gathering and the chat; Act I waits for the book.
+    const party = await partyOf(library, heroine), step = party && await together(library, story, party)
+    if (step) return step.title ? undefined : step
   }
-  const chat = /^party\/(\d+)\/chat\//.exec(scene)
-  if (chat) {
-    const party = (await library.find(partyPiece(Number(chat[1])), 'party'))?.data
-    if (party) return together(library, story, party)
+  // The rest of the party chat, or of an Act I chapter, and never on into the next chapter.
+  const chapter = /^(party\/(\d+)\/[^/]+)\//.exec(scene)
+  if (chapter) {
+    const party = (await library.find(partyPiece(Number(chapter[2])), 'party'))?.data
+    const step = party && await together(library, story, party, chapter[1])
+    if (step) return step
+    if (chapter[1]!.endsWith('/chat')) return
   }
   // A chapter on the road plays its scenes one after another (docs/night.md, "A city's arc").
   return nextOnTheRoad(library, story)

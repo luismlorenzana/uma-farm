@@ -50,7 +50,7 @@ async function readParties(library: Library) {
 export default function Chapters() {
   const { library, go, person, path, life, story, send, start, busy, error } = useChapter()
   const [parties, setParties] = useState<Party[]>(), [failed, setFailed] = useState(false)
-  const [joint, setJoint] = useState<Start>()
+  const [joint, setJoint] = useState<Start & { title?: string }>()
   const party = parties?.find((p) => path === `chapters/${p.number}`)
   useEffect(() => {
     let live = true
@@ -94,7 +94,7 @@ export default function Chapters() {
         </button>
       })}
       {joint && <button className="ue-button" data-main disabled={busy} onClick={() => void start(joint)}>
-        {joint.scene.endsWith('/gathering') ? 'Gathering' : 'Party chat'}
+        {joint.title ?? (joint.scene.endsWith('/gathering') ? 'Gathering' : 'Party chat')}
       </button>}
     </div>}
   </section>

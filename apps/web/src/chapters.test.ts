@@ -67,3 +67,20 @@ it('opens her page on an early meeting, waits for the chapter and shows the week
   finish(story, 'heroine/two/opening-2', 'two')
   expect(firstStop(story, ['opening-page', 'first-week'])).toBeUndefined()
 })
+
+it('offers the team\'s Act I from the book after its chat, a chapter at a time, and never runs one chapter on into the next', async () => {
+  const { buildPack: build, memoryFiles: files, openLayer: layer, openLibrary: open } = await import('@luismlorenzana/uma-engine')
+  const { openingPieces } = await import('./opening')
+  const { ref, files: made } = await build({ game: 'farm', source: 'stand-in', release: 'act-one-test', pieces: openingPieces() })
+  const library = open(await layer(ref, files(made), 'farm'), undefined)
+  const team = (await library.find('party/1', 'party'))!.data, story = save()
+  for (const id of team.members) for (const part of ['opening-1', 'opening-2']) finish(story, `heroine/${id}/${part}`, id)
+  for (const scene of [`heroine/${team.members[0]}/gathering`, 'party/1/chat/scene']) finish(story, scene, team.members[0]!)
+  expect(await continueOpening(library, story)).toBeUndefined()
+  for (const [id, title] of [['strike', 'The first job'], ['lost', 'Brought home'], ['lieutenant', 'Driven off']] as const) {
+    expect(await together(library, story, team)).toEqual({ scene: `party/1/${id}/fight`, heroine: team.members[0], title })
+    finish(story, `party/1/${id}/fight`, team.members[0]!)
+    expect(await continueOpening(library, story)).toBeUndefined()
+  }
+  expect(await together(library, story, team)).toBeUndefined()
+})

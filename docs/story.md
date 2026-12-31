@@ -12,7 +12,7 @@ The pack chooses the starting cast through `release/parties`. The first scene is
 
 The day, introductions and asking around in the book use Life's calendar. A meeting makes her page available. Her page and Chapters use the same next unread scene. A chapter takes no calendar action. A finished chapter stays in the journal.
 
-Read party membership in pack order. Count distinct finished chapters, including the one the player chose first. After all five, play the leader's `gathering` once, then the steps of `party/<number>/chat`. Both are conversation only. Continue the day afterwards. Save progress comes from completed scenes and the current scene, including a fight in progress.
+Read party membership in pack order. Count distinct finished chapters, including the one the player chose first. After all five, play the leader's `gathering` once, then the steps of `party/<number>/chat`. Both are conversation only. Continue the day afterwards. Then the team's Act I, its chapters of act 1, one at a time from the same button, each with its fight; once they're played its city's line runs ([the night](night.md#the-road), [#420](https://github.com/luismlorenzana/uma-farm/issues/420)). Save progress comes from completed scenes and the current scene, including a fight in progress.
 
 ## The first ten minutes
 
