@@ -39,6 +39,8 @@ const house: PlaceDesign = {
     { id: 'desk', x: 3, z: 9, side: 'n', to: page('desk') }, { id: 'radio', x: 10, z: 2, side: 'n', to: page('radio') }, { id: 'pantry', x: 22, z: 2, side: 'n', to: page('pantry') },
     // The workbench, where a keepsake is made (docs/night.md, "The night's extras").
     { id: 'bench', x: 15, z: 2, side: 'n', to: page('bench') },
+    // Beside it, your lantern's glass: what you'll carry, and two melted into a third (docs/rpg/definition.md, HR18).
+    { id: 'glass', x: 17, z: 2, side: 'n', to: page('glass') },
   ],
   // Your own rooms: whoever's here was asked in.
   spots: [{ id: 'table', x: 13, z: 8, faces: 'left' }, { id: 'table-2', x: 6, z: 7, faces: 'front' }, { id: 'workshop', x: 17, z: 4, faces: 'left' }],

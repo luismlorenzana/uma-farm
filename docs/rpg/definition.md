@@ -232,7 +232,7 @@ A perfect chain takes all five of them. Finding it is the puzzle of every fight.
 
 | Act | Light | What it does |
 |---|---|---|
-| **Shine a pane** | 4 to 8 | Her next hit is that colour, whatever her own is |
+| **Shine a pane** | 4 to 8 | Her next hit is that colour, whatever her own is. A Strike has no colour for it, so a pane shone before a Strike waits for her next skill, that turn or her next |
 | **Rekindle** | 12 | A guttered Heroine stands up at half health |
 | **Draw in** | 0 | The lantern takes half damage until the next round |
 
@@ -252,8 +252,25 @@ What you find and win is clear. At the Lantern House you melt two panes into a t
 choose its cut, and both are used up. **Every coven woman you free gives you a pane of her own:** her coven's rule turned round
 for your side, with her twist in it ([the foes' page](../foes.md#the-pane-she-gives-you)). It can't be melted.
 
-It costs Light, so the answer to every fight is also a step towards home. In the model, glass triples how often good play
-reaches a Full Bloom.
+It costs Light, so the answer to every fight is also a step towards home. **What it does for good play:** a Full Bloom needs
+every foe knocked down at once, so a fight with a colour none of the five has needs its pane. Played by somebody careful, 100
+tries each, with the sim's five ([#451](https://github.com/luismlorenzana/uma-farm/issues/451)):
+
+<!-- sim: glass -->
+| The fight | Reaches a Full Bloom, with its glass | Without |
+|---|---|---|
+| **The five's first fight** | Always | Never |
+| **A street the five can't answer by themselves** | Always | Never |
+| **A street the five can answer** | Always | Always |
+
+**Choosing and melting, in play** ([#451](https://github.com/luismlorenzana/uma-farm/issues/451)):
+
+- **The glass page** is beside the workbench at the Lantern House, your own house's rooms (`LANTERN_HOUSE`: the house, the café,
+  upstairs and the yard). It shows your panes. You choose the ones you'll carry, up to what the lantern holds (`rpg/hold`), and you
+  melt two into a third (`rpg/melt`). The rules refuse a melt anywhere else.
+- **The well's page** says what's packed tonight, and links to the glass page.
+- **Until you choose,** the lantern packs for whoever holds the heart tonight: the well square's woman (`squareTonight`), a mirror's
+  (`holderOf`) or the deep's Queen.
 
 ### Full Bloom
 

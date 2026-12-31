@@ -351,6 +351,18 @@ async function night(page, fight, pause) {
     if (!await page.has('.ul-evening')) throw new Error('The day never got to the evening')
     await page.go('/night')
     await page.until('[data-do=down]')
+    // Your glass, once, before the first night: the panes the lantern carries, chosen beside the workbench from the well's link
+    // (docs/rpg/definition.md, HR18).
+    if (nights === 1) {
+      await page.touch('[data-do=glass]')
+      await page.until('.ue-sheet')
+      const unpicked = '.cy-glass [data-pane]:not(:disabled):not([aria-pressed=true])'
+      for (let i = 0; i < 3 && await page.has(unpicked); i++) await page.touch(unpicked)
+      if (await page.has('[data-do=hold]:not(:disabled)')) { await page.touch('[data-do=hold]'); await page.until('.ue-sheet [role=status]'); console.log('Glass: chosen before going down') }
+      else console.log('Glass: none yet to choose')
+      await page.go('/night')
+      await page.until('[data-do=down]')
+    }
     // The day's errands for tonight: the first street's lamp mended for good, and supper packed (docs/night.md, "The night's extras").
     if (await page.has('[data-mend="0"]:not(:disabled)')) await page.touch('[data-mend="0"]')
     if (await page.has('[data-do=pack]:not(:disabled)')) await page.touch('[data-do=pack]')

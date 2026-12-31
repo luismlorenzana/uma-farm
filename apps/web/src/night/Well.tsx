@@ -7,6 +7,7 @@ import type { LifeState } from '@luismlorenzana/uma-life'
 import { useEffect, useState } from 'react'
 import { readCast } from '../battle/cast'
 import { GLASS } from '../battle/theme'
+import { WORDS as BATTLE } from '../battle/words'
 import { isLanternNight, type Lower, type Town } from '../days/projects'
 import { nightSeed, streetLine, teamsReady } from './team'
 import { WORDS as W } from './words'
@@ -34,6 +35,14 @@ export default function Well() {
     setGoing(false)
   }
   const square = rpg.squareTonight(nightSeed(life?.seed ?? 0, life?.day ?? 0), rpg.rankOf(mine), mine.lastSquare)
+  // What goes down in the lantern tonight: as you chose it at home, or packed for whoever waits in the heart (HR18).
+  const [colours, setColours] = useState<rpg.Element[]>([]), five = chosen?.members.slice(0, 5) ?? []
+  useEffect(() => { let live = true; if (five.length) void readCast(library, five).then((cast) => { if (live) setColours(five.map((id) => cast.fighter(id).sheet.element)) }, () => undefined); return () => { live = false } }, [library, five.join()])  // eslint-disable-line react-hooks/exhaustive-deps -- by who comes down
+  const waiting = deep ? rpg.holderOf('deep', mine.mirrors?.deep ?? 0)?.coven : square.coven
+  const tonight = rpg.lanternPanes(mine, { heroes: colours.map((element) => ({ element })), meeting: waiting ? [waiting] : [] })
+  const paneName = (pane: rpg.Pane) => [BATTLE.cut[rpg.cutOf(pane)], GLASS[rpg.elementOf(pane)].name].filter(Boolean).join(' ')
+  const carried = <p className="nw-packed">{tonight.length ? `${W.well.packed(tonight.map(paneName).join(', '))}, ${mine.held ? W.well.chosen : W.well.itself}` : W.well.noGlass}
+    {' '}<button type="button" className="ue-button" data-do="glass" onClick={() => go('city/house/glass')}>{W.well.glass}</button></p>
   const shut = !teams ? null : !teams.length ? W.well.shut : life?.part !== 'evening' ? W.well.day : mine.lastNight === life.day ? W.well.tomorrow : null
   // The day's errands for tonight (docs/night.md, "The night's extras"): a street lamp mended, one a day, and supper packed.
   const errand = (command: rpg.RpgCommand) => { const reply = send(command); if (!reply.ok) setWhy(reply.reason) }
@@ -62,6 +71,7 @@ export default function Well() {
         {life && (deep ? (() => { const queen = rpg.holderOf('deep', mine.mirrors?.deep ?? 0)!; return <p className="nw-square" data-coven={queen.coven}><i style={{ color: GLASS[queen.coven].hue }} aria-hidden>◆</i> {W.well.queen(GLASS[queen.coven].name)}</p> })()
           : <p className="nw-square" data-coven={square.coven}><i style={{ color: GLASS[square.coven].hue }} aria-hidden>◆</i> {W.well.square(GLASS[square.coven].name, square.rank === 'herald')}</p>)}
         {errands}
+        {carried}
         {teams.length > 1 && <fieldset className="nw-choose"><legend>{W.well.team}</legend>{teams.map((one) => <button key={one.number} type="button" className="ue-button" aria-pressed={one.number === chosen?.number} onClick={() => setTeam(one.number)}>{one.name ?? one.members.slice(0, 2).map(name).join(', ')}</button>)}</fieldset>}
         {teams.length === 1 && chosen && <p className="nw-five">{chosen.members.slice(0, 5).map(name).join(' · ')}</p>}
         <fieldset className="nw-choose"><legend>{W.well.how}</legend>{(['stroll', 'normal', 'hard'] as const).map((one) => <button key={one} type="button" className="ue-button" data-how={one} aria-pressed={(setting.difficulty ?? 'normal') === one} onClick={() => set({ difficulty: one })}>{W.difficulty[one]}</button>)}</fieldset>

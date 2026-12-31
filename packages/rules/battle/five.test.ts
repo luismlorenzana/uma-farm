@@ -67,6 +67,23 @@ describe('the lantern', () => {
     expect(fight.tint).toBeNull()
   })
 
+  it('keeps a pane shone before a Strike for her next skill, since a Strike has no colour for it (HR17)', () => {
+    let fight = step(at('flame'), { do: 'shine', pane: 'dream' })
+    fight = step(fight, { do: 'strike', at: 'small' })
+    expect(foe(fight, 'big').dazzled).toBe(false)
+    // Round the line to her next turn, everybody else striking.
+    for (let n = 0; n < 40 && !fight.over && fight.turn !== 'flame'; n++) fight = step(fight, fight.deal !== null ? { do: 'refuse' } : fight.offer ? { do: 'hold' } : { do: 'strike', at: standing(fight.foes)[0]!.id })
+    expect(fight.turn).toBe('flame'); expect(fight.tint).toBe('dream'); expect(fight.kept ?? null).toBeNull()
+    expect(wouldDazzle(fight, holder(fight)!, foe(fight, 'big'))).toBe(true)
+    fight = step(fight, { do: 'colour', at: 'big' })
+    expect(foe(fight, 'big').dazzled).toBe(true); expect(fight.tint).toBeNull()
+  })
+  it('shines a Wide pane for 8 Light, every hit that colour until the round ends at 70%', () => {
+    expect(N.shine.wide).toBe(8); expect(N.wide).toBe(0.7)
+    const fight = step(at('flame', now => { now.panes = ['dream-wide'] }), { do: 'shine', pane: 'dream-wide' })
+    expect(fight).toMatchObject({ wash: 'dream', tint: null, light: { now: 60 - 8 } })
+  })
+
   it('says which pane is missing only when nobody can answer', () => {
     expect(missing(at('gale'))).toBeUndefined()
     expect(missing(at('gale', now => { foe(now, 'small').dazzled = foe(now, 'hunter').dazzled = true }))).toBe('dream')

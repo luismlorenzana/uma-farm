@@ -36,5 +36,6 @@
 .ue-root .cy-news { display: grid; gap: .6em; }
 .cy-rooms { list-style: none; margin: 0; padding: 0; display: grid; gap: .5em; }
 .cy-rooms li { display: flex; flex-wrap: wrap; align-items: center; gap: .4em .6em; }
+.cy-glass { border: 0; margin: .4em 0; padding: 0; display: flex; flex-wrap: wrap; gap: .4em; } .cy-glass legend { font-weight: 600; margin-bottom: .3em; } .cy-glass p { flex-basis: 100%; margin: 0; } .cy-glass small { display: block; color: var(--ue-soft); } .cy-cuts { display: flex; gap: .4em; flex-basis: 100%; }
 .cy-rooms li small { opacity: .8; }
 .cy-rooms button { min-height: 44px; }
