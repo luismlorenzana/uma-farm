@@ -1,5 +1,7 @@
-// docs/life.md. A second walk in a separate profile. Only this test build sees the invented week.
-import { dirname, resolve } from 'node:path'
+// docs/life.md. A second walk in a separate profile. Only this test build sees the invented week. With `record`, the married week
+// keeps the atlas's picture of a date (`date.webp`), at its splash, beside the playthrough's (check-play.mjs, `ATLAS`).
+import { writeFileSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { findChrome, openGame } from '@luismlorenzana/uma-kit/checks'
@@ -19,7 +21,7 @@ const married = {
       .replace('art: [createStandIns', "art: [(await import('../scripts/week-pack')).dateLayer, createStandIns")
   },
 }
-export async function week({ home = false } = {}) {
+export async function week({ home = false, record = undefined } = {}) {
   if (!findChrome() && !process.env.CI) throw new Error('The week needs Chrome')
 
   await build({ root: web, mode: 'phone-check', logLevel: 'warn', plugins: [home ? married : fixture], build: { outDir: dist, emptyOutDir: true } })
@@ -66,7 +68,7 @@ export async function week({ home = false } = {}) {
       await p.until('.ul-day:not(:has(.ul-visit))')
     }
     if (home) {
-      await together(game, p, read, press)
+      await together(game, p, read, press, record)
       if (game.trouble.length) throw new Error('Browser errors at home')
       return
     }
@@ -129,7 +131,7 @@ export async function week({ home = false } = {}) {
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) await week({ home: process.argv.includes('--home') })
 
-async function together(game, p, read, press) {
+async function together(game, p, read, press, record) {
   // Inspect only this offline profile. The number identifies the scene even when two activities have the same splash.
   const savedDate = async () => p.eval(`new Promise((done, fail) => {
     const open = indexedDB.open('uma-farm-v1')
@@ -217,6 +219,12 @@ async function together(game, p, read, press) {
   await press('.fm-early .ul-main')
   await read('.ul-play')
   await checkLook('.ul-play .ul-place', DATE_LOOKS[1])
+  // The date as it opens, its splash drawn: the atlas's `date`, at the phone's size the playthrough's pictures are.
+  if (record) {
+    await game.size('phone'); await sleep(350)
+    writeFileSync(join(record, 'date.webp'), Buffer.from(await game.shot('webp'), 'base64'))
+    await game.size('small')
+  }
   await p.go('/')
   await p.tap(/^Continue/)
   await checkLook('.ul-play .ul-place', DATE_LOOKS[1])

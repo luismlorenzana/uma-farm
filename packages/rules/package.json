@@ -19,7 +19,7 @@
     "design": "DESIGN_EXPORT=1 vitest run sim/design"
   },
   "dependencies": {
-    "@luismlorenzana/uma-engine": "3.3.9",
+    "@luismlorenzana/uma-engine": "3.4.0",
     "@luismlorenzana/uma-stage": "1.1.0"
   },
   "devDependencies": {

@@ -6,19 +6,28 @@
 //   pnpm --filter web play [--tell] [--minutes | --three] [--packs <folder>] [--record <folder>]
 // For three fresh saves use --three --packs <folder>. Each first fight must prove the supplied digest.
 // `--tell` says every press and its minute. `--minutes` stops once the first ten are kept or missed. `--packs` plays real packs in
-// place of the invented opening (src/opening.ts). `--record` keeps a picture of every screen, for the atlas. What it all means: uma-platform's docs/ux.md,
-// "The playthrough".
-import { dirname, resolve } from 'node:path'
+// place of the invented opening (src/opening.ts). `--record` keeps a picture of every screen, for the atlas and Uma Design: every one
+// of the atlas's routes the Farm has (`ATLAS`), each where the run first reaches it, and on paper CI records them too and fails on
+// one missing. What it all means: uma-platform's docs/ux.md, "The playthrough", and its docs/ecosystem/pillars.md, U1.
+import { existsSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import * as checks from '@luismlorenzana/uma-kit/checks'
 import { build } from 'vite'
 import { loadPlayers, nightApproach, playFight, winOnPaper } from './fight.ts'
 import { openingPieces } from '../src/opening.ts'
+import { WORDS as CITY } from '../src/city/words.ts'
 
 /** What this game can't do yet, and the packet that brings it. The day it can, the check says to take it out of here. */
 const NOT_YET = {}
+/** Every route in uma-platform's atlas (docs/atlas/routes.json), as the Farm has each: the kit's run records the shell's and Life's,
+ * this script the Farm's own (`page.at`), and the week's pass the date. A design refresh shows one picture of each. */
+const ATLAS = ['title', 'new-game', 'menu', 'settings', 'journal', 'scene', 'road', 'chapters', 'ending', 'light', 'her', 'album', 'sheet',
+  'day', 'calendar', 'evening', 'date', 'festival', 'messages', 'hub', 'place', 'travel', 'fight', 'party', 'run', 'siege']
 
 const { findChrome, sayPlayed } = checks
+/** Whom a 3D street's mark offers to talk to when she's not met yet. */
+const NEW = CITY.new
 const option = (name) => {
   const at = process.argv.indexOf(name)
   if (at < 0) return undefined
@@ -26,8 +35,11 @@ const option = (name) => {
   if (!folder || folder.startsWith('--')) throw new Error(name + ' needs a folder')
   return resolve(process.env.INIT_CWD ?? '.', folder)
 }
-const web = resolve(dirname(fileURLToPath(import.meta.url)), '..'), dist = resolve(web, 'node_modules/.cache/play'), record = option('--record') ?? process.env.PLAY_RECORD, packs = option('--packs')
+const web = resolve(dirname(fileURLToPath(import.meta.url)), '..'), dist = resolve(web, 'node_modules/.cache/play'), packs = option('--packs')
 const three = process.argv.includes('--three')
+/** On paper, CI's whole run records into its cache when nobody's asked for a folder, so every route's picture is checked each time. */
+const whole = !packs && !three && !process.argv.includes('--minutes'), onPaper = !!process.env.CI
+const record = option('--record') ?? process.env.PLAY_RECORD ?? (whole && onPaper ? resolve(web, 'node_modules/.cache/play-record') : undefined)
 if (three && !packs) throw new Error('Three timed runs require --packs <folder>')
 if (three && !findChrome()) throw new Error('Three timed runs require Chrome')
 if (three && (record || process.argv.includes('--tell'))) throw new Error('Use --three with --packs alone')
@@ -66,7 +78,15 @@ else {
   if (!process.exitCode && !only && !packs) {
     const { week } = await import('./check-week.mjs')
     await week()
-    await week({ home: true })
+    await week({ home: true, record })
+    // Every route the Farm has, recorded: on paper each one has to be there, and in 3D, where the night's streets aren't walked, it
+    // says which weren't reached.
+    if (record) {
+      const missing = ATLAS.filter((id) => !existsSync(join(record, `${id}.webp`)))
+      if (!missing.length) console.log(`Atlas: all ${ATLAS.length} of the Farm's screens recorded`)
+      else if (onPaper) { console.log(`Atlas: ${missing.length} of the Farm's ${ATLAS.length} screens never recorded: ${missing.join(', ')}`); process.exitCode = 1 }
+      else console.log(`Atlas: ${ATLAS.length - missing.length} of ${ATLAS.length} screens in 3D; on paper (CI=1) the run reaches ${missing.join(', ')} too`)
+    }
   }
 }
 
@@ -88,7 +108,9 @@ async function chapters(page, fight, released, street, story) {
     } else await page.go('/home')
     await page.until('.ul-day')
     for (let i = 0; i < 120; i++) {
-      if (await page.press('.ul-person[data-new]:not(:disabled), .ul-person[data-wants]:not(:disabled)')) {
+      // On paper and in the 3D street's list of who's at your spot, she's a button; in 3D she's also a mark over her head, which
+      // walks you over to her (uma-stage's PlaceView, "Talk to …").
+      if (await page.press(`.ul-person[data-new]:not(:disabled), .ul-person[data-wants]:not(:disabled), .cy [data-place] button[aria-label="Talk to ${NEW}"]`)) {
         await page.touch('.ul-visit .ul-ways button')
         // The walk stays mounted under the visit while the pack loads her meeting.
         await read('.ul-page, .ul-day:not(:has(.ul-visit))')
@@ -103,6 +125,7 @@ async function chapters(page, fight, released, street, story) {
     await page.go('/menu')
     await page.tap('Chapters')
     await page.until('.farm-rows button')
+    await page.at('chapters')
   }
   // A real pack plays on until one of its released teams has had its party chat, so a line runs and a city's mirror can be
   // played (docs/night.md, "The regions"): the team furthest on, asked around for, each chapter read, then its gathering and
@@ -153,8 +176,10 @@ async function chapters(page, fight, released, street, story) {
       await book()
       if (!await page.has('.farm-rows [data-story]:not(:disabled)')) break
       titles.push(await page.eval("document.querySelector('.farm-rows [data-story]').textContent"))
+      const id = await page.eval("document.querySelector('.farm-rows [data-story]').dataset.story")
       await page.touch('.farm-rows [data-story]')
       await page.until('.ue-scene')
+      if (id === 'story/ending') await page.at('ending')
       for (let k = 0; k < 6; k++) {
         await read('.ue-fight, .ul-day, .ul-page, .farm-rows, .ul-fair, .ul-evening')
         if (!await page.has('.ue-fight')) break
@@ -200,6 +225,7 @@ async function chapters(page, fight, released, street, story) {
       if (!kept) await pause()
     }
     if (!kept) throw new Error('The last two scenes weren’t in the Journal')
+    await herPages(page)
     const rode = await night(page, street, pause) && await actOne() && await road(page, story, pause) && await afterBase() && await node(page, story, pause) && await theEnd()
     await contest(page, pause)
     await city(page, pause, rode)
@@ -212,6 +238,24 @@ async function chapters(page, fight, released, street, story) {
     if (await atTheWell(page, street, pause, 3)) await mirror(page, street, pause, 3)
     else console.log('Mirror: the street is in 3D here, and only its paper version is walked. Run with CI=1 to play it.')
   }
+}
+
+// Her page's own tabs, for the atlas: how she fights (docs/story.md, her Battle tab), her road, and the messages since. The kit's run
+// records the road and the messages where it meets her; these are the Farm's way there, from Everyone, whoever was met lately.
+async function herPages(page) {
+  await page.go('/life/book')
+  await page.tap(/lately\?$/)
+  await page.touch('.ul-port[data-known]')
+  await page.until('.ul-page h1')
+  await page.tap('Battle')
+  await page.until('.hb')
+  await page.at('sheet')
+  await page.tap('Road')
+  await page.until('.ul-road-list')
+  await page.at('road')
+  await page.go('/life/messages')
+  await page.until('.ul-mail')
+  await page.at('messages')
 }
 
 // docs/contests.md: the next festival with the team whose party chat you've had, its contest at the first stop, and on to the
@@ -233,8 +277,10 @@ async function contest(page, pause) {
     if (!await page.press(advance)) await pause()
   }
   if (!await page.has('.ul-with-five')) throw new Error(`No festival came round to take the team to. On the screen: ${await page.eval("document.body.innerText.slice(0, 200)")}`)
+  await page.at('festival')
   await page.touch('.ul-with-five')
   await page.until('.fm-contest [data-do=start]')
+  await page.at('party')
   // Seat the five as the screen suggests, cheer the first event, and start.
   await page.touch('.fm-contest [data-do=cheer]')
   await page.touch('.fm-contest [data-do=start]')
@@ -392,7 +438,16 @@ async function night(page, fight, pause) {
     await page.touch('[data-how=stroll]')
     await page.touch('[data-do=down]')
     await page.until('.nw-out')
-    if (!await page.has('.nw-paper')) { console.log('Night: the street is in 3D here, and only its paper version is walked. Run with CI=1 to play it.'); return }
+    // In 3D the run can't walk the streets, so it goes home from the crossing as a person may, and the day goes on.
+    if (!await page.has('.nw-paper')) {
+      console.log('Night: the street is in 3D here, and only its paper version is walked. Run with CI=1 to play it.')
+      await page.touch('.nw-purse [data-do=home]')
+      await page.touch('.nw-ask .hw-on')
+      await page.until('.nw-homeward')
+      await page.touch('[data-do=goodnight]')
+      await page.until('.ul-day, .ul-evening')
+      return
+    }
     try { await streets(); break } catch (error) {
       if (error?.message !== LOST || nights >= 3) throw error
       console.log(`Night: a fight not won on night ${nights}; the lantern goes home, and down again tomorrow`)
@@ -411,6 +466,7 @@ async function night(page, fight, pause) {
   for (let street = 0; street < 3; street++) {
     crossed.push(clock.minutes())
     await page.until('.nw-list')
+    if (street === 0) await page.at('run')
     if (await page.has('[data-paper=find]')) await page.touch('[data-paper=find]')
     if (await page.has('[data-paper=glass]')) await page.touch('[data-paper=glass]')
     if (street === 0) {
@@ -432,6 +488,8 @@ async function night(page, fight, pause) {
     await page.until('.nw-rest')
     if (street === 0) {
       await page.touch('[data-do=camp]')
+      await page.until('.nw-camp .nw-seats button')
+      await page.at('party')
       await page.touch('.nw-camp .nw-seats button')
       await page.touch('.nw-camp .nw-goods button')
       await page.touch('[data-do=work]')
@@ -476,6 +534,7 @@ async function road(page, story, pause) {
   await page.go('/city/station')
   await page.tap(/^Go to Down the line/)
   await page.until('[data-do=train]')
+  await page.at('travel')
   await page.touch('[data-do=train]')
   await page.until('.rd-arc')
   let bouts = 0, fights = 0, carried = 0
@@ -490,6 +549,7 @@ async function road(page, story, pause) {
     }
     // The op (docs/op.md): carry the lantern to your team first, hold that front, and it carries you back to the Leaders.
     if (await page.has('.hw-fronts[data-at="0"]') && !await page.eval("document.querySelector('.hw-fronts > span:nth-of-type(2)').textContent.includes('Held')")) {
+      await page.at('siege')
       await page.until('.hw-fronts [data-do=carry]:not(:disabled)')
       await page.touch('.hw-fronts [data-do=carry]')
       await page.until('.hw-fronts[data-at="1"]')
@@ -582,6 +642,11 @@ async function city(page, pause, rode) {
     for (let i = 0; i < 120 && await page.has('.ul-evening'); i++) if (!await page.press('.ul-early, ' + advance)) await pause()
   }
   const have = (store) => page.eval(`Number([...document.querySelectorAll('.fm-upkeep li')].find((li) => li.querySelector('span')?.textContent === '${store}')?.querySelector('b')?.textContent ?? NaN)`)
+  // Home, where the city you walk begins (`/city`, docs/world.md): the atlas's hub.
+  await home()
+  await page.go('/city')
+  await page.until('.cy [data-ready]')
+  await page.at('hub')
   const did = { answered: 0, dial: false, gardens: false, bought: false, gathered: false, council: false, ribbon: false, street: false }
   for (let day = 0; day < 40 && !(did.gathered && did.council && did.ribbon && did.street && did.bought); day++) {
     await desk()
@@ -600,6 +665,7 @@ async function city(page, pause, rode) {
     } else if (ready.length && !did.street) {
       await page.go(`/city/${ready[0]}`)
       await page.until('.fm-street [data-do=ribbon]')
+      await page.at('place')
       await page.touch('.fm-street [data-do=ribbon]')
       for (let i = 0; i < 10 && await page.has('.fm-street [data-do=ribbon]'); i++) await pause()
       if (await page.has('.fm-street [role=alert]')) console.log(`City: the street’s ribbon waited: ${await page.eval("document.querySelector('.fm-street [role=alert]').textContent")}`)
@@ -652,6 +718,7 @@ async function city(page, pause, rode) {
   for (let i = 0; i < 160 && !await page.has('.ul-evening'); i++) if (!await page.press('.ul-ticket, .ul-turn, .ul-done, .ul-door, .ul-after, .ul-stay, .ue-tap, .ue-choices button, .ue-earned, .ul-tier')) await pause()
   await page.go('/city/market')
   await page.until('.fm-street [data-do=shift]')
+  await page.at('place')
   await page.touch('.fm-street [data-do=shift]')
   for (let i = 0; i < 10 && await page.has('.fm-street [data-do=shift]'); i++) await pause()
   if (await page.has('.fm-street [data-do=shift]')) throw new Error(`The shift was never worked: ${await page.eval("document.querySelector('.fm-street [role=alert]')?.textContent ?? 'no reason given'")}`)
