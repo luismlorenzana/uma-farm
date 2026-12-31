@@ -30,9 +30,10 @@ export function lineUp(order: Order): Fight {
       return { ...hero, ...(gentle && { style: 'blade' as const }), power: hero.power * more, most: { health, breath: hero.breath }, health: had?.health ?? health, breath: had?.breath ?? hero.breath, ring, dazzled: false, guards: [], answers: 0, states: {}, shield: 0, perks, did: { follow: false, save: false, duo: false }, once: [], last: null, frozen: false, double: false }
     }),
     foes: foes.map((foe, i) => {
-      const strong = (power: number) => Math.round(power * scale.foePower), health = Math.round(foe.health * scale.foeHealth)
+      // A taught fight can set a seat up its own way (`meetingsOf`), on top of the setting's and the place's scale.
+      const tune = order.tune?.[foe.id], strong = (power: number) => Math.round(power * scale.foePower * (tune?.power ?? 1)), health = Math.round(foe.health * scale.foeHealth * (tune?.health ?? 1))
       const masks = foe.masks?.map(mask => ({ ...mask, health: Math.round(mask.health * scale.foeHealth), power: strong(mask.power), bolt: strong(mask.bolt) }))
-      return { ...foe, health, most: health, power: strong(foe.power), ...(masks && { masks }), dazzled: false, wary: false, startled: order.start === 'flash', swinging: false, aim: 'lantern', mood: foe.mood ?? moodOf(order.seed, i), mask: 0, bolt: true, states: {}, ...(order.dozing === foe.id ? { trouble: 'dozing' as const, troubled: 2 } : { trouble: null, troubled: 0 }), by: null, spotted: null, stung: false, moves: 0, heat: 0, footing: false, sly: false, covers: null }
+      return { ...foe, health, most: health, power: strong(foe.power), ...(tune?.pace && { pace: foe.pace * tune.pace }), ...(masks && { masks }), dazzled: false, wary: false, startled: order.start === 'flash', swinging: !!tune?.swinging, aim: 'lantern', mood: foe.mood ?? moodOf(order.seed, i), mask: 0, bolt: true, states: {}, ...(order.dozing === foe.id ? { trouble: 'dozing' as const, troubled: 2 } : { trouble: null, troubled: 0 }), by: null, spotted: null, stung: false, moves: 0, heat: 0, footing: false, sly: false, covers: null }
     }),
     line: [], turn: null, again: false, offer: false, asking: null, asked: false, deal: null, dealer: null, locked: [], spot: null, ebb: false, lastDid: null, noticed: order.noticed ?? false, marked: null, chain: { count: 0, held: [] }, over: null, tally: { colours: 0, blows: 0, wasted: 0, passes: 0, shines: 0, bolts: 0 }, moments: [], events: [],
   }

@@ -229,6 +229,8 @@ export interface Fight {
 }
 /** What she brings into a fight from the one before. */
 export interface Carried { health: number; breath: number; ring: number }
+/** How one foe of a taught fight is set up: multiples of her health, her power and her pace. */
+export interface Tune { health?: number; power?: number; pace?: number; /** She's winding up at the lantern as the fight begins. */ swinging?: boolean }
 export interface Order extends BattleOrder {
   heroes: HeroSpec[]; panes?: Pane[]; noticed?: boolean; difficulty?: Difficulty
   /** The coven women in it, whoever leads first. Without any, the encounter's name says who's there. */
@@ -239,6 +241,8 @@ export interface Order extends BattleOrder {
   region?: RegionId
   /** How it started, out on the street: you startled them, or they caught you from behind (HR3). Otherwise pace decides. */
   start?: 'flash' | 'caught'
+  /** A taught fight's own set-up (the battle spec, HR32): each seat's health, power and pace, as multiples of the fight's own. */
+  tune?: Readonly<Record<string, Tune>>
   /** A foe asleep as the fight begins: the third night's, so troubles and openings are met through her (the battle spec, HR32). */
   dozing?: string
   /** The lantern's Light and everybody's health, when the night began before this fight. */

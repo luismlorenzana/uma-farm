@@ -100,7 +100,7 @@ function InTheHollow({ encounter, heroine, onDone }: StoryBattleProps) {
     const order: rpg.Order = {
       party: [...ready.five], bonds: [], encounter: part.encounter, seed: seed + done, rank: rpg.rankOf(now), heroes, ...(region && { region }),
       panes: rpg.lanternPanes(now, { heroes, meeting: (part.leads ?? []).map((lead) => lead.coven) }),
-      ...(part.leads && { leads: part.leads }), ...(part.light && { light: { now: part.light, most: part.light } }),
+      ...(part.leads && { leads: part.leads }), ...(part.light && { light: { now: part.light, most: part.light } }), ...(part.tune && { tune: part.tune }),
     }
     if (!ready.second) { table.send({ type: 'rpg/begin', of, order }); return }
     // A city's op: the Leaders against her, and your team against her hollowborn (docs/op.md). With no named foe in the pack, it's
