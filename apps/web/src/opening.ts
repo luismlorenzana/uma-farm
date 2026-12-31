@@ -91,6 +91,10 @@ function townOf(met: Scene): Piece[] {
     ...chapter('pair/1/homecoming', 'Everybody home', [['scene', [{ narrate: 'Ten of them, and a few guests, and not enough chairs.' }]]], ['pair/1/free'], members, 3),
     // Act IV: the town's node, the two who rule the dark there, on its trip once the pair's home (docs/night.md, "A city's arc").
     ...chapter(`${TOWN_ARC}/node`, 'The two at the end of the line', [['fight', [{ narrate: 'Two of them, and they’ve been expecting you.' }, { battle: `${TOWN_ARC}/node/fight` }]], ['end', [{ say: 'her', line: 'Last stop. Everybody off.' }]]], ['pair/1/homecoming'], members, 4),
+    // The game's finale, in the deep with everybody, and its ending (docs/story.md, "The finale, and the ending"). The true ending is
+    // the shared shell's to offer.
+    ...chapter('story/finale', 'The last stop', [['fight', [{ narrate: 'Everybody, and the lantern, and one more door.' }, { battle: 'story/finale/fight' }]], ['end', [{ narrate: 'The lights come up all the way down the line.' }]]], [`${TOWN_ARC}/node`], members, 4),
+    ...chapter('story/ending', 'The early tram', [['scene', [{ narrate: 'Everybody who mattered, and then only a few, on the early tram.' }]]], ['story/finale'], members, 5),
   ]
 }
 export function openingPieces(): Piece[] {

@@ -156,7 +156,7 @@ what's in them changing from night to night. Every night before this was the hom
 | **The way down** | From the courtyard well, after dark: the well's page offers *Down to: the crossing, or the deep*. No riding to a lamp: the deep is walked from its way in |
 | **A night there** | Its three streets and its heart, at its rank (41), with its own lost things and its own pane, as any region's |
 | **Who holds its heart** | A Queen, in the rules' own plain words, of another coven each time one is freed: every coven in turn, the outer then the inner of each city's mirror. Freed, she leaves a keepsake as any coven woman does, and the save counts her |
-| **Freeing it** | The deep stays open, and the next Queen holds its heart the next night. The game's last chapter is the story's to write; the deep by night is play |
+| **Freeing it** | The deep stays open, and the next Queen holds its heart the next night. The deep by night is play; the game's finale is fought there too, with everybody ([the finale](story.md#the-finale-and-the-ending), [#434](https://github.com/luismlorenzana/uma-farm/issues/434)) |
 | **The pace** | The campaign simulator, a careful player one night a day, clears every mirror and goes down into the deep, where the page's region table gives its odds |
 
 ### The covens' halves

@@ -6,7 +6,7 @@ import { Picture, useGame, type StoryBattleProps } from '@luismlorenzana/uma-eng
 import { isStreet } from '@farm/rules/road'
 import { readiness, type StoresView } from '@farm/rules/world'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { pairFront, PAIR_FREE, teamsHome } from '../road/arc'
+import { FINALE, finaleFronts, pairFront, PAIR_FREE, teamsHome } from '../road/arc'
 import { mirrorOf } from '../road/mirror'
 import { readCast, type Cast } from './cast'
 import { TableProvider, useTable, type Table } from './host'
@@ -38,9 +38,10 @@ async function readStory(library: Library, encounter: string, heroine: string | 
   const five = (chapter?.cast.length ? chapter.cast : party !== undefined ? (await library.find(`party/${party}`, 'party'))?.data.members ?? [heroine!] : heroine ? [heroine] : []).slice(0, 5)
   // A city's op is fought in its own mirror (docs/night.md, "The regions").
   const city = OP.exec(encounter)?.[1], pair = PAIR_FREE.test(encounter) ? await pairFront(library, five) : undefined
-  const teams = city ? await secondFronts(library, story, city, five) : pair?.teams ?? [], second = teams[0]?.members ?? []
-  // A city's node is fought in its own mirror too (docs/night.md, "A city's arc").
-  const where = city ?? pair?.city ?? NODE.exec(encounter)?.[1], region = where ? await mirrorOf(library, where) : undefined
+  const finale = FINALE.test(encounter)
+  const teams = city ? await secondFronts(library, story, city, five) : pair ? pair.teams : finale ? await finaleFronts(library, story, five) : [], second = teams[0]?.members ?? []
+  // A city's node is fought in its own mirror too (docs/night.md, "A city's arc"); the finale in the deep (docs/story.md).
+  const where = city ?? pair?.city ?? NODE.exec(encounter)?.[1], region = finale ? 'deep' as const : where ? await mirrorOf(library, where) : undefined
   const everyone = [...five, ...teams.flatMap((team) => team.members)]
   const foes = encounter.endsWith('/road') ? [] : chapter?.foes ?? [], cast = await readCast(library, everyone, foes)
   const named = foes.flatMap((slot): rpg.Named[] => { const rival = cast.rival(slot); return rival ? [{ slot, ...rival.sheet }] : [] })
