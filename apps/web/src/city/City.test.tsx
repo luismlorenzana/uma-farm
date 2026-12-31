@@ -8,10 +8,13 @@ import type { PlaceDesign } from '@luismlorenzana/uma-stage/formats'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { World } from '@luismlorenzana/uma-engine'
 import Game from '../Game'
 import { cityKit } from './kit'
 import { WORDS } from './words'
+import { signsHere, visitorsOf, type CityDay } from './signs'
+import { cityOf, farmLife, LOST_HOME, type Town } from '../days/projects'
 import { WORDS as NIGHT } from '../night/words'
 
 /** The shared invented scene, which has no fight in it: `playOpening` only knows how to read. The playthrough plays the real one. */
@@ -83,4 +86,42 @@ it('is walked from the kitchen to every quarter, the station and whoever’s loo
   await tap('Map'); const hers = document.querySelector<HTMLButtonElement>('.cy-quarter:has(.cy-faces i)')!, quarter = hers.dataset.of as PlaceId; await press(hers); await at(quarter)
   if (!buttons().some((b) => said(b).startsWith('Talk to'))) await tap(quarter === 'market' ? /^Go to .*caf/i : /^Go to .*station/i)
   await tap(/^Talk to/); expect(path).toMatch(/^\/life\/visit\/\w/)
+})
+
+describe('the signs up in a place today (docs/city.md, "The night and the road come home")', () => {
+  const world = { game: 'farm', random: () => () => .32, read: () => undefined } as unknown as World
+  const life = (more: Partial<Town> = {}): Town => ({ ...farmLife.start(world), day: 40, ...more }) as Town
+  const city = (open: boolean, more: Partial<CityDay> = {}): CityDay => ({ name: 'Sample City', mirror: 'storm-steel', open, free: false, ...more })
+  const NIGHT_WORDS = /coven|herald|lieutenant|queen|night|hollow|mirror|freed/i
+  it('puts the colour back where a street was cleared last night, and only the next day', () => {
+    const cleared = life({ city: { ...cityOf({ day: 40 }), colour: { river: 39 } } })
+    expect(signsHere(cleared, 'river', 'river', undefined)).toContain(WORDS.colour)
+    expect(signsHere(cleared, 'market', 'market', undefined)).not.toContain(WORDS.colour)
+    expect(signsHere({ ...cleared, day: 41 }, 'river', 'river', undefined)).not.toContain(WORDS.colour)
+  })
+  it('gives a city its day at the market only once its base\'s business is open', () => {
+    expect(signsHere(life(), 'market', 'market', city(true))).toContain(WORDS.cityDay('Sample City'))
+    expect(signsHere(life(), 'market', 'market', city(false))).toEqual([])
+    expect(signsHere(life(), 'river', 'river', city(true))).toEqual([])
+  })
+  it('brings each freed woman home on her city\'s day only, once its base is open, in words that never name the night', () => {
+    const freed = [{ region: 'storm-steel', coven: 'storm', rank: 'lieutenant', slot: '', day: 30 }, { region: 'storm-steel', coven: 'steel', rank: 'herald', slot: '', day: 31 }, { region: 'deep', coven: 'storm', rank: 'queen', slot: '', day: 32 }, { region: 'tide-dream', coven: 'tide', rank: 'lieutenant', slot: '', day: 33 }]
+    const home = life({ freed })
+    expect(visitorsOf(home, 'storm-steel')).toBe(3); expect(visitorsOf(home, 'tide-dream')).toBe(1); expect(visitorsOf(home, 'flame-radiance')).toBe(0)
+    const open = signsHere(home, 'market', 'market', city(true)), shut = signsHere(home, 'market', 'market', city(false))
+    expect(open).toContain(WORDS.freedHome('Sample City', 3)); expect(shut).toEqual([])
+    expect(signsHere(home, 'market', 'market', city(true, { mirror: 'flame-radiance' }))).toEqual([WORDS.cityDay('Sample City')])
+    for (const words of [...open, WORDS.freedHome('Sample City', 1)]) expect(words).not.toMatch(NIGHT_WORDS)
+  })
+  it('says a city is free on its day once its node is freed', () => {
+    expect(signsHere(life(), 'market', 'market', city(true, { free: true }))).toEqual([WORDS.cityFree('Sample City'), WORDS.cityDay('Sample City')])
+    expect(signsHere(life(), 'market', 'market', city(true))).not.toContain(WORDS.cityFree('Sample City'))
+  })
+  it('says the Lost is home at the market for 7 days, and not on the 8th', () => {
+    const back = life({ lost: { 1: 40 } })
+    for (let day = 40; day < 40 + LOST_HOME.days; day++) expect(signsHere({ ...back, day }, 'market', 'market', undefined), `day ${day}`).toContain(WORDS.home)
+    expect(signsHere({ ...back, day: 40 + LOST_HOME.days }, 'market', 'market', undefined)).not.toContain(WORDS.home)
+    expect(signsHere(back, 'river', 'river', undefined)).not.toContain(WORDS.home)
+    expect(WORDS.home).not.toMatch(NIGHT_WORDS)
+  })
 })

@@ -195,17 +195,30 @@ desk on some days, or never sides with a quarter that's behind, meets it more of
 > **Built** in [#373](https://github.com/luismlorenzana/uma-farm/issues/373): `cleared`, `colourBack`, `baseEffects` and
 > `cityDayOn` in `packages/rules/world/city.ts`; `clearedStreets` in the night's report (`packages/rules/battle/night.ts`), heard
 > by the save in `apps/web/src/days/projects.ts`; the bases' effects in `module.ts` (`openBases`); and the signs in
-> `apps/web/src/city/City.tsx`.
+> `apps/web/src/city/City.tsx`. **Every woman freed comes home** in [#450](https://github.com/luismlorenzana/uma-farm/issues/450): the
+> signs moved to `signsHere` in `apps/web/src/city/signs.ts`, each held by `City.test.tsx`.
 
 | | What comes home | The rule |
 |---|---|---|
 | **A street cleared by night** | In the home crossing's region, a street whose two lost things are sent home or freed, with its lamp lit, is cleared. Its real place has its colour back the next day, said on its sign: bunting, and music from somewhere. The first street mirrors the market, the second the river, and the third the café, whose quarter is the market's | HR29; +1 standing to that quarter, once a week a quarter (`CITY.glad`). The city doesn't know why |
 | **A base's business** | Once its three jobs are done (the night's page, "The base"), its business sends something home for good: a level of one effect. The bases, in the order each was first worked on, give suppers, lamps, ways, the bench and camp (`BASE_EFFECTS`) | `games/farm/homes.md`, "On the road with the teams" |
-| **Each city's day** | Once its base's business is open, its city has a day a year when its people come to visit (`games/farm/hub.md`, "The year"). The market's sign says so, and that the base has a stall there; and any of its coven women you've freed in its mirror visits with it ([the foes](foes.md), [#422](https://github.com/luismlorenzana/uma-farm/issues/422)) | Days 10 of spring, 20 of summer, 16 of autumn, 10 and 27 of winter (`CITY.days`, as days of the 120-day year), for the five cities in the pack's order. None is a festival, and no plan has to move for one |
+| **Each city's day** | Once its base's business is open, its city has a day a year when its people come to visit (`games/farm/hub.md`, "The year"). The market's sign says so, and that the base has a stall there; and every one of its coven women you've freed by night visits with it ([the foes](foes.md), [#422](https://github.com/luismlorenzana/uma-farm/issues/422)). Before its base's business is open the city has no day, so nobody visits and no sign goes up | Days 10 of spring, 20 of summer, 16 of autumn, 10 and 27 of winter (`CITY.days`, as days of the 120-day year), for the five cities in the pack's order. None is a festival, and no plan has to move for one |
 
-- **The women you've freed visiting on their city's day** are on the market's sign by their coven's colour and rank, until the pack
-  names them ([#422](https://github.com/luismlorenzana/uma-farm/issues/422); their names are [#429](https://github.com/luismlorenzana/uma-farm/issues/429)).
-  Once its node is freed, the city's day says it's free ([the night](night.md#a-citys-arc)).
+- **The women you've freed visiting on their city's day** are on the market's sign as what the city knows: visitors home with
+  their city for its day, glad to be back, one or however many there are. A woman's city is her coven's, wherever she was freed, so
+  the deep's Queens visit too. The sign never says coven, rank or anything of the night: who anybody is after dark is the night's
+  (the canon's `games/farm/hub.md`; [the world](world.md)). The pack names them in time
+  ([#429](https://github.com/luismlorenzana/uma-farm/issues/429)); until then the game says it in its own plain words.
+- **Once its node is freed,** the city's day says it's free ([the night](night.md#a-citys-arc)).
+- **What each sign needs,** all on the market's sign but the colour, which is on the cleared street's own place:
+
+  | Sign | Up when |
+  |---|---|
+  | Bunting, and music from somewhere | The day after its street was cleared, and only that day |
+  | Somebody who was lost is home | From the day a team's Lost comes home, for 7 days (`LOST_HOME`); gone on the 8th |
+  | A city's day, its base's stall | On its day, once its base's business is open |
+  | Its visitors, glad to be back | On its day, once its base's business is open, with one or more of its women freed |
+  | The city is free | On its day, once its base's business is open and its node is freed |
 
 ## Your house
 

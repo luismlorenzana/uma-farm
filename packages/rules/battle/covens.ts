@@ -3,6 +3,7 @@
 import { ELEMENTS, TWISTS, type Element, type Twist } from './elements'
 import { answeredBy, type FoeSpec, type Going, type Mask } from './encounters'
 import { pick, put, roll, standing, type Fight, type Foe, type Hero, type Move } from './fight'
+import { herPane, type HerPane } from './glass'
 import { LEADS } from './numbers'
 
 export const RANKS = ['lieutenant', 'herald', 'queen'] as const
@@ -36,6 +37,15 @@ export function leadFoe(lead: Lead, going: Going, seat: number, beside = false):
   const she: FoeSpec = { id, slot: lead.slot, thing: 'herald', plan: 'lead', masks, element: first.element, health: first.health, power: first.power, pace: pace - seat, greed: Math.min(0.9, greed + (lead.twist === 'hungry' ? L.twists.hungry : 0)), ...(lead.twist && { twist: lead.twist }), ...(!lead.back && { turns: 2 as const }) }
   return lead.twist === 'company' && !lead.back ? [she, { id: `${id}-company`, thing: 'umbrella', plan: 'nip', element: answeredBy(going, 'trickster'), ...L.twists.company }] : [she]
 }
+
+/** The twist the rules deal a coven woman who came without one (docs/foes.md, "The pane she gives you"): a mirror's before the pack
+ * names her, and the deep's Queen. From the night's seed and her coven, so the same night always gives the same pane. */
+export const dealtTwist = (seed: number, coven: Element): Twist =>
+  TWISTS[(Math.imul((Math.abs(Math.trunc(seed)) ^ Math.imul(ELEMENTS.indexOf(coven) + 1, 0x27d4eb2d)) >>> 0, 0x9e3779b1) >>> 0) % TWISTS.length]!
+/** What everyone you've freed in a fight gives you (HR29; docs/foes.md, "The pane she gives you"): each coven woman, named or not, her
+ * own pane, her coven's rule turned round with her twist in it. Only a coven woman has masks. */
+export const panesFreed = (foes: readonly Foe[], seed: number): HerPane[] =>
+  foes.filter(foe => foe.masks).map(foe => { const coven = foe.masks![0]!.rule; return herPane(coven, foe.twist ?? dealtTwist(seed, coven)) })
 
 /** The lead foe whose rule is on, if she's standing and that's her coven's. */
 export const under = (fight: Fight, rule: Element): { foe: Foe; how: How } | undefined => {

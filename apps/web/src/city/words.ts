@@ -31,8 +31,9 @@ export const WORDS = {
   home: 'Somebody who was lost is home, and the whole street knows',
   /** A city's day once its node is freed (docs/night.md, "A city's arc"). */
   cityFree: (city: string) => `${city} is free, and its people are here to say so`,
-  /** A freed coven woman on her city's day (docs/foes.md, "Freed"): the game's words until the pack names her. */
-  freedHome: (colour: string, herald: boolean) => `Visiting with her city today: the ${colour} coven’s ${herald ? 'Herald' : 'Lieutenant'}, freed, and nobody’s worse for it`,
+  /** Whoever's home with her city on its day, freed (docs/foes.md, "Freed"): the game's words until the pack names her, and only what
+   * the city knows. Who she was after dark is the night's (docs/world.md, "Names"). */
+  freedHome: (city: string, n: number) => (n === 1 ? `Home with ${city} for its day, a visitor who’s glad to be back` : `Home with ${city} for its day, ${n} visitors who are glad to be back`),
   colour: 'Bunting’s up, and music from somewhere',
   cityDay: (city: string) => `${city}’s day: its base has a stall here`,
   rooms: { title: 'The rooms', none: 'Empty rooms, for now. Each woman who moves in will choose one.', choose: 'Which room is hers?', early: 'Early light', quiet: 'Quiet afternoons', in: 'She’s in', out: 'Out', plans: 'Make plans', visit: 'Knock', done: 'Close' },
