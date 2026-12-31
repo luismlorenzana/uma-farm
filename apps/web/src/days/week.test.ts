@@ -214,7 +214,7 @@ describe('what the night brings home (docs/city.md)', () => {
     expect(cityOf(heard).standing.market).toBe(cityOf(state).standing.market + 1)
     expect(heard.bonds).toEqual(state.bonds)
     const plain = farmLife.hear!(state, { type: 'battle/done', report: { ...report, cleared: [] } } as never, world) as Town
-    expect(plain.city).toBeUndefined()
+    expect(plain.city).toEqual(state.city)
   })
 })
 

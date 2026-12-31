@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { answer, baseEffects, BELT, beltOn, boonsOf, carried, CITY, cityDayOn, cleared, colourBack, contrary, council, cut, dealKind, effectOf, givenOn, interview, isCouncilDay, isRadioDay, KINDS, levels, matterOn, RADIO, radioQuestion, refill, signIn, sitting, startCity, stepOf, votesOn, waiting, whoBrings, type City } from './city'
 import { GOODS, goodsOn, QUARTERS } from './index'
+import { councilPace, deskPace } from '../sim/place'
 
 const fresh = (day = 1) => refill(startCity(), day)
 
@@ -99,6 +100,7 @@ describe('what a finished project changes', () => {
     expect(levels(city).suppers).toBe(3); expect(levels(city, ['lamps']).lamps).toBe(1)
     expect(boonsOf(levels(city))).toMatchObject({ suppers: 3, lampLight: 0, camps: 1, bench: 0 })
     expect(boonsOf({ suppers: 0, lamps: 3, ways: 2, bench: 1, camp: 3, cheer: 2 })).toEqual({ suppers: 0, lampLight: 12, ways: 2, bench: 1, camps: 3, campLight: 10, cheer: 2 })
+    expect(boonsOf({ suppers: 0, lamps: 0, ways: 0, bench: 0, camp: 2, cheer: 0 })).toMatchObject({ camps: CITY.boons.camp.base + 2 * CITY.boons.camp.per, campLight: 0 })
   })
 })
 
@@ -135,6 +137,13 @@ describe('the council (docs/city.md, "The council")', () => {
     const wasted = council(city, 8, seed, { seat: quarter, project: city.projects[0]!.id })
     expect(wasted.projects[0]!.step).toBe('vote'); expect(wasted.standing[quarter]).toBe(3)
   })
+  it('charges a lean only when the line needed her: one that would have passed anyway costs nothing', () => {
+    const seed = 0, against = contrary(seed), seat = against[0]!, quarter = QUARTERS.find(one => !against.includes(one))!
+    const city = at(Object.fromEntries(QUARTERS.map(one => [one, 5])), line(quarter, 2))
+    expect(carried(votesOn(city, city.projects[0]!, seed))).toBe(true); expect(votesOn(city, city.projects[0]!, seed, seat).find(one => one.seat === seat)!.leaned).toBe(true)
+    const sat = council(city, 8, seed, { seat, project: city.projects[0]!.id })
+    expect(sat.projects[0]!.step).toBe('build'); expect(sat.standing[seat]).toBe(5)
+  })
   it('waits on standing, so spreading the desk\'s answers passes every first rank at its first sitting and a third rank within the year\'s second season', () => {
     let city = fresh(); const firstSitting: Record<string, boolean> = {}
     let third: number | undefined
@@ -169,6 +178,26 @@ describe('a season at the desk', () => {
     expect(open.filter(one => one.rank === 1)).toHaveLength(5)
     expect(open.some(one => one.rank === 3)).toBe(false)
     expect(open.length).toBeGreaterThanOrEqual(8)
+  })
+})
+
+describe('the paces the page states (docs/city.md, "The four steps" and "The council\'s pace")', () => {
+  it('opens the first three public works on day 10, all five first ranks by day 24, the first third rank on day 33 and all fifteen by day 47, every line passing (seed 5)', () => {
+    expect(deskPace(5)).toEqual({ three: 10, firsts: 24, third: 33, fifteen: 47 })
+  })
+  /** Eight saves: seeds 1 to 4, each played siding with the quarter furthest behind and always taking the first answer. */
+  const saves = [1, 2, 3, 4].flatMap(seed => [true, false].map(spread => councilPace(seed, spread)))
+  it('passes every first rank at its first sitting, on day 8, 15 or 22', () => {
+    for (const save of saves) { expect(save.waited[1]).toBe(0); expect(save.firsts).toHaveLength(5); expect(save.firsts.every(day => [8, 15, 22].includes(day))).toBe(true) }
+  })
+  it('has a second rank wait a week in two saves of eight', () => {
+    expect(saves.filter(save => save.waited[2] > 0)).toHaveLength(2); expect(Math.max(...saves.map(save => save.waited[2]))).toBe(1)
+  })
+  it('brings the first third rank to a vote on day 22 or 29, and has one wait a week in four saves of eight', () => {
+    expect(saves.every(save => save.thirdVote === 22 || save.thirdVote === 29)).toBe(true); expect(saves.filter(save => save.waited[3] > 0)).toHaveLength(4)
+  })
+  it('opens all fifteen by day 47 or 54', () => {
+    expect(saves.every(save => save.fifteen === 47 || save.fifteen === 54)).toBe(true)
   })
 })
 

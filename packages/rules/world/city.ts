@@ -48,7 +48,9 @@ export const CITY = {
   council: { from: 8, every: 7, pass: 3, contrary: 2 },
   levels: 3,
   /** What each level of an effect does (docs/city.md). */
-  boons: { suppers: 1, lamps: 4, ways: 1, bench: 1, camp: 1, campLight: 10, cheer: 1 },
+  boons: { suppers: 1, lamps: 4, ways: 1, bench: 1, cheer: 1,
+    /** Camp: a night's camps start at `base` and gain `per` a level, `most` more at most; at level `lightAt` each camp gives `light`. */
+    camp: { base: 1, per: 1, most: 2, lightAt: 3, light: 10 } },
   /** A street cleared by night gladdens the quarter it mirrors once in this many days (docs/city.md, "The night and the road come home"). */
   glad: 7,
   /** Each city's day, as a day of the 120-day year, for the five cities in the pack's order. */
@@ -203,8 +205,10 @@ export function council(city: City, day: number, seed: number, lean?: { seat: Qu
   for (const line of waiting(city, day)) {
     const votes = votesOn(next, line, seed, lean?.project === line.id ? lean.seat : undefined)
     if (!carried(votes)) continue
+    // Leaning costs only when it counts: the line would have failed without her (docs/city.md, "The council").
+    const needed = votes.some(one => one.leaned) && !carried(votesOn(next, line, seed))
     next = { ...next, projects: next.projects.map(one => (one.id === line.id ? { ...one, step: 'build' as const, since: day } : one)) }
-    if (votes.some(one => one.leaned)) next = raise(next, lean!.seat, -CITY.standing.lean)
+    if (needed) next = raise(next, lean!.seat, -CITY.standing.lean)
   }
   return { ...next, sat: day }
 }
@@ -227,7 +231,7 @@ export function levels(city: City | undefined, more: readonly Effect[] = []): Re
 export interface Boons { suppers: number; lampLight: number; ways: number; bench: number; camps: number; campLight: number; cheer: number }
 export function boonsOf(level: Readonly<Record<Effect, number>>): Boons {
   const B = CITY.boons
-  return { suppers: level.suppers * B.suppers, lampLight: level.lamps * B.lamps, ways: level.ways * B.ways, bench: level.bench * B.bench, camps: 1 + Math.min(2, level.camp) * B.camp, campLight: level.camp >= 3 ? B.campLight : 0, cheer: level.cheer * B.cheer }
+  return { suppers: level.suppers * B.suppers, lampLight: level.lamps * B.lamps, ways: level.ways * B.ways, bench: level.bench * B.bench, camps: B.camp.base + Math.min(B.camp.most, level.camp) * B.camp.per, campLight: level.camp >= B.camp.lightAt ? B.camp.light : 0, cheer: level.cheer * B.cheer }
 }
 /** The sign a quarter shows: its latest open project's. */
 export const signIn = (city: City | undefined, quarter: Quarter): Project | undefined => city?.projects.filter(one => one.quarter === quarter && one.step === 'open').at(-1)

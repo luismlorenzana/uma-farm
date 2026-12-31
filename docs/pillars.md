@@ -124,8 +124,8 @@ The canon: `games/farm/index.md` ("Four pillars": the mayor's desk, the council,
 | **Her project is hers, her work too:** she works her own project on her work days, and rests on her rest day | [She works her own project](city.md#she-works-her-own-project) | `days/projects.ts`, `world/upkeep.ts` (`restDay`, `weekdayOf`) | Built and reachable ([#441](https://github.com/luismlorenzana/uma-farm/issues/441)) |
 
 **The charts:** the city's three stores over a year as somebody plays it (never short, every crew of the green belt given what it
-asks); the projects a season at the desk opens with the council voting (about eight by day 30, all fifteen public works by day
-60); and what the budget pays for and what brings it in. The export's `stores` carries each store, the dials and that season.
+asks); the projects a season at the desk opens with the council voting (eight or nine by day 30, all fifteen public works by day
+60, each of the chart's five seeds held by `design.test.ts`); and what the budget pays for and what brings it in. The export's `stores` carries each store, the dials and that season.
 
 **The gaps, ranked:**
 

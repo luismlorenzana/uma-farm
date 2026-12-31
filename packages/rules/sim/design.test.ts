@@ -6,6 +6,7 @@ import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 import { designExport } from './design'
+import { deskSeason } from './place'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..', '..')
 
@@ -46,4 +47,10 @@ describe('the design export', () => {
     writeFileSync(file, JSON.stringify(designExport()) + '\n')
     console.log(`Wrote ${file}`)
   }, 600_000)
+})
+
+describe('the pillars\' place charts (docs/pillars.md)', () => {
+  it('opens about eight projects by day 30 and all fifteen public works by day 60 with the council voting, on each of the five seeds the chart plays', () => {
+    for (let seed = 1; seed <= 5; seed++) { const open = deskSeason(60, seed); expect(open[29]!, `seed ${seed}`).toBeGreaterThanOrEqual(8); expect(open[29]!).toBeLessThanOrEqual(9); expect(open[59]!).toBe(15) }
+  })
 })
