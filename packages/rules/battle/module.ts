@@ -12,7 +12,7 @@ import { GATHER, shortfallOf, type Shortfall, type StoresView } from '../world/u
 import { applyNight, backOut, beginNight, farBelow, meet, nightReport, wallGlass, type Night, type NightCommand } from './night'
 import { beginOp, carry, link, mayCarry, opLost, opTold, opWon, stepIn, type Op } from './op'
 import { NIGHT, NUMBERS as N, type Difficulty } from './numbers'
-import { holderOf, isRegion, REGION, REGIONS, squareTonight, type RegionId } from './regions'
+import { deepOpen, holderOf, isRegion, REGION, REGIONS, squareTonight, type RegionId } from './regions'
 import { fighterOf, type HeroineSheet } from './sheets'
 import { LOST, type Lost } from './streets'
 
@@ -250,6 +250,7 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       if (today && state.lastNight === today.day) return refuse('Tomorrow night.')
       const difficulty = command.order.difficulty ?? state.setting?.difficulty, region = command.region ?? 'well'
       if (!isRegion(region)) return refuse('There\'s no way down there.')
+      if (region === 'deep' && !deepOpen(state.mirrors)) return refuse('The deep isn\'t open yet: every city\'s mirror has to be clear first.')
       if (command.from !== undefined && (region !== 'well' || !state.mended?.includes(command.from))) return refuse('You can only ride to a lamp you\'ve mended.')
       // Short of power, the lamps mended by day don't light as you come in; short of fuel, a lamp gives half and there's no camp fire.
       const short = today?.short

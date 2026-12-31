@@ -7,7 +7,7 @@ import { cartsOn } from '../world/farms'
 import { applyRpg, playRpg, startRpg, type RpgCommand, type RpgState, type Today } from './module'
 import { applyNight, CAMP, campKeepsake, clearedStreets, nightReport, type Meeting } from './night'
 import { NIGHT, NUMBERS, NUMBERS as N } from './numbers'
-import { REGION, REGION_IDS, REGIONS, squareTonight, tonight, WALL_GLASS, type RegionId } from './regions'
+import { CLEAR_MIRRORS, REGION, REGION_IDS, REGIONS, squareTonight, tonight, WALL_GLASS, type RegionId } from './regions'
 import { KEEPSAKES, TWISTS } from './elements'
 
 const down = (seed = 1): RpgState => applyRpg(startRpg(), { type: 'rpg/night', order: { party: FIVE.map(one => one.id), bonds: [], seed, heroes: [...FIVE], panes: ['dream', 'tide', 'thorn'] } })
@@ -191,7 +191,7 @@ describe('the balance of a whole night on Normal', () => {
 })
 
 describe('the regions of the Hollow (docs/night.md, "The regions")', () => {
-  const into = (region: RegionId, rank?: number, seed = 1): RpgState => applyRpg(startRpg(), { type: 'rpg/night', region, order: { party: FIVE.map(one => one.id), bonds: [], seed, heroes: [...FIVE], panes: ['thorn'], ...(rank && { rank }) } })
+  const into = (region: RegionId, rank?: number, seed = 1): RpgState => applyRpg(region === 'deep' ? { ...startRpg(), mirrors: { ...CLEAR_MIRRORS } } : startRpg(), { type: 'rpg/night', region, order: { party: FIVE.map(one => one.id), bonds: [], seed, heroes: [...FIVE], panes: ['thorn'], ...(rank && { rank }) } })
   it('goes down the well into the home crossing\'s, as every night did before', () => {
     const night = down().night!
     expect(night.region).toBeUndefined(); expect(night.order.depth).toBe(1)
@@ -227,7 +227,7 @@ describe('the regions of the Hollow (docs/night.md, "The regions")', () => {
 describe('a city\'s mirror held by its own two covens, by night (docs/foes.md, "Who meets whom")', () => {
   /** Down into a region, through its three streets, and up to whoever holds its heart. */
   const toHeart = (state: RpgState, region: RegionId, op = false) => {
-    let now = applyRpg(state, { type: 'rpg/night', region, ...(op && { op }), order: { party: FIVE.map(one => one.id), bonds: [], seed: 4, heroes: [...FIVE], panes: ['thorn'], rank: REGIONS[region].rank } })
+    let now = applyRpg(region === 'deep' ? { ...state, mirrors: { ...CLEAR_MIRRORS, ...state.mirrors } } : state, { type: 'rpg/night', region, ...(op && { op }), order: { party: FIVE.map(one => one.id), bonds: [], seed: 4, heroes: [...FIVE], panes: ['thorn'], rank: REGIONS[region].rank } })
     for (let n = 0; n < 3; n++) now = street(now)
     return now
   }
@@ -263,10 +263,12 @@ describe('a city\'s mirror held by its own two covens, by night (docs/foes.md, "
     expect(won.night!.over).toBe('freed'); expect(nightReport(won.night!).won).toBe(true)
     expect(meet(at).fight!.now.foes.every(foe => !foe.slot)).toBe(true)
   })
-  it('keeps the deep\'s rules\' own coven woman, and the well\'s square a different coven each night (docs/night.md)', () => {
-    const deep = toHeart(startRpg(), 'deep'), fight = meet(deep).fight!
-    expect(deep.night!.holder).toBeUndefined(); expect(fight.order.leads).toBeUndefined(); expect(fight.now.foes[0]!.masks![0]!.rule).toBe('storm')
-    expect(free(deep).mirrors).toBeUndefined()
+  it('holds the deep with a Queen of another coven each time one\'s freed, and the well\'s square a different coven each night (docs/night.md)', () => {
+    expect(() => applyRpg(startRpg(), { type: 'rpg/night', region: 'deep', order: { party: FIVE.map(one => one.id), bonds: [], seed: 4, heroes: [...FIVE] } })).toThrow('isn\'t open')
+    const deep = toHeart(startRpg(), 'deep'), queen = deep.night!.holder!
+    expect(queen).toMatchObject({ slot: '', rank: 'queen' }); expect(meet(deep).fight!.order.leads).toEqual([queen])
+    const freed = free(deep)
+    expect(freed.mirrors?.deep).toBe(1); expect(toHeart(freed, 'deep').night!.holder!.coven).not.toBe(queen.coven)
     const well = toHeart(startRpg(), 'well'), square = well.night!.holder!
     expect(square).toMatchObject({ slot: '', rank: 'lieutenant' }); expect(meet(well).fight!.order.leads).toEqual([square])
     expect(free(well).mirrors).toBeUndefined()

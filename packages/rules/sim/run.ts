@@ -2,7 +2,7 @@
 import { prepare, step, type Fight, type HeroSpec, type Order } from '../battle/battle'
 import { applyRpg, startRpg, type RpgState } from '../battle/module'
 import type { Meeting, NightOrder } from '../battle/night'
-import { REGIONS, tonight, type RegionId } from '../battle/regions'
+import { CLEAR_MIRRORS, REGIONS, tonight, type RegionId } from '../battle/regions'
 import { FIVE, order, PANES } from './five'
 import type { Player } from './players'
 
@@ -24,7 +24,7 @@ export interface NightTally { reach: number; light: number; heart: number }
  * another region than the home crossing's, the lantern is at that region's rank unless `more` says otherwise. */
 export function night(player: Player, seed: number, how: (n: number) => Meeting = () => 'met', more: Partial<NightOrder> = {}, region: RegionId = 'well'): { light: number; won: boolean } | null {
   const heroes: HeroSpec[] = more.heroes ?? [...FIVE]
-  let state: RpgState = applyRpg(startRpg(), { type: 'rpg/night', region, order: { party: heroes.map(one => one.id), bonds: [], seed, panes: [...PANES], rank: REGIONS[region].rank, ...more, heroes } })
+  let state: RpgState = applyRpg(region === 'deep' ? { ...startRpg(), mirrors: { ...CLEAR_MIRRORS } } : startRpg(), { type: 'rpg/night', region, order: { party: heroes.map(one => one.id), bonds: [], seed, panes: [...PANES], rank: REGIONS[region].rank, ...more, heroes } })
   const fight = (foe: string, start: Meeting): boolean => {
     state = applyRpg(state, { type: 'rpg/meet', foe, how: start, at: [12, 0] })
     if (!state.fight) return true
