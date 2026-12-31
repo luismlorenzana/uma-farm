@@ -6,7 +6,9 @@ import { Picture, useGame, type StoryBattleProps } from '@luismlorenzana/uma-eng
 import { isStreet } from '@farm/rules/road'
 import { readiness, type StoresView } from '@farm/rules/world'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { FINALE, finaleFronts, pairFront, PAIR_FREE, teamsHome } from '../road/arc'
+import { FINALE, frontsFor, OP, pairFront, PAIR_FREE } from '../road/arc'
+/** Who holds the second front, from the city's teams (docs/op.md): kept in the road's arc, where the road and the book read it too. */
+export { frontsFrom } from '../road/arc'
 import { mirrorOf } from '../road/mirror'
 import { readCast, type Cast } from './cast'
 import { TableProvider, useTable, type Table } from './host'
@@ -21,21 +23,8 @@ import { WORDS } from './words'
 interface Ready { five: readonly string[]; parts: rpg.StoryFight[]; cast: Cast; lines: Lines; second?: readonly string[]; region?: rpg.RegionId
   /** Every team that could hold an op's second front, the most free first, each with its name (docs/op.md). */
   teams?: readonly { name?: string; members: readonly string[] }[] }
-/** A city's op objective: two fronts (docs/op.md). */
-const OP = /^home\/([^/]+)\/op\/objective$/
 /** A city's node: its two Queens, one after the other (the battle spec's IV). */
 const NODE = /^home\/([^/]+)\/node\/[^/]+$/
-/** Who could hold the op's second front: the city's teams you've sat down with, each without whoever's on the first front, the
- * most free first and the pack's order on a tie (docs/op.md, "The second front, held by three teams"). */
-async function secondFronts(library: Library, story: StoryState | undefined, city: string, first: readonly string[]): Promise<{ name?: string; members: string[] }[]> {
-  return frontsFrom(await teamsHome(library, story, city), first)
-}
-/** The teams that could hold the second front, from the city's: each without anybody on the first front, five at most, nobody left
- * out, the most free first and the pack's order on a tie. */
-export function frontsFrom(teams: readonly { name?: string; members: readonly string[] }[], first: readonly string[]): { name?: string; members: string[] }[] {
-  const free = teams.map((team) => ({ ...(team.name && { name: team.name }), members: team.members.filter((id) => !first.includes(id)).slice(0, 5) }))
-  return free.filter((team) => team.members.length).map((team, i) => ({ team, i })).sort((a, b) => b.team.members.length - a.team.members.length || a.i - b.i).map(({ team }) => team)
-}
 /** A chapter's fight is `<chapter>/road` or `<chapter>/objective`, and the chapter says whose it is. */
 async function readStory(library: Library, encounter: string, heroine: string | undefined, player: Player | undefined, title: string, story: StoryState | undefined): Promise<Ready> {
   const chapter = (await library.find(encounter.split('/').slice(0, -1).join('/'), 'chapter').catch(() => undefined))?.data
@@ -44,7 +33,8 @@ async function readStory(library: Library, encounter: string, heroine: string | 
   // A city's op is fought in its own mirror (docs/night.md, "The regions").
   const city = OP.exec(encounter)?.[1], pair = PAIR_FREE.test(encounter) ? await pairFront(library, five) : undefined
   const finale = FINALE.test(encounter)
-  const teams = city ? await secondFronts(library, story, city, five) : pair ? pair.teams : finale ? await finaleFronts(library, story, five) : [], second = teams[0]?.members ?? []
+  // The second front, as the road and the book read it before the fight (`frontsFor`), so the readiness they show is the one it adds.
+  const teams = await frontsFor(library, story, encounter, five), second = teams[0]?.members ?? []
   // A city's node is fought in its own mirror too (docs/night.md, "A city's arc"); the finale in the deep (docs/story.md).
   const where = city ?? pair?.city ?? NODE.exec(encounter)?.[1], region = finale ? 'deep' as const : where ? await mirrorOf(library, where) : undefined
   const everyone = [...five, ...teams.flatMap((team) => team.members)]

@@ -2,7 +2,7 @@
 // before an op, and a year on uma-life's own settling that neither starves nor floods.
 import { settle, stores, type StoresState } from '@luismlorenzana/uma-life'
 import { describe, expect, it } from 'vitest'
-import { cropOf, dimmed, DIALS, farmStores, GATHER, lotCost, priceOn, readiness, restDay, resting, SHORT, shortfallOf, STORES, UPKEEP, weekdayOf, weekOf, type Dial } from './upkeep'
+import { cropOf, daysLeft, dimmed, DIALS, farmStores, GATHER, lotCost, priceOn, readiness, restDay, resting, SHORT, shortfallOf, STORES, UPKEEP, weekdayOf, weekOf, type Dial } from './upkeep'
 import { startCity } from './city'
 import { playedYear } from '../sim/place'
 
@@ -50,6 +50,20 @@ describe('the city\'s stores', () => {
     const { short, low, first, budget } = year(() => undefined)
     expect(Object.keys(short).sort()).toEqual(['fuel', 'power']); expect(low.budget).toBeGreaterThanOrEqual(UPKEEP.stores.budget.start)
     expect(first).toEqual({ fuel: 14, power: 22 }); expect(budget.every((n, i) => i === 0 || n >= budget[i - 1]!)).toBe(true)
+  })
+})
+
+describe('days left at the dial (docs/city.md, "Upkeep")', () => {
+  it('lasts 12 days on 12 fuel at steady and 6 at save, and has none for a store the dial fills', () => {
+    const view = { have: { power: 19, fuel: 12, budget: 30 } }
+    expect(daysLeft(view, 'steady')).toEqual({ power: 19, fuel: 12 }); expect(daysLeft(view, 'lean')).toEqual({ power: 9, fuel: 6 })
+    expect(daysLeft(view, 'bright')).toEqual({ budget: 7 }); expect(daysLeft(view, 'bright').fuel).toBeUndefined()
+  })
+  it('never makes a store negative, nor its days', () => {
+    const module = farmStores(stores(config)), world = { read: () => ({ day: 3, seed: 1 }) } as never
+    const taken = module.hear!(fresh(), { type: 'farm/stores', spend: { power: 99, fuel: 5 } } as never, world) as StoresState
+    expect(taken.have).toMatchObject({ power: 0, fuel: 7 }); expect(taken.short).toMatchObject({ power: 1 }); expect(taken.short.fuel ?? 0).toBe(0)
+    expect(daysLeft(taken, 'steady')).toEqual({ power: 0, fuel: 7 }); expect(daysLeft({ have: { power: -3 } }, 'steady').power).toBe(0)
   })
 })
 

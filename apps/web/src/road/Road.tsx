@@ -2,14 +2,15 @@
 // nothing here moves the calendar. You're on the trip from the train there until you take the train home.
 import * as rpg from '@farm/rules/battle'
 import { fixed, JOBS, type Job, type RoadCommand, type RoadState } from '@farm/rules/road'
-import { readiness, type StoresView } from '@farm/rules/world'
+import type { StoresView } from '@farm/rules/world'
 import type { Party, StoryState } from '@luismlorenzana/uma-engine'
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import { plainName, type LifeState } from '@luismlorenzana/uma-life'
 import { useEffect, useRef, useState } from 'react'
 import { readCast } from '../battle/cast'
 import { nightSeed } from '../night/team'
-import { arcOf, leadOf, teamsHome, type Step } from './arc'
+import { arcOf, leadOf, readsReadiness, teamsHome, type Step } from './arc'
+import { ReadyNote } from './Ready'
 import { mirrorOf } from './mirror'
 import './road.css'
 import { WORDS as W } from './words'
@@ -27,12 +28,14 @@ export function byNight(rpgNow: Pick<rpg.RpgState, 'night' | 'lastNight'>, regio
 export default function Road() {
   const { path, library, state, send, go, session, place } = useGame(), city = path.split('/')[1] ?? '', story = state<StoryState>('story'), mine = state<RoadState>('road') ?? {}
   const [steps, setSteps] = useState<Step[]>(), [teams, setTeams] = useState<{ number: number; name: string; lead?: string }[]>([]), [busy, setBusy] = useState(false), [note, setNote] = useState<string>()
-  const [parties, setParties] = useState<Party[]>([]), [region, setRegion] = useState<rpg.RegionId>()
+  const [parties, setParties] = useState<Party[]>([]), [region, setRegion] = useState<rpg.RegionId>(), [twoFronts, setTwoFronts] = useState<readonly string[]>([])
   useEffect(() => {
     let live = true
-    void Promise.all([arcOf(library, story, city), teamsHome(library, story, city), mirrorOf(library, city)]).then(([arc, home, mirror]) => {
+    void Promise.all([arcOf(library, story, city), teamsHome(library, story, city), mirrorOf(library, city)]).then(async ([arc, home, mirror]) => {
+      // The chapters whose fight is on two fronts as things stand: the city's readiness goes beside them (docs/city.md, "Upkeep").
+      const fronts = (await Promise.all(arc.map(async (step) => ((await readsReadiness(library, story, step.id, step.data.cast)) ? [step.id] : [])))).flat()
       if (!live) return
-      setSteps(arc); setParties(home); setRegion(mirror); setTeams(home.map((one) => ({ number: one.number, name: one.name ?? `Team ${one.number}`, ...(one.members[0] && { lead: one.members[0] }) })))
+      setTwoFronts(fronts); setSteps(arc); setParties(home); setRegion(mirror); setTeams(home.map((one) => ({ number: one.number, name: one.name ?? `Team ${one.number}`, ...(one.members[0] && { lead: one.members[0] }) })))
     }, () => { if (live) setSteps([]) })
     return () => { live = false }
   }, [library, story?.played.length, city])  // eslint-disable-line react-hooks/exhaustive-deps -- only a scene that ended changes the arc
@@ -73,8 +76,8 @@ export default function Road() {
       {!steps ? <div className="ue-wait" role="status"><i /></div> : !runs ? <p role="status">{W.trip.wait}</p> : <>
         <ol className="rd-arc">{arc.map((step) => <li key={step.id} data-done={step.done || undefined} data-open={(step.open && !step.done) || undefined}>
           <span><b>{step.data.title || W.chapters[step.chapter]}</b><small>{W.chapters[step.chapter]}</small>
-            {/* Before a city's op: what the city has kept up, which adds to the op's Light (docs/city.md, "Upkeep"). */}
-            {step.chapter === 'op' && step.open && !step.done && <small className="rd-ready" data-ready>{W.ready(readiness(state<StoresView>('stores')).rows.map((row) => `${W.stores[row.store]} ${row.ok ? '✓' : '✗'}`).join(' · '))}</small>}</span>
+            {/* Before a two-front fight: what the city has kept up, which adds to its one Light (docs/city.md, "Upkeep"). */}
+            {twoFronts.includes(step.id) && step.open && !step.done && <ReadyNote view={state<StoresView>('stores')} />}</span>
           {step.done ? <i>{W.done}</i> : step.open ? <button type="button" className="ue-button" data-main data-chapter={step.chapter} disabled={busy} onClick={() => void play(step)}>{W.play}</button> : <i>{W.later}</i>}
         </li>)}</ol>
         {based && <section className="rd-base" aria-label={base}><h3>{base}</h3>

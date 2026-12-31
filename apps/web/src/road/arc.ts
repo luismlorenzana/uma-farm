@@ -130,3 +130,36 @@ export async function finaleFronts(library: Library, story: StoryState | undefin
   const teams = await Promise.all((await partiesOf(library)).map(async (party) => (await actOneDone(library, story, party) ? party : undefined)))
   return teams.filter((party): party is Party => !!party).map((party) => ({ ...(party.name && { name: party.name }), members: party.members.filter((id) => !first.includes(id)).slice(0, 5) })).filter((team) => team.members.length)
 }
+
+/** A city's op: its `objective` is fought on two fronts (docs/op.md). */
+export const OP = /^home\/([^/]+)\/op\/objective$/
+/** Who could hold the op's second front: the city's teams you've sat down with, each without whoever's on the first front, the
+ * most free first and the pack's order on a tie (docs/op.md, "The second front, held by three teams"). */
+export async function secondFronts(library: Library, story: StoryState | undefined, city: string, first: readonly string[]): Promise<{ name?: string; members: string[] }[]> {
+  return frontsFrom(await teamsHome(library, story, city), first)
+}
+/** The teams that could hold the second front, from the city's: each without anybody on the first front, five at most, nobody left
+ * out, the most free first and the pack's order on a tie. */
+export function frontsFrom(teams: readonly { name?: string; members: readonly string[] }[], first: readonly string[]): { name?: string; members: string[] }[] {
+  const free = teams.map((team) => ({ ...(team.name && { name: team.name }), members: team.members.filter((id) => !first.includes(id)).slice(0, 5) }))
+  return free.filter((team) => team.members.length).map((team, i) => ({ team, i })).sort((a, b) => b.team.members.length - a.team.members.length || a.i - b.i).map(({ team }) => team)
+}
+/** The second front of a fight, if it has one (docs/city.md, "Upkeep": the readiness before every two-front fight): a city's op,
+ * a pair's stronghold and the finale. The fight reads it to set its fronts, and the road and the book to show the city's readiness
+ * beside the chapter, so the three can't disagree. Nothing for any other fight, a city's node included (one front, night.md). */
+export async function frontsFor(library: Library, story: StoryState | undefined, encounter: string, first: readonly string[]): Promise<{ name?: string; members: string[] }[]> {
+  const city = OP.exec(encounter)?.[1]
+  if (city) return secondFronts(library, story, city, first)
+  if (PAIR_FREE.test(encounter)) return (await pairFront(library, first)).teams
+  if (FINALE.test(encounter)) return finaleFronts(library, story, first)
+  return []
+}
+/** The fight of a chapter that might be on two fronts: an op's and a stronghold's `objective`, and the finale's own. */
+export const twoFrontFightOf = (chapter: string): string | undefined =>
+  /^home\/[^/]+\/op$/.test(chapter) || /^pair\/\d+\/free$/.test(chapter) ? `${chapter}/objective` : chapter === 'story/finale' ? 'story/finale/fight' : undefined
+/** Whether a chapter's fight will be on two fronts as things stand, so the city's readiness belongs beside it. */
+export async function readsReadiness(library: Library, story: StoryState | undefined, chapter: string, cast: readonly string[]): Promise<boolean> {
+  const fight = twoFrontFightOf(chapter)
+  return !!fight && (await frontsFor(library, story, fight, cast.slice(0, 5))).length > 0
+}
+

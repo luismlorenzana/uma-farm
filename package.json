@@ -17,7 +17,7 @@
     "design:export": "pnpm --filter @farm/rules run design"
   },
   "devDependencies": {
-    "@luismlorenzana/uma-engine": "3.3.8",
+    "@luismlorenzana/uma-engine": "3.3.9",
     "turbo": "^2.10.13"
   },
   "pnpm": {
