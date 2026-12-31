@@ -197,7 +197,7 @@ async function chapters(page, fight, released, street, story) {
       if (!kept) await pause()
     }
     if (!kept) throw new Error('The last two scenes weren’t in the Journal')
-    const rode = await night(page, street, pause) && await actOne() && await road(page, story, pause) && await afterBase()
+    const rode = await night(page, street, pause) && await actOne() && await road(page, story, pause) && await afterBase() && await node(page, story, pause)
     await contest(page, pause)
     await city(page, pause, rode)
   } else {
@@ -479,6 +479,31 @@ async function road(page, story, pause) {
   await page.touch('[data-do=station]')
   await page.until('.cy')
   console.log(`Road: the train, arrive, two streets won by day, the op on two fronts, the base fixed up, an evening there, a night in its mirror (${region}), and home`)
+  return true
+}
+
+// docs/night.md, "A city's arc": Act IV's node, the two who rule the dark in the town, on its trip once the pair's home. The train
+// back, the node's chapter played through its fight, and home.
+async function node(page, story, pause) {
+  await page.go('/city/station')
+  await page.tap(/^Go to Down the line/)
+  await page.until('[data-do=train]')
+  await page.touch('[data-do=train]')
+  await page.until('.rd-arc')
+  for (let i = 0; i < 20 && !await page.has('.rd-trip [data-chapter=node]:not(:disabled)'); i++) await pause()
+  if (!await page.has('.rd-trip [data-chapter=node]:not(:disabled)')) throw new Error(`The town’s node never opened: ${await page.eval("document.querySelector('.rd-arc')?.textContent.replace(/\\s+/g, ' ').slice(0, 200)")}`)
+  await page.touch('.rd-trip [data-chapter=node]')
+  let fights = 0
+  for (let i = 0; i < 400; i++) {
+    if (await page.has('.hw-fight')) { fights++; await story(page); continue }
+    if (await page.has('.rd-arc') && !await page.has('.rd-trip [data-chapter=node]')) break
+    if (!await page.press('.ue-choices button, .ue-earned, .ul-tier, .ue-tap')) await pause()
+  }
+  if (!fights) throw new Error('The town’s node was never fought')
+  if (await page.has('.rd-trip [data-chapter=node]')) throw new Error('The town’s node was never done')
+  await page.touch('[data-do=station]')
+  await page.until('.cy')
+  console.log(`Node: the train back, the town's node fought (${fights} fight${fights === 1 ? '' : 's'}), and home`)
   return true
 }
 

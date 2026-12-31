@@ -3,6 +3,7 @@
 import { HOME, isPlace, isQuarter, LINES, pageOf, PLACES, quarterOf, standing, type Page, type PlaceId, type Quarter } from '@farm/rules/world'
 import { bondOf, calendarOf, knowsHer, plainName, weatherOn, type LifeState } from '@luismlorenzana/uma-life'
 import { useGame, type RunningGame } from '@luismlorenzana/uma-engine/react'
+import { isDone, type StoryState } from '@luismlorenzana/uma-engine'
 import type { PlaceDesign, PlaceDoor } from '@luismlorenzana/uma-stage/formats'
 import { PLACE_LIGHTS, PlaceView, type PlaceFigure, type PlaceLight, type PlaceStage, type PlaceViewPerson } from '@luismlorenzana/uma-stage/place'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -97,12 +98,16 @@ export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; m
   // after last night, and in the market, a city's day once its base's business is open.
   const visiting = cityDayOn(life.day), visitor = visiting !== undefined ? it.cityOn(LINES[visiting]!) : undefined
   // On her city's day, a coven woman freed in its mirror visits home, at the market (docs/foes.md, "Freed"; HR29).
-  const [visitorMirror, setVisitorMirror] = useState<string>()
+  const [visitorMirror, setVisitorMirror] = useState<string>(), [visitorFree, setVisitorFree] = useState(false)
   useEffect(() => { let live = true; setVisitorMirror(undefined); if (visitor) void mirrorOf(it.library, visitor).then((region) => { if (live) setVisitorMirror(region) }, () => undefined); return () => { live = false } }, [it.library, visitor])
+  // Its node freed, a city's day says it's free (docs/night.md, "A city's arc").
+  const story = it.state<StoryState>('story')
+  useEffect(() => { let live = true; setVisitorFree(false); if (visitor) void isDone(it.library, story, `home/${visitor}/node`).then((done) => { if (live) setVisitorFree(done) }, () => undefined); return () => { live = false } }, [it.library, visitor, story?.played.length])  // eslint-disable-line react-hooks/exhaustive-deps -- only a scene that ended frees a node
   const home = visitorMirror ? (life as Town).freed?.find((one) => one.region === visitorMirror) : undefined
   const opened = rpgOpenBases(it.state<{ jobs?: Record<string, string[]> }>('road')?.jobs)
   const signs = [streetSign(life, quarterOf(at)), colourBack((life as Town).city, at, life.day) ? WORDS.colour : undefined,
     at === 'market' && homeNow(life as Town) ? WORDS.home : undefined,
+    at === 'market' && visitor && visitorFree ? WORDS.cityFree(line(LINES[visiting!]!)) : undefined,
     at === 'market' && home ? WORDS.freedHome(GLASS[home.coven as keyof typeof GLASS]?.name ?? home.coven, home.rank === 'herald') : undefined,
     at === 'market' && visitor && opened.includes(visitor) ? WORDS.cityDay(line(LINES[visiting!]!)) : undefined].filter((one): one is string => !!one)
   const talk = (id: string) => {

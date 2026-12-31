@@ -42,7 +42,7 @@ describe('the road', () => {
     const half = await arcOf(library, through, TOWN)
     expect(half.map((step) => step.done)).toEqual([true, true, false, false, false]); expect(half[2]).toMatchObject({ open: true, next: `${ARC}/street-2/road` })
     const based = await arcOf(library, played(...ACT_ONE, `${ARC}/arrive/scene`, ...all('street-1', FOUGHT), ...all('street-2', FOUGHT), ...all('op', FOUGHT), `${ARC}/base/scene`), TOWN)
-    expect(based.at(-1)).toMatchObject({ chapter: 'evening', id: 'party/1/evening', open: true, done: false, party: 1 })
+    expect(based.find((step) => step.chapter === 'evening')).toMatchObject({ chapter: 'evening', id: 'party/1/evening', open: true, done: false, party: 1 })
   })
   it('finds the city\'s mirror from the coven women its chapters name, or else from its place in the pack\'s order', async () => {
     // The invented town names nobody: it takes the first mirror.
@@ -82,5 +82,19 @@ describe('after a city\'s base (docs/story.md, "After a city\'s base")', () => {
     expect(PAIR_FREE.test('pair/1/free/objective')).toBe(true); expect(PAIR_FREE.test('pair/1/crossing/objective')).toBe(false)
     expect(await pairFront(paired, ['sample-neighbour-1'])).toEqual({ teams: [{ members: ['s1', 's2', 's3', 's4', 's5'] }], city: TOWN })
     expect((await pairFront(library, ['sample-neighbour-1'])).teams).toEqual([])
+  })
+})
+
+describe('a city\'s node (docs/night.md, "A city\'s arc")', () => {
+  const BASED = [...ACT_ONE, `${ARC}/arrive/scene`, ...all('street-1', FOUGHT), ...all('street-2', FOUGHT), ...all('op', FOUGHT), `${ARC}/base/scene`]
+  const pair = (chapter: string, parts: string[]) => parts.map((part) => `pair/1/${chapter}/${part}`)
+  const HOME = [...BASED, 'story/reveal/scene', 'party/1/evening/scene', ...pair('crossing', FOUGHT), ...pair('free', FOUGHT), 'pair/1/homecoming/scene']
+  it('waits on the trip after the base, and opens once the pair\'s home', async () => {
+    const node = (steps: Awaited<ReturnType<typeof arcOf>>) => steps.find((step) => step.chapter === 'node')
+    expect(node(await arcOf(library, played(...ACT_ONE), TOWN))).toBeUndefined()
+    expect(node(await arcOf(library, played(...BASED), TOWN))).toMatchObject({ open: false, done: false })
+    expect(node(await arcOf(library, played(...HOME), TOWN))).toMatchObject({ id: `${ARC}/node`, open: true, done: false, next: `${ARC}/node/fight` })
+    expect(node(await arcOf(library, played(...HOME, `${ARC}/node/fight`, `${ARC}/node/end`), TOWN))).toMatchObject({ done: true })
+    expect(await nextOnTheRoad(library, played(...HOME, `${ARC}/node/fight`))).toEqual({ scene: `${ARC}/node/end`, heroine: 'sample-heroine' })
   })
 })
