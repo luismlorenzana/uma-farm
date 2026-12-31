@@ -12,7 +12,7 @@ const fresh = (): StoresState => stores(config).start({} as never) as StoresStat
 /** A year of days with a policy for the dial, read once a week; how low and how full each store ran, and the days short. */
 function year(policy: (state: StoresState, day: number) => Dial | undefined) {
   let state = fresh()
-  const low: Record<string, number> = {}, full: Record<string, number> = {}, short: Record<string, number> = {}
+  const low: Record<string, number> = {}, full: Record<string, number> = {}, short: Record<string, number> = {}, first: Record<string, number> = {}, budget: number[] = []
   for (let day = 2; day <= 121; day++) {
     const dial = policy(state, day)
     if (dial) state = { ...state, order: dial }
@@ -20,10 +20,11 @@ function year(policy: (state: StoresState, day: number) => Dial | undefined) {
     for (const store of STORES) {
       low[store] = Math.min(low[store] ?? Infinity, state.have[store]!)
       if (state.have[store] === UPKEEP.stores[store].cap) full[store] = (full[store] ?? 0) + 1
-      if (state.short[store]) short[store] = (short[store] ?? 0) + 1
+      if (state.short[store]) { short[store] = (short[store] ?? 0) + 1; first[store] ??= day }
     }
+    budget.push(state.have.budget!)
   }
-  return { low, full, short }
+  return { low, full, short, first, budget }
 }
 /** Somebody who looks at the desk once a week and turns the dial by what's low. */
 const weekly = (state: StoresState, day: number): Dial | undefined => {
@@ -37,16 +38,18 @@ describe('the city\'s stores', () => {
     expect(Object.keys(UPKEEP.stores)).toEqual([...STORES]); expect(Object.keys(UPKEEP.orders)).toEqual([...DIALS])
     expect(fresh()).toMatchObject({ have: { power: 20, fuel: 12, budget: 30 }, order: 'steady' })
   })
-  it('never starve nor flood for somebody who turns the dial once a week', () => {
+  it('never starve nor flood for somebody who turns the dial once a week: lows of 15 power, 7 fuel and 12 budget, nothing at its cap', () => {
     const { low, full, short } = year(weekly)
+    expect(low).toEqual({ power: 15, fuel: 7, budget: 12 }); expect(full).toEqual({})
     if (process.env.SHOW) console.log('UPKEEP', JSON.stringify({ low, full, short }))
     expect(short).toEqual({})
     for (const store of STORES) expect(low[store], store).toBeGreaterThan(0)
     for (const store of STORES) expect(full[store] ?? 0, store).toBeLessThan(30)
   })
   it('come up short of power and fuel, a step at a time, for somebody who never touches the dial, and never end anything', () => {
-    const { short, low } = year(() => undefined)
+    const { short, low, first, budget } = year(() => undefined)
     expect(Object.keys(short).sort()).toEqual(['fuel', 'power']); expect(low.budget).toBeGreaterThanOrEqual(UPKEEP.stores.budget.start)
+    expect(first).toEqual({ fuel: 14, power: 22 }); expect(budget.every((n, i) => i === 0 || n >= budget[i - 1]!)).toBe(true)
   })
 })
 
@@ -115,9 +118,12 @@ describe('gathering (docs/city.md, "Gathering")', () => {
     expect(hear(open, { type: 'life/day', day: day + 1 }, day + 1).open.shops).toEqual({ budget: UPKEEP.sources.shops.daily.budget })
   })
   it('neither starves nor floods over a year as somebody plays it', () => {
-    const { low, full, short } = playedYear()
-    if (process.env.SHOW) console.log('GATHER', JSON.stringify({ low, full, short }))
+    const { low, full, short, skipped } = playedYear()
+    if (process.env.SHOW) console.log('GATHER', JSON.stringify({ low, full, short, skipped }))
     expect(short).toEqual({})
+    // The page's table: lows of 3 power, 11 fuel and 1 budget; 0, 17 and 15 days at the cap; one ribbon waited a day for the budget,
+    // and every crew's ask and every lot was paid.
+    expect(low).toEqual({ power: 3, fuel: 11, budget: 1 }); expect(full).toEqual({ fuel: 17, budget: 15 }); expect(skipped).toEqual({ ribbon: 1, belt: 0, market: 0 })
     for (const store of STORES) { expect(low[store], store).toBeGreaterThan(0); expect(full[store] ?? 0, store).toBeLessThan(40) }
   })
 })

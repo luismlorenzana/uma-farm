@@ -50,7 +50,9 @@ it as five pips, half a pip a point. The street never shows a number.
 | **Opening a public work's door** | Nothing yet: its quarter's glad when it's finished |
 | **A project finished** | +1 to its quarter |
 | **A street cleared by night** ([below](#the-night-and-the-road-come-home)) | +1 to the quarter it mirrors, once a week each. The quarter's glad and doesn't know why |
-| **Leaning on a seat** at the council | −2 to that seat's quarter |
+| **Leaning on a seat** at the council | −2 to that seat's quarter, only when the line needed her |
+| **A festival contest won** ([the contests](contests.md)) | +1 to every quarter |
+| **A city's coven woman freed by night** ([the night and the road come home](#the-night-and-the-road-come-home)) | +1 to the quarter with the lowest standing (`FREED`) |
 
 **It never falls by itself.** Being away costs nothing (`pages/duality.md`, "The shape of a day"), and no quarter sulks.
 
@@ -77,7 +79,7 @@ it as five pips, half a pip a point. The street never shows a number.
 2. **A budget line, at the council.** The next sitting votes it ([the council](#the-council)). It waits until it passes.
 3. **The work.** Public works of the first, second and third rank take 2, 3 and 4 days after the vote; her project takes 3.
 4. **The ribbon.** Its quarter then has a ribbon to cut, when you walk through it or from the desk. Cut it and the project's
-   open: its sign stands for good, its effect starts, and its quarter's standing goes up 2. Her project's sign has her name on
+   open: its sign stands for good, its effect starts, and its quarter's standing goes up 1. Her project's sign has her name on
    it. **The ribbon draws on the budget:** public works of the first, second and third rank 8, 16 and 24, her project 12
    ([gathering](#gathering)). Short of that, it waits until the budget can pay.
 
@@ -87,12 +89,14 @@ there: with it, standing filled every quarter by the fourth week and the council
 
 **It never costs a visit or a part of the day,** like the desk before it. It never pays bond points, and no tier waits on it.
 
-**The day's matter is settled when the day begins** (or, on a save's first day, when you first open the desk), so the same file
-stays on the desk all day, and the one you answered stays there afterwards.
+**The day's matter is settled when the day begins** (a save's first day's as the save begins: nobody's a Friend yet, so it's the
+first public work's door), so the same file stays on the desk all day, whoever reaches Friend meanwhile, and the one you answered
+stays there afterwards (`deskOn`, stored with the city).
 
-**The pace,** played by somebody who answers every day and cuts every ribbon the day it's ready, with every budget line passing
-(`city.test.ts`, "a season at the desk"): the first three public works open on day 10, all five first ranks by day 17, the first
-third rank on day 33, and all fifteen by day 47, about a season and a half. The council holds some back a week
+**The pace,** played by somebody who answers every day with the first answer and cuts every ribbon the day it's ready, with every
+budget line passing at the next sitting (`deskPace` in `packages/rules/sim/place.ts`, seed 5; `city.test.ts`, "the paces the page
+states", holds each day exactly): the first three public works open on day 10, all five first ranks by day 24, the first third
+rank on day 33, and all fifteen by day 47, about a season and a half. The council holds some back a week
 ([its pace](#the-councils-pace)). Her projects come on top, one at a time.
 
 ### She works her own project
@@ -177,15 +181,16 @@ would like the chair empty again.
 
 ### The council's pace
 
-Eight saves, played by somebody who answers every day and cuts every ribbon the day it's ready, half of them siding with the
-quarter that's furthest behind and half always taking the first answer (`city.test.ts`, "the council", holds the first two rows):
+Eight saves (seeds 1 to 4), played by somebody who answers every day and cuts every ribbon the day it's ready, each seed once
+siding with the quarter that's furthest behind and once always taking the first answer (`councilPace` in
+`packages/rules/sim/place.ts`; `city.test.ts`, "the paces the page states", holds every row exactly):
 
 | | When |
 |---|---|
-| **Every first rank** | Passes at its first sitting, on day 8 or 15 |
-| **A second rank** | Usually at its first sitting: one save in eight had one wait a week |
-| **A third rank** | The first comes to a vote on day 22; two saves in eight had one wait a week |
-| **All fifteen** | By day 36 or 43 |
+| **Every first rank** | Passes at its first sitting, on day 8, 15 or 22 |
+| **A second rank** | Usually at its first sitting: two saves in eight had one wait a week |
+| **A third rank** | The first comes to a vote on day 22 or 29; four saves in eight had one wait a week |
+| **All fifteen** | By day 47 or 54 |
 
 So the council says no now and then, to the bigger works, and leaning wins back the week for 2 standing. A player who skips the
 desk on some days, or never sides with a quarter that's behind, meets it more often.
@@ -283,7 +288,9 @@ rather than 80 ([the op](op.md)).
 | Who | What happens |
 |---|---|
 | **Turns the dial once a week by what's low** (stock up under 8 power or fuel, save under 12 budget, else steady), and gathers nothing | Never short of anything; the lowest power reaches is 15, fuel 7 and the budget 12; nothing sits at its cap |
-| **Never touches the dial** | Short of lamp fuel from the thirteenth day and of power from the twenty-first, a step at a time; the budget only grows. The city goes on, dimmer |
+| **Never touches the dial** | Short of lamp fuel from day 14 and of power from day 22 (the thirteenth and the twenty-first day's end), a step at a time; the budget only grows. The city goes on, dimmer |
+
+`upkeep.test.ts` holds each of these numbers exactly: a change to the stores changes this table in the same pull request.
 
 ## Gathering
 
@@ -315,17 +322,19 @@ fit; no way costs a visit or a part of the day, and the shift is an evening spen
 
 **The pace** (`upkeep.test.ts`, "neither starves nor floods over a year as somebody plays it"): four nights a week with two lost
 things given back after each, three meals a week from the garden menu, a shift a week, the gardens, the shops and a trade run
-gathered every four days, a ribbon every four days while the works go up (16 each) and every five after (12 each), every crew of
-the green belt given what it asks, the market bought on its cheapest day when power or fuel is under 8, and the dial turned
-weekly by what's low.
+gathered every four days, a ribbon every four days while the works go up (16 each) and every five after (12 each), waiting for the
+budget when it can't pay, every crew of the green belt given what it asks, the market bought on its cheapest day when power or fuel
+is under 8, and the dial turned weekly by what's low.
 
 | Store | Lowest | Days at its cap, of 120 |
 |---|---|---|
 | Power | 3 | 0 |
 | Lamp fuel | 11 | 17 |
-| The budget | 4 | 16 |
+| The budget | 1 | 15 |
 
-Never short of anything, and nothing floods: what's gathered is spent on ribbons, the market and the café's menu.
+Never short of anything, and nothing floods: what's gathered is spent on ribbons, the market and the café's menu. One ribbon waits
+a day for the budget in the year; every crew's ask and every lot the routine wants is paid (`playedYear` counts each one the budget
+couldn't pay). `upkeep.test.ts` holds every number here exactly.
 
 ## Lantern night
 
@@ -398,7 +407,7 @@ fewer no now and then, never a passed vote by itself.
 | Each project's ask and its days of work | `CITY.ask` and `CITY.work` |
 | How many public works are in hand | `CITY.hand` |
 | The council's day, how many yeses pass, and what the contrary two need | `CITY.council` |
-| What each level of an effect does | `CITY.boons`, read by `boonsOf`, which the night (`module.ts`, `night.ts`) and the bench use |
+| What each level of an effect does | `CITY.boons`, read by `boonsOf`, which the night (`module.ts`, `night.ts`) and the bench use; camp's base, step, most and Light in `CITY.boons.camp`; the cheer's step, read by `cheersOf` in `packages/rules/contest` |
 | Which public work gives which effects, and her kind's | `WORK_EFFECTS` and `KIND_EFFECT` |
 | The works' plain words | `WORKS` in `apps/web/src/days/projects.ts` |
 | The stores, the dials, what a shortfall does and what an op asks | `UPKEEP` and `SHORT` in `packages/rules/world/upkeep.ts` |
@@ -408,9 +417,12 @@ fewer no now and then, never a passed vote by itself.
 | What the radio's interview gladdens | `RADIO` |
 | The market, the garden menu, a shift, a rest day, what the Hollow gives back and each ribbon's cost | `GATHER` |
 
-`city.test.ts` holds what has to stay true: standing's bounds, the hand of three, the four steps, her project's rules (Friend or
-closer, one at a time, never twice, never a bond), the effects' levels, and the season's pace. `module.test.ts` holds that the
-effects reach the night and the bench, and `week.test.ts` plays a week of the desk through Life.
+`city.test.ts` holds what has to stay true: standing's bounds, the hand of three, the four steps, the council (its contrary seats,
+its votes, a lean charged only when it counts), her project's rules (Friend or closer, one at a time, never twice), the effects'
+levels, the green belt, the radio, what the night brings home, and every pace on this page (the desk's and the council's).
+`upkeep.test.ts` holds the stores and their paces, `module.test.ts` that the effects reach the night and the bench, `desk.test.ts`
+in the web app a save's first file and **never a trade** (no desk, council, ribbon or stores command moves a bond), and
+`week.test.ts` plays a week of the desk through Life.
 
 ## How the place is checked
 

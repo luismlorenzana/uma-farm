@@ -55,7 +55,7 @@ See `pages/bonds.md` and `pages/index.md`.
 | **The festival contests** | Five of one team take an event each; each has a moment of it for Life to talk about. No Spark spent | One moment each ([the contests](contests.md)) | `contest.test.ts` (web) |
 | **The Lost come home** | A team's `lost` chapter brings home somebody the Hollow took: Life hears it as a moment by whoever fought ([the night](night.md#lost-things-and-the-lost)) | One moment, once a team; the market's sign for 7 days | `lost.test.ts` |
 | **Moments of the night** | What happened down there, for breakfast: Life turns each into talk | One a fight she was in (HR28) | `module.test.ts` |
-| **Never a trade** | No favour of the office fills a bond or buys a yes: the desk, the council, the ribbons and the stores never touch one | Nothing, by rule | `city.test.ts` |
+| **Never a trade** | No favour of the office fills a bond or buys a yes: the desk, the council, the ribbons and the stores never touch one | Nothing, by rule | `desk.test.ts` |
 
 `bonds.test.ts` holds this table's numbers to the code.
 

@@ -3,6 +3,7 @@
 // clubs' scores are dealt from the day and the save's seed and shown before you choose, so nothing's rolled after.
 import { PARTS, type Part } from '../battle/elements'
 import { QUARTERS, type Quarter } from '../world/index'
+import { CITY } from '../world/city'
 
 /** Every number the page names (docs/contests.md, "Cheap to change"). */
 export const CONTEST = {
@@ -60,7 +61,7 @@ export interface EventResult { who: string; yours: number; theirs: number; hando
 export interface Result { events: EventResult[]; wins: number; won: boolean }
 /** Your cheers, with the city's projects behind you (docs/city.md, "Cheer"): its first two levels make your cheer louder, and its
  * third gives you a second, quieter one. The first event you name gets the loud one. */
-export const cheersOf = (city: number): { count: number; loud: number } => ({ count: city >= 3 ? 2 : 1, loud: CONTEST.cheer + Math.min(2, city) })
+export const cheersOf = (city: number): { count: number; loud: number } => ({ count: city >= 3 ? 2 : 1, loud: CONTEST.cheer + Math.min(2, city) * CITY.boons.cheer })
 /** Plays the contest out: `seats[i]` takes event `i`, everybody once. `cheerAt` is the event (or, with the city's third level, the
  * two events) your cheer goes on, and `city` the city's projects' cheer. */
 export function playContest(contest: Contest, seats: readonly Entry[], cheerAt: number | readonly number[] | null, city = 0): Result | string {

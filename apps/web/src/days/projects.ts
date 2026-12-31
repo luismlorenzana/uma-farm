@@ -163,6 +163,12 @@ function newDay(state: Town, before: Town): CityToday {
 
 export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | Room | Shift | Lower | Interview> = {
   ...life,
+  /** A new save begins with its city, and its first day's matter settled as every later day's is when the day begins (docs/city.md,
+   * "The four steps"): nobody's a Friend yet, so it's the first public work's door, and nothing that happens that day changes it. */
+  start(world) {
+    const state = life.start(world) as Town, city = refill(startCity(), state.day)
+    return { ...state, city: { ...city, deskOn: { day: state.day, matter: matterOn(city, state.day, state.seed, brings(state, city)) } } }
+  },
   apply(state: Town, command, world) {
     if (command.type === 'life/book') {
       const { her, when } = command
@@ -209,7 +215,7 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
       if (command.seats.some(one => !state.fair!.with.includes(one.who))) return refuse('Everybody takes one event.')
       // It's the festival's contest stop, and the five each have a moment of it for Life to talk about.
       const stopped = life.apply(state, { type: 'life/stop', stall: CONTEST_STALL }, world).state as Town, city = cityOf(state)
-      const glad = result.won ? { ...city, standing: Object.fromEntries(QUARTERS.map(one => [one, Math.min(10, city.standing[one] + 1)])) as City['standing'] } : city
+      const glad = result.won ? { ...city, standing: Object.fromEntries(QUARTERS.map(one => [one, Math.min(CITY.standing.most, city.standing[one] + 1)])) as City['standing'] } : city
       return { state: { ...stopped, city: glad, contests: { ...state.contests, [state.day]: { festival: contest.festival, won: result.won, wins: result.wins, with: [...state.fair!.with] } },
         toTalkAbout: [...stopped.toTalkAbout, ...state.fair!.with.map(by => ({ kind: result.won ? 'contest-won' : 'contest', by }))].slice(-MOMENTS_KEPT) } }
     }
