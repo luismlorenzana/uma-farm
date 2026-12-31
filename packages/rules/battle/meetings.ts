@@ -1,8 +1,9 @@
 // Which fight a story means (docs/rpg/definition.md, "Which fight a chapter has"). A scene names its fight by whose it is:
 // `opening`, or a chapter's `road` or `objective`. This says what's there, and in how many parts.
 import { RANKS, type Lead, type LeadSheet } from './covens'
+import type { Tune } from './fight'
 
-export interface StoryFight { encounter: string; leads?: Lead[]; /** What the lantern starts with, when it isn't what the fight says. */ light?: number }
+export interface StoryFight { encounter: string; leads?: Lead[]; /** What the lantern starts with, when it isn't what the fight says. */ light?: number; /** A taught fight's own set-up, seat by seat (HR32). */ tune?: Readonly<Record<string, Tune>> }
 /** A coven woman in a chapter, by her slot, with her sheet from the pack. */
 export type Named = LeadSheet & { slot: string }
 

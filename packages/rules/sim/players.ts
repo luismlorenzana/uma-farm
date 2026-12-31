@@ -26,7 +26,8 @@ export const colours = ({ glass = false, cover = false } = {}): Player => fight 
   return able && hero.breath > 12 ? { do: 'colour', at: weakest.id } : { do: 'strike', at: weakest.id }
 }
 
-interface Style { glass?: boolean; talk?: 'guess' | 'read'; parts?: boolean }
+/** `pass: false` never passes the light, and `guard: false` never has her Guard stand in front of anybody: HR32's "need it". */
+interface Style { glass?: boolean; talk?: 'guess' | 'read'; parts?: boolean; pass?: boolean; guard?: boolean }
 /** Thinks: rescues, passes, shines, covers whoever's hurt, heals, and keeps her Breath for what counts. With `parts`, everybody
  * also uses what her part does: troubles that a friend can open, drops, lifts and the heavy hit. */
 export const careful = (style: Style = {}): Player => fight => {
@@ -37,7 +38,7 @@ export const careful = (style: Style = {}): Player => fight => {
   const instead: Move[] = [{ do: 'colour', at }, { do: 'strike', at }, { do: 'part', at: hero.part === 'guard' || hero.part === 'support' ? hurt : at }, { do: 'guard', at: lookedAt(fight) ?? hurt }]
   return instead.find(one => !stale(one.do) && can(fight, one)) ?? move
 }
-const think = ({ glass = true, talk, parts = false }: Style): Player => fight => {
+const think = ({ glass = true, talk, parts = false, pass = true, guard = true }: Style): Player => fight => {
   const hero = holder(fight)!, all = standing(fight.foes), up = standing(fight.heroes), hurt = least(up), roots = all.filter(foe => foe.plan === 'root'), foes = roots.length > 1 ? [...roots, ...counted(fight)] : seen(fight), boss = roots.length > 1 ? undefined : foes.find(foe => foe.masks)
   if (fight.deal !== null) return { do: fight.noticed ? 'know' : fight.deal === 1 && fight.light.now < 34 ? 'take' : 'refuse' }
   if (fight.asking?.step === 'talk') return { do: 'answer', how: talk === 'read' ? MOODS[foes.find(foe => foe.id === fight.asking!.foe)!.mood] : (['kind', 'cheeky', 'plain'] as const)[fight.rolls % 3]! }
@@ -53,13 +54,13 @@ const think = ({ glass = true, talk, parts = false }: Style): Player => fight =>
   if (out && fight.light.now > 24 && can(fight, { do: 'rekindle', at: out.id })) return { do: 'rekindle', at: out.id }
   const prey = foes.filter(foe => wouldDazzle(fight, hero, foe)), target = prey.find(foe => foe.swinging) ?? prey[0]
   if (target && can(fight, { do: 'colour', at: target.id })) return { do: parts && hero.part === 'striker' && hero.breath > 14 && can(fight, { do: 'part', at: target.id }) ? 'part' : 'colour', at: target.id }
-  if (fight.again && helpers(fight).length) return { do: 'pass', at: helpers(fight)[0]!.id }
+  if (pass && fight.again && helpers(fight).length) return { do: 'pass', at: helpers(fight)[0]!.id }
   const sold = fight.locked.includes(hero.id)
   const pane = glass && !sold && hero.breath >= costOf(fight, 'colour') && !fight.tint && !fight.wash ? fight.panes.find(one => cutOf(one) !== 'ward' && foes.some(foe => !foe.wary && !foe.dazzled && OPPOSITE[foe.element] === elementOf(one)) && can(fight, { do: 'shine', pane: one })) : undefined
   if (pane) return { do: 'shine', pane }
   const opening = parts && foes.find(foe => foe.trouble && !foe.wary && !foe.dazzled && (TROUBLES[foe.trouble].opens === hero.style || TROUBLES[foe.trouble].opens === 'any'))
   if (opening) return { do: !sold && hero.breath >= costOf(fight, 'colour') + 4 && opening.element !== colourNow(fight, hero) ? 'colour' : 'strike', at: opening.id }
-  if (hero.part === 'guard') { const at = (unsure(fight).aim ? undefined : lookedAt(fight)) ?? hurt.id; if (can(fight, { do: 'part', at })) return { do: 'part', at } }
+  if (guard && hero.part === 'guard') { const at = (unsure(fight).aim ? undefined : lookedAt(fight)) ?? hurt.id; if (can(fight, { do: 'part', at })) return { do: 'part', at } }
   if (hero.part === 'support' && hurt.health < hurt.most.health * 0.55 && can(fight, { do: 'part', at: hurt.id })) return { do: 'part', at: hurt.id }
   const useful = parts && helpful(fight, hero, first)
   if (useful) return useful
