@@ -30,3 +30,10 @@ it('reads a loss\'s own hint, then a plain hint the Farm asks for, then the game
   const none = await readLines(openLibrary(await openLayer(bare.ref, memoryFiles(bare.files), 'farm'), undefined), ['ada', 'bel'], [], (line) => line)
   expect(none.hint('no-colour')).toBe(WORDS.lost.hint['no-colour'])
 })
+
+it('reads a keepsake\'s name as the story writes it, a world piece made plain, and keeps the game\'s own word for the rest', async () => {
+  const { readKeepsakeNames } = await import('./keepsakes')
+  const { ref, files } = await buildPack({ game: 'farm', source: 'stand-in', release: 'keepsakes', pieces: [told('keepsake/quick/name', 'The *quick* one')] })
+  const named = await readKeepsakeNames(openLibrary(await openLayer(ref, memoryFiles(files), 'farm'), undefined))
+  expect(named).toEqual({ quick: 'The quick one' })
+})

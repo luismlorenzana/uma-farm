@@ -79,7 +79,7 @@ export async function readLines(library: Library, ids: readonly string[], slots:
   }
 }
 /** The world's lines are written as a scene with one step. */
-const narrated = (piece: { data: { steps: readonly object[] } } | undefined): string | undefined => {
+export const narrated = (piece: { data: { steps: readonly object[] } } | undefined): string | undefined => {
   const step = piece?.data.steps[0]
   return step && 'narrate' in step && typeof step.narrate === 'string' ? step.narrate : undefined
 }

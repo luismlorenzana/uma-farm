@@ -550,7 +550,7 @@ undressed, and one that moves to a new charm leaves the old one.
 | **The borrowed one** | Glass costs 2 Light less on her turn |
 | **The whisper** | She can tell which answer a lost thing would like |
 
-Those are what each one is, not its name. Names come from the pack: a line at `keepsake/<id>/name` for each, read for the
+Those are what each one is, not its name. Names come from the pack: the world piece `keepsake/<id>/name` for each, a scene with one narrate step, read for the
 workbench and her charm (the night's page, "The night's extras"). Until the pack has one, the game's own word stands beside what it does.
 
 ## Bonds in a fight
