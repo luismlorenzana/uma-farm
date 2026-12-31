@@ -64,9 +64,9 @@ losing").
 To the chapter's scene, once she's freed: won, everybody on both fronts as having fought, and each one's Spark as for any
 fight (a boss's for the first front, an ordinary fight's for the second). Life hears it once, when the op is put away.
 
-## Planned for M4
+## Built in M4
 
-From [the pillars review](pillars.md). Each packet sets its numbers here, in the same pull request as its code.
+From [the pillars review](pillars.md)'s rounds. Each packet set its numbers here, in the same pull request as its code.
 
 ### Both fronts fight with their bonds lit
 

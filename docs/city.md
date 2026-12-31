@@ -183,8 +183,9 @@ desk on some days, or never sides with a quarter that's behind, meets it more of
 | **A base's business** | Once its three jobs are done (the night's page, "The base"), its business sends something home for good: a level of one effect. The bases, in the order each was first worked on, give suppers, lamps, ways, the bench and camp (`BASE_EFFECTS`) | `games/farm/homes.md`, "On the road with the teams" |
 | **Each city's day** | Once its base's business is open, its city has a day a year when its people come to visit (`games/farm/hub.md`, "The year"). The market's sign says so, and that the base has a stall there; and any of its coven women you've freed in its mirror visits with it ([the foes](foes.md), [#422](https://github.com/luismlorenzana/uma-farm/issues/422)) | Days 10 of spring, 20 of summer, 16 of autumn, 10 and 27 of winter (`CITY.days`, as days of the 120-day year), for the five cities in the pack's order. None is a festival, and no plan has to move for one |
 
-- **The women you've freed visiting on their city's day** come with their names, which are the story's (slice 3, M5): until
-  then the city's day is its people and its base's stall.
+- **The women you've freed visiting on their city's day** are on the market's sign by their coven's colour and rank, until the pack
+  names them ([#422](https://github.com/luismlorenzana/uma-farm/issues/422); their names are [#429](https://github.com/luismlorenzana/uma-farm/issues/429)).
+  Once its node is freed, the city's day says it's free ([the night](night.md#a-citys-arc)).
 
 ## Your house
 
@@ -277,9 +278,9 @@ sends it checks first, so nothing is ever paid twice or half.
 three stores, never more; nothing builds past its cap and nothing spoils, so a week away from the desk loses only what wouldn't
 fit; no way costs a visit or a part of the day, and the shift is an evening spent with her.
 
-**Not yet:** a keeper's rest day is the Farm's own; where Life places her that day waits on Life knowing her shop
-([#392](https://github.com/luismlorenzana/uma-farm/issues/392), on uma-platform
-[#477](https://github.com/luismlorenzana/uma-platform/issues/477)).
+**Not yet:** a keeper's rest day is the Farm's own, in the stores. That she works at her own shop, and is off on her rest day, waits
+on Life placing her at a workplace the game names ([#441](https://github.com/luismlorenzana/uma-farm/issues/441), on uma-platform
+[#500](https://github.com/luismlorenzana/uma-platform/issues/500)).
 
 **The pace** (`upkeep.test.ts`, "neither starves nor floods over a year as somebody plays it"): four nights a week with two lost
 things given back after each, three meals a week from the garden menu, a shift a week, the gardens, the shops and a trade run

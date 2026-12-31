@@ -73,8 +73,8 @@ puts them on the screen.
 | **Losing** | Try the fight again, or wake at the last lamp with everything you found | "Difficulty, and losing" |
 
 - **Who waits in the square** is the rules' own coven woman, with no name, of a different coven each night at the well
-  ([below](#the-wells-square-and-the-run)). Who holds each
-  region by name is the story's (`games/farm/battle.md`), in slice 3.
+  ([below](#the-wells-square-and-the-run)). The pack's names for whoever holds each region are the story's
+  (`games/farm/battle.md`; [#429](https://github.com/luismlorenzana/uma-farm/issues/429)).
 - **At a lamp you've mended:** Light, health and Breath back (once), two of them talking, camp (once a night), how hard and
   rush, and the choice: carry on, look around, or go home.
 - **Two of them talking** is the team's own lamp talk from the pack (`party/<n>/chat/lamp/<n>`, offered at a lamp), the first
@@ -361,9 +361,9 @@ Five things that make a night your own: what you do by day for it, and what you 
 - **The words** are the game's plain labels. A keepsake's name is the pack's (HR26), and until it has one, the screen says what
   the keepsake does.
 
-## Planned for M4
+## Built in M4
 
-From [the pillars review](pillars.md). Each packet sets its numbers here, in the same pull request as its code.
+From [the pillars review](pillars.md)'s rounds. Each packet set its numbers here, in the same pull request as its code.
 
 ### What you noticed by day
 
