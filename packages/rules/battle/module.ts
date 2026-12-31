@@ -4,7 +4,8 @@ import type { GameEvent, Module, World } from '@luismlorenzana/uma-engine'
 import { refuse, type BattleReport } from './contracts'
 import { lastMask, prepare, result, step, type Fight, type HeroSpec, type Move, type Order } from './battle'
 import { KEEPSAKES, OPPOSITE, PETAL_COUNT, type Element, type Keepsake, type Petals } from './elements'
-import { elementOf, herPane, holds, melt, type Pane } from './glass'
+import { elementOf, holds, melt, type Pane } from './glass'
+import { panesFreed } from './covens'
 import { goodsOn, type Good } from '../world/farms'
 import { baseEffects, boonsOf, givenOn, LANTERN_NIGHT, lanternLight, levels, type Boons, type City } from '../world/city'
 import type { Quarter } from '../world'
@@ -181,8 +182,8 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       const next = { ...state, fight: moved, ...(command.move.do === 'bloom' && { blooms: (state.blooms ?? 0) + 1 }), ...(state.op && { op: link(fight.now, moved, state.op) }) }
       // Out on the streets, glass is something you find.
       if (now.over !== 'won' || (night && now.encounter !== 'masks')) return next
-      // Whoever you've freed gives you a pane of her own. Anybody else leaves the colour she fought in.
-      const freed = now.foes.filter(foe => foe.slot && foe.masks).map(foe => herPane(foe.masks![0]!.rule, foe.twist)), left = now.foes.find(foe => foe.masks)?.masks![0]!.element ?? now.foes[0]!.element
+      // Whoever you've freed gives you a pane of her own, named or not. Anybody else leaves the colour she fought in.
+      const freed = panesFreed(now.foes, now.seed), left = now.foes.find(foe => foe.masks)?.masks![0]!.element ?? now.foes[0]!.element
       return { ...next, won: { ...state.won, [now.encounter]: (state.won[now.encounter] ?? 0) + 1 }, glass: [...new Set([...state.glass, ...(freed.length ? freed : [left])])] }
     }
     case 'rpg/again': {

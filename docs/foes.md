@@ -96,7 +96,11 @@ her coven's rule round for your side:
 | **Gale** | Everybody of yours who's still to move this round goes first |
 | **Thorn** | Everybody standing mends 6 health |
 
-**And her twist is in it,** so no two are the same:
+**And her twist is in it,** so no two are the same. **Every coven woman you free gives one,** named or not
+([#450](https://github.com/luismlorenzana/uma-farm/issues/450)): the well's square's, each of a mirror's four and the deep's Queens,
+in her coven's colour (`panesFreed` in `packages/rules/battle/covens.ts`). A woman the rules deal no twist of her own (a mirror's
+before the pack names her, and the deep's Queen) has one dealt from the night's seed and her coven (`dealtTwist`), so the same
+night always gives the same pane. Held by `night.test.ts`.
 
 | Her twist | What it adds |
 |---|---|
@@ -210,10 +214,17 @@ before the story names a woman (`holderOf` in `packages/rules/battle/regions.ts`
 
 - **Freed, she comes home** ([#422](https://github.com/luismlorenzana/uma-farm/issues/422); HR29: the city changes, and so does
   she). The night tells home who was freed and in which city's mirror (`holderFreed` in `nightReport`). Life hears it as a moment
-  (`freed`) by whoever freed her, once a woman; the quarter with the lowest standing is glad of it (+1, `FREED` in
-  `packages/rules/world/city.ts`); and on her city's day she visits home, and the market's sign says so (`apps/web/src/city/City.tsx`).
-  She's known by her coven's colour and her rank until the pack names her ([#429](https://github.com/luismlorenzana/uma-farm/issues/429),
-  a `lane:story` piece). Held by `night.test.ts` and `freed.test.ts`.
+  (`freed`) by whoever freed her, once a woman: the fight's own moment, and nothing heard again at home. The quarter with the
+  lowest standing is glad of each of them (+1, `FREED` in `packages/rules/world/city.ts`). On her city's day, once its base's
+  business is open, she visits home, and the market's sign says so (`signsHere` in `apps/web/src/city/signs.ts`).
+- **Each one is kept once,** by where she was freed, her coven and her rank, and by her slot once the pack names her
+  ([#450](https://github.com/luismlorenzana/uma-farm/issues/450)). Every woman freed by night has an empty slot until then, so all
+  four of a mirror's women come home, and each of the deep's Queens. Her city is her coven's. The well's square's woman is the
+  rules' own, of no city, and doesn't.
+- **Her coven and rank are the night's and the rules' plain label,** never the market's. The day knows only that a visitor is home
+  and glad to be back ([the city](city.md#the-night-and-the-road-come-home)). The pack names her in time
+  ([#429](https://github.com/luismlorenzana/uma-farm/issues/429), a `lane:story` piece). Held by `night.test.ts`, `freed.test.ts`
+  and `City.test.tsx`.
 - **Freed stays freed.** The save counts each mirror's women you've freed (`mirrors`), and the next night the next one holds it.
   With all of them freed, the heart is clear: nobody's there until the op is won and the Heralds come, and once they're freed
   too, it stays clear.

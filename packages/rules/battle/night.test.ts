@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { FIVE } from '../sim/five'
 import { careful, strikes } from '../sim/players'
 import { nights } from '../sim/run'
-import { prepare, step, wouldDazzle, type Fight } from './battle'
+import { prepare, priceOf, step, wouldDazzle, type Fight } from './battle'
+import { dealtTwist, panesFreed } from './covens'
+import { elementOf, herPane } from './glass'
 import { cartsOn } from '../world/farms'
 import { applyRpg, playRpg, startRpg, type RpgCommand, type RpgState, type Today } from './module'
 import { applyNight, CAMP, campKeepsake, clearedStreets, nightReport, type Meeting } from './night'
@@ -257,6 +259,26 @@ describe('a city\'s mirror held by its own two covens, by night (docs/foes.md, "
     expect(clear.night!.holder).toBeNull(); expect(() => meet(clear)).toThrow('nobody there')
     expect(go(clear, { type: 'rpg/home' }).night!.over).toBe('home')
     expect(toHeart(state, 'tide-dream', true).night!.holder).toEqual({ slot: '', coven: 'tide', rank: 'herald' })
+  })
+  it('gives a pane of her own for every woman freed by night: the square\'s, a mirror\'s and the deep\'s, her coven\'s rule at 6 Light (HR29)', () => {
+    expect(N.shine.hers).toBe(6)
+    for (const region of ['well', 'storm-steel', 'tide-dream', 'deep'] as const) {
+      const at = toHeart(startRpg(), region), coven = at.night!.holder!.coven
+      // Played to the end, with her last face on and next to nothing left of her, so the next blow frees her.
+      const met = meet(at), now = structuredClone(met.fight!.now) as Fight
+      for (const foe of now.foes) { if (foe.masks) foe.mask = foe.masks.length - 1; foe.health = 1 }
+      let state: RpgState = { ...met, fight: { ...met.fight!, now } }
+      for (let n = 0; n < 40 && !state.fight!.now.over; n++) state = go(state, { type: 'rpg/move', move: strikes(state.fight!.now) })
+      expect(state.fight!.now.over, region).toBe('won')
+      const twist = at.night!.holder!.twist ?? dealtTwist(at.night!.order.seed, coven), pane = herPane(coven, twist)
+      expect(state.glass, region).toEqual([pane])
+      expect(elementOf(pane)).toBe(coven); expect(priceOf(state.fight!.now, pane), region).toBe(twist === 'hungry' ? 6 - 3 : 6)
+    }
+  })
+  it('deals a twist to a woman who came without one from the night\'s seed and her coven, the same each time', () => {
+    expect(dealtTwist(4, 'storm')).toBe(dealtTwist(4, 'storm'))
+    expect(new Set(Array.from({ length: 80 }, (_, seed) => dealtTwist(seed, 'tide'))).size).toBe(TWISTS.length)
+    expect(panesFreed([{ masks: [{ rule: 'frost' }], twist: 'spite' } as never], 9)).toEqual(['frost-hers-spite'])
   })
   it('is nobody yet: unnamed, so Life hears of nobody freed, until the pack names her', () => {
     const at = toHeart(startRpg(), 'gale-thorn'), won = end(meet(at), 'won')

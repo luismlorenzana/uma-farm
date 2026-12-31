@@ -67,12 +67,13 @@ function lostHome(state: Town, brought: readonly string[] | undefined, by: strin
   return { ...state, lost: { ...state.lost, ...Object.fromEntries(fresh.map((team) => [team, state.day])) },
     ...(by && { toTalkAbout: [...state.toTalkAbout, ...fresh.map(() => ({ kind: 'lost-home', by }))].slice(-MOMENTS_KEPT) }) }
 }
-/** A city's coven woman freed in its mirror (docs/foes.md, "Freed"): kept, so her city's day can bring her home; Life hears it as a
- * moment by whoever freed her; and the city's glad of it. */
-function freedHome(state: Town, freed: Omit<Freed, 'day'> | undefined, by: string | undefined): Town {
-  if (!freed || state.freed?.some((one) => one.slot === freed.slot && one.region === freed.region)) return state
-  return { ...state, freed: [...(state.freed ?? []), { ...freed, day: state.day }], city: gladFreed(cityOf(state)),
-    ...(by && { toTalkAbout: [...state.toTalkAbout, { kind: 'freed', by }].slice(-MOMENTS_KEPT) }) }
+/** A coven woman freed by night (docs/foes.md, "Freed"): kept, once a woman, so her city's day can bring her home, and the city's glad
+ * of it. She's known by where she was freed, her coven and her rank, and her slot once the pack names her: every woman freed by night
+ * has an empty one until then. Life hears of her from the fight's own `freed` moment, by whoever freed her, so not again here. */
+const sameWoman = (one: Omit<Freed, 'day'>, other: Omit<Freed, 'day'>): boolean => one.region === other.region && one.coven === other.coven && one.rank === other.rank && one.slot === other.slot
+function freedHome(state: Town, freed: Omit<Freed, 'day'> | undefined): Town {
+  if (!freed || state.freed?.some((one) => sameWoman(one, freed))) return state
+  return { ...state, freed: [...(state.freed ?? []), { ...freed, day: state.day }], city: gladFreed(cityOf(state)) }
 }
 /** Somebody the Hollow took is home: the market's sign says so for a week after. */
 export const homeNow = (state: Pick<Town, 'lost' | 'day'>): boolean => Object.values(state.lost ?? {}).some((day) => state.day >= day && state.day - day < LOST_HOME.days)
@@ -264,6 +265,6 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
     const heard = streets?.length ? { ...next, city: { ...cityOf(next), ...cleared(cityOf(next), streets, next.day) } } : next
     if (event.type !== 'battle/done') return heard
     const report = event.report as { fought?: string[]; holderFreed?: Omit<Freed, 'day'> }
-    return freedHome(lostHome(heard, world.read<{ brought?: string[] }>('rpg')?.brought, report.fought?.[0]), report.holderFreed, report.fought?.[0])
+    return freedHome(lostHome(heard, world.read<{ brought?: string[] }>('rpg')?.brought, report.fought?.[0]), report.holderFreed)
   },
 }
