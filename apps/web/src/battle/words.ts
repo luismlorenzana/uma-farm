@@ -53,7 +53,7 @@ export const WORDS = {
   } satisfies Record<rpg.Keepsake, string>,
 
   fight: {
-    strike: 'Strike', guard: 'Guard', duo: 'Duo Bloom', next: 'Who moves next', who: 'Who?', dazzled: 'Dazzled', again: 'Go again', stopped: 'Stopped it', covered: 'Got it', opened: 'Opened', floored: 'Knocked down', saved: 'I’ve got you', dark: 'The dark closes in',
+    strike: 'Strike', guard: 'Guard', duo: 'Duo Bloom', next: 'Who moves next', who: 'Who?', dazzled: 'Dazzled', again: 'Go again', kindle: 'Kindle', stopped: 'Stopped it', covered: 'Got it', opened: 'Opened', floored: 'Knocked down', saved: 'I’ve got you', dark: 'The dark closes in',
     going: 'Going for your lantern', light: 'Light', health: 'Health', breath: 'Breath', colour: 'Her Colour', pass: 'Pass', chain: 'Chain', lantern: 'Your lantern', free: 'Free', all: 'All', twice: '×2', back: 'Bring her back', hurry: 'Tap to hurry',
     draw: 'Draw it in', buy: 'Buy hers back', aimed: 'Looking at', unseen: 'You can’t see who', which: 'One of these is her', locked: 'Bought', frozen: 'Frozen', heat: 'Hot',
     fullBloom: 'Full Bloom', fullBloomNote: 'Everyone strikes', ask: 'Talk to one', askNote: 'It might go home', whom: 'Which one?', nevermind: 'Never mind', notYet: 'Not yet', notYetNote: 'Carry on', inColour: 'In full colour', mask: 'Her mask cracks',

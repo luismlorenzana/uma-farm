@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { order } from '../sim/five'
 import { careful, colours, strikes } from '../sim/players'
 import { rate } from '../sim/run'
@@ -32,4 +32,10 @@ it('can be lost alone, and is won by using their colours', () => {
     expect(rate(careful({ parts: true }), encounter, 100, more).won, id).toBe(1)
     expect(rate(colours({ cover: true }), encounter, 100, more).won, id).toBe(1)
   }
+})
+
+describe('one new idea a fight, in the order HR32 teaches them (#454)', () => {
+  it('plays passing on a team\'s road, glass in that chapter\'s fight, then guarding in the team\'s next', () => {
+    expect(['strike/road', 'strike/objective', 'lost/objective'].map(id => meetingsOf(`party/1/${id}`)[0]!.encounter)).toEqual(['chain', 'five', 'hunt'])
+  })
 })

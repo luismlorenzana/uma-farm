@@ -9,6 +9,7 @@ import type { Pane } from './glass'
 import { refuse, type BondView, type Moment } from './contracts'
 import { DIFFICULTY, HALVES, NIGHT as N, NUMBERS } from './numbers'
 import type { Lead } from './covens'
+import { firstSeat } from './encounters'
 import { halfOf, priceHere, rootsOf } from './halves'
 import { REGIONS, tonight, type Region, type RegionId, type Tonight } from './regions'
 import { planNow, type Lost, type Spot, type Stop, type StreetPlan } from './streets'
@@ -19,6 +20,8 @@ export interface Night {
   order: NightOrder
   /** Which region of the Hollow (docs/night.md, "The regions"). Left out, it's the home crossing's, as every night was before. */
   region?: RegionId
+  /** What this night teaches of its own: your first night out, or your third (the battle spec, HR32). */
+  teach?: 'first' | 'third'
   /** Who holds its heart tonight: one of its city's coven women, or nobody, now they're all freed. Left out, the rules' own coven
    * woman, as in the home crossing's (docs/foes.md, "Who meets whom"). */
   holder?: Lead | null
@@ -120,11 +123,16 @@ export const regionOf = (night: Pick<Night, 'region'>): Region => REGIONS[night.
 export const streetsOf = (night: Pick<Night, 'region'>): readonly StreetPlan[] => regionOf(night).streets
 export const wallGlass = (night: Pick<Night, 'region'>): Pane => regionOf(night).glass
 /** What tonight has in the street you're on. */
-export function tonightHere(night: Pick<Night, 'region' | 'order' | 'street' | 'holder'>): Tonight {
-  const here = tonight(night.order.seed, night.street, night.region)
+export function tonightHere(night: Pick<Night, 'region' | 'order' | 'street' | 'holder' | 'teach'>): Tonight {
+  const found = tonight(night.order.seed, night.street, night.region), first = found.out[0]
+  // Your first night out: the first street's first lost thing walks away from where you come in, its back to you (HR32).
+  const here = night.teach === 'first' && night.street === 0 && first && first.beat.from[0] > first.beat.to[0]
+    ? { ...found, out: [{ ...first, beat: { ...first.beat, from: first.beat.to, to: first.beat.from } }, ...found.out.slice(1)] } : found
   // Thorn's roots have closed its half's side door.
   return halfOf(night) === 'thorn' ? { ...here, door: null } : here
 }
+/** The foe asleep when you meet her: the first street's first, on your third night out (HR32: troubles and openings). */
+export const dozingHere = (night: Pick<Night, 'region' | 'order' | 'street' | 'holder' | 'teach'>): string | undefined => (night.teach === 'third' && night.street === 0 ? tonightHere(night).out[0]?.id : undefined)
 /** The street as it stands tonight: once the tram's bell has been rung it's gone, and in Thorn's half its roots grow across the
  * lanes until a raised lantern withers them. */
 export function planTonight(night: Pick<Night, 'region' | 'street' | 'holder' | 'stops' | 'withered'>): StreetPlan {
@@ -163,7 +171,7 @@ export function meet(night: Night, foe: string, how: Meeting, at: Spot): { night
   const now = night.light.now - (how === 'flash' ? N.flash : how === 'caught' ? N.caught : 0), light = { ...night.light, now: Math.max(1, now) }
   return {
     night: { ...night, at, light, meeting: { foe, how } },
-    order: { ...night.order, heroes: camped(night), encounter: heart ? 'masks' : one!.fight, region: night.region ?? 'well', ...(heart && night.holder && { leads: [night.holder] }), seed: heart ? night.order.seed : one!.seed, panes: night.panes, light, carried: night.team, ...(how !== 'met' && !heart && { start: how }) },
+    order: { ...night.order, heroes: camped(night), encounter: heart ? 'masks' : one!.fight, region: night.region ?? 'well', ...(heart && night.holder && { leads: [night.holder] }), seed: heart ? night.order.seed : one!.seed, panes: night.panes, light, carried: night.team, ...(how !== 'met' && !heart && { start: how }), ...(!heart && dozingHere(night) === foe && firstSeat(one!.fight) && { dozing: firstSeat(one!.fight)! }) },
   }
 }
 /** After a fight, won or lost, back on the street. */

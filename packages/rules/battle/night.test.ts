@@ -7,7 +7,7 @@ import { dealtTwist, panesFreed } from './covens'
 import { elementOf, herPane } from './glass'
 import { cartsOn } from '../world/farms'
 import { applyRpg, playRpg, startRpg, type RpgCommand, type RpgState, type Today } from './module'
-import { applyNight, CAMP, campKeepsake, clearedStreets, nightReport, type Meeting } from './night'
+import { applyNight, CAMP, campKeepsake, clearedStreets, nightReport, tonightHere, type Meeting } from './night'
 import { NIGHT, NUMBERS, NUMBERS as N } from './numbers'
 import { CLEAR_MIRRORS, REGION, REGION_IDS, REGIONS, squareTonight, tonight, WALL_GLASS, type RegionId } from './regions'
 import { KEEPSAKES, TWISTS } from './elements'
@@ -335,5 +335,28 @@ describe('a city\'s coven woman freed (docs/foes.md, "Freed")', () => {
     expect(nightReport({ ...night, over: 'freed', region: 'storm-steel', holder } as never)).toMatchObject({ holderFreed: { region: 'storm-steel', coven: 'storm', rank: 'lieutenant', slot: holder.slot } })
     expect(nightReport({ ...night, over: 'freed' } as never)).not.toHaveProperty('holderFreed')
     expect(nightReport({ ...night, over: 'home', region: 'storm-steel', holder } as never)).not.toHaveProperty('holderFreed')
+  })
+})
+
+describe('the nights that teach their own idea (the battle spec, HR32; #454)', () => {
+  const night = (state: RpgState, seed = 1) => applyRpg(state, { type: 'rpg/night', order: { party: FIVE.map(one => one.id), bonds: [], seed, heroes: [...FIVE] } }).night!
+  it('turns the first night\'s first lost thing away from where you come in, on the first night only', () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const first = night(startRpg(), seed), beat = tonightHere(first).out[0]!.beat
+      expect(first.teach).toBe('first'); expect(beat.to[0], `seed ${seed}`).toBeGreaterThanOrEqual(beat.from[0])
+    }
+    expect(night({ ...startRpg(), nightsOut: 1 }).teach).toBeUndefined()
+  })
+  it('counts nights out, and on the third has the first street\'s first foe asleep when you meet her', () => {
+    const home = (state: RpgState) => applyRpg({ ...state, night: { ...state.night!, over: 'home' } }, { type: 'rpg/leave' })
+    let state = applyRpg(startRpg(), { type: 'rpg/night', order: { party: FIVE.map(one => one.id), bonds: [], seed: 2, heroes: [...FIVE] } })
+    state = home(state); expect(state.nightsOut).toBe(1)
+    state = home(applyRpg(state, { type: 'rpg/night', order: { party: FIVE.map(one => one.id), bonds: [], seed: 3, heroes: [...FIVE] } })); expect(state.nightsOut).toBe(2)
+    const third = applyRpg(state, { type: 'rpg/night', order: { party: FIVE.map(one => one.id), bonds: [], seed: 4, heroes: [...FIVE] } })
+    expect(third.night!.teach).toBe('third')
+    const met = applyRpg(third, { type: 'rpg/meet', foe: tonightHere(third.night!).out[0]!.id, how: 'met', at: [12, 0] })
+    expect(met.fight!.now.foes[0]).toMatchObject({ trouble: 'dozing' }); expect(met.fight!.now.foes.slice(1).every(one => one.trouble === null)).toBe(true)
+    // A save from before kept no count: once it's been down, it's past its teaching nights.
+    expect(night({ ...startRpg(), downs: { a: 1 } }).teach).toBeUndefined()
   })
 })

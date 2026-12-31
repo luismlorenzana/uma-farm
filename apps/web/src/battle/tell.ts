@@ -72,12 +72,18 @@ export function tell(event: rpg.FightEvent, seen: rpg.Fight, said: Said, { lines
     case 'state': hear(rpg.isLift(event.state) ? 'lift' : 'drop'); if (event.turns) pop(event.at, WORDS.state[event.state][0], 'word'); break
     case 'spoke': pop(event.who, W.moods[event.mood], event.well ? 'word' : 'loss'); if (!event.well) speak(event.who, lines.takes(event.mood, false, seen.foes.find((one) => one.id === event.who)?.kind)); break
     case 'thanks': if (event.pick === 'light') pop('lantern', `+${rpg.NUMBERS.ask.light}`, 'good'); break
-    case 'mask': hear('mask.crack'); pop(event.who, String(event.amount), 'weak'); break
+    case 'mask': {
+      hear('mask.crack'); pop(event.who, String(event.amount), 'weak')
+      // A Lieutenant's first crack leaves her coven's name, the word after the deed (HR32).
+      const she = seen.foes.find((foe) => foe.id === event.who), coven = she?.masks?.[0]?.rule
+      if (event.mask === 1 && she?.masks?.length === 2 && coven && !said.talked.has(`crack:${she.id}`)) { said.talked.add(`crack:${she.id}`); pop(event.who, GLASS[coven].name, 'word') }
+      break
+    }
     case 'offered': hear('offer'); break
     case 'again':
       hear('kindle')
       if (!many) {
-        pop(event.who, W.again, 'word')
+        pop(event.who, W.kindle, 'word')
         teach('again', event.who, lines.first(event.who, 'first-again'))
       }
       break
@@ -103,7 +109,13 @@ export function tell(event: rpg.FightEvent, seen: rpg.Fight, said: Said, { lines
       if (event.is === 'blow' && lantern) teach('blow', holder)
       break
     }
-    case 'floored': hear('hurt.dazzled'); pop(event.who, W.floored, 'word'); if (!teach('floored', event.who)) hers(event.who, 'fall'); break
+    case 'floored': {
+      // The first time it happens, a friend says why (HR32): the first of the five still on her feet who isn't her.
+      hear('hurt.dazzled'); pop(event.who, W.floored, 'word')
+      const friend = rpg.standing(seen.heroes).find((one) => one.id !== event.who && !one.dazzled)?.id
+      if (!teach('floored', friend ?? event.who)) hers(event.who, 'fall')
+      break
+    }
     case 'crack': hear('hit.dull'); pop(event.who, `−${event.amount}`, 'plain'); break
     case 'dark': hear('lantern.hit'); pop('lantern', W.dark, 'word'); break
     case 'home': {

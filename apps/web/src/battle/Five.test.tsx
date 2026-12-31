@@ -104,3 +104,10 @@ it('has a friend nod at the answer she’d try, and nobody to talk to before the
   await at.clear(); at = table('five', {}, { met: ['pass'], blooms: 2 }); at.moment('ada' satisfies Who, (fight) => { Object.assign(fight, { offer: true, again: true }); for (const foe of fight.foes) foe.dazzled = true }); await at.draw()
   expect(at.has('[data-do=bloom]')).toBe(true); expect(at.has('[data-do=ask]')).toBe(false); expect(at.says()).toBe('They’re all down. Together?')
 })
+
+it('marks nothing for you in her first fight, and nothing covers it as a pop-up (HR32)', async () => {
+  at = table('first', {}, { met: [] }); at.moment('ada'); await at.draw()
+  expect(at.has('[data-hint]')).toBe(false); expect(at.has('[data-helper]')).toBe(false)
+  expect(at.has('[role=dialog]')).toBe(false); expect(at.has('[aria-modal]')).toBe(false)
+  expect(at.all('button').every((one) => one.closest('.hw-fight'))).toBe(true)
+})

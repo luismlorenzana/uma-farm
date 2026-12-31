@@ -135,6 +135,17 @@ function glass(runs: number): Table {
   const row = (encounters: readonly string[]) => [bloom(encounters, true), bloom(encounters, false)]
   return { 'The five\'s first fight': row(['five']), 'A street the five can\'t answer by themselves': row(['glass', 'hunt']), 'A street the five can answer': row(['chain', 'quick']) }
 }
-export const TABLES = { first, five, evenings, talking, night, hers, teams, covens, beside, regions, campaign: campaignTable, growing, glass } satisfies Record<string, (runs: number) => Table>
+/** HR32's "need it": each idea in the fight that teaches it, played without the idea and with it, by somebody who otherwise uses her
+ * colours. Opposites in her opening, passing on her five's road, glass in their fight and guarding against two at the lantern. */
+function need(runs: number): Table {
+  const won = (player: Player, encounter: string) => pct(rate(player, encounter, runs).won), opening = first(runs)
+  return {
+    'Opposites: her opening, only striking': [opening['Only Strike']![0]!, opening['Knock both down']![0]!],
+    'Passing: her five on the road, never passing': [won(colours(), 'chain'), won(colours({ glass: true }), 'chain')],
+    'Glass: their fight, never shining': [won(colours(), 'five'), won(colours({ glass: true }), 'five')],
+    'Guarding: two at the lantern at once, never guarding': [won(colours({ glass: true }), 'hunt'), won(colours({ glass: true, cover: true }), 'hunt')],
+  }
+}
+export const TABLES = { first, five, evenings, talking, night, hers, teams, covens, beside, regions, campaign: campaignTable, growing, glass, need } satisfies Record<string, (runs: number) => Table>
 /** How many times the page says each was tried. */
-export const RUNS: Record<keyof typeof TABLES, number> = { first: 2000, five: 400, evenings: 250, talking: 150, night: 150, hers: 20, teams: 40, covens: 20, beside: 10, regions: 100, campaign: 6, growing: 6, glass: 100 }
+export const RUNS: Record<keyof typeof TABLES, number> = { first: 2000, five: 400, evenings: 250, talking: 150, night: 150, hers: 20, teams: 40, covens: 20, beside: 10, regions: 100, campaign: 6, growing: 6, glass: 100, need: 200 }
