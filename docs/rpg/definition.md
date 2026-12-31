@@ -75,7 +75,11 @@ long corridors, grinding, and a day spent on every dungeon trip.
 
 <!-- figure: loop -->
 
-A night down takes **10 to 15 minutes**, or about 20 with a boss: my estimate, until we can time one. You can put the
+A night down takes **about 8 minutes** on paper, the heart's fight in it, as measured
+([#459](https://github.com/luismlorenzana/uma-farm/issues/459)): the phone playthrough's night timed for a person at the kit's own
+reading pace (`checks.PACE`: 200 words a minute, a second a press, three for a move in a fight), every word read once. That night
+took 8.1 minutes: 3.4 and 3 for the two streets fought through, 0.3 for the one skipped by its side door, and 1.4 for the heart's
+fight. Walking the streets on foot adds the walk itself, which the paper night doesn't time. You can put the
 phone away at any moment, even in the middle of a fight, and come back to the same spot. It never costs a day, and the
 Hollow has no clock.
 
@@ -84,7 +88,7 @@ Hollow has no clock.
 | Reason | What it is | What you bring back |
 |---|---|---|
 | **The story** | Her opening, a party's chapters, a coven woman at the end of a region | The next chapter |
-| **The lost list** | People in the city have lost something. Each evening the list names three things and where they might be | The thing, and a person who's glad: a small scene by day |
+| **The lost list** | People in the city have lost something. Each evening the list names three things and where they might be: the well's page says which street each is on | The thing, and a person who's glad: a small scene by day |
 | **Glass** | Colours for your lantern | An answer to the next fight |
 | **Keepsakes** | Small things for her charm, each with one rule | A new way to play her |
 
@@ -93,7 +97,7 @@ The list is the everyday reason. It's always three things, so "one more" is easy
 ### Exploring
 
 **HR1. The streets are made by hand, and what's in them changes.** The Hollow mirrors real places in the city, so you
-have to recognise them. A region is three **streets** and a **heart**. Each street takes one to two minutes to cross.
+have to recognise them. A region is three **streets** and a **heart**. A street fought through takes about three minutes on paper, its two fights in it (measured, above); round by its side door, a fraction of one.
 Where the foes, the lost things and the side doors are changes each night, from a seed.
 
 **HR2. One control decides everything on the map: the lantern, raised or lowered.**
@@ -102,8 +106,8 @@ Where the foes, the lost things and the side doors are changes each night, from 
 
 | | Lowered | Raised |
 |---|---|---|
-| **You see** | About three tiles, in grey | About seven, in colour |
-| **You find** | The main way | Lost things, hidden doors, glass in the walls |
+| **You see** | About three tiles, in grey: no colour at all | About seven, in colour |
+| **You find** | The main way: the rules refuse a find while it's lowered | Lost things, hidden doors, glass in the walls |
 | **Foes notice you from** | Two tiles | Six tiles |
 
 It fits the story and it works with one thumb. Sneaking and searching are opposites, and you choose between them every few
@@ -530,7 +534,8 @@ undressed, and one that moves to a new charm leaves the old one.
 | **The borrowed one** | Glass costs 2 Light less on her turn |
 | **The whisper** | She can tell which answer a lost thing would like |
 
-Those are what each one is, not its name. Names come from the pack.
+Those are what each one is, not its name. Names come from the pack: a line at `keepsake/<id>/name` for each, read for the
+workbench and her charm (the night's page, "The night's extras"). Until the pack has one, the game's own word stands beside what it does.
 
 ## Bonds in a fight
 

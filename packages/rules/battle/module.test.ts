@@ -101,6 +101,16 @@ describe('glass, at home', () => {
   })
 })
 
+describe('the lamp talks (docs/night.md, "The night\'s extras")', () => {
+  it('keeps each talk heard, once, at home or in the street, so the next is one they haven\'t had', () => {
+    const heard = applyRpg(applyRpg(startRpg(), night), { type: 'rpg/talked', scene: 'party/1/chat/lamp/1' })
+    expect(heard.talked).toEqual(['party/1/chat/lamp/1'])
+    expect(applyRpg(heard, { type: 'rpg/talked', scene: 'party/1/chat/lamp/1' })).toBe(heard)
+    expect(applyRpg(heard, { type: 'rpg/talked', scene: 'party/1/chat/lamp/2' }).talked).toEqual(['party/1/chat/lamp/1', 'party/1/chat/lamp/2'])
+    expect(() => applyRpg(heard, { type: 'rpg/talked', scene: '' })).toThrow('no such talk')
+  })
+})
+
 describe('what each of them keeps', () => {
   it('opens three petals by going down with you, and two in her own story', () => {
     const after = (downs: number, tiers = 0) => petalsOpen({ ...startRpg(), downs: { gale: downs }, tiers: { gale: tiers } }, 'gale')
@@ -199,8 +209,18 @@ describe('the night and the day above it (docs/night.md)', () => {
   const ours = (now: DaySave) => now.state.rpg as RpgState
   const turn = { type: 'life/turn' } as const
   /** A night where you pick up the first street's thing and go straight home. */
-  const fetch = (now: DaySave) => run(now, night, { type: 'rpg/find', what: 'lost', at: [9, 3] }, { type: 'rpg/home' }, { type: 'rpg/leave' })
+  const fetch = (now: DaySave) => run(now, night, { type: 'rpg/find', raised: true, what: 'lost', at: [9, 3] }, { type: 'rpg/home' }, { type: 'rpg/leave' })
 
+  it('opens the well only in the evening: by day it\'s only a well, and a city\'s mirror keeps its trip\'s night', () => {
+    type Part = Day & { part: string }
+    const byDay: Module<Part, { type: 'life/turn' }> = { id: 'life', version: 1, start: () => ({ day: 1, seed: 7, part: 'first' }), apply: state => ({ state: { ...state, part: state.part === 'first' ? 'second' : 'evening' } }), bond: (_, her) => bond(her, 0) }
+    const rules = createRules('farm', [story, byDay, rpg]), begun = rules.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0009', seed: 1, at: 0 })
+    expect(() => rules.send(begun, night as never, 1)).toThrow('only a well by daylight')
+    const afternoon = rules.send(begun, turn as never, 1)
+    expect(() => rules.send(afternoon, night as never, 1)).toThrow('only a well by daylight')
+    expect((rules.send(begun, { ...night, region: 'storm-steel' } as never, 1).state.rpg as RpgState).night!.region).toBe('storm-steel')
+    expect((rules.send(rules.send(afternoon, turn as never, 1), night as never, 1).state.rpg as RpgState).night).toBeDefined()
+  })
   it('goes down once an evening', () => {
     const home = fetch(fresh())
     expect(ours(home).lastNight).toBe(1)
@@ -215,7 +235,7 @@ describe('the night and the day above it (docs/night.md)', () => {
     const given = run(home, turn, { type: 'rpg/return', id: 'key' })
     expect(ours(given).back).toBeUndefined(); expect(days.replay(given)).toEqual(given.state)
     // Another night's first find goes with the team's first again, and waits beside the other.
-    const two = run(home, turn, night, { type: 'rpg/find', what: 'lost', at: [9, 3] }, { type: 'rpg/home' }, { type: 'rpg/leave' })
+    const two = run(home, turn, night, { type: 'rpg/find', raised: true, what: 'lost', at: [9, 3] }, { type: 'rpg/home' }, { type: 'rpg/leave' })
     expect(ours(two).back).toEqual([{ id: 'key', by: heroes[0]!.id, day: 1 }, { id: 'key', by: heroes[0]!.id, day: 2 }])
   })
   it('chooses how hard before you go down or at a lamp, and nowhere else', () => {

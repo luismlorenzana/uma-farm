@@ -6,7 +6,7 @@ import { givenOn, goodsOn, type City, type Good } from '@farm/rules/world'
 import { fill, hasPlayed, type StoryState } from '@luismlorenzana/uma-engine'
 import { Picture, useGame } from '@luismlorenzana/uma-engine/react'
 import type { LifeState } from '@luismlorenzana/uma-life'
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { readCast, type Cast } from '../battle/cast'
 import { TableProvider, type Table } from '../battle/host'
 import { usePictures } from '../battle/pictures'
@@ -52,7 +52,21 @@ function Down({ night }: { night: rpg.Night }) {
       return reply.ok ? { ok: true, state: session.view().save!.state.rpg as rpg.RpgState } : { ok: false, why: reply.reason }
     },
   }, [read, mine, settings.still, sound, send, session, go, pictures])
-  const talk = useCallback<Talk>((street) => (read?.party === undefined ? Promise.resolve([]) : lampTalk(library, read.party, five, (id) => hasPlayed(story, id), street)), [library, read, story, key])  // eslint-disable-line react-hooks/exhaustive-deps -- the five, not the array
+  // A lamp's talk is one they haven't had (docs/night.md, "The night's extras"): each heard is kept in the save, once a lamp tonight.
+  const heardTalks = useRef(mine.talked ?? []), talks = useRef(new Map<number, Promise<{ who: string; line: string }[]>>())
+  heardTalks.current = mine.talked ?? []
+  const talk = useCallback<Talk>((street) => {
+    if (read?.party === undefined) return Promise.resolve([])
+    const asked = talks.current.get(street)
+    if (asked) return asked
+    const told = lampTalk(library, read.party, five, (id) => hasPlayed(story, id) || heardTalks.current.includes(id), street).then(({ scene, lines }) => {
+      const heard: rpg.RpgCommand = { type: 'rpg/talked', scene: scene ?? '' }
+      if (scene && lines.length) send(heard)
+      return lines
+    })
+    talks.current.set(street, told)
+    return told
+  }, [library, read, story, key])  // eslint-disable-line react-hooks/exhaustive-deps -- the five, not the array
   // This morning's carts, with a second good from each farm whose crew was given what they asked (docs/city.md).
   const given = life ? givenOn((life as LifeState & { city?: City }).city, life.day).join() : ''
   const goods = useMemo(() => (life ? goodsOn(life.seed, life.day, givenOn((life as LifeState & { city?: City }).city, life.day)) : []), [life?.seed, life?.day, given])  // eslint-disable-line react-hooks/exhaustive-deps -- today's carts

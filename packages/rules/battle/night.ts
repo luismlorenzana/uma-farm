@@ -70,7 +70,9 @@ export type NightCommand =
   /** Where you are, now and then, so you come back to the same spot. */
   | { type: 'rpg/at'; at: Spot }
   | { type: 'rpg/meet'; foe: string; how: Meeting; at: Spot }
-  | { type: 'rpg/find'; what: 'lost' | 'glass' | 'door'; at: Spot }
+  /** Something found: a thing on tonight's list, the wall's pane or a side door. Only a raised lantern finds them (HR3), so the walk says
+   * whether it's raised; on paper it's raised for you. */
+  | { type: 'rpg/find'; what: 'lost' | 'glass' | 'door'; at: Spot; raised: boolean }
   /** Through the side door you've found, to this street's lamp. */
   | { type: 'rpg/door' }
   /** One of the suppers the café packed: some Light back. */
@@ -184,6 +186,7 @@ export function applyNight(night: Night, command: Exclude<NightCommand, { type: 
     case 'rpg/at': return { ...night, at: command.at }
     // In Steel's half everything has a price: a find or a lamp costs Light (docs/night.md, "The covens' halves").
     case 'rpg/find':
+      if (!command.raised) return refuse('Raise the lantern to see it.')
       if (command.what === 'glass') {
         if (!what.glass || night.panes.includes(pane)) return refuse('There\'s no glass here.')
         return pay({ ...night, at: command.at, panes: [...night.panes, pane] }, price)

@@ -14,6 +14,8 @@ export interface Reveal { at: { value: Vector3 }; radius: { value: number }; flo
 const POOLS = 5
 export const newReveal = (): Reveal => ({ at: { value: new Vector3() }, radius: { value: 3 }, flood: { value: 0 }, pools: { value: Array.from({ length: POOLS }, () => new Vector4()) } })
 
+/** How far the lantern's colour reaches on the street (HR3): lowered you see in grey, raised in colour, half as far in Shade's half. */
+export const colourReach = (half: rpg.Element | null, raised: boolean): number => (raised ? rpg.reachHere(half, rpg.NUMBERS.streets.reach.raised) : 0)
 /** Takes a material's colour away except where the lantern reaches. */
 export function inTheHollow<M extends MeshStandardMaterial | MeshBasicMaterial>(material: M, reveal: Reveal): M {
   material.onBeforeCompile = shader => {

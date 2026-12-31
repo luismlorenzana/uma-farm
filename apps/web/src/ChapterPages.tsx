@@ -48,6 +48,14 @@ async function readParties(library: Library) {
   return parties.filter((p): p is Party => !!p).sort((a, b) => a.number - b.number)
 }
 
+/** Where the day's page sends you before anything else (docs/night.md): back into a night you closed the game in, on its street,
+ * wherever it was; or, on a trip, to the road until you take the train home. */
+export function resumeAt(state: Readonly<Record<string, unknown>>): string | undefined {
+  if ((state['rpg'] as { night?: unknown } | undefined)?.night) return 'night'
+  const trip = (state['road'] as RoadState | undefined)?.trip
+  return trip ? `road/${trip}` : undefined
+}
+
 export default function Chapters() {
   const { library, go, person, path, life, story, send, start, busy, error } = useChapter()
   const [parties, setParties] = useState<Party[]>(), [failed, setFailed] = useState(false)
@@ -135,9 +143,8 @@ export function Day({ Home }: { Home: ComponentType }) {
           const notice: LifeCommand = { type: 'life/taught', word: 'house/' + last.heroine }
           if (session.send(notice).ok) { go('house'); return }
         }
-        // On a trip you're on the road until you take the train home (docs/night.md, "The road").
-        const trip = (session.view().save?.state['road'] as RoadState | undefined)?.trip
-        if (trip) { go(`road/${trip}`); return }
+        const back = resumeAt(session.view().save?.state ?? {})
+        if (back) { go(back); return }
         setChecked(story)
         return
       }

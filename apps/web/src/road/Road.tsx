@@ -17,6 +17,13 @@ import { WORDS as W } from './words'
 /** How far a city's mirror's rank may be above your lantern's before the trip says it's a good deal stronger: 6 ranks is about
  * a quarter more on every foe (HR24). */
 const ABOVE = 6
+/** What a trip's By night offers (docs/night.md, "Going down"): carry on a night in this mirror you closed the game in, tomorrow once
+ * you've been down tonight, or going down. */
+export function byNight(rpgNow: Pick<rpg.RpgState, 'night' | 'lastNight'>, region: rpg.RegionId, today: number | undefined): 'carry-on' | 'tomorrow' | 'down' {
+  if (rpgNow.night?.region === region) return 'carry-on'
+  return today !== undefined && rpgNow.lastNight === today ? 'tomorrow' : 'down'
+}
+
 export default function Road() {
   const { path, library, state, send, go, session, place } = useGame(), city = path.split('/')[1] ?? '', story = state<StoryState>('story'), mine = state<RoadState>('road') ?? {}
   const [steps, setSteps] = useState<Step[]>(), [teams, setTeams] = useState<{ number: number; name: string; lead?: string }[]>([]), [busy, setBusy] = useState(false), [note, setNote] = useState<string>()
@@ -81,7 +88,9 @@ export default function Road() {
           <p>{place(rpg.placeOf(region, 'way'))?.name ?? W.night.way}</p>
           {/* A lantern far below the mirror's rank finds it much harder (HR24): say so before anybody goes down. */}
           {rpg.REGIONS[region].rank - rpg.rankOf(rpgNow) >= ABOVE && <p className="rd-above" data-above>{W.night.above}</p>}
-          {life && rpgNow.lastNight === life.day ? <p role="status">{W.night.tomorrow}</p> : <div className="rd-jobs">{parties.map((party) => <button key={party.number} type="button" className="ue-button" data-do="mirror" disabled={busy} onClick={() => void down(party)}>{W.night.with(party.name ?? `Team ${party.number}`)}</button>)}</div>}
+          {/* A night in this mirror you closed the game in: carry on where you were (docs/night.md, "Going down"). */}
+          {byNight(rpgNow, region, life?.day) === 'carry-on' ? <div className="rd-jobs"><button type="button" className="ue-button" data-main data-do="carry-on" onClick={() => go('night')}>{W.night.carryOn}</button></div>
+            : byNight(rpgNow, region, life?.day) === 'tomorrow' ? <p role="status">{W.night.tomorrow}</p> : <div className="rd-jobs">{parties.map((party) => <button key={party.number} type="button" className="ue-button" data-do="mirror" disabled={busy} onClick={() => void down(party)}>{W.night.with(party.name ?? `Team ${party.number}`)}</button>)}</div>}
           {why && <p role="alert">{why}</p>}
         </section>}
       </>}

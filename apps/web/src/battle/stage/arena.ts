@@ -13,7 +13,7 @@ import { Figure, type Moods } from './figure'
 import { foeSpots, heroSpots, LANTERN, type Spot } from './spots'
 import { Roam, type RoamEvents } from './roam'
 import type { FightStage, OnScreen } from './stage'
-import { buildStreet, glowTexture, LIGHT, newReveal, streetScene, type Street, type Tonight } from './street'
+import { buildStreet, colourReach, glowTexture, LIGHT, newReveal, streetScene, type Street, type Tonight } from './street'
 
 type Ease = (t: number) => number
 const EASE = { out: t => 1 - (1 - t) ** 3, in: t => t ** 3, both: t => t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2, back: t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2 } satisfies Record<string, Ease>
@@ -594,8 +594,8 @@ export class Arena implements FightStage {
   private follow() {
     const roam = this.roam!, { lost, glass, door } = roam.shown()
     this.walker.copy(roam.walker); this.light.position.x = this.walker.x + 0.5; this.light.position.z = this.walker.z + 0.2
-    // In Shade's half the lantern only reaches half as far (docs/night.md, "The covens' halves").
-    this.reach = rpg.reachHere(roam.half, roam.input.raised ? rpg.NUMBERS.streets.reach.raised : rpg.NUMBERS.streets.reach.lowered)
+    // Lowered you see in grey, raised in colour (HR3); in Shade's half it only reaches half as far (docs/night.md, "The covens' halves").
+    this.reach = colourReach(roam.half, roam.input.raised)
     this.look(); this.key(roam.walker.x); this.street.show(lost, glass, door)
   }
   /** Where a mark over somebody in the street goes on the screen, in CSS px. */

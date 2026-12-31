@@ -36,13 +36,13 @@ export function said(data: unknown): string | undefined {
 }
 
 /** Two of the five talking at a lamp: the first two lines of the team's lamp talk (`party/<n>/chat/lamp/<n>`), one they haven't
- * had if there is one. Whoever says them is one of the five. */
-export async function lampTalk(library: Library, party: number, five: readonly string[], heard: (scene: string) => boolean, nth: number): Promise<{ who: string; line: string }[]> {
+ * had if there is one, and which talk it was, so the save can keep it heard. Whoever says them is one of the five. */
+export async function lampTalk(library: Library, party: number, five: readonly string[], heard: (scene: string) => boolean, nth: number): Promise<{ scene?: string; lines: { who: string; line: string }[] }> {
   const rows = (await library.list(`party/${party}/chat/lamp`).catch(() => [])).filter((row) => row.kind === 'scene').sort((a, b) => a.id.localeCompare(b.id, 'en', { numeric: true }))
-  if (!rows.length) return []
+  if (!rows.length) return { lines: [] }
   const fresh = rows.filter((row) => !heard(row.id)), row = (fresh.length ? fresh : rows)[nth % (fresh.length || rows.length)]!
   const scene = (await library.find(row.id, 'scene').catch(() => undefined))?.data
-  if (!scene) return []
+  if (!scene) return { lines: [] }
   const cast = scene.cast.filter((id) => five.includes(id)), stand = (who: string) => (five.includes(who) ? who : who === 'b' ? cast[1] ?? five[1]! : cast[0] ?? five[0]!)
-  return scene.steps.flatMap((step) => ('say' in step && typeof step.say === 'string' && 'line' in step && typeof step.line === 'string' ? [{ who: stand(step.say), line: step.line }] : [])).slice(0, 2)
+  return { scene: row.id, lines: scene.steps.flatMap((step) => ('say' in step && typeof step.say === 'string' && 'line' in step && typeof step.line === 'string' ? [{ who: stand(step.say), line: step.line }] : [])).slice(0, 2) }
 }

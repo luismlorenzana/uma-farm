@@ -12,7 +12,7 @@ export const WORDS = {
   jobDone: { weather: 'Dry inside, whatever it does out there.', home: 'Somewhere to sleep, and somewhere to sit.', business: 'The door’s open, and somebody’s already come in.' } satisfies Record<Job, string>,
   evening: (team: string) => `An evening with ${team}`,
   /** The city's mirror, by night (docs/night.md, "The regions"). Its place's name is the pack's. */
-  night: { title: 'By night', way: 'The way down', with: (team: string) => `Down with ${team}`, tomorrow: 'You’ve been down tonight. Again tomorrow.', reading: 'Waking the street', failed: 'The way down won’t open yet', above: 'What walks down there is a good deal stronger than your lantern yet. The well’s nights are kinder.' },
+  night: { title: 'By night', way: 'The way down', with: (team: string) => `Down with ${team}`, tomorrow: 'You’ve been down tonight. Again tomorrow.', carryOn: 'Carry on, where you were', reading: 'Waking the street', failed: 'The way down won’t open yet', above: 'What walks down there is a good deal stronger than your lantern yet. The well’s nights are kinder.' },
   kinds: { deal: 'A deal', contest: 'A contest', race: 'A race', heist: 'A heist', exposure: 'An exposure', flirt: 'A flirt' } satisfies Record<Kind, string>,
   onTheWay: 'On the way', who: 'Who answers', how: 'How',
   moods: { proud: 'Proud', shy: 'Shy', cross: 'Cross', wistful: 'Wistful' },

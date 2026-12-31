@@ -3,6 +3,7 @@ import * as rpg from '@farm/rules/battle'
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import { useEffect, useState } from 'react'
 import { readCast } from './cast'
+import { useKeepsakeNames } from './keepsakes'
 import './her.css'
 import { hue, Mark, StyleMark } from './parts'
 import { GLASS } from './theme'
@@ -10,25 +11,25 @@ import { WORDS } from './words'
 
 const W = WORDS.page
 export default function HerBattle({ heroine }: { heroine: string }) {
-  const { library, state, send } = useGame(), [sheet, setSheet] = useState<rpg.HeroineSheet>(), mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg()
+  const { library, state, send } = useGame(), [sheet, setSheet] = useState<rpg.HeroineSheet>(), mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg(), keepsakeName = useKeepsakeNames(library)
   useEffect(() => { let live = true; void readCast(library, [heroine]).then((cast) => { if (live) setSheet(cast.fighter(heroine).sheet) }); return () => { live = false } }, [library, heroine])
   // You know how she fights once you've been down there with her.
   if (!mine.fought?.includes(heroine)) return <div className="hb"><p>{W.unseen}</p></div>
   const turn = (petals: rpg.Petals) => { const command: rpg.RpgCommand = { type: 'rpg/petal', who: heroine, petals }; send(command) }
   const charm = (keepsakes: rpg.Keepsake[]) => { const command: rpg.RpgCommand = { type: 'rpg/charm', who: heroine, keepsakes }; send(command) }
   return sheet ? <><HowSheFights sheet={sheet} up={rpg.petalsUp(mine, heroine)} away={!!mine.fight || !!mine.night} onTurn={turn} />
-    <Charm have={mine.keepsakes ?? []} hers={mine.charms?.[heroine] ?? []} holds={rpg.charmHolds(mine)} away={!!mine.fight || !!mine.night} onChange={charm} /></> : null
+    <Charm have={mine.keepsakes ?? []} hers={mine.charms?.[heroine] ?? []} holds={rpg.charmHolds(mine)} away={!!mine.fight || !!mine.night} onChange={charm} name={keepsakeName} /></> : null
 }
 
 /** Her charm: which of your keepsakes she carries, two of them and later three (docs/rpg/definition.md, HR26; docs/night.md). A keepsake
  * that goes in hers leaves anybody else's. */
-export function Charm({ have, hers, holds, away, onChange }: { have: readonly rpg.Keepsake[]; hers: readonly rpg.Keepsake[]; holds: number; away: boolean; onChange: (keepsakes: rpg.Keepsake[]) => void }) {
+export function Charm({ have, hers, holds, away, onChange, name = (one) => WORDS.keepsake[one] }: { have: readonly rpg.Keepsake[]; hers: readonly rpg.Keepsake[]; holds: number; away: boolean; onChange: (keepsakes: rpg.Keepsake[]) => void; name?: (one: rpg.Keepsake) => string }) {
   const toggle = (one: rpg.Keepsake) => onChange(hers.includes(one) ? hers.filter((other) => other !== one) : [...hers, one])
   return <div className="hb hb-charm">
     <h3>{W.charm} <small>{W.holds(hers.length, holds)}</small></h3>
     {!have.length ? <p className="hb-note">{W.noKeepsakes}</p> : <ul className="hb-keepsakes">{have.map((one) => {
       const on = hers.includes(one)
-      return <li key={one}><button type="button" className="ue-button" aria-pressed={on} data-keepsake={one} disabled={away || (!on && hers.length >= holds)} onClick={() => toggle(one)}><b>{WORDS.keepsake[one]}</b><small>{WORDS.keepsakeAbout[one]}</small></button></li>
+      return <li key={one}><button type="button" className="ue-button" aria-pressed={on} data-keepsake={one} disabled={away || (!on && hers.length >= holds)} onClick={() => toggle(one)}><b>{name(one)}</b><small>{WORDS.keepsakeAbout[one]}</small></button></li>
     })}</ul>}
   </div>
 }

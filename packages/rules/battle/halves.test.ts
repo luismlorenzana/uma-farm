@@ -51,11 +51,11 @@ describe('each coven\'s rule in its street', () => {
   it('Steel: a find or a lamp costs Light, and only here', () => {
     const night = on('storm-steel', 1), what = tonightHere(night)
     expect(priceHere('steel')).toBe(HALVES.steel.price); expect(priceHere('storm')).toBe(0)
-    expect(applyNight(night, { type: 'rpg/find', what: 'lost', at: what.find!.at }).light.now).toBe(night.light.now - HALVES.steel.price)
+    expect(applyNight(night, { type: 'rpg/find', raised: true, what: 'lost', at: what.find!.at }).light.now).toBe(night.light.now - HALVES.steel.price)
     const lamp = applyNight({ ...night, light: { now: 50, most: 100 } }, { type: 'rpg/lamp', at: [40, 0] })
     expect(lamp.light.now).toBe(50 + NIGHT.lamp.light - HALVES.steel.price)
     const free = on('storm-steel', 0)
-    expect(applyNight(free, { type: 'rpg/find', what: 'lost', at: tonightHere(free).find!.at }).light.now).toBe(free.light.now)
+    expect(applyNight(free, { type: 'rpg/find', raised: true, what: 'lost', at: tonightHere(free).find!.at }).light.now).toBe(free.light.now)
   })
   it('Tide: it turns every so often, and every beat runs the other way', () => {
     expect([0, HALVES.tide.every - 0.1, HALVES.tide.every, HALVES.tide.every * 2].map(tideTurned)).toEqual([false, false, true, false])
@@ -85,7 +85,7 @@ describe('each coven\'s rule in its street', () => {
     const region = 'gale-thorn', street = 1, night = on(region, street)
     expect(halfOf(night)).toBe('thorn')
     expect(tonight(6, street, region).door).not.toBeNull(); expect(tonightHere(night).door).toBeNull()
-    expect(() => applyNight(night, { type: 'rpg/find', what: 'door', at: [20, -3] })).toThrow('no way round')
+    expect(() => applyNight(night, { type: 'rpg/find', raised: true, what: 'door', at: [20, -3] })).toThrow('no way round')
     const plan = planTonight(night), roots = rootsOf(REGIONS[region].streets[street]!)
     expect(plan.props.filter(one => one.kind === 'bramble')).toHaveLength(roots.length)
     expect(withers(roots[0]!, [roots[0]![0] + 1, roots[0]![1]])).toBe(true); expect(withers(roots[0]!, [roots[0]![0] + 3, roots[0]![1]])).toBe(false)

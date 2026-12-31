@@ -46,7 +46,8 @@
 - **The well opens with the party chat.** The canon's ladder puts the Hollow by night right after it (`pages/bonds.md`, the
   party chat), so the well stays shut until one team has had theirs. Before then it's only a well.
 - **By night, never by day.** The well opens in the evening, the third part of Life's day. By day its page says to come back
-  after dark. Nothing in the city by day names the Hollow (`games/farm/hub.md`, on what the city knows), so the yard's page
+  after dark, and the rules refuse a night at the well or the deep before the evening (`rpg/night`; a city's mirror keeps its
+  trip's own night). Nothing in the city by day names the Hollow (`games/farm/hub.md`, on what the city knows), so the yard's page
   calls it the well and nothing more.
 - **One night an evening.** The night's list is new every evening (below), so one night out is all an evening holds, down
   the well or into a city's mirror. Once you're home, it waits for tomorrow night. Going home early is still free: it only
@@ -54,7 +55,8 @@
 - **Before you go down** you choose the team, how hard (Stroll, Normal or Hard) and whether easy fights rush themselves. The
   last two can change again at any lamp you've mended.
 - **What the Mayor hears by day:** the well's page reads one of the pack's `street/<n>` lines, the piece the stories write
-  for the place you'll walk by night (`pages/combat.md`). With none in the pack it says nothing.
+  for the place you'll walk by night (`pages/combat.md`), by day and in the evening alike. With none in the pack it says nothing.
+- **Tonight's list** is on the well's page in the evening: its three things, and the street each might be on, one a street.
 
 ## A night out
 
@@ -64,10 +66,10 @@ puts them on the screen.
 | | What happens | The rule |
 |---|---|---|
 | **The streets** | Three streets and a square, walked with the left thumb. The five follow you | HR1 |
-| **The lantern** | Raised, you see further and in colour, and find what's hidden. Lowered, you're harder to notice | HR2 |
+| **The lantern** | Raised, you see further and in colour, and find what's hidden. Lowered, you're harder to notice, and you see in grey: the street's colour shows only inside a raised lantern's reach (`colourReach`) | HR2 |
 | **Fights you can see coming** | Each lost thing on a street has a beat to walk and a pale fan for what it sees. Flash one that hasn't seen you and your five go first. Run from one that has, and it may catch you from behind | HR3 |
 | **Lamps to mend** | Each street ends at a dark lamp. Mending it gives back Light, health and Breath, once a night, and it's where you'd wake if you lost. You can't walk past one | HR5, HR7 |
-| **Things to find** | Each street has one thing from tonight's list lying about, and the second street a pane of glass in a wall. Both only show by a raised lantern | HR1 |
+| **Things to find** | Each street has one thing from tonight's list lying about, and the second street a pane of glass in a wall. Both only show by a raised lantern, and the rules refuse a find (or a side door) unless the walk says the lantern's raised. On paper it's raised for you | HR1 |
 | **Something that isn't a fight** | The first street's shy one, the second's tram, the third's laid table (the battle spec, "A night out") | |
 | **The square** | The coven woman, waiting. Free her and the night's over: everything's in colour | HR30 |
 | **Losing** | Try the fight again, or wake at the last lamp with everything you found | "Difficulty, and losing" |
@@ -78,16 +80,21 @@ puts them on the screen.
 - **At a lamp you've mended:** Light, health and Breath back (once), two of them talking, camp (once a night), how hard and
   rush, and the choice: carry on, look around, or go home.
 - **Two of them talking** is the team's own lamp talk from the pack (`party/<n>/chat/lamp/<n>`, offered at a lamp), the first
-  two lines of one they haven't had. With none, the lamp is quiet.
-- **Rush:** an easy fight plays itself, a plain hit at a time and twice as fast, and stops the moment something needs you:
-  something winding up, the lantern low, anybody hurt or out, or a coven woman (`rush` in `battle.ts`). It's off until you
-  turn it on, and it's only offered once you've had a night out.
-- **Closing the game** anywhere in a night brings you back to the street you were on, near where you last did something.
+  two lines of one they haven't had. Each one heard is kept in the save (`talked`, by `rpg/talked`), once a lamp, so the next
+  lamp's is new; once they've had them all, they come round again. With none, the lamp is quiet.
+- **Rush:** an easy fight plays itself, twice as fast, and stops the moment something needs you: something winding up, the
+  lantern low, anybody hurt or out, or a coven woman (`rush` in `battle.ts`). Each of the five strikes, and casts her colour
+  where it would knock a foe down, which is what makes an easy fight easy (`skills.test.ts`). It's off until you turn it on, and
+  it's only offered once you've had a night out (`hadANight`), at the well and at a lamp (HR32: a button appears the first time
+  it's useful).
+- **Closing the game** anywhere in a night brings you back to the street you were on, near where you last did something. The
+  day's page sends you back into it before anything else (`resumeAt`), and a trip's **By night** says *carry on* for a night in
+  its mirror (`byNight`).
 
 ### When to turn back
 
 The battle spec's HR5 and HR6, as they are: the lantern starts at 100 Light (90 on Hard), every fight carries what's left to
-the next, and a red edge shows when it's low. **Go home** is always there outside a fight. It asks once, says you keep
+the next, and a red edge shows when it's low, in a fight and on the street alike: at 35% of its most (`lowLight`). **Go home** is always there outside a fight. It asks once, says you keep
 everything you've found, and costs nothing but the run.
 
 ## The regions
@@ -105,13 +112,13 @@ what's in them changing from night to night. Every night before this was the hom
 
 | Region | In the rules | Its city's covens | Rank | What stands in its streets | Its heart | Its pane | How you get there |
 |---|---|---|---|---|---|---|---|
-| **The home crossing's** | `well` | | 1 | Market stalls, planters, crates, café tables, a tram | A fountain | Flame | The well in your yard, by night |
+| **The home crossing's** | `well` | | 1 | Market stalls, planters, crates, café tables, postboxes, a tram | A fountain | Flame | The well in your yard, by night |
 | **A city's mirror** | `storm-steel` | Storm, Steel | 18 | Strongboxes, postboxes, crates, tables, a tram | A vault door | Dream | That city's trip, by night |
 | **A city's mirror** | `tide-dream` | Tide, Dream | 24 | Bollards, crates, tables, a tram | A stage | Steel | That city's trip, by night |
 | **A city's mirror** | `flame-radiance` | Flame, Radiance | 29 | Machines, crates, tables, a tram | A chimney | Shade | That city's trip, by night |
 | **A city's mirror** | `shade-frost` | Shade, Frost | 33 | Snowbanks, postboxes, crates, tables, a tram | A stair | Radiance | That city's trip, by night |
-| **A city's mirror** | `gale-thorn` | Gale, Thorn | 37 | Hedges, planters, a stall, tables, a tram | A rotunda | Gale | That city's trip, by night |
-| **The deep** | `deep` | | 41 | Shelves, crates, tables, a postbox, a tram | A bell | Tide | From the courtyard well, once every city's mirror is clear ([below](#the-deep)) |
+| **A city's mirror** | `gale-thorn` | Gale, Thorn | 37 | Hedges, planters, stalls, tables, a tram | A rotunda | Gale | That city's trip, by night |
+| **The deep** | `deep` | | 41 | Shelves, crates, tables, postboxes, a tram | A bell | Tide | From the courtyard well, once every city's mirror is clear ([below](#the-deep)) |
 
 - **What every region has:** three streets, each with two lost things out on their beats, tonight's list's thing lying
   somewhere, a side door, a lamp at the end you can't walk past, and one of the three stops that aren't fights (the shy one,
@@ -172,7 +179,8 @@ owner can change after playing them live at M3's stop.
 - **Whose half:** the first street is the outer coven's, the second the inner's, and the third belongs to whoever holds the
   heart tonight, so the last street leads into her own ground (the inner coven's, when nobody does). The heart has no half.
 - **On the screen:** the half's coven colour as a pane in the street's corner, by its name, and what the rule does, said once
-  the first time it does it to you (HR32: one new idea at a time, never a lesson).
+  the first time it does it to you, never again tonight, on foot and on paper alike (HR32: one new idea at a time, never a
+  lesson).
 
 | Coven | Its rule in a fight | Its rule in the street | Knob |
 |---|---|---|---|
@@ -196,7 +204,8 @@ owner can change after playing them live at M3's stop.
 
 A region's six places are the canon's: the way in, its three streets, its heart and its camp. Their names are the pack's, at
 `place/hollow-<region>/<part>`, where `<part>` is `way`, `street-1`, `street-2`, `street-3`, `heart` or `camp`. Until the pack
-has one, the game says "The first street", "The square" and so on. The way in's name is what the trip's **By night** says.
+has one, the game says "The first street", "The square" and so on. The way in's name is what the trip's **By night** says,
+and for the well and the deep what the well's page calls each way down. The camp's is the camp panel's title.
 
 ### Its look
 
@@ -331,9 +340,10 @@ Once the `base` chapter is done, the trip's screen has the base: its name from t
 - **When all three are done,** its business is open. What the business then brings home to the city (`games/farm/homes.md`)
   is [running the city's](city.md#the-night-and-the-road-come-home), built in
   [#373](https://github.com/luismlorenzana/uma-farm/issues/373): a level of one of the city's effects for good, and its city's day.
-- **Each team's evening:** for every team from that city whose party chat you've had, its `party/<n>/evening` chapter plays
-  from the base, once the `base` chapter is done, where the canon puts it in Act II (`games/farm/index.md`). It plays as a
-  chapter: its scene, then back to the trip.
+- **Each team's evening:** for every team from that city whose party chat you've had and whose Act I is done, its
+  `party/<n>/evening` chapter plays from the base, once the `base` chapter is done, where the canon puts it in Act II
+  (`games/farm/index.md`): the same order the line follows ([a city's arc](#a-citys-arc-with-the-node), `teamsHome` in
+  `apps/web/src/road/arc.ts`). It plays as a chapter: its scene, then back to the trip.
 
 ## The night's extras
 
@@ -343,7 +353,7 @@ Five things that make a night your own: what you do by day for it, and what you 
 
 | | By day | By night | The rule |
 |---|---|---|---|
-| **A lamp mended by day** | At the well's page, by day: mend one of the three street lamps, one a day. It stays mended | Its street's lamp is lit when you come into the street: its gift comes at once, it's where you'd wake, and you can go on from anywhere in that street. **You can ride** from the well straight to any street whose lamp you've mended, and start there | HR7, HR29 |
+| **A lamp mended by day** | At the well's page, by day: mend one of the three street lamps, one a day. It stays mended | Its street's lamp is lit when you come into the street: its gift comes at once, it's where you'd wake, and you can go on from anywhere in that street, on foot too (a button to the lamp wherever you are). **You can ride** from the well straight to any street whose lamp you've mended, and start there | HR7, HR29 |
 | **Supper** | At the well's page, by day: ask the café to make up supper, once a day | You carry three down that night. **Eat one** outside a fight for 15 Light | HR5, HR29 |
 | **A side door** | | Each of the three streets has a hidden way round, in a different place each night. A raised lantern finds it, and then it takes you straight to that street's lamp | HR1 |
 | **Changing your five** | | At a lamp you've mended: anybody whose party chat you've had, up to five. Whoever stays keeps how she is; whoever comes in is rested | HR7 |
@@ -358,8 +368,9 @@ Five things that make a night your own: what you do by day for it, and what you 
   shortcut, not a free night.
 - **What it costs:** nothing but the choice. Mending, packing and making each take a tap at home and no part of the day, as
   the Mayor's errands do on the desk.
-- **The words** are the game's plain labels. A keepsake's name is the pack's (HR26), and until it has one, the screen says what
-  the keepsake does.
+- **The words** are the game's plain labels. A keepsake's name is the pack's (HR26): a line at `keepsake/<id>/name`, read by
+  `readKeepsakeNames` (`apps/web/src/battle/keepsakes.ts`) for the workbench and her charm. Until it has one, the game's own word
+  stands, and the screen says what the keepsake does beside it.
 
 ## Built in M4
 
@@ -415,6 +426,7 @@ The code builds on what's there and says plain words of its own until the story 
 | `back/<thing>/<n>` | The day after a night: whoever carried a lost thing home gives it back and tells the Mayor. `{who}` is her. One set for each kind of thing on the list |
 | `bout/<kind>/<mood>/<n>` | What the other side says in a bout by day, by the street's kind and the round's mood |
 | `place/<city>-base/<job>` | What each of a base's three jobs is, in that base's own words |
+| `keepsake/<id>/name` | A keepsake's name, a line, for each of the twelve (HR26). Not in uma-platform's pieces list yet: asked for there |
 | `place/hollow-<region>/<part>` | The name of each of a region's six places: `way`, `street-1`, `street-2`, `street-3`, `heart` and `camp`, for each of `well`, `storm-steel`, `tide-dream`, `flame-radiance`, `shade-frost`, `gale-thorn` and `deep` ([The regions](#places-names)) |
 
 ## What's built

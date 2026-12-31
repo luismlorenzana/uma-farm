@@ -60,7 +60,7 @@ describe('a night out', () => {
   })
   it('sends you back to the last lamp when you lose, with everything you found and everybody you beat', () => {
     let state = street(down())
-    state = go(state, { type: 'rpg/find', what: 'lost', at: [17, 3] })
+    state = go(state, { type: 'rpg/find', raised: true, what: 'lost', at: [17, 3] })
     state = end(meet(state), 'won')
     state = end(meet(state), 'lost', now => { now.light.now = 0; for (const one of now.heroes) one.health = 0 })
     expect(state.night).toMatchObject({ street: 0, over: null, found: ['watch'] }); expect(state.night!.clear).toHaveLength(3)
@@ -68,12 +68,12 @@ describe('a night out', () => {
     expect(go(state, { type: 'rpg/cross' }).night!.street).toBe(1)
   })
   it('keeps the glass in the wall for good', () => {
-    const state = go(street(down()), { type: 'rpg/find', what: 'glass', at: [17, -3] })
+    const state = go(street(down()), { type: 'rpg/find', raised: true, what: 'glass', at: [17, -3] })
     expect(state.glass).toContain(WALL_GLASS); expect(meet(state).fight!.now.panes).toContain(WALL_GLASS)
-    expect(() => go(state, { type: 'rpg/find', what: 'glass', at: [17, -3] })).toThrow('no glass')
+    expect(() => go(state, { type: 'rpg/find', raised: true, what: 'glass', at: [17, -3] })).toThrow('no glass')
   })
   it('ends when you go home, or when you free her, and says what you brought back', () => {
-    const home = go(down(), { type: 'rpg/find', what: 'lost', at: [9, 3] }, { type: 'rpg/home' })
+    const home = go(down(), { type: 'rpg/find', raised: true, what: 'lost', at: [9, 3] }, { type: 'rpg/home' })
     expect(nightReport(home.night!)).toMatchObject({ won: false, found: [{ id: 'key', count: 1 }], barSpent: {} })
     expect(go(home, { type: 'rpg/leave' }).night).toBeUndefined()
     const heart = [0, 1, 2].reduce(street, down()), freed = end(meet(heart), 'won')
@@ -125,8 +125,10 @@ describe('the night\'s extras (docs/night.md)', () => {
   it('finds the side door by a raised lantern, a different one each night, and goes round to the lamp', () => {
     expect(new Set(Array.from({ length: 30 }, (_, seed) => tonight(seed, 0).door!.join())).size).toBeGreaterThan(1)
     expect(() => go(down(), { type: 'rpg/door' })).toThrow('found a way round')
-    const found = go(down(), { type: 'rpg/find', what: 'door', at: tonight(1, 0).door! })
-    expect(found.night!.doors).toEqual([0]); expect(() => go(found, { type: 'rpg/find', what: 'door', at: [0, 0] })).toThrow('no way round')
+    // Only a raised lantern finds the side door, the list's thing and the wall's pane (HR3; docs/night.md).
+    for (const what of ['door', 'lost', 'glass'] as const) expect(() => go(down(), { type: 'rpg/find', raised: false, what, at: tonight(1, 0).door! })).toThrow('Raise the lantern')
+    const found = go(down(), { type: 'rpg/find', raised: true, what: 'door', at: tonight(1, 0).door! })
+    expect(found.night!.doors).toEqual([0]); expect(() => go(found, { type: 'rpg/find', raised: true, what: 'door', at: [0, 0] })).toThrow('no way round')
     const round = go({ ...found, night: { ...found.night!, light: { now: 60, most: 100 } } }, { type: 'rpg/door' })
     expect(round.night!.lamps).toEqual([0]); expect(round.night!.light.now).toBe(60 + NIGHT.lamp.light); expect(round.night!.at).toEqual(REGION[0]!.lamp)
     expect(go(round, { type: 'rpg/cross' }).night!.street).toBe(1)
@@ -213,7 +215,7 @@ describe('the regions of the Hollow (docs/night.md, "The regions")', () => {
     for (const region of REGION_IDS) {
       let state = street(into(region, REGIONS[region].rank))
       const { glass } = tonight(state.night!.order.seed, 1, region)
-      state = go(state, { type: 'rpg/find', what: 'glass', at: glass! })
+      state = go(state, { type: 'rpg/find', raised: true, what: 'glass', at: glass! })
       expect(state.glass, region).toContain(REGIONS[region].glass)
       expect(nightReport(go(state, { type: 'rpg/home' }).night!).found.map(one => one.id), region).toContain('glass:' + REGIONS[region].glass)
     }
@@ -308,7 +310,7 @@ describe('a city\'s mirror held by its own two covens, by night (docs/foes.md, "
   })
   it('makes a thing on tonight\'s list worth more for each lamp lit before it\'s found (HR6, the run)', () => {
     const night = applyRpg(startRpg(), { type: 'rpg/night', order: { party: [...FIVE].map(one => one.id), bonds: [], seed: 1, heroes: [...FIVE] } }).night!
-    const found = applyNight({ ...night, lamps: [0, 1] }, { type: 'rpg/find', what: 'lost', at: [9, 3] })
+    const found = applyNight({ ...night, lamps: [0, 1] }, { type: 'rpg/find', raised: true, what: 'lost', at: [9, 3] })
     expect(found.finds).toEqual({ [found.found[0]!]: 2 })
     const home = applyRpg({ ...startRpg(), night: { ...found, over: 'home' } }, { type: 'rpg/leave' })
     expect(home.rank!.glow).toBe(NUMBERS.rank.gives.lost + 2 * NIGHT.run)

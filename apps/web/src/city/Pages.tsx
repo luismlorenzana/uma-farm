@@ -7,6 +7,7 @@ import { emphasis, Sheet } from '@luismlorenzana/uma-engine/react'
 import { useEffect, useState } from 'react'
 import { WORDS as BATTLE } from '../battle/words'
 import { GLASS } from '../battle/theme'
+import { useKeepsakeNames } from '../battle/keepsakes'
 import { lineRuns } from '../road/arc'
 import type { Interview as InterviewCommand, Room, Town } from '../days/projects'
 import { projectName } from '../days/Town'
@@ -87,12 +88,12 @@ export function Glass({ it, at, onClose }: { it: InTheCity; at: PlaceId; onClose
 
 /** Your workbench: a keepsake made at home, once a week, the next you haven't got (docs/night.md, "The night's extras"). */
 function Bench({ it, onClose }: { it: InTheCity; onClose: () => void }) {
-  const { life, state, send } = it, mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg(), next = rpg.nextKeepsake(mine), [made, setMade] = useState(false)
+  const { life, state, send, library } = it, mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg(), next = rpg.nextKeepsake(mine), [made, setMade] = useState(false), keepsakeName = useKeepsakeNames(library)
   const every = rpg.benchDays({ boons: boonsOf(levels((life as Town).city, baseEffects(rpg.openBases(state<{ jobs?: Record<string, string[]> }>('road')?.jobs)))) }), wait = mine.madeOn === undefined ? 0 : Math.max(0, every - (life.day - mine.madeOn))
   const make = () => { const command: rpg.RpgCommand = { type: 'rpg/make' }; if (send(command).ok) setMade(true) }
   return <Sheet title={WORDS.bench.title} onClose={onClose}>
     {made ? <p role="status">{WORDS.bench.made}</p> : !next ? <p>{WORDS.bench.all}</p> : <>
-      <p className="cy-good"><small>{WORDS.bench.next}</small><b>{BATTLE.keepsake[next]}</b></p><p>{BATTLE.keepsakeAbout[next]}.</p>
+      <p className="cy-good"><small>{WORDS.bench.next}</small><b>{keepsakeName(next)}</b></p><p>{BATTLE.keepsakeAbout[next]}.</p>
       {wait ? <p>{WORDS.bench.wait(wait)}</p> : <button type="button" className="ue-button" data-main data-do="make" onClick={make}>{WORDS.bench.make}</button>}
     </>}
     {(made || wait > 0 || !next) && <button type="button" className="ue-button" onClick={onClose}>{WORDS.bench.done}</button>}

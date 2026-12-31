@@ -20,7 +20,7 @@ import { LOST, type Lost } from './streets'
 /** A lost thing you brought home, who carried it, and the day it came up (docs/night.md, "Lost things, and the Lost"). */
 export interface Carrying { id: Lost; by: string; day: number }
 /** What the rules need to know about the day above, from Life: which day it is, and the save's seed for the carts. */
-export interface Today { day: number; seed: number; /** What the city's finished projects give (docs/city.md). */ boons?: Boons; /** Which of the city's stores are short (docs/city.md, "Upkeep"). */ short?: Shortfall; /** You ate from the garden menu with her today (docs/city.md, "Gathering"). */ menu?: boolean; /** Lantern night, once your light's lowered: how many lowered beside you (docs/city.md, "Lantern night"). */ lantern?: number; /** The farms whose carts bring two this season (docs/city.md, "The green belt's agreements"). */ given?: readonly Quarter[]; /** The covens you noticed by day. */ noticed?: readonly Element[] }
+export interface Today { day: number; seed: number; /** What the city's finished projects give (docs/city.md). */ boons?: Boons; /** Which of the city's stores are short (docs/city.md, "Upkeep"). */ short?: Shortfall; /** You ate from the garden menu with her today (docs/city.md, "Gathering"). */ menu?: boolean; /** Lantern night, once your light's lowered: how many lowered beside you (docs/city.md, "Lantern night"). */ lantern?: number; /** The farms whose carts bring two this season (docs/city.md, "The green belt's agreements"). */ given?: readonly Quarter[]; /** The covens you noticed by day. */ noticed?: readonly Element[]; /** The part of Life's day: the well opens in the evening. */ part?: string }
 /** Days between keepsakes at your bench: a week, less what the city's workshops give (docs/city.md, "Bench"). */
 export const benchDays = (today?: Pick<Today, 'boons'>): number => N.make - (today?.boons?.bench ?? 0)
 
@@ -66,6 +66,8 @@ export interface RpgState {
   /** The day the café last packed supper, and the day you last made a keepsake at your workbench. */
   packed?: number
   madeOn?: number
+  /** The lamp talks you've heard (docs/night.md, "The night's extras"), so the next lamp has one they haven't had. */
+  talked?: string[]
   /** The days a festival contest's prize was made: the next keepsake, at once, with the win (docs/contests.md). With all twelve the
    * prize is the ribbon and the glory, and no day is kept. */
   prizes?: number[]
@@ -108,6 +110,8 @@ export type RpgCommand =
   | { type: 'rpg/pack' }
   /** By day, at your workbench: the next keepsake you haven't got, once a week. */
   | { type: 'rpg/make' }
+  /** A lamp talk heard, by its scene: the next one is one they haven't had. */
+  | { type: 'rpg/talked'; scene: string }
   | NightCommand
 
 export const startRpg = (): RpgState => ({ won: {}, glass: [] })
@@ -128,6 +132,8 @@ export const petalsUp = (state: RpgState, who: string): Petals => Array.from({ l
 export const charmHolds = (state: RpgState): number => (rankOf(state) >= N.rank.charm ? N.charm.more : N.charm.few)
 /** The Lantern House: your own house's rooms, the canon's (docs/rpg/definition.md, HR18). Glass is melted here. */
 export const LANTERN_HOUSE = ['house', 'cafe', 'upstairs', 'yard'] as const
+/** Whether you've had a night out: one gone down and come home from, with anybody. Rush is offered from then on (docs/night.md). */
+export const hadANight = (state: Pick<RpgState, 'downs'>): boolean => Object.keys(state.downs ?? {}).length > 0
 /** The keepsake you'd find or make next: the first you haven't got, in the battle spec's order (HR26). */
 export const nextKeepsake = (state: RpgState): Keepsake | undefined => KEEPSAKES.find(one => !state.keepsakes?.includes(one))
 /** A won contest's prize (docs/contests.md, "Winning and losing"): the next keepsake you haven't got, made at once with the win, with
@@ -257,6 +263,9 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       const glass = melt(state.glass, command.of, command.cut)
       return { ...state, glass, ...(state.held && { held: state.held.filter(pane => glass.includes(pane)) }) }
     }
+    case 'rpg/talked':
+      if (typeof command.scene !== 'string' || !command.scene) return refuse('There\'s no such talk.')
+      return state.talked?.includes(command.scene) ? state : { ...state, talked: [...(state.talked ?? []), command.scene] }
     case 'rpg/keepsake':
       if (!KEEPSAKES.includes(command.id) || state.keepsakes?.includes(command.id)) return refuse('You have that one already.')
       return { ...state, keepsakes: [...(state.keepsakes ?? []), command.id] }
@@ -274,6 +283,8 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       const difficulty = command.order.difficulty ?? state.setting?.difficulty, region = command.region ?? 'well'
       if (!isRegion(region)) return refuse('There\'s no way down there.')
       if (region === 'deep' && !deepOpen(state.mirrors)) return refuse('The deep isn\'t open yet: every city\'s mirror has to be clear first.')
+      // The well opens after dark (docs/night.md, "Going down"): by day it's only a well. A city's mirror keeps its trip's own night.
+      if ((region === 'well' || region === 'deep') && today?.part !== undefined && today.part !== 'evening') return refuse('It\'s only a well by daylight. Come back after dark.')
       if (command.from !== undefined && (region !== 'well' || !state.mended?.includes(command.from))) return refuse('You can only ride to a lamp you\'ve mended.')
       // Short of power, the lamps mended by day don't light as you come in; short of fuel, a lamp gives half and there's no camp fire.
       const short = today?.short
@@ -366,8 +377,8 @@ export const rpg: Module<RpgState, RpgCommand> = {
   version: 1,
   start: startRpg,
   apply(state, command, world) {
-    const life = world.read<Partial<Today> & { city?: City; contests?: Record<number, { won: boolean }>; menu?: number; lantern?: { day: number; with: string[]; lowered?: number } }>('life'), bases = openBases(world.read<{ jobs?: Record<string, string[]> }>('road')?.jobs)
-    const today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...((life.city || bases.length) && { boons: boonsOf(levels(life.city, baseEffects(bases))) }), ...(life.menu === life.day && { menu: true }), ...(life.lantern?.lowered === life.day && { lantern: life.lantern.with.length }), ...(givenOn(life.city, life.day).length && { given: givenOn(life.city, life.day) }), noticed: noticedOf(world), short: shortfallOf(world.read<StoresView>('stores')) } : undefined
+    const life = world.read<Partial<Today> & { part?: string; city?: City; contests?: Record<number, { won: boolean }>; menu?: number; lantern?: { day: number; with: string[]; lowered?: number } }>('life'), bases = openBases(world.read<{ jobs?: Record<string, string[]> }>('road')?.jobs)
+    const today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...((life.city || bases.length) && { boons: boonsOf(levels(life.city, baseEffects(bases))) }), ...(life.menu === life.day && { menu: true }), ...(life.lantern?.lowered === life.day && { lantern: life.lantern.with.length }), ...(givenOn(life.city, life.day).length && { given: givenOn(life.city, life.day) }), noticed: noticedOf(world), short: shortfallOf(world.read<StoresView>('stores')), ...(typeof life.part === 'string' && { part: life.part }) } : undefined
     const next = playRpg(state, known(command, world), today), report = told(state, command), events: GameEvent[] = report ? [{ type: 'battle/done', report }] : []
     // What the Hollow gives back, burning bright: a lost thing returned brings the city lamp fuel (docs/city.md, "Gathering").
     if (command.type === 'rpg/return') events.push({ type: 'farm/stores', add: { fuel: GATHER.back.fuel } })
