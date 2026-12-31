@@ -44,11 +44,24 @@ export type Town = LifeState & { weddings?: Record<string, Booking>; sites?: Par
   /** The day you last ate from the garden menu with her (docs/city.md, "Gathering"), and the last evening you worked a shift. */
   menu?: number; shift?: number
   /** Lantern night (docs/city.md, "Lantern night"): its day, who went to the festival with you, and the day your light was lowered. */
-  lantern?: { day: number; with: string[]; lowered?: number } }
+  lantern?: { day: number; with: string[]; lowered?: number }
+  /** The day each team's Lost came home, by the team's number (docs/night.md, "Lost things, and the Lost"). */
+  lost?: Record<number, number> }
 /** Your answer in the radio's interview room, the day before the council sits (docs/city.md, "The radio's interview"). */
 export type Interview = { type: 'life/radio'; choice: 0 | 1 }
 /** Lowers your light into the courtyard well on lantern night's evening, beside whoever went to the festival with you. */
 export type Lower = { type: 'life/lower' }
+/** The Lost (docs/night.md, "Lost things, and the Lost"): a team's `lost` chapter brings home somebody the Hollow took. Life hears
+ * of it as a moment, and the city knows for a week. */
+export const LOST_HOME = { days: 7 } as const
+function lostHome(state: Town, brought: readonly string[] | undefined, by: string | undefined): Town {
+  const fresh = (brought ?? []).flatMap((id) => { const team = /^party\/(\d+)\/lost$/.exec(id)?.[1]; return team !== undefined && state.lost?.[Number(team)] === undefined ? [Number(team)] : [] })
+  if (!fresh.length) return state
+  return { ...state, lost: { ...state.lost, ...Object.fromEntries(fresh.map((team) => [team, state.day])) },
+    ...(by && { toTalkAbout: [...state.toTalkAbout, ...fresh.map(() => ({ kind: 'lost-home', by }))].slice(-MOMENTS_KEPT) }) }
+}
+/** Somebody the Hollow took is home: the market's sign says so for a week after. */
+export const homeNow = (state: Pick<Town, 'lost' | 'day'>): boolean => Object.values(state.lost ?? {}).some((day) => state.day >= day && state.day - day < LOST_HOME.days)
 /** Where the Lantern House is on Life's map of the city: a married woman's room, and the guest room's morning (docs/city.md). */
 export const AT_HOME = { area: MAPS.farm.areas.find((one) => one.spots.some((spot) => spot.id === 'house-cafe'))?.id ?? MAPS.farm.areas[0]!.id, spot: 'house-cafe' } as const
 /** Every married woman with a room is at home on her side of the day, as Life places her: passed again only when it changes. */
@@ -221,6 +234,7 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
   /** Life hears the night as ever; the city hears which of the home crossing's streets were cleared (docs/city.md). */
   hear(state: Town, event, world) {
     const next = life.hear!(state, event, world) as Town, streets = event.type === 'battle/done' ? (event.report as { cleared?: number[] }).cleared : undefined
-    return streets?.length ? { ...next, city: { ...cityOf(next), ...cleared(cityOf(next), streets, next.day) } } : next
+    const heard = streets?.length ? { ...next, city: { ...cityOf(next), ...cleared(cityOf(next), streets, next.day) } } : next
+    return event.type === 'battle/done' ? lostHome(heard, world.read<{ brought?: string[] }>('rpg')?.brought, (event.report as { fought?: string[] }).fought?.[0]) : heard
   },
 }

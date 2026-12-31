@@ -14,7 +14,7 @@ import { beginOp, carry, link, mayCarry, opLost, opTold, opWon, stepIn, type Op 
 import { NIGHT, NUMBERS as N, type Difficulty } from './numbers'
 import { holderOf, isRegion, REGION, REGIONS, squareTonight, type RegionId } from './regions'
 import { fighterOf, type HeroineSheet } from './sheets'
-import type { Lost } from './streets'
+import { LOST, type Lost } from './streets'
 
 /** A lost thing you brought home, who carried it, and the day it came up (docs/night.md, "Lost things, and the Lost"). */
 export interface Carrying { id: Lost; by: string; day: number }
@@ -53,6 +53,8 @@ export interface RpgState {
   charms?: Record<string, Keepsake[]>
   /** What's waiting to be given back, the day after a night (docs/night.md). */
   back?: Carrying[]
+  /** The chapters whose lost thing has come home (docs/night.md, "Lost things, and the Lost"): one each, the first time its fight's won. */
+  brought?: string[]
   /** The day of the last night you went down: one an evening. */
   lastNight?: number
   /** The coven last night's square at the well was, so tonight's is another (docs/night.md, "The well's square, and the run"). */
@@ -142,6 +144,10 @@ function glow(state: RpgState, more: number): RpgState {
 /** A save with no op in it, once a story's own fight has begun. */
 const withoutOp = ({ op: _, ...rest }: RpgState): RpgState => rest
 /** Whoever carries each thing home: the team's first the first thing, and so on round. */
+/** The chapter a story's fight belongs to, when it's one of a team's or a city's: `party/<n>/<chapter>` or `home/<city>/<chapter>`. */
+export const chapterOf = (of: string | undefined): string | undefined => (of && /^(party|home)\/[^/]+\/[^/]+\/[^/]+$/.test(of) ? of.split('/').slice(0, -1).join('/') : undefined)
+/** Which of the lost things a chapter brings home: the same for a chapter every time. */
+export const lostOf = (chapter: string): Lost => LOST[[...chapter].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % LOST.length]!
 const carried = (night: Night, day: number): Carrying[] => night.found.map((id, i) => ({ id, by: night.order.party[i % night.order.party.length]!, day }))
 
 /** The rules with no calendar above: nothing waits for tomorrow. */
@@ -212,7 +218,11 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       const won = fight.now.over === 'won' ? N.rank.gives[fight.now.foes.some(foe => foe.masks) ? 'boss' : 'fight'] : 0
       const { of } = fight, front = of && fight.now.over === 'won' ? { id: of, won: (state.front?.id === of ? state.front.won : 0) + 1 } : state.front
       const fought = [...new Set([...(state.fought ?? []), ...fight.order.party])]
-      return glow({ ...rest, fought, ...(front && { front }), ...(night && { night: night.meeting ? backOut(night, fight.now) : night }) }, won)
+      // A chapter's fight won brings one lost thing home, once a chapter, carried by its first and given back the next day
+      // (docs/night.md, "Lost things, and the Lost").
+      const chapter = fight.now.over === 'won' && !night ? chapterOf(of) : undefined
+      const bring = chapter && !state.brought?.includes(chapter) ? { brought: [...(state.brought ?? []), chapter], back: [...(state.back ?? []), { id: lostOf(chapter), by: fight.order.party[0]!, day: today?.day ?? 0 }] } : {}
+      return glow({ ...rest, fought, ...(front && { front }), ...bring, ...(night && { night: night.meeting ? backOut(night, fight.now) : night }) }, won)
     }
     case 'rpg/petal':
       home()

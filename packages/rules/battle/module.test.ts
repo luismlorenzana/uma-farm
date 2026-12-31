@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import { bond, FIVE, order } from '../sim/five'
 import { careful } from '../sim/players'
 import type { HeroSpec } from './battle'
-import { applyRpg, benchDays, charmHolds, openBases, lanternPanes, petalsOpen, petalsUp, rankOf, readyFor, rpg, startRpg, toNext, type RpgCommand, type RpgState } from './module'
+import { applyRpg, benchDays, chapterOf, lostOf, charmHolds, openBases, lanternPanes, petalsOpen, petalsUp, rankOf, readyFor, rpg, startRpg, toNext, type RpgCommand, type RpgState } from './module'
 import { applyNight, campsOf } from './night'
 import { NIGHT, NUMBERS, NUMBERS as N } from './numbers'
 import { cartsOn, goodsOn } from '../world/farms'
@@ -238,6 +238,20 @@ describe('the night and the day above it (docs/night.md)', () => {
     expect(ours(run(lamp, { type: 'rpg/camp', who: 'sun', good: carts[0]! })).night!.camp).toEqual({ who: 'sun', good: carts[0] })
     const other = (['fruit', 'herbs', 'beans'] as const).find(good => !carts.includes(good))!
     expect(() => run(lamp, { type: 'rpg/camp', who: 'sun', good: other })).toThrow('this morning')
+  })
+})
+
+describe('a chapter\'s lost thing (docs/night.md, "Lost things, and the Lost")', () => {
+  const won = (of: string, from = begin()) => { const fought = finish(send(from, { type: 'rpg/begin', order: order('five'), of })); expect(mine(fought).fight!.now.over).toBe('won'); return send(fought, { type: 'rpg/leave' }) }
+  it('brings one thing home from a team\'s or a city\'s chapter, carried by its first, once a chapter', () => {
+    const once = won('party/1/strike/objective')
+    expect(mine(once).back).toEqual([{ id: lostOf('party/1/strike'), by: order('five').party[0], day: 0 }]); expect(mine(once).brought).toEqual(['party/1/strike'])
+    expect(mine(won('party/1/strike/objective', once)).back).toHaveLength(1)
+    expect(mine(won('home/a-city/street-1/road', once)).brought).toEqual(['party/1/strike', 'home/a-city/street-1'])
+  })
+  it('brings nothing from her opening, or from a fight lost', () => {
+    expect(mine(won('heroine/one/opening')).back).toBeUndefined()
+    expect(chapterOf('heroine/one/opening')).toBeUndefined(); expect(chapterOf('party/1/lost/objective')).toBe('party/1/lost')
   })
 })
 

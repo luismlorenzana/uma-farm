@@ -27,6 +27,8 @@ export const WORDS = {
   shift: (quarter: string) => `Work a shift together in ${quarter}`, shiftNote: (budget: number) => `supper after, +${budget} the budget, and the quarter’s standing`, shiftWith: 'Who you work it with',
   desk: { title: 'Your desk', clear: 'Nothing on it. Enjoy it, Mayor. It won’t last.' },
   ribbon: (what: string) => `Cut the ribbon · ${what}`,
+  /** Somebody the Hollow took is home (docs/night.md, "Lost things, and the Lost"): the game's words until the story's. */
+  home: 'Somebody who was lost is home, and the whole street knows',
   colour: 'Bunting’s up, and music from somewhere',
   cityDay: (city: string) => `${city}’s day: its base has a stall here`,
   rooms: { title: 'The rooms', none: 'Empty rooms, for now. Each woman who moves in will choose one.', choose: 'Which room is hers?', early: 'Early light', quiet: 'Quiet afternoons', in: 'She’s in', out: 'Out', plans: 'Make plans', visit: 'Knock', done: 'Close' },
