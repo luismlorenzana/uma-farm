@@ -14,7 +14,7 @@ import { cityKit, yourLantern } from './kit'
 import { CityMap } from './Map'
 import { OnPaper } from './OnPaper'
 import { PageSheet } from './Pages'
-import { about, farmId, packId } from './who'
+import { about, DULL, dullDay, farmId, markOf, packId, passersBy } from './who'
 import { WORDS } from './words'
 import { type Ribbon, type Shift, type Town } from '../days/projects'
 import { projectName } from '../days/Town'
@@ -26,10 +26,7 @@ import { signsHere } from './signs'
 
 const YOU = 'you'
 /** A wet day isn't a sunny one. */
-const LIGHTS: Record<string, PlaceLight> = { grey: { ...PLACE_LIGHTS.day, key: { ...PLACE_LIGHTS.day.key, colour: '#dfe6ee', intensity: 2.1 }, hemi: { sky: '#c3cedd', ground: '#4a4f52', intensity: 1.75 }, fog: { colour: '#b9c2ca', density: 0.014 }, sky: ['#8b98a8', '#b3bec8', '#d3d8d8'], lamps: 0.4 } }
-const DULL = { first: 'grey', second: 'grey', evening: 'dusk' }
-/** Whoever's only passing through: nobody you'd stop, and never the same two all day. */
-const PASSING = ['cook', 'docker', 'constable', 'steward', 'chandler', 'teacher']
+export const LIGHTS: Record<string, PlaceLight> = { grey: { ...PLACE_LIGHTS.day, key: { ...PLACE_LIGHTS.day.key, colour: '#dfe6ee', intensity: 2.1 }, hemi: { sky: '#c3cedd', ground: '#4a4f52', intensity: 1.75 }, fog: { colour: '#b9c2ca', density: 0.014 }, sky: ['#8b98a8', '#b3bec8', '#d3d8d8'], lamps: 0.4 } }
 
 /** Everything a page of the city needs: the day, the names, and who's about. */
 export function useCity() {
@@ -62,14 +59,14 @@ export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; m
   // A page can be asked for by the address, as the well's "your glass" asks for the one beside the workbench.
   const asked = path.split('/')[2], [open, setOpen] = useState<{ page: Page; door: string } | undefined>(() => (isPage(asked) ? { page: asked, door: asked } : undefined)), [stage, setStage] = useState<PlaceStage | null>(null), [why, setWhy] = useState<string>(), [partner, setPartner] = useState<string>()
   const knownTime = calendarOf('farm').parts[life.part]
-  const weather = weatherOn({ game: 'farm', seed: life.seed }, life.day), dull = weather === 'rain' || weather === 'snow'
+  const weather = weatherOn({ game: 'farm', seed: life.seed }, life.day), dull = dullDay(weather)
   const design = useMemo((): PlaceDesign => { const it: PlaceDesign = PLACES[at]; return dull && it.around ? { ...it, light: DULL } : it }, [at, dull])
 
   const { here } = useMemo(() => standing(at, people, life.part), [at, people, life.part])
   const crowd = useMemo((): PlaceViewPerson[] => {
     const known = new Map(people.map((p) => [p.heroine, p]))
-    const free = design.spots.filter((s) => s.id.startsWith('about')).map((s, i): PlaceViewPerson => ({ id: `passing/${PASSING[(life.day * 2 + i + at.length + (life.part === 'second' ? 3 : 0)) % PASSING.length]!}`, spot: s.id, name: '', quiet: true }))
-    return [...here.map(({ id, spot }): PlaceViewPerson => { const p = known.get(id)!; return { id, spot, name: p.known ? her(id) : WORDS.new, quiet: !p.may, ...(p.wants && { mark: p.known ? '!' : '?' }) } }), ...free]
+    const free: PlaceViewPerson[] = passersBy(design, at, life.day, life.part)
+    return [...here.map(({ id, spot }): PlaceViewPerson => { const p = known.get(id)!, mark = markOf(p); return { id, spot, name: p.known ? her(id) : WORDS.new, quiet: !p.may, ...((mark === '!' || mark === '?') && { mark }) } }), ...free]
   }, [here, people, design, life.day, life.part, at, her])
 
   const figures = useCallback(async (id: string): Promise<PlaceFigure> => {

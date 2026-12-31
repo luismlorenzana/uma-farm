@@ -6,6 +6,8 @@ import { QUARTER_PLACES } from './quarters'
 
 export { homePart, LINES, SIDES, type Side } from './house'
 export { cartsOn, GOODS, goodsOf, goodsOn, type Good } from './farms'
+/** A place's three lights outdoors, and indoors' (docs/world.md, "How it looks"). */
+export { IN, OUT } from './plan'
 
 export const QUARTERS = ['market', 'hill', 'river', 'works', 'shore'] as const
 export type Quarter = (typeof QUARTERS)[number]
