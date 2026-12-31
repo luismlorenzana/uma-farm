@@ -14,6 +14,21 @@ The day, introductions and asking around in the book use Life's calendar. A meet
 
 Read party membership in pack order. Count distinct finished chapters, including the one the player chose first. After all five, play the leader's `gathering` once, then the steps of `party/<number>/chat`. Both are conversation only. Continue the day afterwards. Then the team's Act I, its chapters of act 1, one at a time from the same button, each with its fight; once they're played its city's line runs ([the night](night.md#the-road), [#420](https://github.com/luismlorenzana/uma-farm/issues/420)). Save progress comes from completed scenes and the current scene, including a fight in progress.
 
+## After a city's base
+
+> **Built** in [#432](https://github.com/luismlorenzana/uma-farm/issues/432), on the golden stand-ins (uma-platform's
+> `packages/stand-in-story/src/campaign.ts`: Act II's reveal, Act III per pair). `storyChapters`, `pairFront` and `nextOnTheRoad` in
+> `apps/web/src/road/arc.ts`; the book's rows in `apps/web/src/ChapterPages.tsx`; the stronghold's two fronts in
+> `apps/web/src/battle/StoryBattle.tsx`. Held by `arc.test.ts`, and CI's playthrough plays all four from the book.
+
+| | The rule |
+|---|---|
+| **Which chapters** | The story's own (`story/<id>`) and each pair's (`pair/<n>/<id>`) of Acts II and III: the game's reveal, then a pair's crossing, its stronghold freed, and its homecoming. Acts IV and V are the deep's and home's |
+| **When each opens** | Once everything in its `after` is done, as the pack writes it: the reveal after a city's base, a pair's crossing after the reveal and both its teams' evenings, and each of the rest after the one before |
+| **Where it's played** | From the Chapters book, at its top: *The story · its title*, one button for each chapter open now. A chapter runs on through its own scenes and fights by itself, and never into the next chapter |
+| **A pair's stronghold** | The `free` chapter's last fight is fought on two fronts, as a city's op is ([the op](op.md)): the pair's first team on the first, its sister team on the second, in their city's mirror, with the foes the chapter names. A team with no sister holds it alone |
+| **Its fights** | Any other chapter fight is fought by the chapter's cast in the Hollow, and brings its lost thing home as every chapter does ([the night](night.md#lost-things-and-the-lost)) |
+
 ## The first ten minutes
 
 A new save gets a decision with a visible response. Keep that beat before the encounter. The second part goes straight from the scene into the fight. A second walk would repeat the action the scene just played. The first explanation belongs to the player’s partner. At the first knockdown she tells you why she can move again. Save that lesson through a retry. Each later fight introduces the next idea when it can actually be used.

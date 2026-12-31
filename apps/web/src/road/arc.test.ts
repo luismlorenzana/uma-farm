@@ -2,7 +2,7 @@
 import { buildPack, memoryFiles, openLayer, openLibrary, type Library, type Piece, type StoryState } from '@luismlorenzana/uma-engine'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { openingPieces } from '../opening'
-import { actOneOf, arcOf, citiesOf, lineRuns, nextOnTheRoad } from './arc'
+import { actOneOf, arcOf, citiesOf, lineRuns, nextOnTheRoad, pairFront, PAIR_FREE, storyChapters } from './arc'
 import { mirrorOf } from './mirror'
 
 let library: Library
@@ -55,5 +55,32 @@ describe('the road', () => {
     expect(await nextOnTheRoad(library, played(`${ARC}/street-1/hook`))).toEqual({ scene: `${ARC}/street-1/road`, heroine: 'sample-heroine' })
     expect(await nextOnTheRoad(library, played(...all('street-1', FOUGHT)))).toBeUndefined()
     expect(await nextOnTheRoad(library, played('party/1/chat/scene'))).toBeUndefined()
+  })
+})
+
+describe('after a city\'s base (docs/story.md, "After a city\'s base")', () => {
+  const BASED = [...ACT_ONE, `${ARC}/arrive/scene`, ...all('street-1', FOUGHT), ...all('street-2', FOUGHT), ...all('op', FOUGHT), `${ARC}/base/scene`]
+  const pair = (chapter: string, parts: string[]) => parts.map((part) => `pair/1/${chapter}/${part}`)
+  it('opens the story\'s reveal after the base, then the pair\'s Act III a chapter at a time, each once its after is done', async () => {
+    expect(await storyChapters(library, played(...ACT_ONE))).toEqual([])
+    expect((await storyChapters(library, played(...BASED))).map((one) => one.id)).toEqual(['story/reveal'])
+    const revealed = [...BASED, 'story/reveal/scene']
+    expect(await storyChapters(library, played(...revealed))).toEqual([])
+    const evening = [...revealed, 'party/1/evening/scene']
+    expect((await storyChapters(library, played(...evening))).map((one) => [one.id, one.next])).toEqual([['pair/1/crossing', 'pair/1/crossing/hook']])
+    const crossed = [...evening, ...pair('crossing', FOUGHT)]
+    expect((await storyChapters(library, played(...crossed))).map((one) => one.id)).toEqual(['pair/1/free'])
+    const home = [...crossed, ...pair('free', FOUGHT), 'pair/1/homecoming/scene']
+    expect(await storyChapters(library, played(...home))).toEqual([])
+    expect(await nextOnTheRoad(library, played(...evening, 'pair/1/crossing/hook'))).toEqual({ scene: 'pair/1/crossing/road', heroine: 'sample-heroine' })
+  })
+  it('fights a pair\'s stronghold on two fronts, with its sister team on the second, in their city', async () => {
+    const pieces = [...openingPieces().map((one) => (one.id === 'party/1' ? { ...one, data: { ...(one.data as object), sister: 2 } } as Piece : one)),
+      { id: 'party/2', kind: 'party', source: 'stand-in', data: { number: 2, members: ['s1', 's2', 's3', 's4', 's5'], home: `place/${TOWN}` } } as unknown as Piece]
+    const { ref, files } = await buildPack({ game: 'farm', source: 'stand-in', release: 'arc-test-pair', pieces })
+    const paired = openLibrary(await openLayer(ref, memoryFiles(files), 'farm'), undefined)
+    expect(PAIR_FREE.test('pair/1/free/objective')).toBe(true); expect(PAIR_FREE.test('pair/1/crossing/objective')).toBe(false)
+    expect(await pairFront(paired, ['sample-neighbour-1'])).toEqual({ teams: [{ members: ['s1', 's2', 's3', 's4', 's5'] }], city: TOWN })
+    expect((await pairFront(library, ['sample-neighbour-1'])).teams).toEqual([])
   })
 })

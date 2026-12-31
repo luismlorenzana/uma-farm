@@ -59,16 +59,16 @@ function neighboursOf(met: Scene) {
 const TOWN = 'sample-town', TOWN_ARC = `home/${TOWN}`, LEADERS = ['Rust', 'Slate', 'Moss', 'Plum']
 function townOf(met: Scene): Piece[] {
   type Part = 'scene' | 'hook' | 'road' | 'fight' | 'end'
-  const chapter = (id: string, title: string, parts: readonly [Part, Steps][], after: string[], cast: readonly string[] = members) => [
-    piece(id, 'chapter', { title, act: 2, cast, after, steps: parts.map(([kind]) => ({ kind, scene: `${id}/${kind}` })), foes: [], journal: `${title}.`, thread: title }),
+  const chapter = (id: string, title: string, parts: readonly [Part, Steps][], after: string[], cast: readonly string[] = members, act = 2) => [
+    piece(id, 'chapter', { title, act, cast, after, steps: parts.map(([kind]) => ({ kind, scene: `${id}/${kind}` })), foes: [], journal: `${title}.`, thread: title }),
     ...parts.map(([kind, steps]) => piece(`${id}/${kind}`, 'scene', { title, place: met.place, cast, steps })),
   ]
-  const fought = (id: string, title: string, after: string, cast?: readonly string[]): Piece[] => chapter(id, title, [
+  const fought = (id: string, title: string, after: string, cast?: readonly string[], act = 2, more: string[] = []): Piece[] => chapter(id, title, [
     ['hook', [{ narrate: 'Somebody has to go and ask.' }]],
     ['road', [{ narrate: 'Somebody’s in the way.' }, { battle: `${id}/road` }]],
     ['fight', [{ narrate: 'Here’s the one who decides.' }, { battle: `${id}/objective` }]],
     ['end', [{ say: 'her', line: 'That went better than the tram.' }]],
-  ], [after], cast)
+  ], [after, ...more], cast, act)
   // The town's five Leaders, for its op's first front (docs/op.md): her, and four from other depots who have no roads of their own.
   const leaders = [HER, ...LEADERS.map((_, i) => `sample-leader-${i + 1}`)]
   return [
@@ -83,6 +83,12 @@ function townOf(met: Scene): Piece[] {
     ...fought(`${TOWN_ARC}/op`, 'All of it at once', `${TOWN_ARC}/street-2`, leaders),
     ...chapter(`${TOWN_ARC}/base`, 'A room over the depot', [['scene', [{ narrate: 'Somebody hands you a key and a broom.' }]]], [`${TOWN_ARC}/op`]),
     ...chapter('party/1/evening', 'A night in', [['scene', [{ say: 'her', line: 'Nobody’s on shift. Sit down.' }]]], [`${TOWN_ARC}/base`]),
+    // After the base (docs/story.md, "After a city's base"): the story's reveal, then the pair's Act III from the book. The invented
+    // team has no sister team, so its stronghold is fought on one front.
+    ...chapter('story/reveal', 'Who was behind it', [['scene', [{ narrate: 'Somebody finally explains the timetable.' }]]], [`${TOWN_ARC}/base`], members, 2),
+    ...fought('pair/1/crossing', 'The other depot', 'story/reveal', members, 3, ['party/1/evening']),
+    ...fought('pair/1/free', 'The sheds, all at once', 'pair/1/crossing', members, 3),
+    ...chapter('pair/1/homecoming', 'Everybody home', [['scene', [{ narrate: 'Ten of them, and a few guests, and not enough chairs.' }]]], ['pair/1/free'], members, 3),
   ]
 }
 export function openingPieces(): Piece[] {
