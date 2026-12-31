@@ -1,7 +1,11 @@
 // docs/story.md. A party in register order, played in a different order.
-import { buildPack, memoryFiles, openLayer, openLibrary, type Piece, type StoryState } from '@luismlorenzana/uma-engine'
-import { expect, it } from 'vitest'
+import { buildPack, createRules, memoryFiles, openLayer, openLibrary, story, type Piece, type StoryState } from '@luismlorenzana/uma-engine'
+import type { LifeState } from '@luismlorenzana/uma-life'
+import { describe, expect, it } from 'vitest'
 import { continueOpening, firstStop, FIRST_DAY, nextPart, partyOf, together } from './chapters'
+import { farmLife } from './days/projects'
+import { openingPieces } from './opening'
+import { storyChapters } from './road/arc'
 
 const five = ['one', 'two', 'three', 'four', 'five']
 const party = { number: 3, members: five }
@@ -83,4 +87,32 @@ it('offers the team\'s Act I from the book after its chat, a chapter at a time, 
     expect(await continueOpening(library, story)).toBeUndefined()
   }
   expect(await together(library, story, team)).toBeUndefined()
+})
+
+// docs/story.md, "Playing on" and "The finale, and the ending": the rules no other test held.
+describe('a chapter in the day (docs/story.md)', () => {
+  it('takes no calendar action: the day, its part and its visits are as they were once a chapter\'s scene is played', () => {
+    const rules = createRules('farm', [story, farmLife])
+    let save = rules.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0469', seed: 2, at: 0 })
+    const life = () => save.state['life'] as LifeState, before = life()
+    for (const command of [{ type: 'story/start', scene: chat, heroine: 'one', source: 'stand-in', pack: { release: 'r1', sha256: 'a'.repeat(64) }, piece: 'test' }, { type: 'story/go', at: 1 }, { type: 'story/finish', earned: [], asked: {} }]) save = rules.send(save, command as never, 1)
+    expect((save.state['story'] as StoryState).played.map((one) => one.scene)).toContain(chat)
+    expect({ day: life().day, part: life().part, visits: life().visitsLeft }).toEqual({ day: before.day, part: before.part, visits: before.visitsLeft })
+  })
+  it('plays the gathering and the party chat as conversation only: no fight in either', () => {
+    const pieces = openingPieces(), steps = (data: unknown) => (data as { steps?: { kind?: string; battle?: string }[] }).steps ?? []
+    const talk = pieces.filter((one) => /^heroine\/[^/]+\/gathering$/.test(one.id) || /^party\/\d+\/chat(\/|$)/.test(one.id))
+    expect(talk.length).toBeGreaterThanOrEqual(3)
+    for (const one of talk) expect(steps(one.data).filter((step) => step.kind === 'fight' || step.battle), one.id).toEqual([])
+  })
+  it('never lists the true ending in the book, even when a pack carries it', async () => {
+    const chapter = (id: string, act: number) => piece(id, 'chapter', { title: 'Test', act, steps: [{ kind: 'scene', scene: `${id}/scene` }], after: [], cast: five, foes: [], journal: '', thread: '' })
+    const { ref, files } = await buildPack({ game: 'farm', source: 'stand-in', release: 'invented', pieces: [
+      ...five.map((id) => piece(`person/${id}`, 'person', { name: id, party: 3 })), piece('party/3', 'party', party),
+      chapter('story/ending', 5), scene('story/ending/scene'), chapter('story/true-ending', 5), scene('story/true-ending/scene'),
+    ] })
+    const library = openLibrary(await openLayer(ref, memoryFiles(files), 'farm'), undefined), story = save()
+    finish(story, FIRST_DAY, 'one')
+    expect((await storyChapters(library, story)).map((one) => one.id)).toEqual(['story/ending'])
+  })
 })

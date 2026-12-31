@@ -148,8 +148,11 @@ function glow(state: RpgState, more: number): RpgState {
 /** A save with no op in it, once a story's own fight has begun. */
 const withoutOp = ({ op: _, ...rest }: RpgState): RpgState => rest
 /** Whoever carries each thing home: the team's first the first thing, and so on round. */
-/** The chapter a story's fight belongs to, when it's one of a team's or a city's: `party/<n>/<chapter>` or `home/<city>/<chapter>`. */
-export const chapterOf = (of: string | undefined): string | undefined => (of && /^(party|home)\/[^/]+\/[^/]+\/[^/]+$/.test(of) ? of.split('/').slice(0, -1).join('/') : undefined)
+/** The chapter a story's fight belongs to (docs/story.md: every chapter with a fight brings one thing home): a team's
+ * `party/<n>/<chapter>`, a city's `home/<city>/<chapter>`, a pair's `pair/<n>/<chapter>`, or the story's own `story/<chapter>`. A
+ * heroine's opening is no chapter. */
+export const chapterOf = (of: string | undefined): string | undefined =>
+  (of && (/^(party|home|pair)\/[^/]+\/[^/]+\/[^/]+$/.test(of) || /^story\/[^/]+\/[^/]+$/.test(of)) ? of.split('/').slice(0, -1).join('/') : undefined)
 /** Which of the lost things a chapter brings home: the same for a chapter every time. */
 export const lostOf = (chapter: string): Lost => LOST[[...chapter].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7) % LOST.length]!
 const carried = (night: Night, day: number): Carrying[] => night.found.map((id, i) => ({ id, by: night.order.party[i % night.order.party.length]!, day }))

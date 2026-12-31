@@ -264,6 +264,13 @@ describe('a chapter\'s lost thing (docs/night.md, "Lost things, and the Lost")',
     expect(mine(won('party/1/strike/objective', once)).back).toHaveLength(1)
     expect(mine(won('home/a-city/street-1/road', once)).brought).toEqual(['party/1/strike', 'home/a-city/street-1'])
   })
+  it('brings one thing home from a pair\'s chapter and from the story\'s own, once each', () => {
+    const pair = won('pair/1/crossing/fight'), both = won('story/finale/fight', pair)
+    expect(mine(pair).back).toEqual([{ id: lostOf('pair/1/crossing'), by: order('five').party[0], day: 0 }])
+    expect(mine(both).brought).toEqual(['pair/1/crossing', 'story/finale']); expect(mine(both).back).toHaveLength(2)
+    expect(mine(won('pair/1/crossing/fight', both)).back).toHaveLength(2); expect(mine(won('story/finale/fight', both)).back).toHaveLength(2)
+    expect(chapterOf('story/finale/fight')).toBe('story/finale'); expect(chapterOf('pair/1/free/fight')).toBe('pair/1/free')
+  })
   it('brings nothing from her opening, or from a fight lost', () => {
     expect(mine(won('heroine/one/opening')).back).toBeUndefined()
     expect(chapterOf('heroine/one/opening')).toBeUndefined(); expect(chapterOf('party/1/lost/objective')).toBe('party/1/lost')
