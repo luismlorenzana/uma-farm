@@ -368,7 +368,7 @@ Five things that make a night your own: what you do by day for it, and what you 
   shortcut, not a free night.
 - **What it costs:** nothing but the choice. Mending, packing and making each take a tap at home and no part of the day, as
   the Mayor's errands do on the desk.
-- **The words** are the game's plain labels. A keepsake's name is the pack's (HR26): a line at `keepsake/<id>/name`, read by
+- **The words** are the game's plain labels. A keepsake's name is the pack's (HR26): the world piece `keepsake/<id>/name`, a scene with one narrate step as a kind's name is, read by
   `readKeepsakeNames` (`apps/web/src/battle/keepsakes.ts`) for the workbench and her charm. Until it has one, the game's own word
   stands, and the screen says what the keepsake does beside it.
 
@@ -426,7 +426,7 @@ The code builds on what's there and says plain words of its own until the story 
 | `back/<thing>/<n>` | The day after a night: whoever carried a lost thing home gives it back and tells the Mayor. `{who}` is her. One set for each kind of thing on the list |
 | `bout/<kind>/<mood>/<n>` | What the other side says in a bout by day, by the street's kind and the round's mood |
 | `place/<city>-base/<job>` | What each of a base's three jobs is, in that base's own words |
-| `keepsake/<id>/name` | A keepsake's name, a line, for each of the twelve (HR26). Not in uma-platform's pieces list yet: asked for there |
+| `keepsake/<id>/name` | A keepsake's name, for each of the twelve (HR26): a world piece the story writes, a scene with one narrate step, made plain (uma-platform [#531](https://github.com/luismlorenzana/uma-platform/issues/531)) |
 | `place/hollow-<region>/<part>` | The name of each of a region's six places: `way`, `street-1`, `street-2`, `street-3`, `heart` and `camp`, for each of `well`, `storm-steel`, `tide-dream`, `flame-radiance`, `shade-frost`, `gale-thorn` and `deep` ([The regions](#places-names)) |
 
 ## What's built
