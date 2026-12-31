@@ -1,8 +1,8 @@
 // docs/life.md and docs/city.md. The desk's answer and the city it changes are one command: Life's once-a-day check, then the
 // city's own step, with no second write and no bond points. Old saves start with no city, and get one at their next turn.
 import { refuse, type Module, type StoryState } from '@luismlorenzana/uma-engine'
-import { festivalOn, FULL_BAR, life, MAPS, MOMENTS_KEPT, moodOf, nextWith, placeOf, skyOf, tuneLife, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
-import { answer, BELT, cleared, CITY, council, gladFreed, type Freed, homePart, interview, isRadioDay, cropOf, cut, FARM_TUNING, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
+import { festivalOn, FULL_BAR, life, MAPS, placeLife, MOMENTS_KEPT, moodOf, nextWith, placeOf, skyOf, tuneLife, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
+import { answer, BELT, cleared, CITY, council, restDay, gladFreed, type Freed, homePart, interview, isRadioDay, cropOf, cut, FARM_TUNING, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
 import { contestOn, playContest, spiritsOf, type Contest, type Result } from '@farm/rules/contest'
 import type { Part } from '@farm/rules/battle'
 
@@ -10,6 +10,10 @@ import type { Part } from '@farm/rules/battle'
  * give more than the shared table, and a festival is all colour. Everything else is Life's shared table. */
 export { FARM_TUNING }
 tuneLife('farm', FARM_TUNING)
+/** Where the women's own projects stand on Life's map (docs/city.md, "Projects"): one workplace in each quarter, named by the pack's
+ * `place/<quarter>-projects`. A woman whose project is open works there, and rests on her own day (`life/workplace`). */
+export const projectsSpot = (quarter: Quarter): string => `${quarter}-projects`
+placeLife('farm', Object.fromEntries(QUARTERS.map((quarter, i) => [MAPS.farm.areas[i]!.id, [{ id: projectsSpot(quarter), work: true as const, indoors: true as const }]])))
 
 /** The game's own words for each quarter's three public works, until the pack names them (`works/<quarter>/<n>`): the work, and
  * its two ways. The first rank is what the desk asked before there were ranks. */
@@ -73,6 +77,18 @@ function freedHome(state: Town, freed: Omit<Freed, 'day'> | undefined, by: strin
 export const homeNow = (state: Pick<Town, 'lost' | 'day'>): boolean => Object.values(state.lost ?? {}).some((day) => state.day >= day && state.day - day < LOST_HOME.days)
 /** Where the Lantern House is on Life's map of the city: a married woman's room, and the guest room's morning (docs/city.md). */
 export const AT_HOME = { area: MAPS.farm.areas.find((one) => one.spots.some((spot) => spot.id === 'house-cafe'))?.id ?? MAPS.farm.areas[0]!.id, spot: 'house-cafe' } as const
+/** Every woman whose project is open works at it, in her quarter, and rests on her own day of the week, the stores' too (docs/city.md,
+ * "Gathering"): passed again only when it changes. */
+function placedAtWork(state: Town, world: Parameters<typeof life.apply>[2]): Town {
+  let next = state
+  for (const project of cityOf(state).projects) {
+    if (!project.her || project.step !== 'open' || !state.cast[project.her]) continue
+    const workplace = { area: MAPS.farm.areas[QUARTERS.indexOf(project.quarter)]!.id, spot: projectsSpot(project.quarter), rests: restDay(project.her, state.seed) }, now = state.workplaces?.[project.her]
+    if (now?.area === workplace.area && now.spot === workplace.spot && now.rests === workplace.rests) continue
+    next = life.apply(next, { type: 'life/workplace', heroine: project.her, workplace }, world).state as Town
+  }
+  return next
+}
 /** Every married woman with a room is at home on her side of the day, as Life places her: passed again only when it changes. */
 function placedHome(state: Town, world: Parameters<typeof life.apply>[2]): Town {
   let next = state
@@ -160,7 +176,7 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
       if (project && kept && (kept.have.budget ?? 0) < ribbonCost(project)) return refuse('The budget can\'t pay for its ribbon yet.')
       const after = cut(cityOf(state), command.project, state.day)
       if (typeof after === 'string') return refuse(after)
-      return { state: { ...state, city: { ...cityOf(state), ...after } }, ...(project && kept && { events: [{ type: 'farm/stores' as const, spend: { budget: ribbonCost(project) }, ...(project.her && !kept.open?.shops && { open: 'shops' }) }] }) }
+      return { state: placedAtWork({ ...state, city: { ...cityOf(state), ...after } }, world), ...(project && kept && { events: [{ type: 'farm/stores' as const, spend: { budget: ribbonCost(project) }, ...(project.her && !kept.open?.shops && { open: 'shops' }) }] }) }
     }
     if (command.type === 'life/radio') {
       const city = cityOf(state)
@@ -233,7 +249,7 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
       // Life's own paper would otherwise report a different file the next day. A room chosen before Life could place her is passed
       // on now, as is one whose wedding has come since.
       const { desk: _, ...rest } = result.state as Town
-      return { ...result, state: placedHome({ ...rest, city: newDay(rest, state) }, world) }
+      return { ...result, state: placedAtWork(placedHome({ ...rest, city: newDay(rest, state) }, world), world) }
     }
     if (command.type !== 'life/desk') return result
     const city = cityOf(state), matter = deskMatter(state)

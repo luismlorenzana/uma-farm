@@ -2,7 +2,7 @@
 // before an op, and a year on uma-life's own settling that neither starves nor floods.
 import { settle, stores, type StoresState } from '@luismlorenzana/uma-life'
 import { describe, expect, it } from 'vitest'
-import { cropOf, dimmed, DIALS, farmStores, GATHER, lotCost, priceOn, readiness, restDay, resting, SHORT, shortfallOf, STORES, UPKEEP, weekOf, type Dial } from './upkeep'
+import { cropOf, dimmed, DIALS, farmStores, GATHER, lotCost, priceOn, readiness, restDay, resting, SHORT, shortfallOf, STORES, UPKEEP, weekdayOf, weekOf, type Dial } from './upkeep'
 import { startCity } from './city'
 import { playedYear } from '../sim/place'
 
@@ -109,7 +109,7 @@ describe('gathering (docs/city.md, "Gathering")', () => {
   })
   it('gives a keeper one rest day a week, and the shops take nothing on a day every keeper rests', () => {
     const day = Array.from({ length: 7 }, (_, i) => 14 + i).find((d) => resting(keeper, d, SEED))!
-    expect(Array.from({ length: 7 }, (_, i) => resting(keeper, 14 + i, SEED)).filter(Boolean)).toHaveLength(1); expect(day % 7).toBe(restDay(keeper, SEED))
+    expect(Array.from({ length: 7 }, (_, i) => resting(keeper, 14 + i, SEED)).filter(Boolean)).toHaveLength(1); expect(weekdayOf(day)).toBe(restDay(keeper, SEED)); expect(weekdayOf(1)).toBe(0); expect(weekdayOf(8)).toBe(0)
     const open = run(fresh(), { type: 'stores/open', source: 'shops' })
     expect(hear(open, { type: 'life/day', day }, day).open.shops).toEqual({})
     expect(hear(open, { type: 'life/day', day: day + 1 }, day + 1).open.shops).toEqual({ budget: UPKEEP.sources.shops.daily.budget })

@@ -66,8 +66,11 @@ export const lotCost = (store: 'power' | 'fuel', day: number, seed: number): num
 const idHash = (id: string) => [...id].reduce((n, c) => (Math.imul(n, 31) + c.charCodeAt(0)) >>> 0, 7)
 /** Her rest day in the week: the same for a save every week. */
 export const restDay = (her: string, seed: number): number => mix(idHash(her) + Math.abs(Math.trunc(seed))) % GATHER.rest.every
-/** A keeper resting today. */
-export const resting = (her: string, day: number, seed: number): boolean => day % GATHER.rest.every === restDay(her, seed)
+/** Life's weekday for a day: uma-life's `dateOf(game, day).weekday`, day 1 the week's first. */
+export const weekdayOf = (day: number): number => (day - 1) % GATHER.rest.every
+/** A keeper resting today: her rest day by Life's own weekday, which Life is passed too (`life/workplace`'s `rests`), so the desk and
+ * where Life places her agree. */
+export const resting = (her: string, day: number, seed: number): boolean => weekdayOf(day) === restDay(her, seed)
 /** The shops' keepers: whoever's own project is open. */
 export const keepersOf = (projects: readonly { her?: string; step: string }[] | undefined): string[] => (projects ?? []).flatMap((one) => (one.her && one.step === 'open' ? [one.her] : []))
 
