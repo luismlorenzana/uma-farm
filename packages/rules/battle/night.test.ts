@@ -302,3 +302,12 @@ describe('streets cleared by night (docs/city.md, "The night and the road come h
     expect('cleared' in nightReport({ ...night, region: 'storm-steel', over: 'home' })).toBe(false)
   })
 })
+
+describe('a city\'s coven woman freed (docs/foes.md, "Freed")', () => {
+  it('tells home who was freed, and in which city\'s mirror', () => {
+    const night = down().night!, holder = { coven: 'storm', rank: 'lieutenant', slot: 'storm.outer.lieutenant-1' } as const
+    expect(nightReport({ ...night, over: 'freed', region: 'storm-steel', holder } as never)).toMatchObject({ holderFreed: { region: 'storm-steel', coven: 'storm', rank: 'lieutenant', slot: holder.slot } })
+    expect(nightReport({ ...night, over: 'freed' } as never)).not.toHaveProperty('holderFreed')
+    expect(nightReport({ ...night, over: 'home', region: 'storm-steel', holder } as never)).not.toHaveProperty('holderFreed')
+  })
+})

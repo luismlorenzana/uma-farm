@@ -2,7 +2,7 @@
 // city's own step, with no second write and no bond points. Old saves start with no city, and get one at their next turn.
 import { refuse, type Module, type StoryState } from '@luismlorenzana/uma-engine'
 import { festivalOn, FULL_BAR, life, MAPS, MOMENTS_KEPT, moodOf, nextWith, placeOf, skyOf, tuneLife, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
-import { answer, BELT, cleared, CITY, council, homePart, interview, isRadioDay, cropOf, cut, FARM_TUNING, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
+import { answer, BELT, cleared, CITY, council, gladFreed, type Freed, homePart, interview, isRadioDay, cropOf, cut, FARM_TUNING, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
 import { contestOn, playContest, spiritsOf, type Contest, type Result } from '@farm/rules/contest'
 import type { Part } from '@farm/rules/battle'
 
@@ -46,7 +46,9 @@ export type Town = LifeState & { weddings?: Record<string, Booking>; sites?: Par
   /** Lantern night (docs/city.md, "Lantern night"): its day, who went to the festival with you, and the day your light was lowered. */
   lantern?: { day: number; with: string[]; lowered?: number }
   /** The day each team's Lost came home, by the team's number (docs/night.md, "Lost things, and the Lost"). */
-  lost?: Record<number, number> }
+  lost?: Record<number, number>
+  /** Every city's coven woman you've freed in its mirror, and the day (docs/foes.md, "Freed"). */
+  freed?: Freed[] }
 /** Your answer in the radio's interview room, the day before the council sits (docs/city.md, "The radio's interview"). */
 export type Interview = { type: 'life/radio'; choice: 0 | 1 }
 /** Lowers your light into the courtyard well on lantern night's evening, beside whoever went to the festival with you. */
@@ -59,6 +61,13 @@ function lostHome(state: Town, brought: readonly string[] | undefined, by: strin
   if (!fresh.length) return state
   return { ...state, lost: { ...state.lost, ...Object.fromEntries(fresh.map((team) => [team, state.day])) },
     ...(by && { toTalkAbout: [...state.toTalkAbout, ...fresh.map(() => ({ kind: 'lost-home', by }))].slice(-MOMENTS_KEPT) }) }
+}
+/** A city's coven woman freed in its mirror (docs/foes.md, "Freed"): kept, so her city's day can bring her home; Life hears it as a
+ * moment by whoever freed her; and the city's glad of it. */
+function freedHome(state: Town, freed: Omit<Freed, 'day'> | undefined, by: string | undefined): Town {
+  if (!freed || state.freed?.some((one) => one.slot === freed.slot && one.region === freed.region)) return state
+  return { ...state, freed: [...(state.freed ?? []), { ...freed, day: state.day }], city: gladFreed(cityOf(state)),
+    ...(by && { toTalkAbout: [...state.toTalkAbout, { kind: 'freed', by }].slice(-MOMENTS_KEPT) }) }
 }
 /** Somebody the Hollow took is home: the market's sign says so for a week after. */
 export const homeNow = (state: Pick<Town, 'lost' | 'day'>): boolean => Object.values(state.lost ?? {}).some((day) => state.day >= day && state.day - day < LOST_HOME.days)
@@ -235,6 +244,8 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
   hear(state: Town, event, world) {
     const next = life.hear!(state, event, world) as Town, streets = event.type === 'battle/done' ? (event.report as { cleared?: number[] }).cleared : undefined
     const heard = streets?.length ? { ...next, city: { ...cityOf(next), ...cleared(cityOf(next), streets, next.day) } } : next
-    return event.type === 'battle/done' ? lostHome(heard, world.read<{ brought?: string[] }>('rpg')?.brought, (event.report as { fought?: string[] }).fought?.[0]) : heard
+    if (event.type !== 'battle/done') return heard
+    const report = event.report as { fought?: string[]; holderFreed?: Omit<Freed, 'day'> }
+    return freedHome(lostHome(heard, world.read<{ brought?: string[] }>('rpg')?.brought, report.fought?.[0]), report.holderFreed, report.fought?.[0])
   },
 }
