@@ -145,6 +145,26 @@ async function chapters(page, fight, released, street, story) {
     console.log(`Act I: ${played} chapters from the book, a fight in each`)
     return true
   }
+  // docs/story.md, "After a city's base": the story's reveal, then the pair's Act III, from the book a chapter at a time. A chapter
+  // runs on through its own scenes and fights by itself.
+  const afterBase = async () => {
+    const titles = []
+    for (let i = 0; i < 8; i++) {
+      await book()
+      if (!await page.has('.farm-rows [data-story]:not(:disabled)')) break
+      titles.push(await page.eval("document.querySelector('.farm-rows [data-story]').textContent"))
+      await page.touch('.farm-rows [data-story]')
+      await page.until('.ue-scene')
+      for (let k = 0; k < 6; k++) {
+        await read('.ue-fight, .ul-day, .ul-page, .farm-rows, .ul-fair')
+        if (!await page.has('.ue-fight')) break
+        await story(page)
+      }
+    }
+    if (!released && titles.length < 4) throw new Error(`The story after the base stopped at ${titles.length} of 4: ${titles.join(', ')}`)
+    console.log(`After the base: ${titles.length} chapters from the book (${titles.map((one) => one.replace(/^The story · /, '')).join(', ')})`)
+    return true
+  }
   for (let count = 2; count <= (released ? 2 : 5); count++) {
     await meet()
     await book()
@@ -177,7 +197,7 @@ async function chapters(page, fight, released, street, story) {
       if (!kept) await pause()
     }
     if (!kept) throw new Error('The last two scenes weren’t in the Journal')
-    const rode = await night(page, street, pause) && await actOne() && await road(page, story, pause)
+    const rode = await night(page, street, pause) && await actOne() && await road(page, story, pause) && await afterBase()
     await contest(page, pause)
     await city(page, pause, rode)
   } else {

@@ -4,6 +4,7 @@ import { useGame } from '@luismlorenzana/uma-engine/react'
 import { knowsHer, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 'react'
 import { continueOpening, firstStop, nextPart, together } from './chapters'
+import { storyChapters, type Opened } from './road/arc'
 import './chapters.css'
 import { readyFor } from './days/House'
 import { Desk, GuestRoom, Throw, LongDate } from './days/Town'
@@ -51,6 +52,9 @@ export default function Chapters() {
   const { library, go, person, path, life, story, send, start, busy, error } = useChapter()
   const [parties, setParties] = useState<Party[]>(), [failed, setFailed] = useState(false)
   const [joint, setJoint] = useState<Start & { title?: string }>()
+  // The story's own chapters and a pair's, once their `after` is done (docs/story.md, "After a city's base").
+  const [onward, setOnward] = useState<Opened[]>([])
+  useEffect(() => { let live = true; void storyChapters(library, story).then((found) => { if (live) setOnward(found) }, () => undefined); return () => { live = false } }, [library, story])
   const party = parties?.find((p) => path === `chapters/${p.number}`)
   useEffect(() => {
     let live = true
@@ -77,6 +81,9 @@ export default function Chapters() {
     {!parties && !failed && <div className="ue-wait"><i /></div>}
     {parties && !parties.length && <p>No parties yet.</p>}
     {story && life && <div className="farm-rows">
+      {!party && onward.map((one) => <button className="ue-button" key={one.id} data-story={one.id} data-main disabled={busy} onClick={() => void start({ scene: one.next, heroine: one.lead })}>
+        The story · {one.data.title}
+      </button>)}
       {!party && parties?.map((p) => <button className="ue-button" key={p.number}
         data-ready={p.members.some((id) => onFile(life, id) && nextPart(story, id)) || undefined} onClick={() => go(`chapters/${p.number}`)}>
         {title(p)} · {p.members.filter((id) => !nextPart(story, id)).length} of {p.members.length}

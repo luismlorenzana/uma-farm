@@ -78,8 +78,37 @@ export const leadOf = (step: Step, team: Party | undefined) => step.data.cast[0]
 /** After a scene of a chapter on the road: the next one of the same chapter, if there is one. */
 export async function nextOnTheRoad(library: Library, story: StoryState): Promise<{ scene: string; heroine: string } | undefined> {
   const last = story.played.at(-1)
-  const found = last && /^(home\/[^/]+\/[^/]+|party\/\d+\/evening)\//.exec(last.scene)
+  const found = last && /^(home\/[^/]+\/[^/]+|party\/\d+\/evening|pair\/\d+\/[^/]+|story\/(?!first-day\/)[^/]+)\//.exec(last.scene)
   if (!found) return undefined
   const data = (await library.find(found[1]!, 'chapter').catch(() => undefined))?.data, scene = data && nextOf(data, story), heroine = data?.cast[0] ?? last.heroine
   return scene && heroine ? { scene, heroine } : undefined
+}
+
+/** The story's own chapters and a pair's, Acts II and III (docs/story.md, "After a city's base"): the game's reveal, then each pair's
+ * crossing, its stronghold freed and its homecoming. Each opens once everything in its `after` is done, and plays from the book a
+ * chapter at a time. The finale and the ending, Acts IV and V, are the deep's and home's (docs/night.md, "The deep"). */
+export const STORY_ACTS = [2, 3] as const
+export interface Opened { id: string; data: Chapter; next: string; lead: string }
+export async function storyChapters(library: Library, story: StoryState | undefined): Promise<Opened[]> {
+  if (!story?.played.length) return []
+  const rows = [...await library.list('story').catch(() => []), ...await library.list('pair').catch(() => [])].filter((row) => row.kind === 'chapter')
+  const found = await Promise.all(rows.map(async (row): Promise<Opened | undefined> => {
+    const data = (await library.find(row.id, 'chapter').catch(() => undefined))?.data
+    if (!data || !(STORY_ACTS as readonly number[]).includes(data.act)) return undefined
+    const next = nextOf(data, story), lead = data.cast[0]
+    if (!next || !lead || !(await Promise.all(data.after.map((id) => isDone(library, story, id)))).every(Boolean)) return undefined
+    return { id: row.id, data, next, lead }
+  }))
+  return found.filter((one): one is Opened => !!one).sort((a, b) => a.data.act - b.data.act || a.id.localeCompare(b.id))
+}
+
+/** A pair's stronghold (docs/story.md, "After a city's base"): freed on two fronts, the pair's first team on the first and its
+ * sister team on the second, in their city's mirror. */
+export const PAIR_FREE = /^pair\/(\d+)\/free\/objective$/
+export async function pairFront(library: Library, first: readonly string[]): Promise<{ teams: { name?: string; members: string[] }[]; city?: string }> {
+  const number = first[0] ? (await library.person(first[0]).catch(() => undefined))?.party : undefined
+  const team = number === undefined ? undefined : (await library.find(`party/${number}`, 'party').catch(() => undefined))?.data
+  const sister = (team as { sister?: number } | undefined)?.sister, other = sister === undefined ? undefined : (await library.find(`party/${sister}`, 'party').catch(() => undefined))?.data
+  const city = team?.home?.replace(/^place\//, '')
+  return { teams: other ? [{ ...(other.name && { name: other.name }), members: other.members.filter((id) => !first.includes(id)).slice(0, 5) }] : [], ...(city && { city }) }
 }

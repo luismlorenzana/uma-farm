@@ -6,7 +6,7 @@ import { Picture, useGame, type StoryBattleProps } from '@luismlorenzana/uma-eng
 import { isStreet } from '@farm/rules/road'
 import { readiness, type StoresView } from '@farm/rules/world'
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
-import { teamsHome } from '../road/arc'
+import { pairFront, PAIR_FREE, teamsHome } from '../road/arc'
 import { mirrorOf } from '../road/mirror'
 import { readCast, type Cast } from './cast'
 import { TableProvider, useTable, type Table } from './host'
@@ -35,7 +35,9 @@ async function readStory(library: Library, encounter: string, heroine: string | 
   const party = !chapter && heroine && encounter !== 'opening' ? (await library.person(heroine))?.party : undefined
   const five = (chapter?.cast.length ? chapter.cast : party !== undefined ? (await library.find(`party/${party}`, 'party'))?.data.members ?? [heroine!] : heroine ? [heroine] : []).slice(0, 5)
   // A city's op is fought in its own mirror (docs/night.md, "The regions").
-  const city = OP.exec(encounter)?.[1], teams = city ? await secondFronts(library, story, city, five) : [], second = teams[0]?.members ?? [], region = city ? await mirrorOf(library, city) : undefined
+  const city = OP.exec(encounter)?.[1], pair = PAIR_FREE.test(encounter) ? await pairFront(library, five) : undefined
+  const teams = city ? await secondFronts(library, story, city, five) : pair?.teams ?? [], second = teams[0]?.members ?? []
+  const where = city ?? pair?.city, region = where ? await mirrorOf(library, where) : undefined
   const everyone = [...five, ...teams.flatMap((team) => team.members)]
   const foes = encounter.endsWith('/road') ? [] : chapter?.foes ?? [], cast = await readCast(library, everyone, foes)
   const named = foes.flatMap((slot): rpg.Named[] => { const rival = cast.rival(slot); return rival ? [{ slot, ...rival.sheet }] : [] })
