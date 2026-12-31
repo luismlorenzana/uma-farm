@@ -7,7 +7,8 @@ import { KEEPSAKES, OPPOSITE, PETAL_COUNT, type Element, type Keepsake, type Pet
 import { elementOf, holds, melt, type Pane } from './glass'
 import { panesFreed } from './covens'
 import { goodsOn, type Good } from '../world/farms'
-import { baseEffects, boonsOf, givenOn, LANTERN_NIGHT, lanternLight, levels, type Boons, type City } from '../world/city'
+import { baseEffects, boonsOf, givenOn, LANTERN_NIGHT, lanternLight, type Boons, type City } from '../world/city'
+import { levels } from '../world/facilities'
 import type { Quarter } from '../world'
 import { GATHER, shortfallOf, type Shortfall, type StoresView } from '../world/upkeep'
 import { applyNight, backOut, beginNight, farBelow, meet, nightReport, wallGlass, type Night, type NightCommand } from './night'
@@ -352,7 +353,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
   start: startRpg,
   apply(state, command, world) {
     const life = world.read<Partial<Today> & { city?: City; contests?: Record<number, { won: boolean }>; menu?: number; lantern?: { day: number; with: string[]; lowered?: number } }>('life'), bases = openBases(world.read<{ jobs?: Record<string, string[]> }>('road')?.jobs)
-    const today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...((life.city || bases.length) && { boons: boonsOf(levels(life.city, baseEffects(bases))) }), ...(life.contests?.[life.day]?.won && { contestWon: true }), ...(life.menu === life.day && { menu: true }), ...(life.lantern?.lowered === life.day && { lantern: life.lantern.with.length }), ...(givenOn(life.city, life.day).length && { given: givenOn(life.city, life.day) }), noticed: noticedOf(world), short: shortfallOf(world.read<StoresView>('stores')) } : undefined
+    const today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...((life.city || bases.length) && { boons: boonsOf(levels(life.city, life.day, baseEffects(bases))) }), ...(life.contests?.[life.day]?.won && { contestWon: true }), ...(life.menu === life.day && { menu: true }), ...(life.lantern?.lowered === life.day && { lantern: life.lantern.with.length }), ...(givenOn(life.city, life.day).length && { given: givenOn(life.city, life.day) }), noticed: noticedOf(world), short: shortfallOf(world.read<StoresView>('stores')) } : undefined
     const next = playRpg(state, known(command, world), today), report = told(state, command), events: GameEvent[] = report ? [{ type: 'battle/done', report }] : []
     // What the Hollow gives back, burning bright: a lost thing returned brings the city lamp fuel (docs/city.md, "Gathering").
     if (command.type === 'rpg/return') events.push({ type: 'farm/stores', add: { fuel: GATHER.back.fuel } })

@@ -1,12 +1,13 @@
 // docs/life.md and docs/city.md. The day and its overlays share Life's one clock.
+import { hasTier } from '@luismlorenzana/uma-engine'
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import { placeOf, plainName, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { DatePicker, useLife } from '@luismlorenzana/uma-life/react'
-import { BELT, carried, CITY, cropOf, dealKind, DIALS, dimmed, GATHER, isCouncilDay, keepersOf, lotCost, QUARTERS, resting, stepOf, ribbonCost, STORES, UPKEEP, votesOn, waiting, weekOf, WORK_EFFECTS, type Dial, type Effect, type FarmStoresCommand, type Matter, type Project, type Quarter, type Store } from '@farm/rules/world'
+import { activeOf, BELT, carried, CITY, cropOf, darkOf, dealKind, DIALS, dimmed, drawOf, facilitiesOf, GATHER, isCouncilDay, keeperOf, keepersOf, onDuty, postOf, restingAt, lotCost, QUARTERS, resting, stepOf, ribbonCost, STORES, UPKEEP, votesOn, waiting, weekOf, WORK_EFFECTS, type Dial, type Effect, type FarmStoresCommand, type City, type Matter, type Project, type Quarter, type Store } from '@farm/rules/world'
 import { ready, type StoresConfig, type StoresState } from '@luismlorenzana/uma-life'
 import { useRef, useState } from 'react'
 import { farmId, packId } from '../city/who'
-import { AT_HOME, cityOf, deskMatter, KIND_WORDS, WORKS, type Ribbon, type Sit, type Town } from './projects'
+import { AT_HOME, cityOf, deskMatter, KIND_WORDS, quarterOfHer, WORKS, type LookAfter, type Ribbon, type Sit, type Town } from './projects'
 import { earlyDates } from './early'
 import './town.css'
 
@@ -47,9 +48,43 @@ export function Desk({ life }: { life: LifeState }) {
         {step === 'ribbon' ? <button type="button" className="ue-button" data-do="ribbon" onClick={() => cut(one.id)}>Cut the ribbon<small> · −{ribbonCost(one)} budget</small></button> : <small>{STEP_WORDS[step]}</small>}
       </li> })}</ul>}
       {why && <p role="alert">{why}</p>}
+      <Facilities life={town} herName={herName} />
       <Upkeep life={town} quarterName={quarterName} />
       {isCouncilDay(life.day) && city.sat !== life.day && <Council life={town} quarterName={quarterName} herName={herName} />}
     </aside>
+  </section>
+}
+
+/** How a facility stands today, in plain words (docs/city.md, "Facilities"). */
+export function facilityState(city: City, one: Project, day: number, seed: number): { state: 'active' | 'dark' | 'resting' | 'soon' | 'nobody'; words: string } {
+  const post = !one.her && city.posts?.[one.id]
+  if (!keeperOf(city, one)) return { state: 'nobody', words: 'Nobody looks after it' }
+  if (post && post.since > day) return { state: 'soon', words: 'Starts tomorrow' }
+  if (restingAt(city, one, day, seed)) return { state: 'resting', words: 'Resting today' }
+  if (activeOf(city, day).some((other) => other.id === one.id)) return { state: 'active', words: one.her ? 'Her own · no power' : `Open · −${drawOf(one)} power a day` }
+  return { state: 'dark', words: 'Dark · short of power' }
+}
+/** Who near it would say yes: a Friend or closer, in its quarter, who looks after nothing yet. The closest first, two at most. */
+export const askable = (life: Town, quarter: Quarter): string[] => Object.keys(life.cast)
+  .filter((her) => hasTier(life.bonds[her]?.tier ?? null, 'friend') && !postOf(cityOf(life), her) && quarterOfHer(life, her) === quarter)
+  .sort((a, b) => (life.bonds[b]?.bar ?? 0) - (life.bonds[a]?.bar ?? 0) || a.localeCompare(b)).slice(0, 2)
+
+/** The city's facilities (docs/city.md, "Facilities"): each open project, who looks after it and what it draws, and who'd say yes to a
+ * public work nobody keeps. Thanking her is on her page. */
+function Facilities({ life, herName }: { life: Town; herName: (id: string) => string }) {
+  const { send, place } = useGame(), [why, setWhy] = useState<string>(), city = cityOf(life), all = facilitiesOf(city)
+  if (!all.length) return null
+  const ask = (facility: string, her: string) => { const command: LookAfter = { type: 'life/look-after', facility, her }, reply = send(command); setWhy(reply.ok ? undefined : reply.reason) }
+  const tonight = all.filter((one) => onDuty(city, one, life.day + 1, life.seed)).reduce((n, one) => n + drawOf(one), 0), dark = darkOf(city, life.day, life.seed)
+  return <section className="fm-facilities" aria-label="Facilities">
+    <h3>Facilities<small> · −{tonight} power tonight</small></h3>
+    {dark.length > 0 && <p className="fm-dark">Dark today, short of power: {dark.map((one) => projectName(one, place)).join(', ')}</p>}
+    <ul>{all.map((one) => { const keeper = keeperOf(city, one), { state, words } = facilityState(city, one, life.day, life.seed)
+      return <li key={one.id} data-state={state}>
+        <span>{projectName(one, place, one.her && herName(one.her))}<small>{keeper ? `${herName(keeper)} · ` : ''}{words}</small></span>
+        {!keeper && askable(life, one.quarter).map((her) => <button key={her} type="button" className="ue-button" data-do="look-after" onClick={() => ask(one.id, her)}>Ask {herName(her)}</button>)}
+      </li> })}</ul>
+    {why && <p role="alert">{why}</p>}
   </section>
 }
 

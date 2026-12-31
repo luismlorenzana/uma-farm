@@ -31,7 +31,7 @@ export const UPKEEP = {
     shops: { daily: { budget: 2 }, cap: { budget: 6 } },
   },
   /** Trade runs by train: one to each city whose line runs, back after four days, never failing. */
-  runs: { trade: { days: 4, brings: { power: 4, budget: 2 } } },
+  runs: { trade: { days: 4, brings: { power: 6, budget: 2 } } },
 } as const satisfies { stores: Record<Store, { start: number; cap: number }>; orders: Record<Dial, Partial<Record<Store, number>>>; sources: Record<string, { daily: Partial<Record<Store, number>>; cap: Partial<Record<Store, number>> }>; runs: Record<string, { days: number; brings: Partial<Record<Store, number>> }> }
 
 /** Gathering the modern way (docs/city.md, "Gathering"): the market's prices, an evening's shift, and what the Hollow gives back. */

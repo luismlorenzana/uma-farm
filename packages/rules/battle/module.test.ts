@@ -8,7 +8,8 @@ import { applyRpg, benchDays, chapterOf, lostOf, charmHolds, openBases, lanternP
 import { applyNight, campsOf } from './night'
 import { NIGHT, NUMBERS, NUMBERS as N } from './numbers'
 import { cartsOn, goodsOn } from '../world/farms'
-import { boonsOf, LANTERN_NIGHT, lanternLight, levels, startCity, type City, type Kind } from '../world/city'
+import { boonsOf, LANTERN_NIGHT, lanternLight, startCity, type City, type Kind } from '../world/city'
+import { levels } from '../world/facilities'
 import { GATHER } from '../world/upkeep'
 
 /** Life, as far as this needs it: everybody trusts you, and it writes down what it hears. */
@@ -304,8 +305,10 @@ describe('what the city\'s projects give the night (docs/city.md)', () => {
   /** Life with a city whose open projects give two suppers, a lamp, two ways, the bench three times and camp three times. */
   type Day = { day: number; seed: number; city: City }
   const open = (kind: Kind, n: number) => Array.from({ length: n }, (_, i) => ({ id: `hers/${kind}${i}`, quarter: 'market' as const, her: `${kind}${i}`, kind, step: 'open' as const, since: 1 }))
-  const city: City = { ...startCity(), projects: [...open('kitchen', 2), ...open('clinic', 1), ...open('garden', 2), ...open('workshop', 3), ...open('shop', 3)] }
-  const calendar: Module<Day, { type: 'life/turn' }> = { id: 'life', version: 1, start: () => ({ day: 1, seed: 7, city }), apply: state => ({ state: { ...state, day: state.day + 1 } }), bond: (_, her) => bond(her, 0) }
+  const projects = [...open('kitchen', 2), ...open('clinic', 1), ...open('garden', 2), ...open('workshop', 3), ...open('shop', 3)]
+  /** Every one of them active on `day`: kept by her, and its power paid at the day's end before (docs/city.md, "Facilities"). */
+  const cityOn = (day: number): City => ({ ...startCity(), projects, lit: { day, ids: projects.map(one => one.id) } }), city = cityOn(1)
+  const calendar: Module<Day, { type: 'life/turn' }> = { id: 'life', version: 1, start: () => ({ day: 1, seed: 7, city }), apply: state => ({ state: { ...state, day: state.day + 1, city: cityOn(state.day + 1) } }), bond: (_, her) => bond(her, 0) }
   const days = createRules('farm', [story, calendar, rpg])
   const fresh = () => days.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0005', seed: 1, at: 0 })
   const run = (now: ReturnType<typeof fresh>, ...commands: (RpgCommand | { type: 'life/turn' })[]) => commands.reduce((before, command) => days.send(before, command as never, 1), now)
@@ -349,7 +352,7 @@ describe('what the city\'s projects give the night (docs/city.md)', () => {
     expect(down.night!.suppers).toBe(NIGHT.supper.carried + 1)
   })
   it('makes keepsakes sooner at the bench', () => {
-    expect(benchDays({ boons: boonsOf(levels(city)) })).toBe(NUMBERS.make - 3)
+    expect(benchDays({ boons: boonsOf(levels(city, 1)) })).toBe(NUMBERS.make - 3)
     const made = run(fresh(), { type: 'rpg/make' })
     expect(() => run(made, turn, turn, turn, { type: 'rpg/make' })).toThrow('a week')
     expect(ours(run(made, turn, turn, turn, turn, { type: 'rpg/make' })).keepsakes).toEqual(['quick', 'gift'])

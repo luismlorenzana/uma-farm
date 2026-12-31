@@ -19,6 +19,9 @@
 > [lantern night](#lantern-night), [the green belt's agreements](#the-green-belts-agreements) and
 > [the radio's interview](#the-radios-interview) are built ([#407](https://github.com/luismlorenzana/uma-farm/issues/407),
 > [#408](https://github.com/luismlorenzana/uma-farm/issues/408), [#409](https://github.com/luismlorenzana/uma-farm/issues/409)).
+> **M5** ([the four pillars, whole](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/pillars.md), the owner's
+> word of 31 December): [the city's facilities](#facilities), from calls A1 and A2, in
+> [#477](https://github.com/luismlorenzana/uma-farm/issues/477).
 
 ## The short answer
 
@@ -32,6 +35,8 @@
 - **The council sits once a week.** Each quarter has a seat, and a seat votes by how its quarter feels about your work.
 - **The night and the road come home:** a street cleared by night gets its colour back by day, each base's business sends
   something home, and each city has a day when its people come to visit.
+- **Every open project is a facility.** Her own project she keeps herself; a public work waits until the mayor asks a woman to look
+  after it, and from Friend on she says yes. Only an active facility gives its effect, and a public work draws power to run.
 - **Your house fills as you marry:** a room upstairs for each woman who moves in.
 - **The city runs on power, lamp fuel and the budget,** settled each day by a dial on your desk, and gathered the modern way:
   rooftop gardens for the café's menu, the women's shops, a market you can read a week ahead, trade runs by train, an evening's
@@ -125,7 +130,9 @@ to the kind ([#380](https://github.com/luismlorenzana/uma-farm/issues/380)).
 ### What a finished project changes
 
 Six effects, each with three levels. Each public work's two ways give a level of two different effects, and her project's kind
-gives a level of its own. A level past the third still puts up its sign and adds its standing, and changes nothing more.
+gives a level of its own, **while it's active** ([facilities](#facilities)): a public work nobody looks after, one whose keeper rests
+today, and one gone dark give nothing that day. A level past the third still puts up its sign and adds its standing, and changes
+nothing more.
 
 | Effect | Level 1 · 2 · 3 | With none | What it feeds |
 |---|---|---|---|
@@ -148,6 +155,55 @@ gives a level of its own. A level past the third still puts up its sign and adds
 
 **Her project's kind** gives one level: a kitchen, suppers; a clinic, lamps; a garden, ways; a workshop, the bench; a shop, camp;
 a studio, a show or a team, the cheer.
+
+## Facilities
+
+> **Built** in [#477](https://github.com/luismlorenzana/uma-farm/issues/477), from calls A1 ("posts in every base") and A2 ("a staffed
+> facility draws its store") of uma-platform's `docs/ecosystem/pillars.md`, and the canon's `games/farm/player.md` ("The city's
+> projects": never your employee; her name on the door, her work, her say). The rules and their numbers are `FACILITY`, `lookAfter`,
+> `thank`, `lightUp`, `activeOf`, `darkOf` and `levels` in `packages/rules/world/facilities.ts`; the save is `life/look-after`,
+> `life/thank` and the day's end in `apps/web/src/days/projects.ts`; the desk's list is `Facilities` in `apps/web/src/days/Town.tsx`,
+> and her page's City tab is `apps/web/src/city/HerCity.tsx`. Held by `facilities.test.ts` (the rules) and
+> `apps/web/src/days/facilities.test.ts` (the real game's modules, from a new save).
+
+Every open project is a **facility**: each public work once its ribbon's cut, and each woman's own project. The city has always given
+their effects; now somebody has to keep them running.
+
+| | The rule |
+|---|---|
+| **Her own project** | She keeps it herself: it's active on every day she works it, and idle on her rest day of the week ([she works her own project](#she-works-her-own-project)). Nobody else is asked to keep it: her name on the door, her work, her say. **It runs on her own takings and draws no power** ([why](#why-her-own-project-draws-no-power)) |
+| **A public work** | Needs somebody to look after it, and the mayor **asks, never orders**. From her page (its City tab) or the desk |
+| **Who says yes** | A woman at **Friend or closer**, near her project: a public work in her project's quarter, or with no project yet, in her own quarter (Life's area for her). Before Friend she says not yet, and nothing follows |
+| **How many** | One woman to a public work, and one public work to a woman. **Her own project keeps running** beside it |
+| **Her days** | She starts **the next morning**, works **three days**, rests **the fourth**, and starts again (`FACILITY.on`, `FACILITY.off`), counted from her first day. Her rest day is the public work's idle day |
+| **Power** | At each day's end, every public work on duty the next day **draws 1 power** (`FACILITY.draw`), before the dial settles the stores ([upkeep](#upkeep-power-lantern-fuel-and-the-budget)). A quiet day's end is a day's end too |
+| **Dark** | What the grid can't pay at the day's end goes **dark** the next day: no effect, and no tower in the city's defence. They're paid in the order they opened, so the latest go dark first. Paid at a later day's end, it lights again. The desk says which are dark |
+| **Active** | Kept, on duty today, and its power paid at the day's end before. **Only an active facility gives its effect** ([what a finished project changes](#what-a-finished-project-changes)), and the active facilities decide the towers of the city's defence (the tower defence, [#478](https://github.com/luismlorenzana/uma-farm/issues/478)) |
+| **Thanking her** | Any day, from her page: she stops at once, and the effect goes with her that day. Nothing more is drawn |
+| **Never** | A post never fills a bond or costs one, and never takes a visit or a part of the day. Saying not yet costs nothing either |
+
+**The desk lists every facility:** its name, who looks after it, and how it stands today (open and what it draws, resting, starting
+tomorrow, dark, or nobody yet), with the power the facilities will draw tonight. A public work nobody keeps offers up to two women near
+it who'd say yes, the closest to you first. **Her page's City tab** shows her own project, the public work she looks after with *Thank
+her*, or the public works near her that nobody keeps, to ask her about.
+
+**Her place on Life's map doesn't move.** Life holds one workplace for a woman, her own project's; looking after a public work is a
+role, not a second place to stand, so she's found where she always is.
+
+### Why her own project draws no power
+
+A1 has every staffed facility draw its store. Her own project is the exception, the game's call: every woman at Friend brings one, so
+a project that drew power would make every bond a drain the player couldn't refuse, against the place research's first rule (every
+store has a bond use, and bonds never cost the city). Her shop already pays its own way into the budget (the shops, in
+[gathering](#gathering)). The player's choice is which public works to keep, and how many the grid can carry.
+
+### How many the grid carries
+
+The year's simulation ([gathering's pace](#gathering)) asks one more woman to look after a public work every 12 days from the twelfth
+while power is at least 12, and thanks the latest at the week's look when power is under 6 (`KEEPING` in
+`packages/rules/sim/place.ts`): it keeps **three at once** by midsummer, never short and never one dark. Trade runs bring 6 power
+(they brought 4 before facilities), and a line more runs every 30 days as the road opens them, up to four. Keeping more is the
+player's call: the grid runs down, a district dims, and the latest public work goes dark first.
 
 ## The council
 
@@ -301,11 +357,12 @@ sends it checks first, so nothing is ever paid twice or half.
 | **Rooftop gardens and the city farm** | Set them up once at the desk, for 12 from the budget | 2 a day, to 6 waiting, sold through the café into the budget when you gather | **Until it's sold, what they grew is the café's garden menu:** a meal with her (a meal visit or a supper evening, Life's own, with its bond) eats 2 of it and sends **a supper more down with you that night**, packed or not. Once a day. Gather it, or eat it with her |
 | **The women's shops** | Open with the first of their projects, when you cut its ribbon | 2 for the budget a day, to 6 waiting | Each keeper works her own project and rests one day of her own in the week (`restDay`, on Life's weekday: `weekdayOf`). On a day every keeper rests, the shops take nothing. The desk says who's resting, and Life has her off that day too ([below](#she-works-her-own-project)) |
 | **The market** | Buy a lot of 4 power or 4 lamp fuel at the desk | The lot, at today's price | A unit costs 1 to 3 from the budget, moving day to day, the same for a save every time; the board shows the week ahead, today's cheapest marked |
-| **A trade run by train** | Send one from a platform whose line runs | 4 power and 2 for the budget, back after 4 days | Never fails. One to each city at a time; gathered at the desk once it's back |
+| **A trade run by train** | Send one from a platform whose line runs | 6 power and 2 for the budget, back after 4 days | Never fails. One to each city at a time; gathered at the desk once it's back |
 | **An evening's shift together** | In a quarter, an evening with nothing planned, with a woman you know | 6 for the budget, and 1 of that quarter's standing | You work it with her and eat after: Life's supper evening with her, its bond and the garden menu if the café has it. It's an evening with her, never one taken from her |
 | **What the Hollow gives back** | Give a lost thing back the next day, as ever ([the night](night.md)) | 1 lamp fuel | Its light, burning bright for the city |
 
 **What the budget pays for,** beside the dial: each ribbon ([the four steps](#the-four-steps)), the gardens once, and the market.
+**What power pays for,** beside the dial: the public works the women look after ([facilities](#facilities)), a unit each a day.
 
 **Never a chore, and never her time** (uma-platform's `docs/ecosystem/place.md`, its rules for all three games): the city keeps
 three stores, never more; nothing builds past its cap and nothing spoils, so a week away from the desk loses only what wouldn't
@@ -314,18 +371,20 @@ fit; no way costs a visit or a part of the day, and the shift is an evening spen
 
 
 **The pace** (`upkeep.test.ts`, "neither starves nor floods over a year as somebody plays it"): four nights a week with two lost
-things given back after each, three meals a week from the garden menu, a shift a week, the gardens, the shops and a trade run
-gathered every four days, a ribbon every four days while the works go up (16 each) and every five after (12 each), every crew of
-the green belt given what it asks, the market bought on its cheapest day when power or fuel is under 8, and the dial turned
-weekly by what's low.
+things given back after each, three meals a week from the garden menu, a shift a week, the gardens, the shops and a trade run to
+every city whose line runs (one more every 30 days, four at most) gathered every four days, a ribbon every four days while the works
+go up (16 each) and every five after (12 each), every crew of the green belt given what it asks, public works looked after as
+[how many the grid carries](#how-many-the-grid-carries) says (three at once), the market bought on its cheapest day when power or fuel is under 8, and the dial
+turned weekly by what's low.
 
 | Store | Lowest | Days at its cap, of 120 |
 |---|---|---|
-| Power | 3 | 0 |
+| Power | 2 | 1 |
 | Lamp fuel | 11 | 17 |
-| The budget | 4 | 16 |
+| The budget | 4 | 20 |
 
-Never short of anything, and nothing floods: what's gathered is spent on ribbons, the market and the café's menu.
+Never short of anything, no facility ever dark, and nothing floods: what's gathered is spent on ribbons, facilities, the market and
+the café's menu.
 
 ## Lantern night
 
@@ -403,6 +462,8 @@ fewer no now and then, never a passed vote by itself.
 | The works' plain words | `WORKS` in `apps/web/src/days/projects.ts` |
 | The stores, the dials, what a shortfall does and what an op asks | `UPKEEP` and `SHORT` in `packages/rules/world/upkeep.ts` |
 | The gardens, the shops and the trade runs | `UPKEEP.sources` and `UPKEEP.runs` |
+| What a facility draws, and a post's days on and off | `FACILITY` in `packages/rules/world/facilities.ts` |
+| How the year's simulation keeps facilities | `KEEPING` in `packages/rules/sim/place.ts` |
 | Lantern night's Light and suppers | `LANTERN_NIGHT` in `packages/rules/world/city.ts` |
 | The green belt's season, its days, the crew's ask and what it gladdens | `BELT` |
 | What the radio's interview gladdens | `RADIO` |
@@ -420,5 +481,5 @@ Two ways, and both run on every pull request:
 
 | | What it holds |
 |---|---|
-| **The rules,** in domain tests | `city.test.ts` (standing, the four steps, the council and its pace), `upkeep.test.ts` (the stores, their shortfalls and a year that neither starves nor floods), `upkeep.test.ts` in the web app (the stores beside Life, a ribbon's cost, the shift, the garden menu, the Hollow's fuel) and `week.test.ts` (a week of the desk through Life) |
+| **The rules,** in domain tests | `city.test.ts` (standing, the four steps, the council and its pace), `facilities.test.ts` (who says yes, her days, the draw, dark, an effect only while active), `upkeep.test.ts` (the stores, their shortfalls and a year that neither starves nor floods, facilities kept), `upkeep.test.ts` in the web app (the stores beside Life, a ribbon's cost, the shift, the garden menu, the Hollow's fuel), `facilities.test.ts` in the web app (a public work kept from a new save) and `week.test.ts` (a week of the desk through Life) |
 | **A person's thumb,** in CI's phone playthrough | `apps/web/scripts/check-play.mjs`, after the festival contest: days at the desk answering its matter, the dial turned to save, the gardens set up and gathered, a lot bought at the market, the council heard on its day (leaning on a seat when one's short), a ribbon cut at the desk and the next in its quarter's street; then the app closed and opened, with the dial and the gardens still there; a trade run sent from the platform whose line runs; and an evening's shift together in the market. Every press has to be in a thumb's reach |

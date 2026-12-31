@@ -116,8 +116,10 @@ describe('gathering (docs/city.md, "Gathering")', () => {
   })
   it('neither starves nor floods over a year as somebody plays it', () => {
     const { low, full, short } = playedYear()
-    if (process.env.SHOW) console.log('GATHER', JSON.stringify({ low, full, short }))
+    if (process.env.SHOW) console.log('GATHER', JSON.stringify(playedYear(), (key, value) => (key === 'days' || key === 'have' ? undefined : value)))
     expect(short).toEqual({})
     for (const store of STORES) { expect(low[store], store).toBeGreaterThan(0); expect(full[store] ?? 0, store).toBeLessThan(40) }
+    // Keeping public works (docs/city.md, "Facilities"): three at once, and never one of them dark.
+    expect(playedYear()).toMatchObject({ dark: 0, kept: 3 })
   })
 })
