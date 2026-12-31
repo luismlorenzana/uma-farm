@@ -6,6 +6,7 @@ import { canDuo, type Fight } from './battle'
 import { applyRpg, rpg, startRpg, type RpgCommand, type RpgState } from './module'
 import { NUMBERS } from './numbers'
 import { link, opTold, wavesOf } from './op'
+import { readiness, SHORT } from '../world/upkeep'
 import { createRules, story, type GameEvent, type Module } from '@luismlorenzana/uma-engine'
 
 const N = NUMBERS.op, OF = 'home/a-city/op/objective'
@@ -139,6 +140,55 @@ describe('the second front, held by three teams (docs/op.md)', () => {
       if (state.fight!.now.over === 'won' && state.op!.at === 0) wins++
     }
     expect(wins).toBeGreaterThanOrEqual(8)
+  })
+})
+
+describe('the op as op.md says it (#462)', () => {
+  const teams = [1, 2, 3].map(n => FIVE.map(one => ({ ...one, id: `${one.id}-${n}` })))
+  const wave = (n: number, seed = 3) => order(N.second, { seed: seed + n, heroes: teams[n]!, party: teams[n]!.map(one => one.id) })
+  const three = (seed = 3) => go(startRpg(), { type: 'rpg/op', of: OF, first: order('masks', { seed }), second: wave(0, seed), more: [wave(1, seed), wave(2, seed)] })
+  it('pins the knobs the page names', () => {
+    expect(N).toEqual({ light: 80, home: 0.15, crack: true, second: 'chain', cut: true })
+    expect(SHORT.op.light).toBe(10)
+  })
+  it('starts on 80 Light, and 10 more for each of the city\'s stores kept up', () => {
+    const kept = (n: number) => ({ have: Object.fromEntries(Object.entries(SHORT.op.needs).map(([store, need], i) => [store, i < n ? need : need - 1])), short: {} })
+    expect([0, 1, 2, 3].map(n => N.light + readiness(kept(n)).light)).toEqual([80, 90, 100, 110])
+  })
+  it('takes 15% of her mask for each foe sent home with one wave, shared out over the waves', () => {
+    const there = go(begin(), { type: 'rpg/carry' }), before = there.fight!.now
+    const home = structuredClone(there.fight!); home.now.events = [{ is: 'home', who: before.foes[0]!.id } as never]
+    const most = her(there.op!.away.now).most, after = link(before, home, there.op!)
+    expect(most - her(after.away.now).health).toBe(Math.round(most * 0.15))
+  })
+  it('loses the whole op when the Light runs out on either front, and tries both fronts again', () => {
+    for (const front of [0, 1] as const) {
+      const at = front ? go(begin(), { type: 'rpg/carry' }) : begin(), out = end(at, 'lost', fight => { fight.light.now = 0 })
+      const again = go(out, { type: 'rpg/again' })
+      expect(again.op!.at, `front ${front}`).toBe(0); expect(again.fight!.now.light.now).toBe(N.light); expect(again.op!.away.now.over).toBeNull()
+    }
+    // Put away with the Light out on the second front, the op's over: nothing to carry back to.
+    const away = go(end(go(begin(), { type: 'rpg/carry' }), 'lost', fight => { fight.light.now = 0 }), { type: 'rpg/leave' })
+    expect(away.op).toBeUndefined(); expect(away.fight).toBeUndefined()
+  })
+  it('loses the second front once every team\'s wave is lost, and cuts the route', () => {
+    let state = go(three(), { type: 'rpg/carry' })
+    for (let n = 0; n < 3; n++) { const before = state.fight!.now, lost = end(state, 'lost'); state = go({ ...lost, op: link(before, lost.fight!, state.op!) }, { type: 'rpg/leave' }) }
+    expect(state.op!.at).toBe(0); expect(state.op!.away.now.over).toBe('lost'); expect(state.op!.cut).toBeDefined(); expect(state.fight!.now.panes).toEqual([])
+  })
+  it('offers a Full Bloom on the other front when a mask cracks, with two or more of the five standing', () => {
+    const cracked = play(begin(), fight => fight.events.some(event => event.is === 'mask'))
+    const away = cracked.op!.away.now
+    expect(away.foes.filter(foe => foe.health > 0).every(foe => foe.dazzled && !foe.wary)).toBe(true)
+    if (away.turn && away.heroes.filter(one => one.health > 0).length > 1) expect(away.offer).toBe(true)
+  })
+  it('tells Life only of the teams that stepped in: a wave never reached never fought', () => {
+    let state = go(three(), { type: 'rpg/carry' })
+    state = go(end(state, 'won'), { type: 'rpg/leave' })
+    state = go(state, { type: 'rpg/carry' })
+    const told = opTold(end(state, 'won').fight!, state.op!)
+    for (const one of [...teams[0]!, ...teams[1]!]) expect(told.fought, one.id).toContain(one.id)
+    for (const one of teams[2]!) { expect(told.fought).not.toContain(one.id); expect(told.barSpent[one.id]).toBeUndefined() }
   })
 })
 

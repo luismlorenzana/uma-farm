@@ -116,7 +116,7 @@ export const WORDS = {
   know: { say: 'I know what you lost', note: 'You noticed, by day' },
   answers: { take: 'A pleasure, Mayor.', refuse: 'They all say that, to begin with.', know: 'Who told you about that?' },
   lost: {
-    again: 'Try again', start: 'Start over', mask: 'From the mask you reached', later: 'Come back to it later', lamp: 'Back to the lamp', carry: 'Carry the lantern back', out: 'The lantern went out', guttered: 'All of them are out', alone: 'She’s out',
+    again: 'Try again', start: 'Start over', mask: 'From the mask you reached', later: 'Come back to it later', lamp: 'Back to the lamp', carry: 'Carry the lantern back', opLost: 'The op’s lost: both fronts fall back. Try it again from the start, or come back to it later.', out: 'The lantern went out', guttered: 'All of them are out', alone: 'She’s out',
     hint: {
       'no-colour': 'They don’t mind being hit. They mind *our colours*.', 'let-it-swing': 'It winds up first. Get it *then*.', 'hit-the-same-one': 'One’s enough to knock it down. Then the other one!', nearly: 'So close. Same again, only better.',
       'no-pass': 'When one of us knocks something down, *pass it on*. We were right there.', lightning: 'Lightning finds whoever held the light last. *End on whoever’s guarding.*', 'no-glass': 'None of us could touch that one. That’s what *your glass* is for.',
