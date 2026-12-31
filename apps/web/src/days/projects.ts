@@ -2,7 +2,7 @@
 // city's own step, with no second write and no bond points. Old saves start with no city, and get one at their next turn.
 import { refuse, type Module, type StoryState } from '@luismlorenzana/uma-engine'
 import { festivalOn, FULL_BAR, life, MAPS, MOMENTS_KEPT, moodOf, nextWith, placeOf, skyOf, tuneLife, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
-import { answer, BELT, cleared, CITY, council, interview, isRadioDay, cropOf, cut, FARM_TUNING, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
+import { answer, BELT, cleared, CITY, council, homePart, interview, isRadioDay, cropOf, cut, FARM_TUNING, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
 import { contestOn, playContest, spiritsOf, type Contest, type Result } from '@farm/rules/contest'
 import type { Part } from '@farm/rules/battle'
 
@@ -49,6 +49,18 @@ export type Town = LifeState & { weddings?: Record<string, Booking>; sites?: Par
 export type Interview = { type: 'life/radio'; choice: 0 | 1 }
 /** Lowers your light into the courtyard well on lantern night's evening, beside whoever went to the festival with you. */
 export type Lower = { type: 'life/lower' }
+/** Where the Lantern House is on Life's map of the city: a married woman's room, and the guest room's morning (docs/city.md). */
+export const AT_HOME = { area: MAPS.farm.areas.find((one) => one.spots.some((spot) => spot.id === 'house-cafe'))?.id ?? MAPS.farm.areas[0]!.id, spot: 'house-cafe' } as const
+/** Every married woman with a room is at home on her side of the day, as Life places her: passed again only when it changes. */
+function placedHome(state: Town, world: Parameters<typeof life.apply>[2]): Town {
+  let next = state
+  for (const [her, side] of Object.entries(state.rooms ?? {})) {
+    const part = homePart(side), home = state.homes?.[her]
+    if (!state.promises?.[her]?.married || (home?.part === part && home.area === AT_HOME.area && home.spot === AT_HOME.spot)) continue
+    next = life.apply(next, { type: 'life/home', heroine: her, home: { part, ...AT_HOME } }, world).state as Town
+  }
+  return next
+}
 /** The winter festival is lantern night (`games/farm/hub.md`): the city lowers its lights into the wells for the lost. */
 export const isLanternNight = (state: Pick<LifeState, 'day' | 'days'>): boolean => festivalOn('farm', state.day, state.days)?.season === 3
 /** An evening's part-time shift with her in a quarter, and supper after: an evening together (docs/city.md, "Gathering"). */
@@ -163,7 +175,8 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
     if (command.type === 'life/room') {
       if (state.bonds[command.her]?.tier !== 'true-love') return refuse('Her room waits for the day she moves in.')
       if (!(SIDES as readonly string[]).includes(command.side)) return refuse('There\'s no such room.')
-      return { state: { ...state, rooms: { ...state.rooms, [command.her]: command.side } } }
+      // Life places her at home on her side of the day, once she's married (docs/city.md, "Your house").
+      return { state: placedHome({ ...state, rooms: { ...state.rooms, [command.her]: command.side } }, world) }
     }
     if (command.type === 'life/council') {
       const city = cityOf(state)
@@ -195,9 +208,10 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
       if (cropOf(world.read<StoresView>('stores')) >= GATHER.menu.crop && state.menu !== state.day) return { ...result, state: { ...result.state, menu: state.day }, events: [...(result.events ?? []), { type: 'farm/stores', draw: { source: 'gardens', amounts: { budget: GATHER.menu.crop } } }] }
     }
     if (command.type === 'life/turn' && result.state.day > state.day) {
-      // Life's own paper would otherwise report a different file the next day.
+      // Life's own paper would otherwise report a different file the next day. A room chosen before Life could place her is passed
+      // on now, as is one whose wedding has come since.
       const { desk: _, ...rest } = result.state as Town
-      return { ...result, state: { ...rest, city: newDay(rest, state) } }
+      return { ...result, state: placedHome({ ...rest, city: newDay(rest, state) }, world) }
     }
     if (command.type !== 'life/desk') return result
     const city = cityOf(state), matter = deskMatter(state)

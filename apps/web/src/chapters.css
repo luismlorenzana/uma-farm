@@ -5,4 +5,6 @@
 /* Something a night brought home, to give back today (docs/night.md). */
 .fm-given { position: absolute; z-index: 3; right: var(--edge-x, 16px); top: max(3.4em, calc(var(--inset-top) + 2.8em)); max-width: 34%; min-height: 44px; }
 .fm-sits { position: absolute; z-index: 3; right: var(--edge-x, 16px); top: max(3.4em, calc(var(--inset-top) + 2.8em)); max-width: 34%; min-height: 44px; }
+.fm-guest { position: absolute; z-index: 3; right: var(--edge-x, 16px); top: max(3.4em, calc(var(--inset-top) + 2.8em)); max-width: 40%; display: grid; gap: .3em; margin: 0; }
+.fm-guest button { min-height: 44px; }
 .fm-sits[data-given] { top: max(7em, calc(var(--inset-top) + 6.4em)); }

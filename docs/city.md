@@ -190,19 +190,22 @@ desk on some days, or never sides with a quarter that's behind, meets it more of
 
 > **Built** in [#376](https://github.com/luismlorenzana/uma-farm/issues/376): the rooms door upstairs (`packages/rules/world/house.ts`),
 > `SIDES` and `homePart`, the choice (`life/room` in `apps/web/src/days/projects.ts`) and the rooms page (`Rooms` in
-> `apps/web/src/city/Pages.tsx`). **Asked of uma-platform:** placing her in her room on her side of the day, and a supper guest at the
-> café the next morning ([uma-platform #477](https://github.com/luismlorenzana/uma-platform/issues/477)), which the Farm takes up in
-> [#392](https://github.com/luismlorenzana/uma-farm/issues/392).
+> `apps/web/src/city/Pages.tsx`). **Placed** in [#392](https://github.com/luismlorenzana/uma-farm/issues/392), on uma-life 5.9's
+> `life/home` and `life/stayed` (uma-platform [#477](https://github.com/luismlorenzana/uma-platform/issues/477)): `placedHome` and
+> `AT_HOME` in `apps/web/src/days/projects.ts`, the rooms page's knock, and `GuestRoom` in `apps/web/src/days/Town.tsx`. Held by
+> `home.test.ts`.
 
 The house is your home, your office and everybody's table (`games/farm/player.md`, "The house").
 
 - **A room for each woman who moves in.** Upstairs, off the landing, the rooms page lists every woman at True Love. Each chooses
   which room is hers alone: the side with the **early light**, or the side with the **quiet afternoons**. She can change her mind;
   it's her room.
-- **Her side of the day:** the early light's in the morning, the quiet side's in the afternoon. The page says whether she's in now,
-  and offers making plans with her. Once Life can place her there, she'll be in her room then, and found there for a visit.
-- **A guest room,** for whoever's train is too late: after a supper, one of the table may stay, and she's at the café first thing
-  the next morning. It's nobody's obligation, and nothing else follows from it. It waits on Life's placement, as above.
+- **Her side of the day:** the early light's in the morning, the quiet side's in the afternoon. Once she's married, Life has her at
+  home in the Lantern House then (`house-cafe` on Life's map), and if she'd have worked then, she works the other side. The page
+  says whether she's in now; when she is, *Knock* is an ordinary visit, and *Make plans* is always there. A room chosen before the
+  wedding places her from the morning after it.
+- **A guest room,** for whoever's train is too late: after a supper, while the evening's open, one of the table may take it, and
+  she's at the café first thing the next morning, then her day as usual. It's nobody's obligation, and nothing else follows from it.
 - **The words** are the game's plain labels; the room's look is the pack's when it has one (`place/city-upstairs/<id>`).
 
 ## Upkeep: power, lantern fuel and the budget

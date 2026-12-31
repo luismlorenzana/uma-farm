@@ -6,7 +6,7 @@ import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 
 import { continueOpening, firstStop, nextPart, together } from './chapters'
 import './chapters.css'
 import { readyFor } from './days/House'
-import { Desk, Throw, LongDate } from './days/Town'
+import { Desk, GuestRoom, Throw, LongDate } from './days/Town'
 import type { RpgState } from '@farm/rules/battle'
 import type { RoadState } from '@farm/rules/road'
 import { waiting } from './night/team'
@@ -167,6 +167,7 @@ export function Day({ Home }: { Home: ComponentType }) {
     {visitor && life?.cast[visitor] && !story?.run && !life.evening && <LongDate life={life} her={visitor} />}
     {home && life && !story?.run && !life.evening && !life.fair && isCouncilDay(life.day) && cityOf(life as Town).sat !== life.day && lines(cityOf(life as Town), life.day).length > 0 &&
       <button type="button" className="ue-button fm-sits" data-given={!!given || undefined} onClick={() => go('life/desk')}>The council sits today</button>}
+    {home && life?.evening?.as === 'supper' && !story?.run && !given && <GuestRoom life={life} />}
     {home && given && !story?.run && <button type="button" className="ue-button fm-given" onClick={() => go('night/back')}>{NIGHT.back.button(person(given.by)?.short ?? person(given.by)?.name.split(' ')[0] ?? '', NIGHT.lost[given.id])}</button>}
     {her && next && available === next && <button className="ue-button farm-read" data-main disabled={busy}
       onClick={() => void start({ scene: next, heroine: her })}>{error ? 'Try again' : 'Her chapter'}</button>}

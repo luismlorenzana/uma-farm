@@ -29,7 +29,7 @@ export const WORDS = {
   ribbon: (what: string) => `Cut the ribbon · ${what}`,
   colour: 'Bunting’s up, and music from somewhere',
   cityDay: (city: string) => `${city}’s day: its base has a stall here`,
-  rooms: { title: 'The rooms', none: 'Empty rooms, for now. Each woman who moves in will choose one.', choose: 'Which room is hers?', early: 'Early light', quiet: 'Quiet afternoons', in: 'She’s in', out: 'Out', plans: 'Make plans', done: 'Close' },
+  rooms: { title: 'The rooms', none: 'Empty rooms, for now. Each woman who moves in will choose one.', choose: 'Which room is hers?', early: 'Early light', quiet: 'Quiet afternoons', in: 'She’s in', out: 'Out', plans: 'Make plans', visit: 'Knock', done: 'Close' },
   goods: {
     fruit: 'Orchard fruit', herbs: 'Herbs', beans: 'Beans', greens: 'Glasshouse greens', tea: 'Tea', dye: 'Flower dye', milk: 'Milk', cheese: 'Soft cheese', cress: 'Watercress', flax: 'Flax', oil: 'Lamp oil', thread: 'Good thread', honey: 'Honey', wool: 'Washed wool', asters: 'Sea asters',
   },
