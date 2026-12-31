@@ -208,7 +208,12 @@ The ladder is the canon's, and the chapters and the pack bring it: a fight's ord
 **By night, in a city's mirror.** Each of the ten covens holds its own city's mirror in turn, so all ten rules play by night
 before the story names a woman (`holderOf` in `packages/rules/battle/regions.ts`).
 
-- **She's unnamed** until the pack names her (slice 3): her coven and her rank are all she is, and Life hears of nobody freed.
+- **Freed, she comes home** ([#422](https://github.com/luismlorenzana/uma-farm/issues/422); HR29: the city changes, and so does
+  she). The night tells home who was freed and in which city's mirror (`holderFreed` in `nightReport`). Life hears it as a moment
+  (`freed`) by whoever freed her, once a woman; the quarter with the lowest standing is glad of it (+1, `FREED` in
+  `packages/rules/world/city.ts`); and on her city's day she visits home, and the market's sign says so (`apps/web/src/city/City.tsx`).
+  She's known by her coven's colour and her rank until the pack names her ([#429](https://github.com/luismlorenzana/uma-farm/issues/429),
+  a `lane:story` piece). Held by `night.test.ts` and `freed.test.ts`.
 - **Freed stays freed.** The save counts each mirror's women you've freed (`mirrors`), and the next night the next one holds it.
   With all of them freed, the heart is clear: nobody's there until the op is won and the Heralds come, and once they're freed
   too, it stays clear.

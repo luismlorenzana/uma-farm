@@ -257,6 +257,8 @@ export const nightReport = (night: Night) => ({
   found: [...night.found, ...(night.panes.includes(wallGlass(night)) && !(night.order.panes ?? []).includes(wallGlass(night)) ? ['glass:' + wallGlass(night)] : [])].map(id => ({ id, count: 1 })),
   // The home crossing's streets cleared tonight: their real places get their colour back by day (docs/city.md).
   ...(!night.region && { cleared: clearedStreets(night) }),
+  // A city's coven woman freed in its mirror (HR29: the city changes, and so does she; docs/foes.md, "Freed").
+  ...(night.over === 'freed' && night.region && night.holder && { holderFreed: { region: night.region, coven: night.holder.coven, rank: night.holder.rank, slot: night.holder.slot } }),
 })
 /** The streets you cleared tonight: both of its lost things sent home or freed, and its lamp lit (HR29). */
 export const clearedStreets = (night: Pick<Night, 'order' | 'region' | 'clear' | 'lamps'>): number[] =>

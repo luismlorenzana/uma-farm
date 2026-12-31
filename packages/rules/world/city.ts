@@ -271,3 +271,10 @@ export function interview(city: City, day: number, seed: number, choice: 0 | 1):
   const glad = choice === 0 ? raise(city, quarter, RADIO.standing) : QUARTERS.filter(one => city.standing[one] === least).reduce((next, one) => raise(next, one, RADIO.standing), city)
   return { ...glad, radio: { day, about: quarter, choice } }
 }
+
+/** A city's coven woman freed in its mirror (docs/foes.md, "Freed", HR29: the city changes, and so does she): the day she's freed,
+ * the quarter with the lowest standing is glad of it, and on her city's day she visits home, at the market. */
+export const FREED = { standing: 1 } as const
+export interface Freed { region: string; coven: string; rank: string; slot: string; day: number }
+/** The city hears she's free: the quarter furthest behind is glad. */
+export const gladFreed = (city: City): City => raise(city, lowest(city), FREED.standing)

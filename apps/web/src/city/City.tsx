@@ -20,6 +20,8 @@ import { projectName } from '../days/Town'
 import { cityDayOn, colourBack, GATHER, ribbonCost, stepOf } from '@farm/rules/world'
 import { openBases as rpgOpenBases } from '@farm/rules/battle'
 import { citiesOf } from '../road/arc'
+import { mirrorOf } from '../road/mirror'
+import { GLASS } from '../battle/theme'
 
 const YOU = 'you'
 /** A wet day isn't a sunny one. */
@@ -94,9 +96,14 @@ export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; m
   // What's on show here today (docs/city.md, "The night and the road come home"): a project's sign, a place whose colour came back
   // after last night, and in the market, a city's day once its base's business is open.
   const visiting = cityDayOn(life.day), visitor = visiting !== undefined ? it.cityOn(LINES[visiting]!) : undefined
+  // On her city's day, a coven woman freed in its mirror visits home, at the market (docs/foes.md, "Freed"; HR29).
+  const [visitorMirror, setVisitorMirror] = useState<string>()
+  useEffect(() => { let live = true; setVisitorMirror(undefined); if (visitor) void mirrorOf(it.library, visitor).then((region) => { if (live) setVisitorMirror(region) }, () => undefined); return () => { live = false } }, [it.library, visitor])
+  const home = visitorMirror ? (life as Town).freed?.find((one) => one.region === visitorMirror) : undefined
   const opened = rpgOpenBases(it.state<{ jobs?: Record<string, string[]> }>('road')?.jobs)
   const signs = [streetSign(life, quarterOf(at)), colourBack((life as Town).city, at, life.day) ? WORDS.colour : undefined,
     at === 'market' && homeNow(life as Town) ? WORDS.home : undefined,
+    at === 'market' && home ? WORDS.freedHome(GLASS[home.coven as keyof typeof GLASS]?.name ?? home.coven, home.rank === 'herald') : undefined,
     at === 'market' && visitor && opened.includes(visitor) ? WORDS.cityDay(line(LINES[visiting!]!)) : undefined].filter((one): one is string => !!one)
   const talk = (id: string) => {
     const person = people.find((p) => p.heroine === id)

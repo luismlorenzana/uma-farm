@@ -948,7 +948,7 @@ a foe going home, a crowd, a jumping trouble. The second sides ask for more thou
 
 | What | Packet |
 |---|---|
-| HR29's last link: a freed coven woman's own change, and her visit home on her city's day, once she has a name ([running the city](../city.md)). A gate or a footbridge (the city's *ways*) and a cleared street coloured by day are built ([#369](https://github.com/luismlorenzana/uma-farm/issues/369), [#373](https://github.com/luismlorenzana/uma-farm/issues/373)) | The story, slice 3 (M5) |
+| HR29's last link, built on the golden stand-ins ([#422](https://github.com/luismlorenzana/uma-farm/issues/422)): a freed coven woman's own change (Life hears it; the city's glad) and her visit home on her city's day, by her coven and rank until the pack names her ([running the city](../city.md)). A gate or a footbridge (the city's *ways*) and a cleared street coloured by day are built ([#369](https://github.com/luismlorenzana/uma-farm/issues/369), [#373](https://github.com/luismlorenzana/uma-farm/issues/373)) | Built; her name is the story's ([#429](https://github.com/luismlorenzana/uma-farm/issues/429)) |
 | The 200 sheets | The story lane, [#293](https://github.com/luismlorenzana/uma-farm/issues/293), for the pack ([uma-platform #276](https://github.com/luismlorenzana/uma-platform/issues/276)) |
 | The foes' own pictures: the game shows a published one where the pack has it ([the foes' page](../foes.md#their-pictures)); the art itself is the art lane's, and the pack's to carry | The art lane, and uma-platform's packs |
 
