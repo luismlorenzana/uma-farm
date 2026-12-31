@@ -23,8 +23,9 @@ export function useNames() {
 }
 export const paneName = (pane: rpg.Pane) => [WORDS.cut[rpg.cutOf(pane)], GLASS[rpg.elementOf(pane)].name].filter(Boolean).join(' ')
 
+/** The next eight in the turn line, in every fight (the battle spec, "What you see"). */
 export function TurnLine({ view }: { view: rpg.Fight }) {
-  const names = useNames(), { line } = rpg.unsure(view), next = rpg.nextUp(view, view.heroes.length > 1 ? 8 : 6)
+  const names = useNames(), { line } = rpg.unsure(view), next = rpg.nextUp(view, 8)
   return <ol className="hw-line" data-about={WORDS.about.line} aria-label={W.next} data-ebb={view.ebb || undefined}>{(line ? next.slice(0, 5) : next).map((id, i) => {
     const foe = view.foes.find((one) => one.id === id), hero = view.heroes.find((one) => one.id === id)
     if (line && i) return <li key={i} data-foe=""><Unknown /></li>

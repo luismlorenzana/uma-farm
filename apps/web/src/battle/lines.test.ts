@@ -20,3 +20,13 @@ it('finds a kind\'s name and its own lines, told as scenes, and falls back to it
   expect(lines.answers('proud', 'relay')).toEqual({ kind: 'Take a breath first.', cheeky: 'Show-off.', plain: WORDS.ask.proud.plain })
   expect(lines.takes('proud', true, 'relay')).toBe(WORDS.ask.proud.well)
 })
+
+it('reads a loss\'s own hint, then a plain hint the Farm asks for, then the game\'s words (#452)', async () => {
+  const { ref, files } = await buildPack({ game: 'farm', source: 'stand-in', release: 'lines-hint', pieces: [told('hint/no-glass/1', 'Glass, next time.'), told('hint/1', 'Think about the order.')] })
+  const lines = await readLines(openLibrary(await openLayer(ref, memoryFiles(files), 'farm'), undefined), ['ada', 'bel'], [], (line) => line)
+  expect(lines.hint('no-glass')).toBe('Glass, next time.')
+  expect(lines.hint('no-colour')).toBe('Think about the order.')
+  const bare = await buildPack({ game: 'farm', source: 'stand-in', release: 'lines-none', pieces: [told('thing/relay/name', 'Hand-on')] })
+  const none = await readLines(openLibrary(await openLayer(bare.ref, memoryFiles(bare.files), 'farm'), undefined), ['ada', 'bel'], [], (line) => line)
+  expect(none.hint('no-colour')).toBe(WORDS.lost.hint['no-colour'])
+})

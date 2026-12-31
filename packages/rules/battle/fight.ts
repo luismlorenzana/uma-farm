@@ -184,6 +184,8 @@ export interface Fight {
   panes: Pane[]
   /** The pane shining on whoever's turn it is, the wide one shining on everybody this round, and the ward that's up. */
   tint: Pane | null
+  /** A Flame or Radiance woman's pane on her (docs/foes.md, "The pane she gives you"): it heats every hit she makes this turn. */
+  heat?: { who: string; coven: 'flame' | 'radiance' } | null
   /** A pane she shone and then only struck with: a Strike has no colour for it, so it waits for her next skill (HR17). */
   kept?: { who: string; pane: Pane } | null
   wash: Element | null
