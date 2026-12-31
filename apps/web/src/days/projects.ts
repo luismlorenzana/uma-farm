@@ -1,10 +1,10 @@
 // docs/life.md and docs/city.md. The desk's answer and the city it changes are one command: Life's once-a-day check, then the
 // city's own step, with no second write and no bond points. Old saves start with no city, and get one at their next turn.
 import { refuse, type Module, type StoryState } from '@luismlorenzana/uma-engine'
-import { festivalOn, FULL_BAR, life, MAPS, placeLife, MOMENTS_KEPT, moodOf, nextWith, placeOf, skyOf, tuneLife, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
-import { answer, BELT, cleared, CITY, council, restDay, gladFreed, type Freed, homePart, interview, isRadioDay, cropOf, cut, FARM_TUNING, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
-import { contestOn, playContest, spiritsOf, type Contest, type Result } from '@farm/rules/contest'
-import type { Part } from '@farm/rules/battle'
+import { calendarOf, festivalOn, FULL_BAR, life, MAPS, placeLife, MOMENTS_KEPT, moodOf, nextWith, placeOf, skyOf, tuneLife, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
+import { answer, BELT, cleared, CITY, council, restDay, gladFreed, type Freed, homePart, interview, isRadioDay, cropOf, cut, FARM_TUNING, dimmed, GATHER, isCouncilDay, isQuarter, matterOn, QUARTERS, refill, ribbonCost, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
+import { cityCheer, contestOn, playContest, spiritsOf, type Contest, type EventResult, type Result } from '@farm/rules/contest'
+import { PARTS, type Part } from '@farm/rules/battle'
 
 /** The Farm's own Spark (docs/life.md, "The Farm's own Spark pace"): food from the farms carries real colour, so a meal and a supper
  * give more than the shared table, and a festival is all colour. Everything else is Life's shared table. */
@@ -39,8 +39,9 @@ export type Ribbon = { type: 'life/ribbon'; project: string }
 export type Sit = { type: 'life/council'; lean?: { seat: Quarter; project: string } }
 /** Your team's festival contest (docs/contests.md): who takes each event, by her part from the pack's sheet, and where you cheer. */
 export type Enter = { type: 'life/contest'; seats: { who: string; part: Part }[]; cheer: number[] }
-/** What a festival's contest came to, kept for the day so the prize is given once. */
-export interface Entered { festival: string; won: boolean; wins: number; with: string[] }
+/** What a festival's contest came to, kept for the day: what the screen shows once it's played, and after a reload. `leans` and
+ * `events` are the board as it was played; a save from before kept only the count. */
+export interface Entered { festival: string; won: boolean; wins: number; with: string[]; leans?: Part[]; events?: EventResult[]; clubs?: readonly [Quarter, Quarter] }
 /** A married woman chooses her room upstairs: the early light, or the quiet afternoons (docs/city.md, "Your house"). */
 export type Room = { type: 'life/room'; her: string; side: Side }
 /** The city, and the day's matter fixed when the day began, so the same file stays on the desk all day. */
@@ -102,8 +103,10 @@ function placedHome(state: Town, world: Parameters<typeof life.apply>[2]): Town 
   }
   return next
 }
-/** The winter festival is lantern night (`games/farm/hub.md`): the city lowers its lights into the wells for the lost. */
-export const isLanternNight = (state: Pick<LifeState, 'day' | 'days'>): boolean => festivalOn('farm', state.day, state.days)?.season === 3
+/** The winter festival is lantern night (`games/farm/hub.md`): the city lowers its lights into the wells for the lost. It's the year's
+ * own winter festival, by its id: a smaller day the save keeps in winter isn't it. */
+export const lanternFestival = (): string | undefined => calendarOf('farm').festivals.find((one) => one.season === 3)?.id
+export const isLanternNight = (state: Pick<LifeState, 'day' | 'days'>): boolean => { const festival = festivalOn('farm', state.day, state.days); return !!festival && !festival.small && festival.id === lanternFestival() }
 /** An evening's part-time shift with her in a quarter, and supper after: an evening together (docs/city.md, "Gathering"). */
 export type Shift = { type: 'life/shift'; quarter: Quarter; with: string }
 
@@ -144,11 +147,11 @@ export function freeDay(state: Town, day: number, her: string) {
 
 /** Life's stall the contest stands in for, as the friendly throw's contest always has. */
 export const CONTEST_STALL = 3
-/** Today's festival contest, when there is one for you (docs/contests.md, "When and who"): a festival but the winter one, at its
- * first stop, with five of one team whose party chat you've had, and not played yet. */
+/** Today's festival contest, when there is one for you (docs/contests.md, "When and who"): every festival but lantern night, the smaller
+ * winter days too, as its first stop, with five of one team whose party chat you've had, and not played yet. */
 export function contestToday(state: Town, story: StoryState | undefined): Contest | undefined {
   const fair = state.fair, festival = festivalOn('farm', state.day, state.days), party = fair?.with[0] && state.cast[fair.with[0]]?.party
-  if (!fair || !festival || festival.season === 3 || fair.stops.length || fair.with.length !== 5 || party === undefined || state.contests?.[state.day]) return undefined
+  if (!fair || !festival || isLanternNight(state) || fair.stops.length || fair.with.length !== 5 || party === undefined || state.contests?.[state.day]) return undefined
   if (!story?.played.some(one => one.scene.startsWith(`party/${party}/chat`))) return undefined
   return contestOn(festival.id, state.day, state.seed, Math.floor((state.day - 1) / 120))
 }
@@ -210,14 +213,19 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
     }
     if (command.type === 'life/contest') {
       const contest = contestToday(state, world.read<StoryState>('story')) ?? refuse('There\'s no contest for you today.')
-      const result = playContest(contest, command.seats.map(one => ({ ...one, spirits: spiritsOf(moodOf(skyOf(state, 'farm'), one.who, state.day)) })), command.cheer, shortfallOf(world.read<StoresView>('stores')).budget ? 0 : levels(state.city).cheer)
-      if (typeof result === 'string') return refuse(result)
       if (command.seats.some(one => !state.fair!.with.includes(one.who))) return refuse('Everybody takes one event.')
-      // It's the festival's contest stop, and the five each have a moment of it for Life to talk about.
+      // Her part is the pack's sheet's, read by the screen as a fight's heroes are: the engine gives the rules no pack, and a team can
+      // share a part, so the rules hold only that it's a part (docs/contests.md, "An event").
+      if (command.seats.some(one => !(PARTS as readonly string[]).includes(one.part))) return refuse('There\'s no such part.')
+      const result = playContest(contest, command.seats.map(one => ({ ...one, spirits: spiritsOf(moodOf(skyOf(state, 'farm'), one.who, state.day)) })), command.cheer, cityCheer(state.city, world.read<StoresView>('stores')))
+      if (typeof result === 'string') return refuse(result)
+      // It's the festival's contest stop, and the five each have a moment of it for Life to talk about. A win makes its prize at once,
+      // in this same command, so nothing can lose it (docs/contests.md, "Winning and losing").
       const stopped = life.apply(state, { type: 'life/stop', stall: CONTEST_STALL }, world).state as Town, city = cityOf(state)
       const glad = result.won ? { ...city, standing: Object.fromEntries(QUARTERS.map(one => [one, Math.min(CITY.standing.most, city.standing[one] + 1)])) as City['standing'] } : city
-      return { state: { ...stopped, city: glad, contests: { ...state.contests, [state.day]: { festival: contest.festival, won: result.won, wins: result.wins, with: [...state.fair!.with] } },
-        toTalkAbout: [...stopped.toTalkAbout, ...state.fair!.with.map(by => ({ kind: result.won ? 'contest-won' : 'contest', by }))].slice(-MOMENTS_KEPT) } }
+      return { state: { ...stopped, city: glad, contests: { ...state.contests, [state.day]: { festival: contest.festival, won: result.won, wins: result.wins, with: [...state.fair!.with], leans: [...contest.leans], events: result.events, clubs: contest.clubs } },
+        toTalkAbout: [...stopped.toTalkAbout, ...state.fair!.with.map(by => ({ kind: result.won ? 'contest-won' : 'contest', by }))].slice(-MOMENTS_KEPT) },
+        ...(result.won && { events: [{ type: 'farm/prize' as const, day: state.day }] }) }
     }
     if (command.type === 'life/room') {
       if (state.bonds[command.her]?.tier !== 'true-love') return refuse('Her room waits for the day she moves in.')

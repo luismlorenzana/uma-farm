@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest'
 import { bond, FIVE, order } from '../sim/five'
 import { careful } from '../sim/players'
 import type { HeroSpec } from './battle'
-import { applyRpg, benchDays, chapterOf, lostOf, charmHolds, openBases, lanternPanes, petalsOpen, petalsUp, LANTERN_HOUSE, rankOf, readyFor, rpg, startRpg, toNext, type RpgCommand, type RpgState } from './module'
+import { applyRpg, benchDays, chapterOf, lostOf, charmHolds, openBases, lanternPanes, petalsOpen, petalsUp, LANTERN_HOUSE, prized, rankOf, readyFor, rpg, startRpg, toNext, type RpgCommand, type RpgState } from './module'
 import { applyNight, campsOf } from './night'
-import { ELEMENTS, OPPOSITE } from './elements'
+import { ELEMENTS, KEEPSAKES, OPPOSITE } from './elements'
 import { holderOf, squareTonight } from './regions'
 import { NIGHT, NUMBERS, NUMBERS as N } from './numbers'
 import { cartsOn, goodsOn } from '../world/farms'
@@ -351,15 +351,18 @@ describe('what the city\'s projects give the night (docs/city.md)', () => {
     const two = applyNight({ ...night1, street: 1, lamps: [...night1.lamps, 1], light: { ...night1.light, now: 60 } }, { type: 'rpg/camp', who: 'gale', good: carts[1]! })
     expect(campsOf(two)).toHaveLength(2); expect(two.light.now).toBe(70)
   })
-  it('gives a won contest\'s prize once, the next keepsake with no wait, and nothing on any other day (docs/contests.md)', () => {
-    const won: Module<Day & { contests: Record<number, { won: boolean }> }, { type: 'life/turn' }> = { id: 'life', version: 1, start: () => ({ day: 1, seed: 7, city, contests: { 1: { won: true } } }), apply: state => ({ state: { ...state, day: state.day + 1 } }), bond: (_, her) => bond(her, 0) }
+  it('makes a won contest\'s prize with the win: the next keepsake with no wait, once a day, and the glory alone with all twelve (docs/contests.md)', () => {
+    type Won = Day & { won: number[] }
+    const won: Module<Won, { type: 'life/won' } | { type: 'life/turn' }> = { id: 'life', version: 1, start: () => ({ day: 1, seed: 7, city, won: [] }), bond: (_, her) => bond(her, 0),
+      apply: (state, command) => (command.type === 'life/turn' ? { state: { ...state, day: state.day + 1 } } : { state: { ...state, won: [...state.won, state.day] }, events: [{ type: 'farm/prize', day: state.day }] }) }
     const rules = createRules('farm', [story, won, rpg]), begun = rules.begin({ owner: 'me', player: { name: 'Rook' }, packs: { standIn: { release: 'r1', sha256: 'a'.repeat(64) } }, id: 'save-0006', seed: 1, at: 0 })
-    const send = (now: typeof begun, ...commands: (RpgCommand | { type: 'life/turn' })[]) => commands.reduce((before, command) => rules.send(before, command as never, 1), now)
-    const made = send(begun, { type: 'rpg/make' }, { type: 'rpg/prize' })
+    const send = (now: typeof begun, ...commands: (RpgCommand | { type: 'life/won' } | { type: 'life/turn' })[]) => commands.reduce((before, command) => rules.send(before, command as never, 1), now)
+    const made = send(begun, { type: 'rpg/make' }, { type: 'life/won' })
     expect((made.state.rpg as RpgState)).toMatchObject({ keepsakes: ['quick', 'gift'], prizes: [1], madeOn: 1 })
-    expect(() => send(made, { type: 'rpg/prize' })).toThrow('today\'s prize')
-    expect(() => send(made, turn, { type: 'rpg/prize' })).toThrow('no prize today')
-    expect(() => send(fresh(), { type: 'rpg/prize' })).toThrow('no prize today')
+    expect(send(made, { type: 'life/won' }).state.rpg).toEqual(made.state.rpg)
+    expect((send(made, turn, { type: 'life/won' }).state.rpg as RpgState).prizes).toEqual([1, 2])
+    const all: RpgState = { ...startRpg(), keepsakes: [...KEEPSAKES] }
+    expect(prized(all, 5)).toBe(all)
   })
   it('counts each open base\'s business among the effects (docs/city.md, "The night and the road come home")', () => {
     type Plain = { day: number; seed: number }
