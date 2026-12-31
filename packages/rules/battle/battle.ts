@@ -32,7 +32,7 @@ export function lineUp(order: Order): Fight {
     foes: foes.map((foe, i) => {
       const strong = (power: number) => Math.round(power * scale.foePower), health = Math.round(foe.health * scale.foeHealth)
       const masks = foe.masks?.map(mask => ({ ...mask, health: Math.round(mask.health * scale.foeHealth), power: strong(mask.power), bolt: strong(mask.bolt) }))
-      return { ...foe, health, most: health, power: strong(foe.power), ...(masks && { masks }), dazzled: false, wary: false, startled: order.start === 'flash', swinging: false, aim: 'lantern', mood: foe.mood ?? moodOf(order.seed, i), mask: 0, bolt: true, states: {}, trouble: null, by: null, troubled: 0, spotted: null, stung: false, moves: 0, heat: 0, footing: false, sly: false, covers: null }
+      return { ...foe, health, most: health, power: strong(foe.power), ...(masks && { masks }), dazzled: false, wary: false, startled: order.start === 'flash', swinging: false, aim: 'lantern', mood: foe.mood ?? moodOf(order.seed, i), mask: 0, bolt: true, states: {}, ...(order.dozing === foe.id ? { trouble: 'dozing' as const, troubled: 2 } : { trouble: null, troubled: 0 }), by: null, spotted: null, stung: false, moves: 0, heat: 0, footing: false, sly: false, covers: null }
     }),
     line: [], turn: null, again: false, offer: false, asking: null, asked: false, deal: null, dealer: null, locked: [], spot: null, ebb: false, lastDid: null, noticed: order.noticed ?? false, marked: null, chain: { count: 0, held: [] }, over: null, tally: { colours: 0, blows: 0, wasted: 0, passes: 0, shines: 0, bolts: 0 }, moments: [], events: [],
   }

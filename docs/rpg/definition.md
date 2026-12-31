@@ -365,17 +365,33 @@ ten minutes kept it that way ([#284](https://github.com/luismlorenzana/uma-farm/
 
 | When | The new idea | How you meet it | The word it leaves |
 |---|---|---|---|
-| **Her opening** | Opposites, and going again | The big one winds up at your lantern, and she can stop it | Dazzled, Kindle |
-| **Her second chapter** | Glass | A foe's pane doesn't fit hers. The one you won last time does | Shine |
-| **The same chapter** | Guarding | Two wind up at once, and she can only stop one | Guard |
-| **Her five gather** | Passing | She knocks one down and can't hurt the other. A friend who can holds out her hand | Pass the light |
+| **Her opening** | Opposites, and going again | The big one winds up at your lantern, and she can stop it. Going again is stamped *Kindle* | Dazzled, Kindle |
+| **Her five gather** (a team's `strike`, its road) | Passing | She knocks one down and can't hurt the other. A friend who can holds out her hand | Pass the light |
 | **The end of that fight** | Striking together | They're all down, the music stops, and there's one big button | Full Bloom |
-| **Your first night out** | Raise and lower, catching, lamps, going home | The first foe on the street has its back to you | Caught, lamp |
-| **The first time a foe does it to you** | Your own weaknesses | One of the five goes down, and a friend says why | |
+| **That chapter's fight** (its objective) | Glass | A foe's pane doesn't fit hers. The one you won last time does | Shine |
+| **The team's next chapter** (its `lost` objective) | Guarding | Two wind up at once, and she can only stop one | Guard |
+| **Your first night out** | Raise and lower, catching, lamps, going home | The first street's first lost thing walks away from where you come in, its back to you | Caught, lamp |
+| **The first time a foe does it to you** | Your own weaknesses | One of the five goes down, and a friend says why: the first of them still on her feet | |
 | **The first time a ring fills** | Her Colour | Her next button is lit from behind | In full colour |
-| **The third night** | Troubles and openings | A dozing foe, and any hit at all | The trouble's name |
+| **The third night** | Troubles and openings | The first street's first foe is asleep when you meet her, and any hit at all wakes her. The save counts nights out (`nightsOut`) | The trouble's name |
 | **After your third Full Bloom** | Talking | One of them speaks first | Ask |
-| **The first Lieutenant** | Masks, and her coven's rule | Her first mask does the rule gently | Her coven's name |
+| **The first Lieutenant** | Masks, and her coven's rule | Her first mask does the rule gently | Her coven's name, stamped on her as her first mask cracks |
+
+The order is the one `meetingsOf` plays, as the next table says ([#454](https://github.com/luismlorenzana/uma-farm/issues/454)):
+passing on a team's road, glass in that chapter's fight, guarding in the team's next. The sims and the first ten minutes are
+tuned on it.
+
+**You need it, the third time:** each idea in the fight that teaches it, played without it and with it, 200 tries each, by
+somebody who otherwise uses her colours. Opposites and glass are needed: without them her opening is never won, and their fight
+is lost two times in five. Passing and guarding aren't yet: their fights are won without them. That's measured, not decided.
+
+<!-- sim: need -->
+| The idea | Won without it | Won with it |
+|---|---|---|
+| **Opposites: her opening, only striking** | Never | Always |
+| **Passing: her five on the road, never passing** | Always | Always |
+| **Glass: their fight, never shining** | 57% | Always |
+| **Guarding: two at the lantern at once, never guarding** | Always | Always |
 
 ### Which fight a chapter has
 

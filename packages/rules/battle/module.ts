@@ -70,6 +70,8 @@ export interface RpgState {
   talked?: string[]
   /** How many times each coven woman has beaten you, by `bossKey`: the hint comes on the second (the battle spec, HR32). */
   losses?: Record<string, number>
+  /** How many nights out you've come home from: the first night and the third teach their own idea (the battle spec, HR32). */
+  nightsOut?: number
   /** The days a festival contest's prize was made: the next keepsake, at once, with the win (docs/contests.md). With all twelve the
    * prize is the ribbon and the glory, and no day is kept. */
   prizes?: number[]
@@ -136,6 +138,13 @@ export const charmHolds = (state: RpgState): number => (rankOf(state) >= N.rank.
 export const LANTERN_HOUSE = ['house', 'cafe', 'upstairs', 'yard'] as const
 /** Whether you've had a night out: one gone down and come home from, with anybody. Rush is offered from then on (docs/night.md). */
 export const hadANight = (state: Pick<RpgState, 'downs'>): boolean => Object.keys(state.downs ?? {}).length > 0
+/** Nights out come home from. A save from before kept no count: one that's been down is taken as past its teaching nights. */
+export const nightsOutOf = (state: Pick<RpgState, 'nightsOut' | 'downs'>): number => state.nightsOut ?? (Object.keys(state.downs ?? {}).length ? 3 : 0)
+/** A night about to begin, with what it teaches: your first night out, or your third (the battle spec, HR32). */
+function teaching(before: RpgState, after: RpgState): RpgState {
+  const n = nightsOutOf(before), teach = n === 0 ? 'first' : n === 2 ? 'third' : undefined
+  return teach && after.night ? { ...after, night: { ...after.night, teach } } : after
+}
 /** The keepsake you'd find or make next: the first you haven't got, in the battle spec's order (HR26). */
 export const nextKeepsake = (state: RpgState): Keepsake | undefined => KEEPSAKES.find(one => !state.keepsakes?.includes(one))
 /** A won contest's prize (docs/contests.md, "Winning and losing"): the next keepsake you haven't got, made at once with the win, with
@@ -236,6 +245,8 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
         // A night with you is what opens her petals, however it went.
         const downs = { ...state.downs }
         for (const one of Object.keys(night.team)) downs[one] = (downs[one] ?? 0) + 1
+        // The save counts nights out: the first and the third each teach something of their own (HR32).
+        rest.nightsOut = nightsOutOf(state) + 1
         const back = [...(state.back ?? []), ...carried(night, today?.day ?? state.lastNight ?? 0)]
         // Freed, she leaves something behind: the next keepsake you haven't got. A city's coven woman stays freed.
         const left = night.over === 'freed' ? nextKeepsake(state) : undefined, mirror = night.over === 'freed' && night.holder && night.region
@@ -304,7 +315,7 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       const order = { ...command.order, ...(difficulty && { difficulty }), rank: command.order.rank ?? rankOf(state), depth: command.order.depth ?? REGIONS[region].rank, panes: command.order.panes ?? lanternPanes(state, { heroes: command.order.heroes, meeting: holder ? [holder.coven] : [] }) }
       // Whoever holds its heart: if you noticed by day what her coven misses, her offer has the third answer.
       if (holder && today?.noticed?.includes(holder.coven)) order.noticed = true
-      return { ...state, ...(today && { lastNight: today.day }), ...(region === 'well' && holder && { lastSquare: holder.coven }), night: beginNight(order, { ...(lit ? { mended: REGION.flatMap((street, i) => (street.lamp ? [i] : [])), light: lanternLight(lantern ?? 0) } : state.mended && !short?.power && { mended: state.mended }), suppers, ...(command.from !== undefined && { from: command.from }), ...((boons || short?.fuel) && { ways: boons?.ways ?? 0, boons: { ...(boons?.lampLight && { lampLight: boons.lampLight }), ...(short?.fuel ? { camps: 0, half: true } : boons && boons.camps > 1 ? { camps: boons.camps } : {}), ...(boons?.campLight && { campLight: boons.campLight }) } }) }, region, holder) }
+      return teaching(state, { ...state, ...(today && { lastNight: today.day }), ...(region === 'well' && holder && { lastSquare: holder.coven }), night: beginNight(order, { ...(lit ? { mended: REGION.flatMap((street, i) => (street.lamp ? [i] : [])), light: lanternLight(lantern ?? 0) } : state.mended && !short?.power && { mended: state.mended }), suppers, ...(command.from !== undefined && { from: command.from }), ...((boons || short?.fuel) && { ways: boons?.ways ?? 0, boons: { ...(boons?.lampLight && { lampLight: boons.lampLight }), ...(short?.fuel ? { camps: 0, half: true } : boons && boons.camps > 1 ? { camps: boons.camps } : {}), ...(boons?.campLight && { campLight: boons.campLight }) } }) }, region, holder) })
     }
     case 'rpg/mend': {
       home()

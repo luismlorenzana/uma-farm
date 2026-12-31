@@ -239,6 +239,8 @@ export interface Order extends BattleOrder {
   region?: RegionId
   /** How it started, out on the street: you startled them, or they caught you from behind (HR3). Otherwise pace decides. */
   start?: 'flash' | 'caught'
+  /** A foe asleep as the fight begins: the third night's, so troubles and openings are met through her (the battle spec, HR32). */
+  dozing?: string
   /** The lantern's Light and everybody's health, when the night began before this fight. */
   light?: { now: number; most: number }
   carried?: Record<string, Carried>

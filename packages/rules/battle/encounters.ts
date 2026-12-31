@@ -63,6 +63,8 @@ const STREET: Record<string, readonly (readonly [Seat, keyof typeof STREET_FIGHT
 }
 /** The street fights' names. */
 export const STREET_FIGHT_IDS = Object.keys(STREET)
+/** The first seat of a street's fight: who's met first. */
+export const firstSeat = (id: string): string | undefined => STREET[id]?.[0]?.[0]
 const mixed = (seed: number) => (Math.imul((seed ^ 0x5bd1e995) >>> 0, 0x9e3779b1) >>> 0) / 4294967296
 /** Which of the region's kinds sits in each seat tonight: round the region's list from a place the seed picks, a swinger where
  * the seat has to go for the lantern and the region has one, and a pair's other half beside it. */
