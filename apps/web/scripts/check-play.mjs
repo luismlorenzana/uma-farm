@@ -137,8 +137,8 @@ async function chapters(page, fight, released, street, story) {
       await page.touch('.farm-rows [data-main]')
       await page.until('.ue-scene'); await read('.ue-fight')
       await story(page)
-      // Back to the day, whatever it is: an ordinary one, or a festival's morning.
-      await read('.ul-day, .ul-page, .farm-rows, .ul-fair')
+      // Back to the day, whatever it is: an ordinary one, a festival's morning, or an evening.
+      await read('.ul-day, .ul-page, .farm-rows, .ul-fair, .ul-evening')
       played++
     }
     if (!released && played < 3) throw new Error(`The team’s Act I stopped at ${played} of 3`)
@@ -156,7 +156,7 @@ async function chapters(page, fight, released, street, story) {
       await page.touch('.farm-rows [data-story]')
       await page.until('.ue-scene')
       for (let k = 0; k < 6; k++) {
-        await read('.ue-fight, .ul-day, .ul-page, .farm-rows, .ul-fair')
+        await read('.ue-fight, .ul-day, .ul-page, .farm-rows, .ul-fair, .ul-evening')
         if (!await page.has('.ue-fight')) break
         await story(page)
       }
@@ -336,21 +336,37 @@ async function atTheWell(page, street, pause, nights) {
 async function night(page, fight, pause) {
   // Life's own way through a day: on to the next part, past a visit's end, a door, or a scene that's playing.
   const advance = '.ul-ticket, .ul-turn, .ul-done, .ul-door, .ul-after, .ul-stay, .ue-tap, .ue-choices button, .ue-earned, .ul-tier'
-  await page.go('/home')
-  await page.until('.ul-day, .ul-evening')
-  for (let i = 0; i < 80 && !await page.has('.ul-evening'); i++) if (!await page.press(advance)) await pause()
-  if (!await page.has('.ul-evening')) throw new Error('The day never got to the evening')
-  await page.go('/night')
-  await page.until('[data-do=down]')
-  // The day's errands for tonight: the first street's lamp mended, and supper packed (docs/night.md, "The night's extras").
-  await page.touch('[data-mend="0"]')
-  await page.touch('[data-do=pack]')
-  await page.until('[data-do=pack]:disabled')
-  await page.touch('[data-how=stroll]')
-  await page.touch('[data-do=down]')
-  await page.until('.nw-out')
-  if (!await page.has('.nw-paper')) { console.log('Night: the street is in 3D here, and only its paper version is walked. Run with CI=1 to play it.'); return }
-  const win = (selector) => winOnPaper(page, selector, fight, 6, 'A night’s fight was never won')
+  // A fight that can't be won tonight is a night to go home from, as a player would, and down again tomorrow with tonight's
+  // fights dealt anew (docs/night.md, "Losing"): never a roll that fails the check. Three nights at most.
+  const LOST = 'A night’s fight was never won', win = (selector) => winOnPaper(page, selector, fight, 6, LOST)
+  for (let nights = 1; ; nights++) {
+    await page.go('/home')
+    await page.until('.ul-day, .ul-evening')
+    // After a night gone home from, tonight's over: an early night, and on to tomorrow evening.
+    if (nights > 1) for (let i = 0; i < 120 && await page.has('.ul-evening'); i++) if (!await page.press('.ul-early, ' + advance)) await pause()
+    for (let i = 0; i < 160 && !await page.has('.ul-evening'); i++) if (!await page.press(advance)) await pause()
+    if (!await page.has('.ul-evening')) throw new Error('The day never got to the evening')
+    await page.go('/night')
+    await page.until('[data-do=down]')
+    // The day's errands for tonight: the first street's lamp mended for good, and supper packed (docs/night.md, "The night's extras").
+    if (await page.has('[data-mend="0"]:not(:disabled)')) await page.touch('[data-mend="0"]')
+    if (await page.has('[data-do=pack]:not(:disabled)')) await page.touch('[data-do=pack]')
+    await page.until('[data-do=pack]:disabled')
+    await page.touch('[data-how=stroll]')
+    await page.touch('[data-do=down]')
+    await page.until('.nw-out')
+    if (!await page.has('.nw-paper')) { console.log('Night: the street is in 3D here, and only its paper version is walked. Run with CI=1 to play it.'); return }
+    try { await streets(); break } catch (error) {
+      if (error?.message !== LOST || nights >= 3) throw error
+      console.log(`Night: a fight not won on night ${nights}; the lantern goes home, and down again tomorrow`)
+      await page.touch('.nw-purse [data-do=home]')
+      await page.touch('.nw-ask .hw-on')
+      await page.until('.nw-homeward')
+      await page.touch('[data-do=goodnight]')
+      await page.until('.ul-day, .ul-evening')
+    }
+  }
+  async function streets() {
   for (let street = 0; street < 3; street++) {
     await page.until('.nw-list')
     if (await page.has('[data-paper=find]')) await page.touch('[data-paper=find]')
@@ -382,6 +398,7 @@ async function night(page, fight, pause) {
     await page.touch('[data-do=onward]')
   }
   await win('[data-paper=herald]')
+  }
   await page.until('.nw-homeward')
   if (!await page.eval("document.querySelector('.nw-homeward').textContent.includes('home')")) throw new Error('Nothing was carried home')
   if (!await page.has('.nw-homeward [data-keepsake]')) throw new Error('She left no keepsake when she was freed')
@@ -390,8 +407,8 @@ async function night(page, fight, pause) {
   // The next day, whoever carried it home gives it back. An early night gets there without anybody's evening.
   for (let i = 0; i < 120 && !await page.has('.fm-given'); i++) if (!await page.press('.ul-early, ' + advance)) await pause()
   if (!await page.has('.fm-given')) throw new Error('Nothing waited to be given back the next day')
-  // One at a time, each by whoever carried it.
-  for (let given = 0; given < 3 && await page.has('.fm-given'); given++) {
+  // One at a time, each by whoever carried it: a night gone home from carried its finds home too.
+  for (let given = 0; given < 9 && await page.has('.fm-given'); given++) {
     await page.touch('.fm-given')
     await page.until('.nw-back [data-main]')
     await page.touch('.nw-back [data-main]')
