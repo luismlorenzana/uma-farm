@@ -1,29 +1,28 @@
 # The four pillars, reviewed
 
-> **Status: 30 December 2026. Round 3** of this game's review ([#418](https://github.com/luismlorenzana/uma-farm/issues/418)),
+> **Status: 30 December 2026. Round 4** of this game's review ([#425](https://github.com/luismlorenzana/uma-farm/issues/425)),
 > in M4 ([the roadmap's pillars](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md#the-pillars-m4)).
-> Round 2 ([#401](https://github.com/luismlorenzana/uma-farm/issues/401)) found the place you run never played by a thumb, three
-> of the canon's directions for it not yet in play, and bonds spread over three pages. Its packets are all merged:
-> [#406](https://github.com/luismlorenzana/uma-farm/issues/406) to [#410](https://github.com/luismlorenzana/uma-farm/issues/410)
-> and [#392](https://github.com/luismlorenzana/uma-farm/issues/392). This round sets each of the canon's four pillars for the Farm
-> (`games/farm/index.md` in uma-canon, "Four pillars") against **main as built today**. It checks the code, the playthrough CI runs
-> and the design export, never a doc's word. **The stop is every pillar deep, built and the Farm's own**, and nothing is left to a
-> later slice for want of words or a chapter: it's built in M4 on the golden stand-ins. Where this page and the canon differ, the
-> canon wins.
+> Round 3 ([#418](https://github.com/luismlorenzana/uma-farm/issues/418)) found what the specs still left to "slice 3", and its
+> packets are all merged: a city's line after its team's Act I ([#420](https://github.com/luismlorenzana/uma-farm/issues/420)), a
+> chapter's lost thing and the Lost ([#421](https://github.com/luismlorenzana/uma-farm/issues/421)), a freed coven woman coming home
+> ([#422](https://github.com/luismlorenzana/uma-farm/issues/422)) and the deep opening ([#423](https://github.com/luismlorenzana/uma-farm/issues/423)).
+> This round sets each of the canon's four pillars for the Farm (`games/farm/index.md` in uma-canon, "Four pillars") against
+> **main as built today**, and this time against the golden campaign's whole road (uma-platform's
+> `packages/stand-in-story/src/campaign.ts`), chapter by chapter. **The stop is every pillar deep, built and the Farm's own**, and
+> nothing is left to a later slice for want of words or a chapter. Where this page and the canon differ, the canon wins.
 
 ## The short answer
 
 | Pillar | Its docs | What plays | The biggest gaps |
 |---|---|---|---|
-| **The fight** | **Deep:** the battle spec's HR1 to HR34, [the foes](foes.md) and [the night](night.md), with numbers, tests and the simulator's odds | The fight, her sheet, the coven women and their offers, the night with its run and camp, the well's square, six regions and growing | **Not yet built:** the deep is built and nothing opens it ([#423](https://github.com/luismlorenzana/uma-farm/issues/423)); a freed coven woman is nobody and never comes home ([#422](https://github.com/luismlorenzana/uma-farm/issues/422)); a chapter's lost thing and the Lost wait on slice 3 ([#421](https://github.com/luismlorenzana/uma-farm/issues/421)) |
-| **The bigger mode** | **Deep:** [the op](op.md) and [the contests](contests.md), each with its rules, numbers and odds held by tests | A city's op on two fronts with three teams, started on the city's readiness; the festival contests | A city's line runs after its party chat, where the canon has it after its team's Act I ([#420](https://github.com/luismlorenzana/uma-farm/issues/420)) |
-| **Bonds** | **Deep:** [bonds in the Farm](life.md#bonds-in-the-farm), one table of every way the Farm touches a bond, its numbers held to the code by `bonds.test.ts` | Life's whole road on the Farm's own Spark table, her project, the wedding and her room, a married woman at home and the guest room, the shift together, the garden menu, lantern night's evening | The Lost, a person brought home, built with a chapter's lost thing ([#421](https://github.com/luismlorenzana/uma-farm/issues/421)) |
-| **The place you run** | **Deep:** [running the city](city.md): standing, projects, the council, the house, upkeep, gathering, lantern night, the green belt and the radio, with numbers and year-long simulations | All of it, from a new save, and CI's playthrough runs the desk, the council, the dial, gathering, the market, a trade run and a shift by thumb | None of its own for M4; a freed woman's visit home on her city's day lands with [#422](https://github.com/luismlorenzana/uma-farm/issues/422) |
+| **The fight** | **Deep:** the battle spec's HR1 to HR34, [the foes](foes.md) and [the night](night.md), with numbers, tests and the simulator's odds | The fight, her sheet, the coven women and their offers, the night with its run and camp, the well's square, seven regions with the deep, a freed woman coming home, a chapter's lost thing, growing | **Not built through the golden road:** a pair's Act III, with its stronghold and its Herald, can't be played ([#432](https://github.com/luismlorenzana/uma-farm/issues/432)); nor can a city's two Queens ([#433](https://github.com/luismlorenzana/uma-farm/issues/433)) or the finale ([#434](https://github.com/luismlorenzana/uma-farm/issues/434)) |
+| **The bigger mode** | **Deep:** [the op](op.md) and [the contests](contests.md), each with its rules, numbers and odds held by tests | A city's op on two fronts with three teams, started on the city's readiness once its team has played Act I; the festival contests | A city's node, its two Queens, is in the rules and unreachable ([#433](https://github.com/luismlorenzana/uma-farm/issues/433)); the finale, the last fight with everybody ([#434](https://github.com/luismlorenzana/uma-farm/issues/434)) |
+| **Bonds** | **Deep:** [bonds in the Farm](life.md#bonds-in-the-farm), one table of every way the Farm touches a bond, its numbers held to the code by `bonds.test.ts` | Life's whole road on the Farm's own Spark table, her project, the wedding, her room and the guest room, the shift, the garden menu, lantern night, the Lost come home | The game's ending and its true ending, everybody who mattered, can't be reached ([#434](https://github.com/luismlorenzana/uma-farm/issues/434)) |
+| **The place you run** | **Deep:** [running the city](city.md), with numbers and year-long simulations | All of it, from a new save, and played by thumb on CI | None for M4 |
 
-**Ranked across the four,** the fight is the one not yet built through: the canon's Hollow → home and the deep are still waiting on
-words the golden stand-ins can carry. The bigger mode's gate comes first, since Act I's chapters bring the Lost home and a city's
-arc follows them; then a chapter's lost thing and the Lost, a freed woman coming home, and the deep last, under everything.
-Bonds and the place read deep, built and the Farm's own.
+**Ranked across the four,** the golden campaign's road stops at a city's base: Act II's reveal, Act III, Act IV and the ending
+are written on the stand-ins and nothing plays them. Each is a fight the fight and the bigger mode promise, and the ending is
+bonds' last word. They come in the road's own order. The place reads deep, built and the Farm's own.
 
 ## How it was checked
 
@@ -35,8 +34,10 @@ Bonds and the place read deep, built and the Farm's own.
 - **What was run:** the whole test suite, CI's phone playthrough (`apps/web/scripts/check-play.mjs`: the first fight, her page,
   the well's night, a mirror night, the road and a city's op, a festival contest, and the city run from the desk), the married week
   (`check-week.mjs`), and the design export (`pnpm design:export`), whose charts are below each pillar.
-- **What the specs still leave to "slice 3":** read in `docs/night.md`, `docs/foes.md` and the battle spec's "What's left". Each is
-  a packet below, built on the golden stand-ins.
+- **The golden road, chapter by chapter:** every chapter of the Farm's golden campaign (Acts 0 to 5), and whether a new save can
+  play it: the opening, the party chat, Act I and a city's arc can; `story/reveal`, a pair's `crossing`, `free` and `homecoming`, a
+  city's `node`, `story/finale`, `story/ending` and `story/true-ending` can't. Nothing in the code plays a `story/` chapter after
+  the first day, or any `pair/` chapter.
 
 ## The fight
 
@@ -48,23 +49,22 @@ home), `games/farm/power.md`, `games/farm/battle.md`, `games/farm/foes.md` and `
 | **A fight, her sheet, bonds in a fight, the coven women and their offers** | HR8 to HR30, [the foes](foes.md) | `packages/rules/battle`, `apps/web/src/battle` | Built and reachable |
 | **A night out:** streets, the lantern, fights you see coming, lamps, finds, camp with the farms' goods (two from a farm whose crew was given what it asked) | HR1 to HR7 | `night.ts`, `streets.ts`, `apps/web/src/night` | Built and reachable |
 | **The run and the well's square** | HR4, HR6 | `night.ts`, `encounters.ts` | Built and reachable |
-| **Six regions and growing:** the well's and the five cities' mirrors | HR4, HR24 | `regions.ts`, `sim/campaign.ts` | Built and reachable |
-| **The deep,** under them all | HR4, [the night](night.md#the-regions) | `regions.ts` (`DEEP`) | **Built but unreachable:** "the story opens it, in slice 3" ([#423](https://github.com/luismlorenzana/uma-farm/issues/423)) |
-| **A freed coven woman:** her name, Life hearing of her, her own change, her visit home | HR29's last link, [the foes](foes.md) | | **Not built:** "she's unnamed until the pack names her, and Life hears of nobody freed" ([#422](https://github.com/luismlorenzana/uma-farm/issues/422)) |
-| **A chapter's lost thing, and the Lost** | [The night](night.md#lost-things-and-the-lost) | | **Not built:** left to slice 3's chapters ([#421](https://github.com/luismlorenzana/uma-farm/issues/421)) |
+| **Seven regions and growing:** the well's, the five cities' mirrors, and the deep | HR4, HR24 | `regions.ts`, `sim/campaign.ts` | Built and reachable |
+| **The deep,** under them all, once every city's mirror is clear, a Queen in its heart | [The night](night.md#the-deep) | `regions.ts` (`deepOpen`) | Built and reachable ([#423](https://github.com/luismlorenzana/uma-farm/issues/423)) |
+| **A freed coven woman:** Life hears of her, the city's glad, she visits home on her city's day | HR29's last link, [the foes](foes.md) | `night.ts` (`holderFreed`), `days/projects.ts` | Built and reachable ([#422](https://github.com/luismlorenzana/uma-farm/issues/422)); her name is the story's |
+| **A chapter's lost thing, and the Lost** | [The night](night.md#lost-things-and-the-lost) | `module.ts` (`brought`), `days/projects.ts` | Built and reachable ([#421](https://github.com/luismlorenzana/uma-farm/issues/421)) |
 | **HR29's city side:** a lamp mended, a gate reopened, a cleared street coloured, lantern night's lights | HR29, [running the city](city.md) | `night.ts`, `world/city.ts` | Built and reachable |
+| **The golden road's later fights:** a pair's crossing and its stronghold freed (Act III), a city's two Queens (Act IV), the finale | The battle spec's III and IV | `meetingsOf` splits them | **Unreachable:** nothing plays a `pair/` chapter, a city's `node` or the `story/finale` ([#432](https://github.com/luismlorenzana/uma-farm/issues/432), [#433](https://github.com/luismlorenzana/uma-farm/issues/433), [#434](https://github.com/luismlorenzana/uma-farm/issues/434)) |
 
 **The charts:** her part's body and costs, how often a five wins at the well by how it plays (a careful player wins every
 fight, only striking never does), the lantern's rank across a campaign, and what a rank gap does.
 
 **The gaps, ranked:**
 
-1. **The deep opens.** The last region, under all the mirrors, is built and tested and no night ever reaches it
-   ([#423](https://github.com/luismlorenzana/uma-farm/issues/423)).
-2. **A freed coven woman comes home.** Freeing one is the Farm's whole promise, and today she's a coven and a rank, Life hears of
-   nobody, and her city never sees her ([#422](https://github.com/luismlorenzana/uma-farm/issues/422)).
-3. **A chapter's lost thing, and the Lost.** The canon's Hollow → home stops at a night's finds
-   ([#421](https://github.com/luismlorenzana/uma-farm/issues/421)).
+1. **A pair's Act III.** Two teams who don't get on, a stronghold freed with its Lieutenants and its Herald, and ten of them
+   home: written on the stand-ins, and nothing plays it ([#432](https://github.com/luismlorenzana/uma-farm/issues/432)).
+2. **A city's two Queens,** in the rules and out of reach ([#433](https://github.com/luismlorenzana/uma-farm/issues/433)).
+3. **The finale,** the last fight with everybody, in the deep ([#434](https://github.com/luismlorenzana/uma-farm/issues/434)).
 
 ## The bigger mode
 
@@ -76,7 +76,8 @@ contests; "Three parts": a city's arc opens after its teams' Act I), `games/farm
 | **The op,** two fronts, three teams on the second, both fronts' bonds lit | [The op](op.md) | `op.ts`, `StoryBattle.tsx` | Built and reachable, played by CI's playthrough |
 | **The city's readiness before an op** | [Running the city](city.md#upkeep-power-lantern-fuel-and-the-budget) | `world/upkeep.ts` (`readiness`) | Built and reachable |
 | **The festival contests** | [The contests](contests.md) | `packages/rules/contest`, `Contest.tsx` | Built and reachable, played by CI's playthrough |
-| **When a city's arc opens** | [The night](night.md#the-road) | `road/arc.ts` (`lineRuns`) | **Not as the canon has it:** after the party chat, with Act I's gate skipped "until slice 3" ([#420](https://github.com/luismlorenzana/uma-farm/issues/420)) |
+| **A city's node and the finale:** its two Queens, then the last fight with everybody | The battle spec's IV | `meetingsOf` | **Unreachable** ([#433](https://github.com/luismlorenzana/uma-farm/issues/433), [#434](https://github.com/luismlorenzana/uma-farm/issues/434)) |
+| **When a city's arc opens:** after its team's Act I, played from the book | [The night](night.md#the-road) | `road/arc.ts` (`actOneDone`) | Built and reachable ([#420](https://github.com/luismlorenzana/uma-farm/issues/420)), played by CI's playthrough |
 
 **The charts:** how often a contest is won by how you seat it (by part alone 38%, planning 65%, planning with the city cheering
 once 70% and twice 90%); how often a careful player frees an op by the city's readiness (70% with no store kept up, 75% with
@@ -84,8 +85,8 @@ one or two, 83% with all three).
 
 **The gaps, ranked:**
 
-1. **A city's line runs after its team's Act I,** as the canon has it, on the golden campaign's Act I
-   ([#420](https://github.com/luismlorenzana/uma-farm/issues/420)).
+1. **A city's node,** its two Queens, after the pair's homecoming ([#433](https://github.com/luismlorenzana/uma-farm/issues/433)).
+2. **The finale,** with everybody ([#434](https://github.com/luismlorenzana/uma-farm/issues/434)).
 
 ## Bonds
 
@@ -99,15 +100,15 @@ is everything the Farm adds, on one page.
 | **The Farm's own Spark pace, a night's spend, perks in a fight** | [Bonds in the Farm](life.md#bonds-in-the-farm) | `world/spark.ts`, `numbers.ts` | Built and reachable; `bonds.test.ts` holds the page to the code |
 | **Her project, the wedding, her room, at home on her side of the day, the guest room** | [Running the city](city.md#your-house) | `world/city.ts`, `days/projects.ts`, `Pages.tsx`, `Town.tsx` | Built and reachable ([#369](https://github.com/luismlorenzana/uma-farm/issues/369), [#376](https://github.com/luismlorenzana/uma-farm/issues/376), [#392](https://github.com/luismlorenzana/uma-farm/issues/392)) |
 | **The shift together, the garden menu, lantern night's evening** | [Running the city](city.md#gathering) | `days/projects.ts` | Built and reachable ([#367](https://github.com/luismlorenzana/uma-farm/issues/367), [#407](https://github.com/luismlorenzana/uma-farm/issues/407)) |
-| **The Lost:** a person the Hollow took, brought home | [The night](night.md#lost-things-and-the-lost) | | **Not built** ([#421](https://github.com/luismlorenzana/uma-farm/issues/421)) |
+| **The Lost:** a person the Hollow took, brought home | [Bonds in the Farm](life.md#bonds-in-the-farm) | `days/projects.ts` (`lostHome`) | Built and reachable ([#421](https://github.com/luismlorenzana/uma-farm/issues/421)) |
+| **The game's ending and its true ending** | | | **Unreachable:** nothing plays `story/ending` or `story/true-ending` ([#434](https://github.com/luismlorenzana/uma-farm/issues/434)) |
 
 **The charts:** what a night spends of her Spark, and what time together fills it by on the Farm's own table beside Life's
 shared one, which the export hands uma-platform for Life's charts.
 
 **The gaps, ranked:**
 
-1. **The Lost,** built with a chapter's lost thing in the fight's third gap
-   ([#421](https://github.com/luismlorenzana/uma-farm/issues/421)).
+1. **The ending and the true ending,** everybody who mattered, with the finale ([#434](https://github.com/luismlorenzana/uma-farm/issues/434)).
 
 ## The place you run
 
@@ -130,8 +131,8 @@ asks); the projects a season at the desk opens with the council voting (about ei
 
 **The gaps, ranked:**
 
-1. **None of its own for M4.** A freed woman's visit home on her city's day reaches the city with
-   [#422](https://github.com/luismlorenzana/uma-farm/issues/422).
+1. **None for M4.** A freed woman's visit home on her city's day and the Lost's week on the market's sign are built
+   ([#421](https://github.com/luismlorenzana/uma-farm/issues/421), [#422](https://github.com/luismlorenzana/uma-farm/issues/422)).
 
 ## Does any pillar play like another game's?
 
@@ -144,15 +145,23 @@ asks); the projects a season at the desk opens with the council voting (about ei
 
 ## The packets, in order
 
-Round 3, in M4, labelled `slice:pillars`, each with its own `**Pillar:**` line. Each writes its rules and numbers into its page in
-the same pull request as its code, with its tests, on the golden stand-ins.
+Round 4, in M4, labelled `slice:pillars`, each with its own `**Pillar:**` line, in the golden road's own order. Each writes its
+rules into its page in the same pull request as its code, with its tests, on the golden stand-ins.
 
 | Order | Packet | Pillar | Size | Needs |
 |---|---|---|---|---|
-| 1 | [#420](https://github.com/luismlorenzana/uma-farm/issues/420): a city's line runs after its team's Act I | The bigger mode | M | |
-| 2 | [#421](https://github.com/luismlorenzana/uma-farm/issues/421): a chapter's lost thing, and the Lost | The fight, bonds | M | |
-| 3 | [#422](https://github.com/luismlorenzana/uma-farm/issues/422): a freed coven woman comes home | The fight, the place you run | M | |
-| 4 | [#423](https://github.com/luismlorenzana/uma-farm/issues/423): the deep opens | The fight | L | |
+| 1 | [#432](https://github.com/luismlorenzana/uma-farm/issues/432): the reveal, and a pair's Act III | The fight | L | |
+| 2 | [#433](https://github.com/luismlorenzana/uma-farm/issues/433): a city's node, its two Queens | The bigger mode, the fight | M | #432 |
+| 3 | [#434](https://github.com/luismlorenzana/uma-farm/issues/434): the finale, and the ending | The fight, bonds | M | #433 |
+
+Round 3, all merged:
+
+| Packet | Pillar |
+|---|---|
+| [#420](https://github.com/luismlorenzana/uma-farm/issues/420): a city's line runs after its team's Act I | The bigger mode |
+| [#421](https://github.com/luismlorenzana/uma-farm/issues/421): a chapter's lost thing, and the Lost | The fight, bonds |
+| [#422](https://github.com/luismlorenzana/uma-farm/issues/422): a freed coven woman comes home | The fight, the place you run |
+| [#423](https://github.com/luismlorenzana/uma-farm/issues/423): the deep opens | The fight |
 
 Rounds 1 and 2, all merged:
 
@@ -181,6 +190,6 @@ Rounds 1 and 2, all merged:
 
 | What | Where |
 |---|---|
-| **The words of the story:** Act I's chapters, a coven woman's name, a freed woman's visit, the deep's holder, the game's last chapter | The story lane; each packet plays the golden stand-ins and opens a `lane:story` issue naming the kind of piece |
+| **The words of the story:** every chapter's words, a coven woman's name ([#429](https://github.com/luismlorenzana/uma-farm/issues/429)), the Lost ([#427](https://github.com/luismlorenzana/uma-farm/issues/427)) | The story lane; each packet plays the golden stand-ins and opens a `lane:story` issue (no milestone) naming the kind of piece |
 | **The foes' pictures** | The art lane ([uma-art-authoring#69](https://github.com/luismlorenzana/uma-art-authoring/issues/69)) |
 | **Words only the story can write in the city:** a project's name ([#380](https://github.com/luismlorenzana/uma-farm/issues/380)), the radio host's lines ([#413](https://github.com/luismlorenzana/uma-farm/issues/413)) | `lane:story` issues, naming the kind of piece |
