@@ -84,7 +84,8 @@ export type RpgCommand =
   | { type: 'rpg/petal'; who: string; petals: Petals }
   /** Chooses which panes go in the lantern, and melts two into a third. Both at home. */
   | { type: 'rpg/hold'; panes: Pane[] }
-  | { type: 'rpg/melt'; of: readonly [Pane, Pane]; cut: 'wide' | 'ward' | 'deep' }
+  /** At the Lantern House: two panes melted into a third. `at` is where you're standing, one of the house's own rooms. */
+  | { type: 'rpg/melt'; of: readonly [Pane, Pane]; cut: 'wide' | 'ward' | 'deep'; at: string }
   /** What goes in her charm. A keepsake somebody else has moves over. */
   | { type: 'rpg/charm'; who: string; keepsakes: Keepsake[] }
   /** Something for a charm, found below or made in the city. */
@@ -126,6 +127,8 @@ export const petalsOpen = (state: RpgState, who: string): number => Math.min(PET
 /** Her petals as they are: the side you turned up, or the first. */
 export const petalsUp = (state: RpgState, who: string): Petals => Array.from({ length: petalsOpen(state, who) }, (_, i) => state.petals?.[who]?.[i] ?? 0)
 export const charmHolds = (state: RpgState): number => (rankOf(state) >= N.rank.charm ? N.charm.more : N.charm.few)
+/** The Lantern House: your own house's rooms, the canon's (docs/rpg/definition.md, HR18). Glass is melted here. */
+export const LANTERN_HOUSE = ['house', 'cafe', 'upstairs', 'yard'] as const
 /** The keepsake you'd find or make next: the first you haven't got, in the battle spec's order (HR26). */
 export const nextKeepsake = (state: RpgState): Keepsake | undefined => KEEPSAKES.find(one => !state.keepsakes?.includes(one))
 /** She, as she goes down tonight: her sheet, and everything you two have made of her. */
@@ -234,7 +237,12 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       if (new Set(command.panes).size !== command.panes.length || command.panes.some(pane => !state.glass.includes(pane))) return refuse('You haven\'t got that glass.')
       if (command.panes.length > holds(rankOf(state))) return refuse('Your lantern doesn\'t hold that many yet.')
       return { ...state, held: command.panes }
-    case 'rpg/melt': { home(); const glass = melt(state.glass, command.of, command.cut); return { ...state, glass, ...(state.held && { held: state.held.filter(pane => glass.includes(pane)) }) } }
+    case 'rpg/melt': {
+      home()
+      if (!(LANTERN_HOUSE as readonly string[]).includes(command.at)) return refuse('Glass is melted at the Lantern House.')
+      const glass = melt(state.glass, command.of, command.cut)
+      return { ...state, glass, ...(state.held && { held: state.held.filter(pane => glass.includes(pane)) }) }
+    }
     case 'rpg/keepsake':
       if (!KEEPSAKES.includes(command.id) || state.keepsakes?.includes(command.id)) return refuse('You have that one already.')
       return { ...state, keepsakes: [...(state.keepsakes ?? []), command.id] }
@@ -261,9 +269,10 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       const lantern = region === 'well' ? today?.lantern : undefined, lit = lantern !== undefined
       const boons = today?.boons, suppers = ((lit || (state.packed !== undefined && (!today || state.packed === today.day))) ? NIGHT.supper.carried + (boons?.suppers ?? 0) : 0) + (today?.menu ? GATHER.menu.suppers : 0) + (lit ? LANTERN_NIGHT.suppers : 0)
       // The place's own rank against your lantern's is what changes its fights (HR24).
-      const order = { ...command.order, ...(difficulty && { difficulty }), rank: command.order.rank ?? rankOf(state), depth: command.order.depth ?? REGIONS[region].rank, panes: command.order.panes ?? lanternPanes(state, command.order) }
-      // Whoever holds its heart tonight: the next of its city's coven women you haven't freed.
-      const holder = region === 'well' ? squareTonight(order.seed, rankOf(state), state.lastSquare) : holderOf(region, state.mirrors?.[region] ?? 0, command.op)
+      // Whoever holds its heart tonight: the next of its city's coven women you haven't freed. Until you've chosen your glass, it
+      // packs what answers her (HR18).
+      const holder = region === 'well' ? squareTonight(command.order.seed, rankOf(state), state.lastSquare) : holderOf(region, state.mirrors?.[region] ?? 0, command.op)
+      const order = { ...command.order, ...(difficulty && { difficulty }), rank: command.order.rank ?? rankOf(state), depth: command.order.depth ?? REGIONS[region].rank, panes: command.order.panes ?? lanternPanes(state, { heroes: command.order.heroes, meeting: holder ? [holder.coven] : [] }) }
       // Whoever holds its heart: if you noticed by day what her coven misses, her offer has the third answer.
       if (holder && today?.noticed?.includes(holder.coven)) order.noticed = true
       return { ...state, ...(today && { lastNight: today.day }), ...(region === 'well' && holder && { lastSquare: holder.coven }), night: beginNight(order, { ...(lit ? { mended: REGION.flatMap((street, i) => (street.lamp ? [i] : [])), light: lanternLight(lantern ?? 0) } : state.mended && !short?.power && { mended: state.mended }), suppers, ...(command.from !== undefined && { from: command.from }), ...((boons || short?.fuel) && { ways: boons?.ways ?? 0, boons: { ...(boons?.lampLight && { lampLight: boons.lampLight }), ...(short?.fuel ? { camps: 0, half: true } : boons && boons.camps > 1 ? { camps: boons.camps } : {}), ...(boons?.campLight && { campLight: boons.campLight }) } }) }, region, holder) }

@@ -4,8 +4,10 @@ import { describe, expect, it } from 'vitest'
 import { bond, FIVE, order } from '../sim/five'
 import { careful } from '../sim/players'
 import type { HeroSpec } from './battle'
-import { applyRpg, benchDays, chapterOf, lostOf, charmHolds, openBases, lanternPanes, petalsOpen, petalsUp, rankOf, readyFor, rpg, startRpg, toNext, type RpgCommand, type RpgState } from './module'
+import { applyRpg, benchDays, chapterOf, lostOf, charmHolds, openBases, lanternPanes, petalsOpen, petalsUp, LANTERN_HOUSE, rankOf, readyFor, rpg, startRpg, toNext, type RpgCommand, type RpgState } from './module'
 import { applyNight, campsOf } from './night'
+import { ELEMENTS, OPPOSITE } from './elements'
+import { holderOf, squareTonight } from './regions'
 import { NIGHT, NUMBERS, NUMBERS as N } from './numbers'
 import { cartsOn, goodsOn } from '../world/farms'
 import { boonsOf, LANTERN_NIGHT, lanternLight, levels, startCity, type City, type Kind } from '../world/city'
@@ -80,9 +82,22 @@ describe('glass, at home', () => {
     const chosen = applyRpg(have, { type: 'rpg/hold', panes: ['gale', 'dream'] }); expect(applyRpg(chosen, night).night!.panes).toEqual(['gale', 'dream'])
     expect(() => applyRpg(have, { type: 'rpg/hold', panes: ['flame', 'tide', 'dream', 'gale'] })).toThrow('hold that many'); expect(() => applyRpg(have, { type: 'rpg/hold', panes: ['steel'] })).toThrow('haven\'t got')
   })
-  it('is melted there, and nowhere else', () => {
-    const melted = applyRpg({ ...have, held: ['flame', 'gale'] }, { type: 'rpg/melt', of: ['flame', 'tide'], cut: 'ward' }); expect(melted).toMatchObject({ glass: ['dream', 'gale', 'flame-ward'], held: ['gale'] })
-    expect(() => applyRpg(applyRpg(have, night), { type: 'rpg/melt', of: ['flame', 'tide'], cut: 'ward' })).toThrow('at home')
+  it('is melted at the Lantern House, its own rooms, and nowhere else', () => {
+    for (const at of LANTERN_HOUSE) expect(applyRpg({ ...have, held: ['flame', 'gale'] }, { type: 'rpg/melt', of: ['flame', 'tide'], cut: 'ward', at })).toMatchObject({ glass: ['dream', 'gale', 'flame-ward'], held: ['gale'] })
+    for (const at of ['market', 'station', 'river']) expect(() => applyRpg(have, { type: 'rpg/melt', of: ['flame', 'tide'], cut: 'ward', at })).toThrow('Lantern House')
+    expect(() => applyRpg(applyRpg(have, night), { type: 'rpg/melt', of: ['flame', 'tide'], cut: 'ward', at: 'house' })).toThrow('at home')
+  })
+  it('packs itself for whoever holds the heart tonight, until you\'ve chosen', () => {
+    const covered = new Set(heroes.map(one => one.element))
+    // A night whose square is held by a coven none of the five answers, so its answer is worth packing.
+    const seed = Array.from({ length: 60 }, (_, n) => n + 1).find(n => !covered.has(OPPOSITE[squareTonight(n, 1).coven]))!, answer = OPPOSITE[squareTonight(seed, 1).coven]
+    const glass = [...ELEMENTS.filter(one => one !== answer), answer], down = applyRpg({ ...startRpg(), glass }, { ...night, order: { ...night.order, seed } } as RpgCommand).night!
+    expect(down.holder!.coven).toBe(squareTonight(seed, 1).coven); expect(down.panes).toHaveLength(3); expect(down.panes[0]).toBe(answer)
+    // A mirror's holder, the same way.
+    const mirror = holderOf('storm-steel', 0)!, theirs = OPPOSITE[mirror.coven]
+    const into = applyRpg({ ...startRpg(), glass: [...ELEMENTS.filter(one => one !== theirs), theirs] }, { ...night, region: 'storm-steel' } as RpgCommand).night!
+    if (!covered.has(theirs)) expect(into.panes[0]).toBe(theirs)
+    expect(applyRpg({ ...startRpg(), glass, held: ['gale'] }, { ...night, order: { ...night.order, seed } } as RpgCommand).night!.panes).toEqual(['gale'])
   })
 })
 

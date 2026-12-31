@@ -133,7 +133,11 @@ export function step(before: Fight, move: Move): Fight {
   switch (move.do) {
     case 'strike': {
       hero.breath = Math.min(hero.most.breath, hero.breath + N.strikeBreath + (has(hero, 'catch') ? N.petal.catch : 0))
-      return after(fight, hero, land(fight, hero, foe!, 1, 'strike', spend(fight, hero, 'tinted') ? colourNow(fight, hero) : null))
+      // A Strike has no colour of its own, so a pane shining on her isn't spent on it: it waits for her next skill (HR17).
+      const tinted = spend(fight, hero, 'tinted'), keep = !tinted && fight.turn === hero.id ? fight.tint : null
+      after(fight, hero, land(fight, hero, foe!, 1, 'strike', tinted ? colourNow(fight, hero) : null))
+      if (keep && !fight.over) { if (fight.turn === hero.id) fight.tint = keep; else fight.kept = { who: hero.id, pane: keep } }
+      return fight
     }
     case 'colour': case 'part': case 'second': case 'other': return skill(fight, hero, move.do, foe, friend, move.at)
     case 'duo':
@@ -387,6 +391,7 @@ function runOn(fight: Fight): void {
       hero.dazzled = false; hero.answers = 0; hero.guards = []
       if (hero.frozen) { hero.frozen = false; tick(hero); fight.events.push({ is: 'thaw', who: id }); continue }
       fight.turn = fight.marked = id; fight.chain = { count: 0, held: [id] }; fight.events.push({ is: 'turn', who: id })
+      if (fight.kept?.who === id) { fight.tint = fight.kept.pane; fight.kept = null }
       if (up.length === 1 && fight.heroes.length > 1) fill(fight, hero, 'alone')
       return
     }

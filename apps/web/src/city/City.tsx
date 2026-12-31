@@ -1,6 +1,6 @@
 // The city you walk: the place you're in, whoever's day has put her there, and what its doors open on. The address says which place, so
 // going back goes back through the door. Life decides who's where and what a visit is; this only takes you to her.
-import { HOME, isPlace, isQuarter, LINES, pageOf, PLACES, quarterOf, standing, type Page, type PlaceId, type Quarter } from '@farm/rules/world'
+import { HOME, isPage, isPlace, isQuarter, LINES, pageOf, PLACES, quarterOf, standing, type Page, type PlaceId, type Quarter } from '@farm/rules/world'
 import { bondOf, calendarOf, knowsHer, plainName, weatherOn, type LifeState } from '@luismlorenzana/uma-life'
 import { useGame, type RunningGame } from '@luismlorenzana/uma-engine/react'
 import { isDone, type StoryState } from '@luismlorenzana/uma-engine'
@@ -59,7 +59,8 @@ export default function City() {
 
 export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; move: (to: PlaceId) => void; visit: (id: string) => void; busy: boolean; find?: { label: string; follow: () => void } } }) {
   const { life, name, farm, line, her, people, path, go, settings, art, files } = it, said = path.split('/')[1] ?? '', at: PlaceId = walk?.here ?? (isPlace(said) ? said : HOME), by = useRef<string>(undefined)
-  const [open, setOpen] = useState<{ page: Page; door: string }>(), [stage, setStage] = useState<PlaceStage | null>(null), [why, setWhy] = useState<string>(), [partner, setPartner] = useState<string>()
+  // A page can be asked for by the address, as the well's "your glass" asks for the one beside the workbench.
+  const asked = path.split('/')[2], [open, setOpen] = useState<{ page: Page; door: string } | undefined>(() => (isPage(asked) ? { page: asked, door: asked } : undefined)), [stage, setStage] = useState<PlaceStage | null>(null), [why, setWhy] = useState<string>(), [partner, setPartner] = useState<string>()
   const knownTime = calendarOf('farm').parts[life.part]
   const weather = weatherOn({ game: 'farm', seed: life.seed }, life.day), dull = weather === 'rain' || weather === 'snow'
   const design = useMemo((): PlaceDesign => { const it: PlaceDesign = PLACES[at]; return dull && it.around ? { ...it, light: DULL } : it }, [at, dull])

@@ -6,6 +6,7 @@ import type { StoryState } from '@luismlorenzana/uma-engine'
 import { emphasis, Sheet } from '@luismlorenzana/uma-engine/react'
 import { useEffect, useState } from 'react'
 import { WORDS as BATTLE } from '../battle/words'
+import { GLASS } from '../battle/theme'
 import { lineRuns } from '../road/arc'
 import type { Interview as InterviewCommand, Room, Town } from '../days/projects'
 import { projectName } from '../days/Town'
@@ -24,6 +25,7 @@ export function PageSheet({ it, page, door, at, onClose }: { it: InTheCity; page
   if (page === 'pantry') return <Sheet title={WORDS.pantry.title} onClose={onClose}><ul className="cy-shelf">{QUARTERS.map((quarter) => { const more = second(quarter); return <li key={quarter}><b>{WORDS.goods[carts[quarter]]}{more && ` · ${WORDS.goods[more]}`}</b><small>{farm(quarter)}</small></li> })}</ul><p>{WORDS.pantry.note}</p></Sheet>
   if (page === 'trains') return <Platform it={it} door={door} onClose={onClose} />
   if (page === 'bench') return <Bench it={it} onClose={onClose} />
+  if (page === 'glass') return <Glass it={it} at={at} onClose={onClose} />
   if (page === 'rooms') return <Rooms it={it} onClose={onClose} />
   return <Sheet title={WORDS.desk.title} onClose={onClose}><p>{WORDS.desk.clear}</p></Sheet>
 }
@@ -45,6 +47,41 @@ function Rooms({ it, onClose }: { it: InTheCity; onClose: () => void }) {
       </li>
     })}</ul>}
     <button type="button" className="ue-button" data-main onClick={onClose}>{WORDS.rooms.done}</button>
+  </Sheet>
+}
+
+/** A pane by its colour and its cut, as the fight says it. */
+const paneName = (pane: rpg.Pane) => [BATTLE.cut[rpg.cutOf(pane)], GLASS[rpg.elementOf(pane)].name].filter(Boolean).join(' ')
+/** Your lantern's glass, beside the workbench (docs/rpg/definition.md, HR18): the panes you'll carry down, up to what the lantern holds,
+ * and two melted into a third, at the Lantern House. */
+export function Glass({ it, at, onClose }: { it: InTheCity; at: PlaceId; onClose: () => void }) {
+  const { state, send } = it, mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg(), most = rpg.holds(rpg.rankOf(mine)), W = WORDS.glass
+  const [picked, setPicked] = useState<rpg.Pane[]>(mine.held ?? []), [melting, setMelting] = useState<rpg.Pane[]>([]), [cut, setCut] = useState<'wide' | 'ward' | 'deep'>('wide'), [said, setSaid] = useState<string>()
+  const pick = (pane: rpg.Pane) => setPicked(picked.includes(pane) ? picked.filter((one) => one !== pane) : picked.length < most ? [...picked, pane] : picked)
+  const keep = () => { const command: rpg.RpgCommand = { type: 'rpg/hold', panes: picked }, reply = send(command); setSaid(reply.ok ? W.chosen(picked.map(paneName).join(', ')) : reply.reason) }
+  const meltable = mine.glass.filter((pane) => rpg.cutOf(pane) !== 'hers')
+  const toMelt = (pane: rpg.Pane) => setMelting(melting.includes(pane) ? melting.filter((one) => one !== pane) : [...melting, pane].slice(-2))
+  const melt = () => {
+    const [first, second] = melting
+    if (!first || !second) return
+    const command: rpg.RpgCommand = { type: 'rpg/melt', of: [first, second], cut, at }, reply = send(command)
+    setSaid(reply.ok ? W.melted(paneName(rpg.paneOf(rpg.elementOf(first), cut))) : reply.reason); if (reply.ok) { setMelting([]); setPicked(picked.filter((one) => one !== first && one !== second)) }
+  }
+  return <Sheet title={W.title} onClose={onClose}>
+    {!mine.glass.length ? <p>{W.none}</p> : <>
+      <p>{mine.held ? W.chosen(rpg.lanternPanes(mine).map(paneName).join(', ')) : W.itself}</p>
+      <fieldset className="cy-glass"><legend>{W.carry(most)}</legend>{mine.glass.map((pane) => <button key={pane} type="button" className="ue-button" data-pane={pane} aria-pressed={picked.includes(pane)} disabled={!picked.includes(pane) && picked.length >= most} onClick={() => pick(pane)}>
+        <i style={{ color: GLASS[rpg.elementOf(pane)].hue }} aria-hidden>◆</i> {paneName(pane)}{rpg.cutOf(pane) === 'hers' && <small>{W.mine}</small>}</button>)}</fieldset>
+      <button type="button" className="ue-button" data-do="hold" disabled={!picked.length} onClick={keep}>{W.keep}</button>
+      {meltable.length >= 2 && <fieldset className="cy-glass"><legend>{W.melt}</legend><p>{W.meltNote}</p>
+        {meltable.map((pane) => <button key={pane} type="button" className="ue-button" data-melt={pane} aria-pressed={melting.includes(pane)} onClick={() => toMelt(pane)}>
+          {paneName(pane)}{melting[0] === pane ? <small>{W.first}</small> : melting[1] === pane ? <small>{W.second}</small> : null}</button>)}
+        <div className="cy-cuts">{(['wide', 'ward', 'deep'] as const).map((one) => <button key={one} type="button" className="ue-button" data-cut={one} aria-pressed={cut === one} onClick={() => setCut(one)}>{W.cut[one]}</button>)}</div>
+        <button type="button" className="ue-button" data-do="melt" disabled={melting.length < 2} onClick={melt}>{W.go}</button>
+      </fieldset>}
+    </>}
+    {said && <p role="status">{said}</p>}
+    <button type="button" className="ue-button" data-main onClick={onClose}>{W.done}</button>
   </Sheet>
 }
 

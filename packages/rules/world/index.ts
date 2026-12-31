@@ -22,7 +22,8 @@ export const isQuarter = (id: string): id is Quarter => (QUARTERS as readonly st
 
 /** Some doors open a page and not a place: the tram's map, the radio, your desk, the pantry, a farm's cart, a train, the well, your
  * workbench, and the rooms upstairs (docs/city.md, "Your house"). */
-export const PAGES = ['map', 'radio', 'desk', 'pantry', 'farm', 'trains', 'well', 'bench', 'rooms'] as const
+export const PAGES = ['map', 'radio', 'desk', 'pantry', 'farm', 'trains', 'well', 'bench', 'glass', 'rooms'] as const
+export const isPage = (id: string | undefined): id is Page => (PAGES as readonly (string | undefined)[]).includes(id)
 export type Page = (typeof PAGES)[number]
 export const pageOf = (door: PlaceDoor): Page | undefined => PAGES.find((page) => page === door.to.place)
 

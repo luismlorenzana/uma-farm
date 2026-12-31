@@ -127,6 +127,14 @@ const growing = (runs: number): Table => {
   return Object.fromEntries(Object.entries(GROWING).map(([row, rank]) => { const nights = all.map(one => one.reached[rank]).filter((night): night is number => night !== undefined); return [row, [rank, nights.length === all.length ? mean(nights) : null]] }))
 }
 
-export const TABLES = { first, five, evenings, talking, night, hers, teams, covens, beside, regions, campaign: campaignTable, growing } satisfies Record<string, (runs: number) => Table>
+/** What glass does for good play (HR18): how often a fight reaches a Full Bloom, played by somebody careful, with its glass and
+ * without. A Full Bloom needs every foe knocked down at once, so a fight with a colour none of the five has needs a pane for it: the
+ * sim's five can't answer two of the streets by themselves. */
+function glass(runs: number): Table {
+  const bloom = (encounters: readonly string[], glass: boolean) => pct(mean(encounters.map(id => rate(careful({ glass }), id, runs).blooms)))
+  const row = (encounters: readonly string[]) => [bloom(encounters, true), bloom(encounters, false)]
+  return { 'The five\'s first fight': row(['five']), 'A street the five can\'t answer by themselves': row(['glass', 'hunt']), 'A street the five can answer': row(['chain', 'quick']) }
+}
+export const TABLES = { first, five, evenings, talking, night, hers, teams, covens, beside, regions, campaign: campaignTable, growing, glass } satisfies Record<string, (runs: number) => Table>
 /** How many times the page says each was tried. */
-export const RUNS: Record<keyof typeof TABLES, number> = { first: 2000, five: 400, evenings: 250, talking: 150, night: 150, hers: 20, teams: 40, covens: 20, beside: 10, regions: 100, campaign: 6, growing: 6 }
+export const RUNS: Record<keyof typeof TABLES, number> = { first: 2000, five: 400, evenings: 250, talking: 150, night: 150, hers: 20, teams: 40, covens: 20, beside: 10, regions: 100, campaign: 6, growing: 6, glass: 100 }

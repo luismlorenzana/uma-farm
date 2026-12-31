@@ -184,6 +184,8 @@ export interface Fight {
   panes: Pane[]
   /** The pane shining on whoever's turn it is, the wide one shining on everybody this round, and the ward that's up. */
   tint: Pane | null
+  /** A pane she shone and then only struck with: a Strike has no colour for it, so it waits for her next skill (HR17). */
+  kept?: { who: string; pane: Pane } | null
   wash: Element | null
   ward: Element | null
   /** By a Shade woman's pane: nobody can find the lantern until the round ends. */

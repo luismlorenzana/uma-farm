@@ -6,7 +6,10 @@ export const WORDS = {
   places: { house: 'Home', cafe: 'The café', upstairs: 'Upstairs', yard: 'The yard', station: 'The station', radio: 'The radio' } as Readonly<Record<string, string>>,
   line: (n: number) => `Platform ${n}`,
   /** What a door that opens a page says. */
-  doors: { map: 'The tram', radio: 'The radio', desk: 'Your desk', pantry: 'The pantry', well: 'The well', bench: 'Your workbench', rooms: 'The rooms' },
+  doors: { map: 'The tram', radio: 'The radio', desk: 'Your desk', pantry: 'The pantry', well: 'The well', bench: 'Your workbench', glass: 'Your glass', rooms: 'The rooms' },
+  /** The lantern's glass at home (docs/rpg/definition.md, HR18): what you'll carry down, and two melted into a third. */
+  glass: { title: 'Your glass', none: 'No glass yet. You’ll find some in the streets, and win some.', carry: (n: number) => `Carry up to ${n}`, chosen: (names: string) => `Carrying ${names}`, itself: 'Until you choose, the lantern fills itself with whatever answers whoever’s waiting tonight.', keep: 'Carry these', mine: 'Hers to you: it can’t be melted',
+    melt: 'Melt two into a third', meltNote: 'It keeps the first one’s colour, cut the way you choose. Both are used up.', first: 'First', second: 'Second', cut: { wide: 'Wide', ward: 'Ward', deep: 'Deep' }, go: 'Melt them', melted: (name: string) => `Melted: ${name}`, done: 'Close' },
   bench: { title: 'Your workbench', make: 'Make it', made: 'Made. It’s ready for somebody’s charm.', wait: (days: number) => `The next one in ${days} ${days === 1 ? 'day' : 'days'}.`, all: 'You’ve made or found all twelve.', next: 'Next on the bench', done: 'Back to the house' },
   whole: 'The whole city', later: 'Another time of day', nobody: 'Nobody you know, just now', more: (n: number) => `and ${n} more`,
   brings: (good: string, farm: string) => `${good}, from ${farm}`,
