@@ -69,6 +69,7 @@
 .fm-events button { min-height: 44px; text-align: start; }
 .fm-five { list-style: none; margin: 0; padding: 0; display: grid; gap: .3em; align-content: start; }
 .fm-score { white-space: nowrap; }
+.fm-crowd { grid-column: 1 / -1; font-style: italic; opacity: .8; }
 
 /* The city's upkeep on the desk (docs/city.md, "Upkeep"): three stores and the budget's dial. */
 .fm-upkeep { display: grid; gap: .4em; border-top: 1px solid var(--ue-line); padding-top: .5em; }

@@ -261,7 +261,7 @@ The city asks for three things to keep running, and each one has a use by day an
 |---|---|---|---|
 | **Power,** the grid | 20 · 40 | Short, a district goes dark in the afternoon: its visits close until it's lit again | Short, the lamps you mended by day don't light as you come in, and you can't ride to one |
 | **Lamp fuel** | 12 · 24 | Short, there's no fire at the night's lamps for camp, the moment with one of them | Short, a lamp gives half its Light |
-| **The budget** | 30 · 90 | Short, the festival is smaller: the contest has no city's cheer | Short, the café can't pack supper |
+| **The budget** | 30 · 90 | Short, the festival is smaller: the contest has no city's cheer, on its screen and in the save alike (`cityCheer` in `packages/rules/contest`) | Short, the café can't pack supper |
 
 **The budget's dial** settles all three on Life's new day, set once and changed whenever you like on the desk. It never spends a
 visit or a part of the day, and nothing moves while the game is closed:
@@ -349,7 +349,7 @@ you carry the lantern while the city thinks it's ceremony. It's the one night th
 
 | | The rule |
 |---|---|
-| **When** | The winter festival's day, as Life's calendar has it. It has no contest ([the contests](contests.md)) |
+| **When** | The winter festival's day, as Life's calendar has it: the year's own winter festival, by its id (`lanternFestival` in `apps/web/src/days/projects.ts`), never a smaller day the save keeps in winter. It has no contest ([the contests](contests.md)) |
 | **The lowering** | That evening, after dusk, at the courtyard well: *Lower a light.* Once, and it costs no visit and no part of the day. Whoever you spent the festival with lowers one beside you; with nobody, yours goes down alone |
 | **The city's lights in the Hollow** | That night, from the courtyard well, once your light's lowered: every street lamp of the home crossing starts lit, as a lamp mended by day does (the grid has no say: these are the city's own lights), and the lantern starts with 10 more Light for each light lowered beside yours, 30 at most |
 | **Supper on the city** | The city eats before and after: supper goes down with you that night whether or not you packed it and whatever the budget, and one supper more |

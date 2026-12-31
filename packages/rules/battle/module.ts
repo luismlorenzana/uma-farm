@@ -20,7 +20,7 @@ import { LOST, type Lost } from './streets'
 /** A lost thing you brought home, who carried it, and the day it came up (docs/night.md, "Lost things, and the Lost"). */
 export interface Carrying { id: Lost; by: string; day: number }
 /** What the rules need to know about the day above, from Life: which day it is, and the save's seed for the carts. */
-export interface Today { day: number; seed: number; /** What the city's finished projects give (docs/city.md). */ boons?: Boons; /** Which of the city's stores are short (docs/city.md, "Upkeep"). */ short?: Shortfall; /** Today's festival contest was won (docs/contests.md). */ contestWon?: boolean; /** You ate from the garden menu with her today (docs/city.md, "Gathering"). */ menu?: boolean; /** Lantern night, once your light's lowered: how many lowered beside you (docs/city.md, "Lantern night"). */ lantern?: number; /** The farms whose carts bring two this season (docs/city.md, "The green belt's agreements"). */ given?: readonly Quarter[]; /** The covens you noticed by day. */ noticed?: readonly Element[] }
+export interface Today { day: number; seed: number; /** What the city's finished projects give (docs/city.md). */ boons?: Boons; /** Which of the city's stores are short (docs/city.md, "Upkeep"). */ short?: Shortfall; /** You ate from the garden menu with her today (docs/city.md, "Gathering"). */ menu?: boolean; /** Lantern night, once your light's lowered: how many lowered beside you (docs/city.md, "Lantern night"). */ lantern?: number; /** The farms whose carts bring two this season (docs/city.md, "The green belt's agreements"). */ given?: readonly Quarter[]; /** The covens you noticed by day. */ noticed?: readonly Element[] }
 /** Days between keepsakes at your bench: a week, less what the city's workshops give (docs/city.md, "Bench"). */
 export const benchDays = (today?: Pick<Today, 'boons'>): number => N.make - (today?.boons?.bench ?? 0)
 
@@ -66,7 +66,8 @@ export interface RpgState {
   /** The day the café last packed supper, and the day you last made a keepsake at your workbench. */
   packed?: number
   madeOn?: number
-  /** The days a festival contest's prize was given: the next keepsake, made at once (docs/contests.md). */
+  /** The days a festival contest's prize was made: the next keepsake, at once, with the win (docs/contests.md). With all twelve the
+   * prize is the ribbon and the glory, and no day is kept. */
   prizes?: number[]
   /** How hard, and whether easy fights rush themselves. Chosen before you go down, or at a lamp. */
   setting?: { difficulty?: Difficulty; rush?: boolean }
@@ -107,8 +108,6 @@ export type RpgCommand =
   | { type: 'rpg/pack' }
   /** By day, at your workbench: the next keepsake you haven't got, once a week. */
   | { type: 'rpg/make' }
-  /** A won contest's prize: the next keepsake, with no week's wait. Once a festival day. */
-  | { type: 'rpg/prize' }
   | NightCommand
 
 export const startRpg = (): RpgState => ({ won: {}, glass: [] })
@@ -131,6 +130,18 @@ export const charmHolds = (state: RpgState): number => (rankOf(state) >= N.rank.
 export const LANTERN_HOUSE = ['house', 'cafe', 'upstairs', 'yard'] as const
 /** The keepsake you'd find or make next: the first you haven't got, in the battle spec's order (HR26). */
 export const nextKeepsake = (state: RpgState): Keepsake | undefined => KEEPSAKES.find(one => !state.keepsakes?.includes(one))
+/** A won contest's prize (docs/contests.md, "Winning and losing"): the next keepsake you haven't got, made at once with the win, with
+ * no week's wait. Once a festival day. */
+export function prized(state: RpgState, day: number): RpgState {
+  const made = !state.prizes?.includes(day) && nextKeepsake(state)
+  return made ? { ...state, keepsakes: [...(state.keepsakes ?? []), made], prizes: [...(state.prizes ?? []), day] } : state
+}
+declare module '@luismlorenzana/uma-engine' {
+  interface GameEvents {
+    /** A festival's contest was won today (docs/contests.md): the rpg module makes its prize in the same command. */
+    'farm/prize': { day: number }
+  }
+}
 /** She, as she goes down tonight: her sheet, and everything you two have made of her. */
 export const readyFor = (state: RpgState, who: string, sheet: HeroineSheet): HeroSpec => fighterOf(who, sheet, { petals: petalsUp(state, who), keepsakes: state.charms?.[who] ?? [] })
 
@@ -292,14 +303,6 @@ export function playRpg(state: RpgState, command: RpgCommand, today?: Today): Rp
       if (state.packed !== undefined && (!today || state.packed === today.day)) return refuse('Supper\'s packed already.')
       if (today?.short?.budget && today.lantern === undefined) return refuse('The budget\'s run dry: the café can\'t pack supper today.')
       return { ...state, packed: today?.day ?? 0 }
-    case 'rpg/prize': {
-      home()
-      if (!today?.contestWon) return refuse('There\'s no prize today.')
-      if (state.prizes?.includes(today.day)) return refuse('You\'ve had today\'s prize.')
-      const made = nextKeepsake(state)
-      if (!made) return refuse('You\'ve all twelve already.')
-      return { ...state, keepsakes: [...(state.keepsakes ?? []), made], prizes: [...(state.prizes ?? []), today.day] }
-    }
     case 'rpg/make': {
       home()
       if (today && state.madeOn !== undefined && today.day - state.madeOn < benchDays(today)) return refuse('Your bench needs a week between them.')
@@ -364,7 +367,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
   start: startRpg,
   apply(state, command, world) {
     const life = world.read<Partial<Today> & { city?: City; contests?: Record<number, { won: boolean }>; menu?: number; lantern?: { day: number; with: string[]; lowered?: number } }>('life'), bases = openBases(world.read<{ jobs?: Record<string, string[]> }>('road')?.jobs)
-    const today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...((life.city || bases.length) && { boons: boonsOf(levels(life.city, baseEffects(bases))) }), ...(life.contests?.[life.day]?.won && { contestWon: true }), ...(life.menu === life.day && { menu: true }), ...(life.lantern?.lowered === life.day && { lantern: life.lantern.with.length }), ...(givenOn(life.city, life.day).length && { given: givenOn(life.city, life.day) }), noticed: noticedOf(world), short: shortfallOf(world.read<StoresView>('stores')) } : undefined
+    const today = life && typeof life.day === 'number' && typeof life.seed === 'number' ? { day: life.day, seed: life.seed, ...((life.city || bases.length) && { boons: boonsOf(levels(life.city, baseEffects(bases))) }), ...(life.menu === life.day && { menu: true }), ...(life.lantern?.lowered === life.day && { lantern: life.lantern.with.length }), ...(givenOn(life.city, life.day).length && { given: givenOn(life.city, life.day) }), noticed: noticedOf(world), short: shortfallOf(world.read<StoresView>('stores')) } : undefined
     const next = playRpg(state, known(command, world), today), report = told(state, command), events: GameEvent[] = report ? [{ type: 'battle/done', report }] : []
     // What the Hollow gives back, burning bright: a lost thing returned brings the city lamp fuel (docs/city.md, "Gathering").
     if (command.type === 'rpg/return') events.push({ type: 'farm/stores', add: { fuel: GATHER.back.fuel } })
@@ -373,6 +376,7 @@ export const rpg: Module<RpgState, RpgCommand> = {
   /** Her own story opens two of her petals: when she's your Friend, and when she trusts you. Only her trust scene makes her
    * Trusted, in every game (uma-canon `pages/bonds.md`), so a `tier/trusted` anywhere else opens nothing, as Life gives nothing. */
   hear(state, event) {
+    if (event.type === 'farm/prize') return prized(state, event.day)
     if (event.type !== 'story/done' || !event.heroine || event.again) return state
     const trust = event.scene === `heroine/${event.heroine}/trusted`
     const opens = event.earned.filter(one => N.petals.tiers.some(tier => one === `tier/${tier}`) && (one !== 'tier/trusted' || trust)).length
