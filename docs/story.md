@@ -60,9 +60,21 @@ the supplied digest at the first fight. Keep the three verified digests and the 
 
 ## The two sides of the shared record
 
-See the canon, `pages/soul.md` (the six sides), and the Platform contract for the shared record. In the first release:
+See the canon, `pages/soul.md` (the six sides), and the Platform contract for the shared record.
 
 - **Heart** follows the closest bond. Each earned tier adds one fifth. True Love with any one companion fills it. The player can choose whom to get close to.
-- **Deed** takes three different battle wins. Each distinct encounter in the win ledger counts once, for a third. A loss, a retreat and another win at the same address add nothing. Earlier saves contribute their existing wins.
+- **Deed** lights from the night's battles and the city's quests, as the canon names them: the covens freed and the acts
+  ([#447](https://github.com/luismlorenzana/uma-farm/issues/447); `DEED`, `mirrorsCleared` and `actsDone` in `apps/web/src/sides.ts`,
+  held by `sides.test.ts`). Wins alone light nothing.
+
+  | Half | What lights it | Each |
+  |---|---|---|
+  | **The covens freed** | The five cities' mirrors, each by how far it's cleared: the save's `mirrors` against `CLEAR_MIRRORS` (two a coven, `packages/rules/battle/regions.ts`) | A tenth a mirror, in steps as it clears |
+  | **The acts** | Act I: a city's arc begun (the road opens one only once one of its teams has played its Act I, so this is the first the save can show it); Act II: the reveal played; Act III: any pair's homecoming played; Act IV: the first city's node freed | An eighth an act |
+
+  It's read from the save as it stands, so an older save counts what it's done, and the shared shell keeps the best each side has
+  reached, so a side only ever fills. Act IV counts at the first node, not the finale, so the side's scene plays before the ending,
+  never on top of it. **Act I from the save, not the book:** the record reads a side at once, with no time to open the pack, and a
+  city's arc begun is the save's own sign that a team's Act I is done.
 
 The shared shell keeps the best progress for the signed-in account. It waits for a free moment at home to offer a side scene. The true ending requires the ordinary ending here and both sides from all three games.

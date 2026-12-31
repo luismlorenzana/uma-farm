@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { CLEAR_MIRRORS, type RegionId } from '@farm/rules/battle'
 import sides from './sides'
 
 const save = (bonds: Record<string, { tier: string }>, won?: unknown, busy = false) => ({
@@ -18,11 +19,21 @@ describe('the two sides in docs/story.md', () => {
     expect(sides.free({ ...save({}), state: { life: { bonds: {} }, rpg: {}, road: { trip: 'a-city' } } } as never)).toBe(false)
   })
 
-  it('counts distinct wins, stops at three and tolerates a restored save', () => {
-    expect(sides.deed(save({}, {}))).toBe(0)
-    expect(sides.deed(save({}, { a: 2, b: 0 }))).toBeCloseTo(1 / 3)
-    const saved = save({}, { a: 1, b: 2, c: 1 })
-    expect(sides.deed(JSON.parse(JSON.stringify(saved)))).toBe(1)
-    expect(sides.deed(save({}, { a: 1, b: 1, c: 2, d: 1 }))).toBe(1)
+  it('lights the deed from the mirrors cleared and the acts, never from wins alone (uma-canon pages/soul.md)', () => {
+    const deed = (state: object) => sides.deed({ state } as never)
+    expect(deed({ rpg: { won: { a: 1, b: 2, c: 1 } } })).toBe(0)
+    // Each city's mirror adds its tenth, in steps as it clears.
+    const [first, second] = Object.keys(CLEAR_MIRRORS) as RegionId[]
+    expect(deed({ rpg: { won: {}, mirrors: { [first!]: CLEAR_MIRRORS[first!]! / 2 } } })).toBeCloseTo(0.05)
+    expect(deed({ rpg: { won: {}, mirrors: { [first!]: CLEAR_MIRRORS[first!]!, [second!]: 99 } } })).toBeCloseTo(0.2)
+    // Each act adds an eighth.
+    const played = (...scenes: string[]) => ({ story: { played: scenes.map((scene) => ({ scene })), facts: {} } })
+    expect(deed(played('home/a-city/arrive/scene'))).toBeCloseTo(1 / 8); expect(deed({ road: { trip: 'a-city' } })).toBeCloseTo(1 / 8)
+    expect(deed(played('story/reveal/scene'))).toBeCloseTo(1 / 8); expect(deed(played('pair/2/homecoming/scene'))).toBeCloseTo(1 / 8)
+    expect(deed(played('home/a-city/node/end', 'party/1/strike/end'))).toBeCloseTo(2 / 8)
+    // Everything gives the whole of it; an older save, restored, counts what it had done.
+    const all = { ...played('home/a-city/arrive/scene', 'story/reveal/scene', 'pair/1/homecoming/scene', 'home/a-city/node/end'), rpg: { won: {}, mirrors: { ...CLEAR_MIRRORS } } }
+    expect(deed(all)).toBe(1); expect(deed(JSON.parse(JSON.stringify(all)))).toBe(1)
+    expect(deed(JSON.parse(JSON.stringify({ rpg: { won: { a: 4 }, mirrors: { [first!]: CLEAR_MIRRORS[first!]! } } })))).toBeCloseTo(0.1)
   })
 })
