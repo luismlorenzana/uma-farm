@@ -140,6 +140,36 @@ asks); the projects a season at the desk opens with the council voting (eight or
 | **Bonds** | No | Food from the farms fills more, her project never pays a bond, and the shift, the garden menu and lantern night are time together |
 | **The place you run** | No | A mayor's office: a desk, a council of the quarters, projects that change the night, a city on power, lamp fuel and a budget, and its own customs |
 
+## Every screen in Uma Design
+
+uma-platform's Uma Design shows a picture of every screen in its atlas (`docs/atlas/routes.json` in uma-platform): 26 routes,
+one list for the three games ([U1](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/pillars.md#u1-every-screen-captured),
+[#483](https://github.com/luismlorenzana/uma-farm/issues/483)). **The Farm has all 26, and its phone playthrough records every
+one** (`apps/web/scripts/check-play.mjs`, `ATLAS`): with `--record <folder>`, as the design sync runs it on paper (`CI=1`), each
+route's picture where the run first reaches it. On paper, CI's own run records into its cache too and fails when one is missing,
+so a screen the run stops reaching is caught on the pull request, not on the design page.
+
+| Route | Where the run first reaches it | Who records it |
+|---|---|---|
+| **The title, a new game, the menu, settings, the journal** | The shell's own screens, from a new save | uma-kit's run |
+| **Her opening, her page, Everyone, the day, the calendar, an evening, a fight** | The first minutes, and the shell's late pass | uma-kit's run |
+| **The light** | The menu's own page | uma-kit's run |
+| **Messages, her road** | The morning after her evening; her page's Road tab | uma-kit's run, and the Farm's way to her page from Everyone |
+| **A festival** | Whichever festival morning the run meets first | uma-kit's run, and the Farm's at its contest |
+| **The party's chapters** | The Chapters book, from the menu | The Farm's run |
+| **How she fights** | Her page's Battle tab, from Everyone | The Farm's run |
+| **The run** | The well's night, its first street | The Farm's run |
+| **Who fights** | The camp's seats on the night's first street, then the contest's five | The Farm's run |
+| **The big one** | The city's op, its two fronts | The Farm's run |
+| **Getting around** | The station's platform, with the train in | The Farm's run |
+| **Her ending** | The game's ending, from the book after the finale | The Farm's run |
+| **The hub** | Home, where the city you walk begins (`/city`), before its days at the desk | The Farm's run |
+| **Places you go into** | A quarter's street at its ribbon, or the market at the evening's shift | The Farm's run |
+| **A date** | The married week's date, at its splash (`check-week.mjs`) | The week's pass |
+
+**In 3D**, where a person's phone draws it, the run also talks to whoever's new by the mark over her head (`meet`), so it gets
+past the first days; the night's streets are walked on paper only, so a 3D run records what it reaches and names the rest.
+
 ## The packets, in order
 
 No packets are left for M4: every pillar is deep, built and the Farm's own.
