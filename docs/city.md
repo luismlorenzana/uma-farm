@@ -95,6 +95,23 @@ stays on the desk all day, and the one you answered stays there afterwards.
 third rank on day 33, and all fifteen by day 47, about a season and a half. The council holds some back a week
 ([its pace](#the-councils-pace)). Her projects come on top, one at a time.
 
+### She works her own project
+
+> **Built** in [#441](https://github.com/luismlorenzana/uma-farm/issues/441), on uma-life 5.11's `life/workplace` (uma-platform
+> [#500](https://github.com/luismlorenzana/uma-platform/issues/500)). From the canon's `games/farm/player.md` ("The city's projects":
+> her name on the door, her work, her say) and uma-platform's place research (the women run the place, a tired one resting).
+> `projectsSpot` and `placedAtWork` in `apps/web/src/days/projects.ts`; `restDay`, `weekdayOf` and `resting` in
+> `packages/rules/world/upkeep.ts`. Held by `workplace.test.ts` and `upkeep.test.ts`.
+
+- **Where:** each quarter has a workplace on Life's map for the women's own projects (`<quarter>-projects`, named by the pack's
+  `place/<quarter>-projects`). Once her project's ribbon is cut, she works there in the part of the day she always works, doing
+  her work, and a visit there is an ordinary one. Her page's job names it.
+- **Her rest day:** one day of her own in the week, by Life's weekday (day 1 is the week's first). She's off that day and works
+  the other six, and the stores' shops take nothing on a day every keeper rests: the same day, by construction.
+- **At home first:** a married woman's side of the day at home still wins ([your house](#your-house)); she works her project the
+  other side.
+- **Older saves:** a project opened before is passed on the next morning.
+
 ### Her project's kind
 
 The game deals her project's kind from her id, so it's the same every time and nothing waits on the story. Its name can come from
@@ -266,7 +283,7 @@ sends it checks first, so nothing is ever paid twice or half.
 | Way | What you do | What it brings | Its rule |
 |---|---|---|---|
 | **Rooftop gardens and the city farm** | Set them up once at the desk, for 12 from the budget | 2 a day, to 6 waiting, sold through the café into the budget when you gather | **Until it's sold, what they grew is the café's garden menu:** a meal with her (a meal visit or a supper evening, Life's own, with its bond) eats 2 of it and sends **a supper more down with you that night**, packed or not. Once a day. Gather it, or eat it with her |
-| **The women's shops** | Open with the first of their projects, when you cut its ribbon | 2 for the budget a day, to 6 waiting | Each keeper works six days and rests one, a day of her own in the week (`restDay`). On a day every keeper rests, the shops take nothing. The desk says who's resting |
+| **The women's shops** | Open with the first of their projects, when you cut its ribbon | 2 for the budget a day, to 6 waiting | Each keeper works her own project and rests one day of her own in the week (`restDay`, on Life's weekday: `weekdayOf`). On a day every keeper rests, the shops take nothing. The desk says who's resting, and Life has her off that day too ([below](#she-works-her-own-project)) |
 | **The market** | Buy a lot of 4 power or 4 lamp fuel at the desk | The lot, at today's price | A unit costs 1 to 3 from the budget, moving day to day, the same for a save every time; the board shows the week ahead, today's cheapest marked |
 | **A trade run by train** | Send one from a platform whose line runs | 4 power and 2 for the budget, back after 4 days | Never fails. One to each city at a time; gathered at the desk once it's back |
 | **An evening's shift together** | In a quarter, an evening with nothing planned, with a woman you know | 6 for the budget, and 1 of that quarter's standing | You work it with her and eat after: Life's supper evening with her, its bond and the garden menu if the café has it. It's an evening with her, never one taken from her |
@@ -278,9 +295,7 @@ sends it checks first, so nothing is ever paid twice or half.
 three stores, never more; nothing builds past its cap and nothing spoils, so a week away from the desk loses only what wouldn't
 fit; no way costs a visit or a part of the day, and the shift is an evening spent with her.
 
-**Not yet:** a keeper's rest day is the Farm's own, in the stores. That she works at her own shop, and is off on her rest day, waits
-on Life placing her at a workplace the game names ([#441](https://github.com/luismlorenzana/uma-farm/issues/441), on uma-platform
-[#500](https://github.com/luismlorenzana/uma-platform/issues/500)).
+
 
 **The pace** (`upkeep.test.ts`, "neither starves nor floods over a year as somebody plays it"): four nights a week with two lost
 things given back after each, three meals a week from the garden menu, a shift a week, the gardens, the shops and a trade run
