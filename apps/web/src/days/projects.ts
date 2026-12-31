@@ -214,9 +214,9 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
     if (command.type === 'life/contest') {
       const contest = contestToday(state, world.read<StoryState>('story')) ?? refuse('There\'s no contest for you today.')
       if (command.seats.some(one => !state.fair!.with.includes(one.who))) return refuse('Everybody takes one event.')
-      // Every team has all five parts, one each (docs/rpg/definition.md), so the five seats carry the five. The screen reads each from
-      // the pack's sheet; the engine gives the rules no pack, so this is what they can hold (docs/contests.md, "An event").
-      if (command.seats.length !== PARTS.length || PARTS.some(part => command.seats.filter(one => one.part === part).length !== 1)) return refuse('Each of the five has her own part.')
+      // Her part is the pack's sheet's, read by the screen as a fight's heroes are: the engine gives the rules no pack, and a team can
+      // share a part, so the rules hold only that it's a part (docs/contests.md, "An event").
+      if (command.seats.some(one => !(PARTS as readonly string[]).includes(one.part))) return refuse('There\'s no such part.')
       const result = playContest(contest, command.seats.map(one => ({ ...one, spirits: spiritsOf(moodOf(skyOf(state, 'farm'), one.who, state.day)) })), command.cheer, cityCheer(state.city, world.read<StoresView>('stores')))
       if (typeof result === 'string') return refuse(result)
       // It's the festival's contest stop, and the five each have a moment of it for Life to talk about. A win makes its prize at once,

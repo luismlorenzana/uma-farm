@@ -70,10 +70,11 @@ describe('the festival contest', () => {
     const lost = farmLife.apply(there, { type: 'life/contest', seats: losing.map(who => ({ who, part: part[who]! })), cheer: [] } as never, chatted)
     expect((lost.state as Town).contests![1]!.won).toBe(false); expect(lost.events ?? []).toEqual([])
   })
-  it('holds each seat to her own part: the five carry the five parts, one each, as every team has', () => {
+  it('takes each seat\'s part from the screen, which reads the pack\'s sheet, and refuses one that isn\'t a part', () => {
     const there = play(start(), chatted, { type: 'life/festival', with: five })
-    expect(() => play(there, chatted, { type: 'life/contest', seats: five.map(who => ({ who, part: 'striker' as const })), cheer: [] })).toThrow('her own part')
-    expect(() => play(there, chatted, { type: 'life/contest', seats: seats().map((one, i) => (i === 4 ? { ...one, part: 'guard' as const } : one)), cheer: [] })).toThrow('her own part')
+    // A team can share a part, as the stand-in pack's do: the contest still plays.
+    expect(play(there, chatted, { type: 'life/contest', seats: five.map(who => ({ who, part: 'striker' as const })), cheer: [] }).contests?.[1]).toBeDefined()
+    expect(() => play(there, chatted, { type: 'life/contest', seats: seats().map((one, i) => (i === 4 ? { ...one, part: 'baker' as never } : one)), cheer: [] })).toThrow('no such part')
   })
   it('plays by the rules, takes the contest stop, and gives each of the five a moment, with nothing taken if it\'s lost', () => {
     const there = play(start(), chatted, { type: 'life/festival', with: five })

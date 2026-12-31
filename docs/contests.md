@@ -50,8 +50,9 @@ each **Cheer** button says what it would add, 2 to 4 for the loud one and 1 for 
   while the budget's short), the same question the save asks. So it never offers a second cheer the save would refuse, and what
   Start shows is the board the save kept (`contests[day]`: the leans, the clubs and every event as played).
 - **Coming back to it** (a reload, say) shows that same board, until you go on to the stalls.
-- **Her part is her own.** The screen reads each woman's part from the pack's sheet. The engine gives the rules no pack to read,
-  so they hold what they can: the five seats carry the five parts, one each, as every team has ([the battle spec](rpg/definition.md)).
+- **Her part is her own.** The screen reads each woman's part from the pack's sheet, as a fight reads her heroes'. The engine gives
+  the rules no pack to read, and a team can share a part (the stand-in pack's teams do), so the rules hold only that each seat's
+  part is one of the five.
 The phone playthrough plays one: the team to the next festival, the five seated as the screen suggests, a cheer, and on to the
 stalls (`contest` in `apps/web/scripts/check-play.mjs`, [#382](https://github.com/luismlorenzana/uma-farm/issues/382)).
 
