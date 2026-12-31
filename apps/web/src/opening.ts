@@ -30,6 +30,10 @@ const others = neighbours.map((_, i) => `sample-neighbour-${i + 1}`)
 const members = [HER, ...others]
 function neighboursOf(met: Scene) {
   const quiet = (title: string, line: string) => ({ title, place: met.place, cast: members, steps: [{ narrate: line }] })
+  const actOne = (id: string, title: string, after: string): Piece[] => [
+    piece(id, 'chapter', { title, act: 1, cast: members, after: [after], steps: [{ kind: 'fight', scene: `${id}/fight` }], foes: [], journal: `${title}.`, thread: title }),
+    piece(`${id}/fight`, 'scene', { title, place: met.place, cast: members, steps: [{ narrate: 'Something on the line has its eye on the lantern.' }, { battle: `${id}/objective` }, { narrate: 'The tram runs on time, for once.' }] }),
+  ]
   return [
     piece('party/1', 'party', { number: 1, members, name: 'The depot', home: TOWN }),
     piece('release/parties', 'release', { parties: [1] }),
@@ -43,6 +47,10 @@ function neighboursOf(met: Scene) {
     piece(`heroine/${HER}/gathering`, 'scene', quiet('All aboard', 'Five tickets land on the counter.'), HER),
     piece('party/1/chat', 'chapter', { title: 'Last stop', act: 0, cast: members, after: [`heroine/${HER}/gathering`], steps: [{ kind: 'scene', scene: 'party/1/chat/scene' }], foes: [], journal: 'Five tickets.', thread: 'Last stop' }),
     piece('party/1/chat/scene', 'scene', quiet('Last stop', 'All five agree to take the early tram.')),
+    // The team's Act I (docs/night.md, "When a line runs"): three chapters from the book, a fight in each, before its line runs.
+    ...actOne('party/1/strike', 'The first job', 'party/1/chat'),
+    ...actOne('party/1/lost', 'Brought home', 'party/1/strike'),
+    ...actOne('party/1/lieutenant', 'Driven off', 'party/1/lost'),
     ...townOf(met),
   ]
 }

@@ -78,7 +78,7 @@ async function chapters(page, fight, released, street, story) {
       if (await page.has(until)) return
       if (!await page.press('.ue-choices button, .ue-earned, .ul-tier, .ue-tap')) await pause()
     }
-    throw new Error(`Never reached ${until}`)
+    throw new Error(`Never reached ${until}. At ${await page.eval('location.pathname')}: ${await page.eval("document.body.innerText.replace(/\\s+/g, ' ').slice(0, 240)")} · buttons: ${await page.eval("[...document.querySelectorAll('button')].map((b) => (b.className || '-') + (b.dataset.do ? '[' + b.dataset.do + ']' : '')).slice(0, 16).join(' ')")}`)
   }
   const meet = async () => {
     if (!released) {
@@ -125,6 +125,26 @@ async function chapters(page, fight, released, street, story) {
       await meet()
     }
   }
+  // docs/night.md, "When a line runs": the team's Act I from the book, a chapter at a time, a fight in each, before its city's line
+  // runs. `row` is which party's row: the furthest on, for a real pack.
+  const actOne = async (row = 1) => {
+    let played = 0
+    for (let i = 0; i < 8; i++) {
+      await book()
+      await page.touch(`.farm-rows button:nth-of-type(${row})`)
+      for (let j = 0; j < 20 && !await page.has('.farm-rows [data-main]') && !await page.has('.farm-rows button:not([data-ask])'); j++) await pause()
+      if (!await page.has('.farm-rows [data-main]:not(:disabled)')) break
+      await page.touch('.farm-rows [data-main]')
+      await page.until('.ue-scene'); await read('.ue-fight')
+      await story(page)
+      // Back to the day, whatever it is: an ordinary one, or a festival's morning.
+      await read('.ul-day, .ul-page, .farm-rows, .ul-fair')
+      played++
+    }
+    if (!released && played < 3) throw new Error(`The team’s Act I stopped at ${played} of 3`)
+    console.log(`Act I: ${played} chapters from the book, a fight in each`)
+    return true
+  }
   for (let count = 2; count <= (released ? 2 : 5); count++) {
     await meet()
     await book()
@@ -157,12 +177,15 @@ async function chapters(page, fight, released, street, story) {
       if (!kept) await pause()
     }
     if (!kept) throw new Error('The last two scenes weren’t in the Journal')
-    const rode = await night(page, street, pause) && await road(page, story, pause)
+    const rode = await night(page, street, pause) && await actOne() && await road(page, story, pause)
     await contest(page, pause)
     await city(page, pause, rode)
   } else {
     await team()
     if (!await chatted()) throw new Error('No team had its party chat, so no line ran')
+    // Then that team's Act I, so its city's line runs.
+    await book()
+    await actOne(await page.eval("(() => { const done = [...document.querySelectorAll('.farm-rows button')].map((b) => Number(/(\\d+) of/.exec(b.textContent)?.[1] ?? 0)); return done.indexOf(Math.max(...done)) + 1 })()"))
     if (await atTheWell(page, street, pause, 3)) await mirror(page, street, pause, 3)
     else console.log('Mirror: the street is in 3D here, and only its paper version is walked. Run with CI=1 to play it.')
   }

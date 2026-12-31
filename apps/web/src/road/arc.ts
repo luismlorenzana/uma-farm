@@ -18,11 +18,33 @@ async function partiesOf(library: Library): Promise<Party[]> {
   const found = await Promise.all(numbers.map(async (n) => (n === undefined ? undefined : (await library.find(partyPiece(n), 'party').catch(() => undefined))?.data)))
   return found.filter((party): party is Party => !!party).sort((a, b) => a.number - b.number)
 }
-/** The city's teams whose party chat you've had. A line runs once there's one: until slice 3, that stands in for their Act I. */
+/** A team's Act I (`games/farm/index.md`, "Three parts"): its own chapters of act 1, in the order their `after` puts them. The
+ * golden campaign's are its first job, somebody lost brought home, and its first named foe (docs/night.md, "When a line runs"). */
+export async function actOneOf(library: Library, party: Pick<Party, 'number'>): Promise<{ id: string; data: Chapter }[]> {
+  const rows = (await library.list(`party/${party.number}`).catch(() => [])).filter((row) => row.kind === 'chapter' && row.id.startsWith(`party/${party.number}/`))
+  const found = (await Promise.all(rows.map(async (row) => ({ id: row.id, data: (await library.find(row.id, 'chapter').catch(() => undefined))?.data }))))
+    .filter((one): one is { id: string; data: Chapter } => one.data?.act === 1)
+  const ordered: typeof found = [], left = [...found].sort((a, b) => a.id.localeCompare(b.id))
+  while (left.length) {
+    const at = left.findIndex((one) => !one.data.after.some((need) => left.some((other) => other !== one && (other.id === need || need.endsWith(`:${other.id.split('/').pop()}`) || other.id.endsWith(`/${need}`)))))
+    ordered.push(...left.splice(at < 0 ? 0 : at, 1))
+  }
+  return ordered
+}
+
+/** Whether a team has played its Act I: every one of its act-1 chapters done. A pack that carries none of them opens it on the
+ * party chat, as a pack without Act I always has. */
+export async function actOneDone(library: Library, story: StoryState, party: Pick<Party, 'number'>): Promise<boolean> {
+  const act = await actOneOf(library, party)
+  if (!act.length) return isDone(library, story, `party/${party.number}/chat`)
+  return (await Promise.all(act.map((one) => isDone(library, story, one.id)))).every(Boolean)
+}
+/** The city's teams who have played their Act I (`games/farm/index.md`: a city's arc opens after its teams' Act I). A line runs
+ * once there's one. */
 export async function teamsHome(library: Library, story: StoryState | undefined, city: string): Promise<Party[]> {
   if (!story?.played.length) return []
   const mine = (await partiesOf(library)).filter((party) => homeOf(party) === city)
-  const ready = await Promise.all(mine.map(async (party) => (await isDone(library, story, `party/${party.number}/chat`) ? party : undefined)))
+  const ready = await Promise.all(mine.map(async (party) => (await actOneDone(library, story, party) ? party : undefined)))
   return ready.filter((party): party is Party => !!party)
 }
 export const lineRuns = async (library: Library, story: StoryState | undefined, city: string) => (await teamsHome(library, story, city)).length > 0

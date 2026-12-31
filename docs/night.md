@@ -243,15 +243,16 @@ of the five cities, in the pack's order of its `home/<city>/…` chapters.
 
 | | What it is |
 |---|---|
-| **When a line runs** | Once one of its city's teams has had its party chat. A team's city is its `home` in the pack |
+| **When a line runs** | Once one of its city's teams has played its Act I (`games/farm/index.md`: a city's arc opens after its teams' Act I): every chapter of act 1 the pack has for that team, played from the book a chapter at a time after its party chat. The golden campaign's are its first job, somebody lost brought home, and its first named foe. A pack with no Act I for the team opens the line on the party chat. A team's city is its `home` in the pack |
 | **The trip** | A screen of its own (`road/<city>`): the city's arc, its base, and the way back to the station. It runs on adventure time: no part of the day goes by, however much you play. **Back to the station** takes the train home for good: the trip page no longer puts you back on it as it closes ([#382](https://github.com/luismlorenzana/uma-farm/issues/382)) |
 | **On the road** | From the train there to the train home you're on the trip, and the day's page sends you back to it. Nothing at home offers a scene of its own meanwhile. The save keeps which city (`road` in `packages/rules/road`) |
 | **Who's there** | Each chapter's own cast, from the pack, the first of them leading |
 
-**Until slice 3.** A city's arc opens after its teams' Act I (`games/farm/index.md`), and Act I is slice 3's
-([the roadmap](https://github.com/luismlorenzana/uma-platform/blob/main/docs/ecosystem/roadmap.md), "Slice 2": "until slice 3 it plays without Act I's chapters around it").
-So until then, a chapter's `after` counts only what's inside its own city's arc, and the line opens with the party chat. The
-story's packet for slice 3 takes this sentence out.
+**Act I, from the book** ([#420](https://github.com/luismlorenzana/uma-farm/issues/420)). After a team's party chat, the
+Chapters book offers its Act I as the team's next chapter together, one at a time in the order their `after` puts them; a chapter
+never runs on into the next by itself. Once the last is played, the team's city's line runs, and its arc's first chapter is open
+(`actOneOf`, `actOneDone` and `teamsHome` in `apps/web/src/road/arc.ts`; `together` in `apps/web/src/chapters.ts`). Held by
+`arc.test.ts` and `chapters.test.ts`, and CI's playthrough plays the invented team's three before it takes the train.
 
 ### A city's arc
 
