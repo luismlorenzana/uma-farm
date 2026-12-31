@@ -220,8 +220,8 @@ HR26):
 | | What it is | Where it's built |
 |---|---|---|
 | **Lost things** | Each evening's list names three things, one a street (the battle spec, "Why go down"). Whatever you bring home is given back the next day | Here |
-| **A chapter's lost thing** | Each chapter with a fight brings one thing home (`games/farm/index.md`) | The story's chapters, in slice 3 |
-| **The Lost** | People the Hollow took. Each team's Act I brings one home (`games/farm/battle.md`) | The team's `lost` chapter, in slice 3 |
+| **A chapter's lost thing** | Each chapter with a fight brings one thing home (`games/farm/index.md`): the first time one of a team's or a city's chapter fights is won, its first carries one of the lost things home, and gives it back the next day like a night's finds (one a chapter; a heroine's opening brings none) | Here: `chapterOf`, `lostOf` and `brought` in `packages/rules/battle/module.ts` ([#421](https://github.com/luismlorenzana/uma-farm/issues/421)) |
+| **The Lost** | People the Hollow took. Each team's Act I brings one home (`games/farm/battle.md`): when the team's `lost` chapter brings its thing home, somebody the Hollow took is home too. Life hears it as a moment (`lost-home`) by whoever fought, once a team, and the market's sign says so for 7 days | Here: `lostHome`, `homeNow` and `LOST_HOME` in `apps/web/src/days/projects.ts` ([#421](https://github.com/luismlorenzana/uma-farm/issues/421)). Who they are and what they say are the story's, a `lane:story` piece ([#427](https://github.com/luismlorenzana/uma-farm/issues/427)) |
 
 **The next day's conversation.** When you're home, each thing you found is carried by one of the five: the first by the team's
 first, the next by the second, and so on. From the next day on, a button on the day's page says who has what. It opens the

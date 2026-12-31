@@ -15,7 +15,7 @@ import { OnPaper } from './OnPaper'
 import { PageSheet } from './Pages'
 import { about, farmId, packId } from './who'
 import { WORDS } from './words'
-import { streetSign, type Ribbon, type Shift, type Town } from '../days/projects'
+import { homeNow, streetSign, type Ribbon, type Shift, type Town } from '../days/projects'
 import { projectName } from '../days/Town'
 import { cityDayOn, colourBack, GATHER, ribbonCost, stepOf } from '@farm/rules/world'
 import { openBases as rpgOpenBases } from '@farm/rules/battle'
@@ -96,6 +96,7 @@ export function Walking({ it, walk }: { it: InTheCity; walk?: { here: PlaceId; m
   const visiting = cityDayOn(life.day), visitor = visiting !== undefined ? it.cityOn(LINES[visiting]!) : undefined
   const opened = rpgOpenBases(it.state<{ jobs?: Record<string, string[]> }>('road')?.jobs)
   const signs = [streetSign(life, quarterOf(at)), colourBack((life as Town).city, at, life.day) ? WORDS.colour : undefined,
+    at === 'market' && homeNow(life as Town) ? WORDS.home : undefined,
     at === 'market' && visitor && opened.includes(visitor) ? WORDS.cityDay(line(LINES[visiting!]!)) : undefined].filter((one): one is string => !!one)
   const talk = (id: string) => {
     const person = people.find((p) => p.heroine === id)
