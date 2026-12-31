@@ -10,6 +10,8 @@ export const WORDS = {
     title: 'The well', day: 'It’s only a well by daylight. Come back after dark.', shut: 'Only a well, for now.',
     /** What the lantern carries down tonight (docs/rpg/definition.md, HR18), and the way to the glass beside the workbench. */
     packed: (names: string) => `In the lantern tonight: ${names}`, chosen: 'as you chose it', itself: 'packed for whoever’s waiting', noGlass: 'No glass in the lantern yet', glass: 'Your glass',
+    /** One of tonight's three things, and its street (HR6). */
+    onStreet: (thing: string, street: number) => `${thing}, somewhere in the ${['first', 'second', 'third'][street]} street`,
     tomorrow: 'You’ve been down tonight. The list is new tomorrow evening.', team: 'Who comes down', how: 'How hard', down: 'Go down', back: 'Back',
     rush: 'Easy fights rush', on: 'On', off: 'Off', reading: 'Waking the street', failed: 'The well won’t open yet',
     square: (colour: string, herald: boolean) => `In the square tonight: ${colour}, ${herald ? 'a Herald' : 'a Lieutenant'}`,

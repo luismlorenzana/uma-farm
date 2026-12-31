@@ -8,7 +8,8 @@ import { GLASS } from '../battle/theme'
 import { WORDS as BATTLE } from '../battle/words'
 import { WORDS as W } from './words'
 
-export function Camp({ night, goods, onDone }: { night: rpg.Night; goods: readonly Good[]; onDone: () => void }) {
+/** `title` is the pack's name for this region's camp (`place/hollow-<region>/camp`), when it has one (docs/night.md, "The regions"). */
+export function Camp({ night, goods, onDone, title = W.camp.title }: { night: rpg.Night; goods: readonly Good[]; onDone: () => void; title?: string | undefined }) {
   const { cast, face, send } = useTable(), [who, setWho] = useState<string | null>(null), [good, setGood] = useState<Good | null>(null), [why, setWhy] = useState<string | null>(null)
   const her = who ? cast.fighter(who) : null, has = (id: string, one: Good) => !!night.order.heroes.find((hero) => hero.id === id)?.keepsakes?.includes(rpg.campKeepsake(one))
   const work = () => {
@@ -18,9 +19,9 @@ export function Camp({ night, goods, onDone }: { night: rpg.Night; goods: readon
   }
   // A camp made at this lamp, or tonight's last one when there's no more to make (docs/city.md, "Camp").
   const made = rpg.campsOf(night).find((one) => one.street === night.street) ?? (!rpg.mayCamp(night) ? night.camp : undefined)
-  if (made) return <section className="nw-rest"><h2>{W.camp.title}</h2><p className="nw-gave">{W.camp.made(W.goods[made.good], cast.fighter(made.who).name)}<span>{W.camp.tonight}</span></p>
+  if (made) return <section className="nw-rest"><h2>{title}</h2><p className="nw-gave">{W.camp.made(W.goods[made.good], cast.fighter(made.who).name)}<span>{W.camp.tonight}</span></p>
     <div><button type="button" className="hw-command hw-on" onClick={onDone}><span>{W.up}</span></button></div></section>
-  return <section className="nw-rest nw-camp" aria-label={W.camp.title}><h2>{W.camp.title}</h2>
+  return <section className="nw-rest nw-camp" aria-label={title}><h2>{title}</h2>
     <p className="nw-label">{W.camp.who}</p>
     <div className="nw-seats">{night.order.party.map((id) => { const one = cast.fighter(id); return <button type="button" key={id} aria-pressed={who === id} style={{ background: GLASS[one.sheet.element].hue } as CSSProperties} onClick={() => setWho(id)}><i className="hw-face">{face(id, false)}</i>{one.name}</button> })}</div>
     <p className="nw-label">{W.camp.what}</p>

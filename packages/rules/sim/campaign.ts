@@ -38,8 +38,8 @@ function playNight(state: RpgState, region: RegionId, seed: number, player: Play
   const home = () => applyRpg(applyRpg(state, { type: 'rpg/home' }), { type: 'rpg/leave' })
   for (let street = 0; street < streetsOf(state.night!).length - 1; street++) {
     const what = tonightHere(state.night!)
-    if (what.find) state = applyRpg(state, { type: 'rpg/find', what: 'lost', at: what.find.at })
-    if (what.glass && !state.night!.panes.includes(REGIONS[region].glass)) state = applyRpg(state, { type: 'rpg/find', what: 'glass', at: what.glass })
+    if (what.find) state = applyRpg(state, { type: 'rpg/find', raised: true, what: 'lost', at: what.find.at })
+    if (what.glass && !state.night!.panes.includes(REGIONS[region].glass)) state = applyRpg(state, { type: 'rpg/find', raised: true, what: 'glass', at: what.glass })
     for (const out of what.out) if (!fight(out.id, 'met')) return home()
     state = applyRpg(applyRpg(state, { type: 'rpg/lamp', at: [43, 0] }), { type: 'rpg/cross' })
   }

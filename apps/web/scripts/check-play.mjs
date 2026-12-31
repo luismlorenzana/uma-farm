@@ -336,6 +336,28 @@ async function atTheWell(page, street, pause, nights) {
 // docs/night.md. After the party chat the well opens: a night from the crossing through three streets and the square to the coven
 // woman and home, with a camp and a lost thing brought home, and the next day it's given back. It's walked on paper, as CI's Chrome
 // draws it; where the street is in 3D it says so and stops.
+/** A person's minutes for a part of the run, at the kit's own pace (`checks.PACE`): every new line of words read once, and a moment
+ * for each press, a longer one for a move in a fight. It counts the page's presses until it's stopped. */
+function personClock(page) {
+  const seen = new Set(), { touch, press } = page
+  let seconds = 0
+  const read = async () => {
+    let words = 0
+    for (const line of String(await page.eval('document.body.innerText')).split('\n').map((one) => one.trim()).filter(Boolean)) {
+      if (seen.has(line)) continue
+      seen.add(line); words += line.split(/\s+/).filter((word) => /[\p{L}\p{N}]/u.test(word)).length
+    }
+    return words
+  }
+  const counted = (act) => async (...args) => {
+    const fighting = await page.has('.hw-fight'), did = await act.apply(page, args)
+    if (did !== false) seconds += ((await read()) / checks.PACE.wordsAMinute) * 60 + (fighting ? checks.PACE.think : checks.PACE.press)
+    return did
+  }
+  page.touch = counted(touch); page.press = counted(press)
+  return { minutes: () => seconds / 60, stop: () => { page.touch = touch; page.press = press } }
+}
+
 async function night(page, fight, pause) {
   // Life's own way through a day: on to the next part, past a visit's end, a door, or a scene that's playing.
   const advance = '.ul-ticket, .ul-turn, .ul-done, .ul-door, .ul-after, .ul-stay, .ue-tap, .ue-choices button, .ue-earned, .ul-tier'
@@ -382,7 +404,12 @@ async function night(page, fight, pause) {
     }
   }
   async function streets() {
+  // A night's length and each street's for a person (the battle spec, "A night"): measured, not set. The kit's clock counts only the
+  // first ten minutes, so the night keeps its own, at the kit's pace.
+  const clock = personClock(page), crossed = []
+  try {
   for (let street = 0; street < 3; street++) {
+    crossed.push(clock.minutes())
     await page.until('.nw-list')
     if (await page.has('[data-paper=find]')) await page.touch('[data-paper=find]')
     if (await page.has('[data-paper=glass]')) await page.touch('[data-paper=glass]')
@@ -412,7 +439,11 @@ async function night(page, fight, pause) {
     }
     await page.touch('[data-do=onward]')
   }
+  crossed.push(clock.minutes())
   await win('[data-paper=herald]')
+  const tenths = (n) => Math.round(n * 10) / 10, streetsTook = crossed.slice(1).map((at, i) => tenths(at - crossed[i]))
+  console.log(`Night: ${tenths(clock.minutes())} minutes for a person on paper, the heart's fight ${tenths(clock.minutes() - crossed[3])} of them; its streets ${streetsTook.join(', ')}`)
+  } finally { clock.stop() }
   }
   await page.until('.nw-homeward')
   if (!await page.eval("document.querySelector('.nw-homeward').textContent.includes('home')")) throw new Error('Nothing was carried home')

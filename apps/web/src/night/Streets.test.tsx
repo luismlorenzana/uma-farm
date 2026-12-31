@@ -98,10 +98,28 @@ describe('on foot', () => {
     await click('Look around'); await click('The lamp'); expect(box.textContent).toContain('Still lit')
     await click('Carry on'); expect(state.night!.street).toBe(1); expect(box.querySelector('h1')!.textContent).toBe('The second street')
   })
-  it('chooses how hard, and rush, at the lamp', async () => {
+  it('chooses how hard at the lamp, and offers rush only once you\'ve had a night out', async () => {
     await act(async () => { events.lamp(true) })
     await click('Hard'); expect(state.night!.order.difficulty).toBe('hard')
-    await click('Easy fights rush'); expect(state.setting).toEqual({ difficulty: 'hard', rush: true })
+    expect(() => says('Easy fights rush')).toThrow()
+    await act(async () => root.unmount()); root = createRoot(box)
+    await start(walking(), { downs: { ada: 1 } }); await act(async () => { events.lamp(true) })
+    await click('Easy fights rush'); expect(state.setting).toEqual({ rush: true })
+  })
+  it('opens the lamp from anywhere in a street whose lamp is lit, mended by day', async () => {
+    await act(async () => root.unmount()); root = createRoot(box)
+    await start(walking(), { mended: [0] })
+    expect(state.night!.lamps).toContain(0)
+    await press('[data-do=to-lamp]'); expect(box.textContent).toContain('Still lit')
+  })
+  it('goes red at the edge when the lantern runs low, and not before', async () => {
+    expect(box.querySelector('.nw-out')!.hasAttribute('data-low')).toBe(false)
+    state = { ...state, night: { ...state.night!, light: { ...state.night!.light, now: Math.floor(state.night!.light.most * 0.3) } } }; await draw()
+    expect(box.querySelector('.nw-out')!.hasAttribute('data-low')).toBe(true); expect(box.querySelector('.nw-purse')!.hasAttribute('data-low')).toBe(true)
+  })
+  it('finds nothing with the lantern lowered: only a raised one does', async () => {
+    roam.input.raised = false; await act(async () => { events.found('lost') })
+    expect(state.night!.found).toEqual([]); expect(box.querySelector('.nw-found')).toBeNull()
   })
   it('makes camp once, at a lamp, with one of this morning\'s goods in one of their charms', async () => {
     await act(async () => { events.lamp(true) }); await click('Make camp')
@@ -120,7 +138,7 @@ describe('on foot', () => {
     expect(state.night).toMatchObject({ street: 0, over: null }); expect(box.querySelector('h1')!.textContent).toBe('The first street')
   })
   it('goes home from anywhere, with what you found and who\'s carrying it', async () => {
-    await act(async () => { events.found('lost') })
+    roam.input.raised = true; await act(async () => { events.found('lost') })
     expect(box.querySelector('.nw-found')!.textContent).toContain('house key')
     await click('Go home'); expect(state.night!.over).toBeNull()
     await click('Go home'); expect(state.night!.over).toBe('home')
@@ -184,7 +202,7 @@ describe('the night\'s extras (docs/night.md)', () => {
   })
   it('goes round by the side door on foot once a raised lantern has found it', async () => {
     await start(walking())
-    await act(async () => { events.found('door') })
+    roam.input.raised = true; await act(async () => { events.found('door') })
     expect(state.night!.doors).toEqual([0]); expect(box.querySelector('.nw-found')!.textContent).toContain('A door in the wall')
     await press('[data-do=door]')
     expect(state.night!.at).toEqual(rpg.REGION[0]!.lamp); expect(arena().lightLamp).toHaveBeenCalledWith(true); expect(roam.resume).toHaveBeenLastCalledWith(state.night)
@@ -237,6 +255,9 @@ describe('each coven\'s half of its city\'s mirror (docs/night.md, "The covens\'
     const before = state.night!.light.now
     await press('[data-paper="find"]'); expect(state.night!.light.now).toBe(before - rpg.HALVES.steel.price)
     expect(box.querySelector('.nw-found')!.textContent).toContain('price')
+    // Said the first time, never again tonight: the next find in Steel's half still costs, and says only what it found.
+    const next = box.querySelector('[data-paper="glass"]') ? '[data-paper="glass"]' : '[data-paper="door-find"]', light = state.night!.light.now
+    await press(next); expect(state.night!.light.now).toBe(light - rpg.HALVES.steel.price); expect(box.querySelector('.nw-found')!.textContent).not.toContain('price')
     await onto(3); expect(box.querySelector('.nw-half')).toBeNull()
   })
   it('closes the side door in Thorn\'s half', async () => {
