@@ -1,6 +1,7 @@
 // Running the city (docs/city.md): what has to stay true of standing, the four steps and what a finished project changes.
 import { describe, expect, it } from 'vitest'
-import { answer, baseEffects, BELT, beltOn, boonsOf, carried, CITY, cityDayOn, cleared, colourBack, contrary, council, cut, dealKind, effectOf, givenOn, interview, isCouncilDay, isRadioDay, KINDS, levels, matterOn, RADIO, radioQuestion, refill, signIn, sitting, startCity, stepOf, votesOn, waiting, whoBrings, type City } from './city'
+import { answer, baseEffects, BELT, beltOn, boonsOf, carried, CITY, cityDayOn, cleared, colourBack, contrary, council, cut, dealKind, effectOf, givenOn, interview, isCouncilDay, isRadioDay, KINDS, matterOn, RADIO, radioQuestion, refill, signIn, sitting, startCity, stepOf, votesOn, waiting, whoBrings, type City } from './city'
+import { levels } from './facilities'
 import { GOODS, goodsOn, QUARTERS } from './index'
 
 const fresh = (day = 1) => refill(startCity(), day)
@@ -93,11 +94,11 @@ describe('her project', () => {
 })
 
 describe('what a finished project changes', () => {
-  it('counts a level for each open project that gives an effect, up to three, and says what that does', () => {
+  it('counts a level for each active facility that gives an effect, up to three, and says what that does', () => {
     const open = (id: string, quarter: (typeof QUARTERS)[number], kind: (typeof KINDS)[number]) => ({ id, quarter, her: id, kind, step: 'open' as const, since: 1 })
-    const city: City = { ...startCity(), projects: ['a', 'b', 'c', 'd'].map(id => open(id, 'market', 'kitchen')) }
-    expect(levels(city).suppers).toBe(3); expect(levels(city, ['lamps']).lamps).toBe(1)
-    expect(boonsOf(levels(city))).toMatchObject({ suppers: 3, lampLight: 0, camps: 1, bench: 0 })
+    const city: City = { ...startCity(), projects: ['a', 'b', 'c', 'd'].map(id => open(id, 'market', 'kitchen')), lit: { day: 1, ids: ['a', 'b', 'c', 'd'] } }
+    expect(levels(city, 1).suppers).toBe(3); expect(levels(city, 1, ['lamps']).lamps).toBe(1); expect(levels(city, 2).suppers).toBe(0)
+    expect(boonsOf(levels(city, 1))).toMatchObject({ suppers: 3, lampLight: 0, camps: 1, bench: 0 })
     expect(boonsOf({ suppers: 0, lamps: 3, ways: 2, bench: 1, camp: 3, cheer: 2 })).toEqual({ suppers: 0, lampLight: 12, ways: 2, bench: 1, camps: 3, campLight: 10, cheer: 2 })
   })
 })
@@ -221,7 +222,7 @@ describe('the night and the road come home (docs/city.md)', () => {
   })
   it('gives a level of one effect for each base whose business is open, in the order they were first worked on', () => {
     expect(baseEffects(['a', 'b'])).toEqual(['suppers', 'lamps'])
-    expect(levels(startCity(), baseEffects(['a', 'b', 'c', 'd', 'e', 'f']))).toMatchObject({ suppers: 1, lamps: 1, ways: 1, bench: 1, camp: 1, cheer: 0 })
+    expect(levels(startCity(), 1, baseEffects(['a', 'b', 'c', 'd', 'e', 'f']))).toMatchObject({ suppers: 1, lamps: 1, ways: 1, bench: 1, camp: 1, cheer: 0 })
   })
   it('has a day a year for each of the five cities, on no festival', () => {
     expect(CITY.days.map(cityDayOn)).toEqual([0, 1, 2, 3, 4]); expect(cityDayOn(130)).toBe(0); expect(cityDayOn(11)).toBeUndefined()

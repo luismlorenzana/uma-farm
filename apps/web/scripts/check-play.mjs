@@ -539,7 +539,7 @@ async function city(page, pause, rode) {
     for (let i = 0; i < 120 && await page.has('.ul-evening'); i++) if (!await page.press('.ul-early, ' + advance)) await pause()
   }
   const have = (store) => page.eval(`Number([...document.querySelectorAll('.fm-upkeep li')].find((li) => li.querySelector('span')?.textContent === '${store}')?.querySelector('b')?.textContent ?? NaN)`)
-  const did = { answered: 0, dial: false, gardens: false, bought: false, gathered: false, council: false, ribbon: false, street: false }
+  const did = { answered: 0, dial: false, gardens: false, bought: false, gathered: false, council: false, ribbon: false, street: false, kept: false }
   for (let day = 0; day < 40 && !(did.gathered && did.council && did.ribbon && did.street && did.bought); day++) {
     await desk()
     if (await page.press('.fm-desk [data-do=answer-0]')) did.answered++
@@ -577,6 +577,12 @@ async function city(page, pause, rode) {
       else if (await have('Lamp fuel') <= before) throw new Error('The market’s lot never came')
       else did.bought = true
     }
+    // A public work open, and a Friend near it: asked to look after it (docs/city.md, "Facilities"). Only offered to whoever'd say yes.
+    if (!did.kept && await page.has('.fm-facilities [data-do=look-after]')) {
+      await page.touch('.fm-facilities [data-do=look-after]')
+      if (await page.has('.fm-facilities [role=alert]')) throw new Error(`She was asked and said no: ${await page.eval("document.querySelector('.fm-facilities [role=alert]').textContent")}`)
+      did.kept = true
+    }
     if (await page.has('.fm-council [data-do=sit]')) {
       await page.press('.fm-council [data-do=lean]')
       await page.touch('.fm-council [data-do=sit]')
@@ -586,7 +592,9 @@ async function city(page, pause, rode) {
     }
     await tomorrow()
   }
-  const missed = Object.entries(did).filter(([, done]) => !done).map(([what]) => what)
+  // Nobody near an open public work may be a Friend yet by now: said, not failed.
+  console.log(did.kept ? 'City: a Friend asked to look after a public work, and she said yes' : 'City: nobody near an open public work was a Friend yet')
+  const missed = Object.entries(did).filter(([what, done]) => !done && what !== 'kept').map(([what]) => what)
   if (missed.length) throw new Error(`The city wasn’t run: ${missed.join(', ')} never happened`)
   // Closed and opened: the dial and the gardens are still the save's.
   await desk()

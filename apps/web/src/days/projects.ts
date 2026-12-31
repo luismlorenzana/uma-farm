@@ -1,8 +1,8 @@
 // docs/life.md and docs/city.md. The desk's answer and the city it changes are one command: Life's once-a-day check, then the
 // city's own step, with no second write and no bond points. Old saves start with no city, and get one at their next turn.
-import { refuse, type Module, type StoryState } from '@luismlorenzana/uma-engine'
+import { hasTier, refuse, type GameEvent, type Module, type StoryState } from '@luismlorenzana/uma-engine'
 import { festivalOn, FULL_BAR, life, MAPS, placeLife, MOMENTS_KEPT, moodOf, nextWith, placeOf, skyOf, tuneLife, type LifeState, type LifeCommand } from '@luismlorenzana/uma-life'
-import { answer, BELT, cleared, CITY, council, restDay, gladFreed, type Freed, homePart, interview, isRadioDay, cropOf, cut, FARM_TUNING, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
+import { answer, BELT, cleared, CITY, council, lightUp, lookAfter, restDay, thank, gladFreed, type Freed, homePart, interview, isRadioDay, cropOf, cut, FARM_TUNING, dimmed, GATHER, isCouncilDay, isQuarter, levels, matterOn, QUARTERS, refill, ribbonCost, shortfallOf, signIn, SIDES, startCity, whoBrings, type City, type Matter, type Quarter, type Side, type StoresView } from '@farm/rules/world'
 import { contestOn, playContest, spiritsOf, type Contest, type Result } from '@farm/rules/contest'
 import type { Part } from '@farm/rules/battle'
 
@@ -35,6 +35,9 @@ export type Booking = { day: number; answer: string; choice: string; at: number 
 export type Book = { type: 'life/book'; her: string; when: Booking }
 /** Cuts a finished project's ribbon (docs/city.md, "The four steps"). */
 export type Ribbon = { type: 'life/ribbon'; project: string }
+/** The mayor asks her to look after a public work near her project, or thanks whoever does (docs/city.md, "Facilities"). */
+export type LookAfter = { type: 'life/look-after'; facility: string; her: string }
+export type Thank = { type: 'life/thank'; facility: string }
 /** Hears the council's vote today, leaning on one seat for one line if you choose (docs/city.md, "The council"). */
 export type Sit = { type: 'life/council'; lean?: { seat: Quarter; project: string } }
 /** Your team's festival contest (docs/contests.md): who takes each event, by her part from the pack's sheet, and where you cheer. */
@@ -114,6 +117,10 @@ export function quarterNow(state: Town, her: string): Quarter | undefined {
   const area = placeOf(state, 'farm', her).area
   return isQuarter(area) ? area : QUARTERS[MAPS.farm.areas.findIndex(one => one.id === area)]
 }
+/** Her own quarter, from Life's cast: Life's areas are the quarters in order (docs/world.md, "Names"). */
+const castQuarter = (state: Town, her: string): Quarter | undefined => { const area = state.cast[her]?.area; return area ? (isQuarter(area) ? area : QUARTERS[MAPS.farm.areas.findIndex(one => one.id === area)]) : undefined }
+/** Where she'd look after a facility: near her project when she has one, else her own quarter (docs/city.md, "Facilities"). */
+export const quarterOfHer = (state: Town, her: string): Quarter | undefined => cityOf(state).projects.find(one => one.her === her)?.quarter ?? castQuarter(state, her)
 /** Who brings her project today, and where it'll stand: her own quarter, from Life's cast. */
 function brings(state: Town, city: City): { her: string; quarter: Quarter } | undefined {
   const her = whoBrings(city, state.bonds), area = her && state.cast[her]?.area
@@ -161,7 +168,7 @@ function newDay(state: Town, before: Town): CityToday {
   return { ...city, deskOn: { day: state.day, matter: matterOn(city, state.day, state.seed, brings(state, city)) } }
 }
 
-export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | Room | Shift | Lower | Interview> = {
+export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | Room | Shift | Lower | Interview | LookAfter | Thank> = {
   ...life,
   apply(state: Town, command, world) {
     if (command.type === 'life/book') {
@@ -180,6 +187,14 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
       const after = cut(cityOf(state), command.project, state.day)
       if (typeof after === 'string') return refuse(after)
       return { state: placedAtWork({ ...state, city: { ...cityOf(state), ...after } }, world), ...(project && kept && { events: [{ type: 'farm/stores' as const, spend: { budget: ribbonCost(project) }, ...(project.her && !kept.open?.shops && { open: 'shops' }) }] }) }
+    }
+    if (command.type === 'life/look-after') {
+      const after = lookAfter(cityOf(state), command.facility, command.her, quarterOfHer(state, command.her), !!state.cast[command.her] && hasTier(state.bonds[command.her]?.tier ?? null, 'friend'), state.day)
+      return typeof after === 'string' ? refuse(after) : { state: { ...state, city: after } }
+    }
+    if (command.type === 'life/thank') {
+      const after = thank(cityOf(state), command.facility)
+      return typeof after === 'string' ? refuse(after) : { state: { ...state, city: after } }
     }
     if (command.type === 'life/radio') {
       const city = cityOf(state)
@@ -204,7 +219,7 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
     }
     if (command.type === 'life/contest') {
       const contest = contestToday(state, world.read<StoryState>('story')) ?? refuse('There\'s no contest for you today.')
-      const result = playContest(contest, command.seats.map(one => ({ ...one, spirits: spiritsOf(moodOf(skyOf(state, 'farm'), one.who, state.day)) })), command.cheer, shortfallOf(world.read<StoresView>('stores')).budget ? 0 : levels(state.city).cheer)
+      const result = playContest(contest, command.seats.map(one => ({ ...one, spirits: spiritsOf(moodOf(skyOf(state, 'farm'), one.who, state.day)) })), command.cheer, shortfallOf(world.read<StoresView>('stores')).budget ? 0 : levels(state.city, state.day).cheer)
       if (typeof result === 'string') return refuse(result)
       if (command.seats.some(one => !state.fair!.with.includes(one.who))) return refuse('Everybody takes one event.')
       // It's the festival's contest stop, and the five each have a moment of it for Life to talk about.
@@ -248,11 +263,14 @@ export const farmLife: Module<Town, LifeCommand | Book | Ribbon | Sit | Enter | 
     if ((command.type === 'life/visit' && command.as === 'eat') || (command.type === 'life/evening' && command.as === 'supper')) {
       if (cropOf(world.read<StoresView>('stores')) >= GATHER.menu.crop && state.menu !== state.day) return { ...result, state: { ...result.state, menu: state.day }, events: [...(result.events ?? []), { type: 'farm/stores', draw: { source: 'gardens', amounts: { budget: GATHER.menu.crop } } }] }
     }
-    if (command.type === 'life/turn' && result.state.day > state.day) {
+    if (result.state.day > state.day) {
       // Life's own paper would otherwise report a different file the next day. A room chosen before Life could place her is passed
-      // on now, as is one whose wedding has come since.
+      // on now, as is one whose wedding has come since. A quiet day ends the day too.
       const { desk: _, ...rest } = result.state as Town
-      return { ...result, state: placedAtWork(placedHome({ ...rest, city: newDay(rest, state) }, world), world) }
+      // The facilities on duty tomorrow draw their power now, before the dial settles the stores (docs/city.md, "Facilities").
+      const lit = lightUp(newDay(rest, state), rest.day, rest.seed, world.read<StoresView>('stores')?.have.power)
+      const events: GameEvent[] = [...(lit.draw ? [{ type: 'farm/stores' as const, spend: { power: lit.draw } }] : []), ...(result.events ?? [])]
+      return { ...result, events, state: placedAtWork(placedHome({ ...rest, city: lit.city }, world), world) }
     }
     if (command.type !== 'life/desk') return result
     const city = cityOf(state), matter = deskMatter(state)

@@ -34,7 +34,7 @@ export default function Contest({ life, onDone }: { life: Town; onDone: () => vo
   }, [library, five.join()])  // eslint-disable-line react-hooks/exhaustive-deps -- the five don't change during a festival
   const spirits = (id: string) => spiritsOf(moodOf(skyOf(life, 'farm'), id, life.day))
   const [seats, setSeats] = useState<string[]>(), [picked, pick] = useState<string>(), [cheer, setCheer] = useState<number[]>([]), [result, setResult] = useState<Result>()
-  const city = levels(life.city).cheer, { count } = cheersOf(city)
+  const city = levels(life.city, life.day).cheer, { count } = cheersOf(city)
   // Seat whoever's knack fits each event, in order, to start from: you choose from there.
   useEffect(() => {
     if (!contest || !parts || seats) return

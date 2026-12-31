@@ -1,6 +1,7 @@
 // Running the city (docs/city.md): each quarter's standing, the projects in hand, the four steps they take, and what a finished
 // one changes. Pure and seeded: everything comes from the save, the day and the seed, so nothing here rolls a die.
 import { QUARTERS, type Quarter } from './index'
+import type { Post } from './facilities'
 
 /** What a finished project changes (docs/city.md, "What a finished project changes"). Each has three levels. */
 export const EFFECTS = ['suppers', 'lamps', 'ways', 'bench', 'camp', 'cheer'] as const
@@ -88,6 +89,10 @@ export interface City {
   belt?: Partial<Record<Quarter, number>>
   /** The radio's interview (docs/city.md): the last one you gave, its day, what it was about and your answer. */
   radio?: { day: number; about: Quarter; choice: 0 | 1 }
+  /** Who looks after each public work, by its id (docs/city.md, "Facilities"). */
+  posts?: Record<string, Post>
+  /** The facilities whose power the last day's end paid, for the day it paid them. */
+  lit?: { day: number; ids: string[] }
 }
 /** The home crossing's three streets mirror real places round your house: the market row, the tram bend and the café mile. */
 export const MIRRORED = ['market', 'river', 'cafe'] as const
@@ -217,12 +222,6 @@ export function cut(city: City, id: string, day: number): City | string {
   return refill(raise({ ...city, projects }, project.quarter, CITY.standing.open), day)
 }
 
-/** How far each effect has come: a level for each open project that gives it, up to three. `more` adds levels from elsewhere,
- * such as a base's business. */
-export function levels(city: City | undefined, more: readonly Effect[] = []): Record<Effect, number> {
-  const given = [...(city?.projects ?? []).filter(one => one.step === 'open').map(effectOf), ...more]
-  return Object.fromEntries(EFFECTS.map(effect => [effect, Math.min(CITY.levels, given.filter(one => one === effect).length)])) as Record<Effect, number>
-}
 /** What the levels do to a night, the workbench and a contest. */
 export interface Boons { suppers: number; lampLight: number; ways: number; bench: number; camps: number; campLight: number; cheer: number }
 export function boonsOf(level: Readonly<Record<Effect, number>>): Boons {

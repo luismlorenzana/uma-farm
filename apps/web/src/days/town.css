@@ -71,6 +71,14 @@
 .fm-score { white-space: nowrap; }
 
 /* The city's upkeep on the desk (docs/city.md, "Upkeep"): three stores and the budget's dial. */
+.fm-facilities { display: grid; gap: .4em; border-top: 1px solid var(--ue-line); padding-top: .5em; }
+.fm-facilities h3 { margin: 0; font-size: 1em; }
+.fm-facilities h3 small { font-weight: normal; opacity: .8; }
+.fm-facilities li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .3em .6em; align-items: center; }
+.fm-facilities li span { display: grid; }
+.fm-facilities li small { opacity: .8; }
+.fm-facilities li[data-state=dark] small { color: #a3174a; opacity: 1; }
+.fm-facilities button { min-height: 44px; }
 .fm-upkeep { display: grid; gap: .4em; border-top: 1px solid var(--ue-line); padding-top: .5em; }
 .fm-upkeep ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .25em; }
 .fm-upkeep li { display: grid; grid-template-columns: 6.5em 1fr auto auto; gap: .4em; align-items: center; }
@@ -87,3 +95,7 @@
 .fm-market :is(th, td) { padding: .15em .3em; text-align: center; } .fm-market th[scope=row] { text-align: start; font-weight: normal; }
 .fm-market td[data-low] { font-weight: bold; }
 .fm-market button { min-height: 44px; white-space: nowrap; } .fm-market button small { font-size: .8em; }
+.fm-her-city { display: grid; gap: .5em; align-content: start; height: 100%; overflow: auto; }
+.fm-her-city p { margin: 0; }
+.fm-her-city small { opacity: .8; }
+.fm-her-city button { min-height: 44px; justify-self: start; }

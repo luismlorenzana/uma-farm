@@ -51,7 +51,7 @@ function Rooms({ it, onClose }: { it: InTheCity; onClose: () => void }) {
 /** Your workbench: a keepsake made at home, once a week, the next you haven't got (docs/night.md, "The night's extras"). */
 function Bench({ it, onClose }: { it: InTheCity; onClose: () => void }) {
   const { life, state, send } = it, mine = state<rpg.RpgState>('rpg') ?? rpg.startRpg(), next = rpg.nextKeepsake(mine), [made, setMade] = useState(false)
-  const every = rpg.benchDays({ boons: boonsOf(levels((life as Town).city, baseEffects(rpg.openBases(state<{ jobs?: Record<string, string[]> }>('road')?.jobs)))) }), wait = mine.madeOn === undefined ? 0 : Math.max(0, every - (life.day - mine.madeOn))
+  const every = rpg.benchDays({ boons: boonsOf(levels((life as Town).city, life.day, baseEffects(rpg.openBases(state<{ jobs?: Record<string, string[]> }>('road')?.jobs)))) }), wait = mine.madeOn === undefined ? 0 : Math.max(0, every - (life.day - mine.madeOn))
   const make = () => { const command: rpg.RpgCommand = { type: 'rpg/make' }; if (send(command).ok) setMade(true) }
   return <Sheet title={WORDS.bench.title} onClose={onClose}>
     {made ? <p role="status">{WORDS.bench.made}</p> : !next ? <p>{WORDS.bench.all}</p> : <>
