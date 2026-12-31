@@ -28,8 +28,13 @@ const NODE = /^home\/([^/]+)\/node\/[^/]+$/
 /** Who could hold the op's second front: the city's teams you've sat down with, each without whoever's on the first front, the
  * most free first and the pack's order on a tie (docs/op.md, "The second front, held by three teams"). */
 async function secondFronts(library: Library, story: StoryState | undefined, city: string, first: readonly string[]): Promise<{ name?: string; members: string[] }[]> {
-  const teams = (await teamsHome(library, story, city)).map((team) => ({ ...(team.name && { name: team.name }), members: team.members.filter((id) => !first.includes(id)).slice(0, 5) }))
-  return teams.filter((team) => team.members.length).map((team, i) => ({ team, i })).sort((a, b) => b.team.members.length - a.team.members.length || a.i - b.i).map(({ team }) => team)
+  return frontsFrom(await teamsHome(library, story, city), first)
+}
+/** The teams that could hold the second front, from the city's: each without anybody on the first front, five at most, nobody left
+ * out, the most free first and the pack's order on a tie. */
+export function frontsFrom(teams: readonly { name?: string; members: readonly string[] }[], first: readonly string[]): { name?: string; members: string[] }[] {
+  const free = teams.map((team) => ({ ...(team.name && { name: team.name }), members: team.members.filter((id) => !first.includes(id)).slice(0, 5) }))
+  return free.filter((team) => team.members.length).map((team, i) => ({ team, i })).sort((a, b) => b.team.members.length - a.team.members.length || a.i - b.i).map(({ team }) => team)
 }
 /** A chapter's fight is `<chapter>/road` or `<chapter>/objective`, and the chapter says whose it is. */
 async function readStory(library: Library, encounter: string, heroine: string | undefined, player: Player | undefined, title: string, story: StoryState | undefined): Promise<Ready> {
@@ -124,7 +129,7 @@ function InTheHollow({ encounter, heroine, onDone }: StoryBattleProps) {
 }
 
 /** Who holds the second front, and in what order (docs/op.md): tap teams in the order they'll go, up to three. */
-function TeamChooser({ teams, cast, onChoose }: { teams: NonNullable<Ready['teams']>; cast: Cast; onChoose: (order: string[][]) => void }) {
+export function TeamChooser({ teams, cast, onChoose }: { teams: NonNullable<Ready['teams']>; cast: Cast; onChoose: (order: string[][]) => void }) {
   const [order, setOrder] = useState<number[]>(teams.slice(0, 3).map((_, i) => i))
   const label = (i: number) => teams[i]!.name ?? teams[i]!.members.map((id) => cast.fighter(id).name).join(', ')
   const toggle = (i: number) => setOrder(order.includes(i) ? order.filter((one) => one !== i) : order.length < 3 ? [...order, i] : order)
@@ -136,13 +141,13 @@ function TeamChooser({ teams, cast, onChoose }: { teams: NonNullable<Ready['team
 }
 
 /** Where the lantern is on a city's op, the Light both fronts share, and the way to the other front (docs/op.md). */
-function Fronts({ op, fight, leaders, onCarry }: { op: rpg.Op; fight: rpg.Fight; leaders: readonly string[]; onCarry: () => void }) {
+export function Fronts({ op, fight, leaders, onCarry }: { op: rpg.Op; fight: rpg.Fight; leaders: readonly string[]; onCarry: () => void }) {
   const { cast } = useTable(), names = (ids: readonly string[]) => ids.map((id) => cast.fighter(id).name).join(', ')
   const away = op.away.now, fronts = op.at === 0 ? [fight, away] : [away, fight], state = (one: rpg.Fight) => (one.over === 'won' ? WORDS.op.held : one.over === 'lost' ? WORDS.op.fallen : null)
   // Whoever's on the second front now: the wave that's on, of all of them.
   const team = fronts[1]!.heroes.map((one) => one.id), waves = rpg.wavesOf(op), wave = waves - (op.waves?.length ?? 0)
   return <nav className="hw-fronts" aria-label={WORDS.op.title} data-at={op.at}>
-    {[WORDS.op.leaders, WORDS.op.team].map((title, i) => <span key={title} data-here={op.at === i || undefined} title={names(i ? team : leaders)}><b>{title}</b>{i === 1 && waves > 1 && <small>{WORDS.op.wave(wave, waves)}</small>}{state(fronts[i]!) && <small>{state(fronts[i]!)}</small>}{op.at === i && <small>{WORDS.op.here}</small>}</span>)}
+    {[WORDS.op.leaders, WORDS.op.team].map((title, i) => <span key={title} data-here={op.at === i || undefined} title={names(i ? team : leaders)}><b>{title}</b>{i === 1 && <small className="hw-fronts-who">{names(team)}</small>}{i === 1 && waves > 1 && <small>{WORDS.op.wave(wave, waves)}</small>}{state(fronts[i]!) && <small>{state(fronts[i]!)}</small>}{op.at === i && <small>{WORDS.op.here}</small>}</span>)}
     {op.cut && <small className="hw-fronts-cut">{WORDS.op.cut}</small>}
     <button type="button" className="hw-command" data-do="carry" disabled={!rpg.mayCarry(fight) || rpg.opWon({ ...op.away, now: fight }, op)} onClick={onCarry}><span>{WORDS.op.carry}</span></button>
   </nav>
