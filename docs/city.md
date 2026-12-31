@@ -272,6 +272,12 @@ visit or a part of the day, and nothing moves while the game is closed:
 | **Save** | −2 | −2 | +5 | Putting money by while the grid and the lamps run down |
 | **Stock up** | +2 | +2 | −4 | Buying power and fuel before an op, or after a shortfall |
 
+**Days left** ([#448](https://github.com/luismlorenzana/uma-farm/issues/448), uma-platform's place rule 5): beside each store the desk
+says how many whole days it lasts at the dial you've set (`daysLeft` in `packages/rules/world/upkeep.ts`): its amount over the dial's
+draw. Gathering isn't counted: the dial is the decision the number serves, and gathering is your own. A store the dial fills, or
+leaves as it is, has none, and a store that's short says how many days instead. Each dial's button says what it would make of them:
+12 lamp fuel lasts 12 days at Steady and 6 at Save.
+
 **A shortfall, a step at a time** (the engine counts the days a store came up short; paid again, it's gone, and it never ends
 the game or touches a bond):
 
@@ -279,9 +285,12 @@ the game or touches a bond):
   (`SHORT.dim`). The desk says which.
 - **Lamp fuel and the budget:** their effects hold from the first day short until the store is paid again.
 
-**Before a city's op,** the trip shows the city's readiness beside the op's chapter (`readiness`): power 10, lamp fuel 6 and the
-budget 10, each ticked or not. Each one kept up adds 10 to the op's one Light, so a city ready on all three starts its op on 110
-rather than 80 ([the op](op.md)).
+**Before every two-front fight** (uma-platform's place rule 9): a city's op, a pair's stronghold and the finale each show the city's
+readiness beside their chapter, the road's op and the book's stronghold and finale (`ReadyNote`, from `readiness`): power 10, lamp
+fuel 6 and the budget 10, each ticked or not. Each one kept up adds 10 to the fight's one Light, so a city ready on all three starts
+it on 110 rather than 80 ([the op](op.md)). **One rule decides which fights have a second front,** `frontsFor` in
+`apps/web/src/road/arc.ts`, for the fight, the road and the book alike, so what's shown is what's added. A city's node is fought on
+one front ([the night](night.md#a-citys-arc)) and reads nothing, and so does a stronghold a team holds alone, with no sister team.
 
 **The pace** (`upkeep.test.ts`, a year on uma-life's own settling):
 
@@ -301,7 +310,9 @@ rather than 80 ([the op](op.md)).
 > offers an evening's shift (`apps/web/src/city/City.tsx`).
 
 **What the city's other rules pay or bring** reaches the stores in the same command, as one event (`farm/stores`): the rule that
-sends it checks first, so nothing is ever paid twice or half.
+sends it checks first, so nothing is ever paid twice or half. It's paid on uma-life 5.12's `take` and `add`: what there is, never below
+nothing, and a store that can't pay in full counts a day short. The Farm settles at Life's day's end, so it keeps no beat of its own
+(`stores/settle` is for a game that rests on the road).
 
 | Way | What you do | What it brings | Its rule |
 |---|---|---|---|

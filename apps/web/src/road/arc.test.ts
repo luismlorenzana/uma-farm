@@ -2,7 +2,7 @@
 import { buildPack, memoryFiles, openLayer, openLibrary, type Library, type Piece, type StoryState } from '@luismlorenzana/uma-engine'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { openingPieces } from '../opening'
-import { actOneOf, arcOf, citiesOf, FINALE, finaleFronts, lineRuns, nextOnTheRoad, pairFront, PAIR_FREE, storyChapters } from './arc'
+import { actOneOf, arcOf, citiesOf, FINALE, finaleFronts, frontsFor, lineRuns, nextOnTheRoad, pairFront, PAIR_FREE, readsReadiness, storyChapters, twoFrontFightOf } from './arc'
 import { mirrorOf } from './mirror'
 
 let library: Library
@@ -116,3 +116,23 @@ describe('the finale, and the ending (docs/story.md, "The finale, and the ending
     expect(await finaleFronts(library, played('party/1/chat/scene'), ['sample-neighbour-1'])).toEqual([])
   })
 })
+
+describe('the readiness before a two-front fight (docs/city.md, "Upkeep")', () => {
+  const town = ['sample-leader-1', 'sample-leader-2', 'sample-leader-3', 'sample-leader-4', 'sample-heroine']
+  it('knows which chapters might be on two fronts: the op, a stronghold and the finale, and never a node', () => {
+    expect(twoFrontFightOf(`${ARC}/op`)).toBe(`${ARC}/op/objective`); expect(twoFrontFightOf('pair/1/free')).toBe('pair/1/free/objective'); expect(twoFrontFightOf('story/finale')).toBe('story/finale/fight')
+    expect(twoFrontFightOf(`${ARC}/node`)).toBeUndefined(); expect(twoFrontFightOf(`${ARC}/street-1`)).toBeUndefined()
+  })
+  it('shows it beside the op and the finale once a team could hold the second front, as the fight reads it, and beside no node', async () => {
+    const home = played(...ACT_ONE)
+    expect(await readsReadiness(library, home, `${ARC}/op`, town)).toBe(true); expect((await frontsFor(library, home, `${ARC}/op/objective`, town)).length).toBeGreaterThan(0)
+    expect(await readsReadiness(library, played('party/1/chat/scene'), `${ARC}/op`, town)).toBe(false)
+    expect(await readsReadiness(library, home, 'story/finale', ['sample-leader-1'])).toBe(true)
+    expect(await readsReadiness(library, home, `${ARC}/node`, town)).toBe(false); expect(await frontsFor(library, home, `${ARC}/node/fight`, town)).toEqual([])
+  })
+  it('shows nothing beside a stronghold a team holds alone, with no sister team, as the fight holds it on one front', async () => {
+    const pair = (await library.find('pair/1/free', 'chapter'))!.data.cast
+    expect(await readsReadiness(library, played(...ACT_ONE), 'pair/1/free', pair)).toBe(false)
+  })
+})
+

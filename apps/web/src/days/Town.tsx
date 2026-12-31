@@ -2,7 +2,7 @@
 import { useGame } from '@luismlorenzana/uma-engine/react'
 import { placeOf, plainName, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { DatePicker, useLife } from '@luismlorenzana/uma-life/react'
-import { BELT, carried, CITY, cropOf, dealKind, DIALS, dimmed, GATHER, isCouncilDay, keepersOf, lotCost, QUARTERS, resting, stepOf, ribbonCost, STORES, UPKEEP, votesOn, waiting, weekOf, WORK_EFFECTS, type Dial, type Effect, type FarmStoresCommand, type Matter, type Project, type Quarter, type Store } from '@farm/rules/world'
+import { BELT, carried, CITY, cropOf, daysLeft, dealKind, DIALS, dimmed, GATHER, isCouncilDay, keepersOf, lotCost, QUARTERS, resting, stepOf, ribbonCost, STORES, UPKEEP, votesOn, waiting, weekOf, WORK_EFFECTS, type Dial, type Effect, type FarmStoresCommand, type Matter, type Project, type Quarter, type Store } from '@farm/rules/world'
 import { ready, type StoresConfig, type StoresState } from '@luismlorenzana/uma-life'
 import { useRef, useState } from 'react'
 import { farmId, packId } from '../city/who'
@@ -58,6 +58,8 @@ const DIAL_WORDS: Readonly<Record<Dial, string>> = { steady: 'Steady', lean: 'Sa
 const DAY_WORDS = ['Today', 'Tomorrow']
 /** What a dial does each day, said plainly: +2 power, -1 lamp fuel. */
 const dialNote = (dial: Dial) => STORES.flatMap((store) => { const n = (UPKEEP.orders[dial] as Partial<Record<Store, number>>)[store]; return n ? [`${n > 0 ? '+' : ''}${n} ${STORE_WORDS[store].toLowerCase()}`] : [] }).join(', ')
+/** How long a dial keeps what it draws on (docs/city.md, "Upkeep"): power 19 days, lamp fuel 12 days. */
+const lastsNote = (view: StoresState, dial: Dial) => Object.entries(daysLeft(view, dial)).map(([store, n]) => `${STORE_WORDS[store as Store].toLowerCase()} ${n} ${n === 1 ? 'day' : 'days'}`).join(', ')
 /** Amounts said plainly: +4 power, +2 the budget. */
 const amountsNote = (amounts: Readonly<Record<string, number>>) => Object.entries(amounts).filter(([, n]) => n > 0).map(([store, n]) => `+${n} ${(STORE_WORDS[store as Store] ?? store).toLowerCase()}`).join(', ')
 
@@ -71,15 +73,15 @@ function Upkeep({ life, quarterName }: { life: Town; quarterName: (q: Quarter) =
   const turn = (order: Dial) => act({ type: 'stores/order', order })
   const due = ready(view, UPKEEP as unknown as StoresConfig), gather = amountsNote(due.amounts)
   const keepers = keepersOf(city.projects), rest = view.open.shops && keepers.length > 0 && keepers.every((her) => resting(her, life.day, life.seed))
-  const menu = cropOf(view) >= GATHER.menu.crop
+  const menu = cropOf(view) >= GATHER.menu.crop, left = daysLeft(view, view.order as Dial)
   return <section className="fm-upkeep" aria-label="The city's upkeep">
     <ul>{STORES.map((store) => { const have = view.have[store] ?? 0, cap = UPKEEP.stores[store].cap, short = view.short[store] ?? 0
       return <li key={store} data-short={short || undefined}><span>{STORE_WORDS[store]}</span><meter min={0} max={cap} value={have} aria-label={`${have} of ${cap}`} /><b>{have}</b>
-        {changed?.[store] ? <small>{changed[store]! > 0 ? '+' : ''}{changed[store]}</small> : null}{short > 0 && <small>Short {short} {short === 1 ? 'day' : 'days'}</small>}</li> })}</ul>
+        {changed?.[store] ? <small>{changed[store]! > 0 ? '+' : ''}{changed[store]}</small> : null}{short > 0 ? <small>Short {short} {short === 1 ? 'day' : 'days'}</small> : left[store] !== undefined && <small data-left>Lasts {left[store]} {left[store] === 1 ? 'day' : 'days'}</small>}</li> })}</ul>
     {dark.length > 0 && <p className="fm-dark">Lights down this afternoon: {dark.map(quarterName).join(', ')}</p>}
     {menu && <p className="fm-menu">The café has a garden menu from what the gardens grew: a meal with her sends a supper more down with you tonight. Gather it, and it’s sold instead.</p>}
     <div className="fm-dials" role="group" aria-label="The budget's dial">{DIALS.map((dial) =>
-      <button key={dial} type="button" className="ue-button" data-dial={dial} aria-pressed={view.order === dial} onClick={() => turn(dial)}>{DIAL_WORDS[dial]}<small>{dialNote(dial)}</small></button>)}</div>
+      <button key={dial} type="button" className="ue-button" data-dial={dial} aria-pressed={view.order === dial} onClick={() => turn(dial)}>{DIAL_WORDS[dial]}<small>{dialNote(dial)}</small>{lastsNote(view, dial) && <small>Lasts: {lastsNote(view, dial)}</small>}</button>)}</div>
     <div className="fm-gather">
       <button type="button" className="ue-button" data-do="gather" disabled={!gather && !due.back.length} onClick={() => act({ type: 'stores/gather' })}>Gather<small>{gather || (due.back.length ? 'The trade run’s back' : 'Nothing’s ready yet')}</small></button>
       {!view.open.gardens && <button type="button" className="ue-button" data-do="gardens" onClick={() => act({ type: 'stores/build', source: 'gardens' } satisfies FarmStoresCommand)}>Set up the rooftop gardens<small>−{GATHER.gardens.setup} the budget</small></button>}

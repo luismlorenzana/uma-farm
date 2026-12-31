@@ -2,6 +2,7 @@
 // stores engine, the budget's dials that settle them each day, and what a store running short does, a step at a time. Never a
 // game over, and nothing drains while the game is closed: the engine settles on Life's new day only.
 import { refuse, type Command, type Module } from '@luismlorenzana/uma-engine'
+import { add, take, type StoresConfig, type StoresState } from '@luismlorenzana/uma-life'
 import { QUARTERS, type Quarter } from './index'
 
 export const STORES = ['power', 'fuel', 'budget'] as const
@@ -96,6 +97,11 @@ declare module '@luismlorenzana/uma-engine' {
 export interface StoresView { have: Readonly<Record<string, number>>; order?: string; short: Readonly<Record<string, number>>; last?: { day: number; changed: Readonly<Record<string, number>>; short: readonly string[] }; open?: Readonly<Record<string, Readonly<Record<string, number>>>>; away?: readonly { run: string; who: readonly string[]; days: number; fights: number }[] }
 const short = (view: StoresView | undefined, store: Store): number => view?.short[store] ?? 0
 
+/** How many whole days each store lasts at a dial (docs/city.md, "Upkeep"): for a store the dial draws from, its amount over the
+ * day's draw; a store the dial fills or leaves as it is has none. Gathering isn't counted: it's the player's own. */
+export function daysLeft(view: Pick<StoresView, 'have'> | undefined, dial: Dial): Partial<Record<Store, number>> {
+  return Object.fromEntries(STORES.flatMap((store) => { const n = (UPKEEP.orders[dial] as Partial<Record<Store, number>>)[store] ?? 0; return n < 0 ? [[store, Math.floor(Math.max(0, view?.have[store] ?? 0) / -n)]] : [] }))
+}
 /** The districts the grid can't keep lit: none while there's power, then the quarter with the lowest standing, and one more every
  * two days short, two at most. A dim district closes its afternoon visits and its street lamps don't stay lit by night. */
 export function dimmed(view: StoresView | undefined, standing: Readonly<Record<Quarter, number>>): Quarter[] {
@@ -119,7 +125,6 @@ export function readiness(view: StoresView | undefined): { rows: { store: Store;
 export type FarmStoresCommand = { type: 'stores/buy'; store: 'power' | 'fuel' } | { type: 'stores/build'; source: 'gardens' }
 type Kept = StoresView & { have: Record<string, number>; open: Record<string, Record<string, number>> }
 type Day = { day: number; seed: number; city?: { projects: readonly { her?: string; step: string }[] } }
-const capOf = (store: string): number => (UPKEEP.stores as Record<string, { cap: number }>)[store]?.cap ?? Number.POSITIVE_INFINITY
 
 /** The shared stores engine with the Farm's gathering on it (docs/city.md, "Gathering"): it hears what the city's other rules paid or
  * brought, buys at the market, sets the gardens up, and holds the shops' takings on a day every keeper rests. */
@@ -133,17 +138,17 @@ export function farmStores<S extends Kept, C extends Command>(base: Module<S, C>
         if (store !== 'power' && store !== 'fuel') return refuse('The market doesn’t sell that.')
         const cost = lotCost(store, life?.day ?? 1, life?.seed ?? 0)
         if ((state.have.budget ?? 0) < cost) return refuse('The budget can’t pay for that today.')
-        return { state: paid(state, { spend: { budget: cost }, add: { [store]: GATHER.market.lot } }) }
+        return { state: paid(state, { spend: { budget: cost }, add: { [store]: GATHER.market.lot } }, life?.day ?? 0) }
       }
       if (command.type === 'stores/build') {
         if (state.open.gardens) return refuse('That’s already running.')
         if ((state.have.budget ?? 0) < GATHER.gardens.setup) return refuse('The budget can’t pay to set them up yet.')
-        return { state: paid(state, { spend: { budget: GATHER.gardens.setup }, open: 'gardens' }) }
+        return { state: paid(state, { spend: { budget: GATHER.gardens.setup }, open: 'gardens' }, life?.day ?? 0) }
       }
       return base.apply(state, command as C, world)
     },
     hear(state, event, world) {
-      if (event.type === 'farm/stores') return paid(state, event)
+      if (event.type === 'farm/stores') return paid(state, event, world.read<Day>('life')?.day ?? 0)
       const next = base.hear ? base.hear(state, event, world) : state
       const day = (event as { type: string; day?: number }).type === 'life/day' ? (event as { day?: number }).day : undefined
       if (day === undefined || !next.open.shops) return next
@@ -153,16 +158,18 @@ export function farmStores<S extends Kept, C extends Command>(base: Module<S, C>
     },
   }
 }
-/** Pays, adds (to each store's cap), sets a source up, and draws on what a source has built up. Nothing goes below nothing:
- * whoever sent it checked first. */
-export function paid<S extends Kept>(state: S, what: { spend?: Readonly<Record<string, number>>; add?: Readonly<Record<string, number>>; open?: string; draw?: { source: string; amounts: Readonly<Record<string, number>> } }): S {
-  const have = { ...state.have }
-  for (const [store, n] of Object.entries(what.spend ?? {})) have[store] = Math.max(0, (have[store] ?? 0) - n)
-  for (const [store, n] of Object.entries(what.add ?? {})) have[store] = Math.min(capOf(store), (have[store] ?? 0) + n)
-  let open = what.open && !state.open[what.open] ? { ...state.open, [what.open]: {} } : state.open
+/** Pays on uma-life's `take` (what there is, never below nothing, the rest counted short, though whoever sent it checked first),
+ * adds on its `add` (to each store's cap), sets a source up, and draws on what a source has built up. */
+export function paid<S extends Kept>(state: S, what: { spend?: Readonly<Record<string, number>>; add?: Readonly<Record<string, number>>; open?: string; draw?: { source: string; amounts: Readonly<Record<string, number>> } }, day: number): S {
+  const config = UPKEEP as unknown as StoresConfig
+  let kept = state as unknown as StoresState
+  if (what.spend && Object.keys(what.spend).length) kept = take(kept, config, what.spend, day)
+  if (what.add && Object.keys(what.add).length) kept = add(kept, config, what.add)
+  const after = { ...state, have: { ...kept.have }, short: kept.short, ...(kept.last && { last: kept.last }) } as S
+  let open = what.open && !after.open[what.open] ? { ...after.open, [what.open]: {} } : after.open
   const built = what.draw && open[what.draw.source]
   if (what.draw && built) open = { ...open, [what.draw.source]: Object.fromEntries(Object.entries(built).map(([store, n]) => [store, Math.max(0, n - (what.draw!.amounts[store] ?? 0))])) }
-  return { ...state, have, open }
+  return { ...after, open }
 }
 /** What the gardens have grown and not yet sold: the café's garden menu. */
 export const cropOf = (view: StoresView | undefined): number => view?.open?.gardens?.budget ?? 0

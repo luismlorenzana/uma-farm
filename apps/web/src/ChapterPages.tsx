@@ -4,7 +4,9 @@ import { useGame } from '@luismlorenzana/uma-engine/react'
 import { knowsHer, type LifeCommand, type LifeState } from '@luismlorenzana/uma-life'
 import { lazy, Suspense, useEffect, useRef, useState, type ComponentType } from 'react'
 import { continueOpening, firstStop, nextPart, together } from './chapters'
-import { storyChapters, type Opened } from './road/arc'
+import { readsReadiness, storyChapters, type Opened } from './road/arc'
+import { ReadyNote } from './road/Ready'
+import type { StoresView } from '@farm/rules/world'
 import './chapters.css'
 import { readyFor } from './days/House'
 import { Desk, GuestRoom, Throw, LongDate } from './days/Town'
@@ -61,8 +63,9 @@ export default function Chapters() {
   const [parties, setParties] = useState<Party[]>(), [failed, setFailed] = useState(false)
   const [joint, setJoint] = useState<Start & { title?: string }>()
   // The story's own chapters and a pair's, once their `after` is done (docs/story.md, "After a city's base").
-  const [onward, setOnward] = useState<Opened[]>([])
-  useEffect(() => { let live = true; void storyChapters(library, story).then((found) => { if (live) setOnward(found) }, () => undefined); return () => { live = false } }, [library, story])
+  const [onward, setOnward] = useState<(Opened & { ready?: boolean })[]>([]), stores = useGame().state<StoresView>('stores')
+  // A pair's stronghold and the finale, fought on two fronts, show the city's readiness before the fight (docs/city.md, "Upkeep").
+  useEffect(() => { let live = true; void storyChapters(library, story).then(async (found) => { const ready = await Promise.all(found.map((one) => readsReadiness(library, story, one.id, one.data.cast))); if (live) setOnward(found.map((one, i) => ({ ...one, ...(ready[i] && { ready: true }) }))) }, () => undefined); return () => { live = false } }, [library, story])
   const party = parties?.find((p) => path === `chapters/${p.number}`)
   useEffect(() => {
     let live = true
@@ -90,7 +93,7 @@ export default function Chapters() {
     {parties && !parties.length && <p>No parties yet.</p>}
     {story && life && <div className="farm-rows">
       {!party && onward.map((one) => <button className="ue-button" key={one.id} data-story={one.id} data-main disabled={busy} onClick={() => void start({ scene: one.next, heroine: one.lead })}>
-        The story · {one.data.title}
+        The story · {one.data.title}{one.ready && <ReadyNote view={stores} />}
       </button>)}
       {!party && parties?.map((p) => <button className="ue-button" key={p.number}
         data-ready={p.members.some((id) => onFile(life, id) && nextPart(story, id)) || undefined} onClick={() => go(`chapters/${p.number}`)}>
