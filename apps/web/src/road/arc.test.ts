@@ -2,7 +2,7 @@
 import { buildPack, memoryFiles, openLayer, openLibrary, type Library, type Piece, type StoryState } from '@luismlorenzana/uma-engine'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { openingPieces } from '../opening'
-import { actOneOf, arcOf, citiesOf, lineRuns, nextOnTheRoad, pairFront, PAIR_FREE, storyChapters } from './arc'
+import { actOneOf, arcOf, citiesOf, FINALE, finaleFronts, lineRuns, nextOnTheRoad, pairFront, PAIR_FREE, storyChapters } from './arc'
 import { mirrorOf } from './mirror'
 
 let library: Library
@@ -96,5 +96,23 @@ describe('a city\'s node (docs/night.md, "A city\'s arc")', () => {
     expect(node(await arcOf(library, played(...HOME), TOWN))).toMatchObject({ id: `${ARC}/node`, open: true, done: false, next: `${ARC}/node/fight` })
     expect(node(await arcOf(library, played(...HOME, `${ARC}/node/fight`, `${ARC}/node/end`), TOWN))).toMatchObject({ done: true })
     expect(await nextOnTheRoad(library, played(...HOME, `${ARC}/node/fight`))).toEqual({ scene: `${ARC}/node/end`, heroine: 'sample-heroine' })
+  })
+})
+
+describe('the finale, and the ending (docs/story.md, "The finale, and the ending")', () => {
+  const BASED = [...ACT_ONE, `${ARC}/arrive/scene`, ...all('street-1', FOUGHT), ...all('street-2', FOUGHT), ...all('op', FOUGHT), `${ARC}/base/scene`]
+  const pair = (chapter: string, parts: string[]) => parts.map((part) => `pair/1/${chapter}/${part}`)
+  const NODED = [...BASED, 'story/reveal/scene', 'party/1/evening/scene', ...pair('crossing', FOUGHT), ...pair('free', FOUGHT), 'pair/1/homecoming/scene', `${ARC}/node/fight`, `${ARC}/node/end`]
+  it('opens the finale once every city\'s node is done, then the ending, and leaves the true ending to the shell', async () => {
+    expect((await storyChapters(library, played(...NODED.slice(0, -2)))).map((one) => one.id)).toEqual([])
+    expect((await storyChapters(library, played(...NODED))).map((one) => [one.id, one.next])).toEqual([['story/finale', 'story/finale/fight']])
+    const ended = [...NODED, 'story/finale/fight', 'story/finale/end']
+    expect((await storyChapters(library, played(...ended))).map((one) => [one.id, one.next])).toEqual([['story/ending', 'story/ending/scene']])
+    expect(await storyChapters(library, played(...ended, 'story/ending/scene'))).toEqual([])
+    expect(FINALE.test('story/finale/fight')).toBe(true); expect(FINALE.test('story/reveal/scene')).toBe(false)
+  })
+  it('fights the finale with every team that\'s played its Act I on the second front', async () => {
+    expect(await finaleFronts(library, played(...ACT_ONE), ['sample-neighbour-1'])).toEqual([{ name: 'The depot', members: ['sample-heroine', 'sample-neighbour-2', 'sample-neighbour-3', 'sample-neighbour-4'] }])
+    expect(await finaleFronts(library, played('party/1/chat/scene'), ['sample-neighbour-1'])).toEqual([])
   })
 })

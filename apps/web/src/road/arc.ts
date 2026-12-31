@@ -91,17 +91,19 @@ export async function nextOnTheRoad(library: Library, story: StoryState): Promis
   return scene && heroine ? { scene, heroine } : undefined
 }
 
-/** The story's own chapters and a pair's, Acts II and III (docs/story.md, "After a city's base"): the game's reveal, then each pair's
- * crossing, its stronghold freed and its homecoming. Each opens once everything in its `after` is done, and plays from the book a
- * chapter at a time. The finale and the ending, Acts IV and V, are the deep's and home's (docs/night.md, "The deep"). */
-export const STORY_ACTS = [2, 3] as const
+/** The story's own chapters and a pair's (docs/story.md, "After a city's base" and "The finale, and the ending"): the game's reveal,
+ * each pair's crossing, its stronghold freed and its homecoming, then the game's finale and its ending. Each opens once everything in
+ * its `after` is done, and plays from the book a chapter at a time. */
+export const STORY_ACTS = [2, 3, 4, 5] as const
+/** The true ending is the shared shell's to offer, once the game's ending is played and every side of the record is lit. */
+const SHELLS = ['story/true-ending']
 export interface Opened { id: string; data: Chapter; next: string; lead: string }
 export async function storyChapters(library: Library, story: StoryState | undefined): Promise<Opened[]> {
   if (!story?.played.length) return []
   const rows = [...await library.list('story').catch(() => []), ...await library.list('pair').catch(() => [])].filter((row) => row.kind === 'chapter')
   const found = await Promise.all(rows.map(async (row): Promise<Opened | undefined> => {
     const data = (await library.find(row.id, 'chapter').catch(() => undefined))?.data
-    if (!data || !(STORY_ACTS as readonly number[]).includes(data.act)) return undefined
+    if (!data || !(STORY_ACTS as readonly number[]).includes(data.act) || SHELLS.includes(row.id)) return undefined
     const next = nextOf(data, story), lead = data.cast[0]
     if (!next || !lead || !(await Promise.all(data.after.map((id) => isDone(library, story, id)))).every(Boolean)) return undefined
     return { id: row.id, data, next, lead }
@@ -118,4 +120,13 @@ export async function pairFront(library: Library, first: readonly string[]): Pro
   const sister = (team as { sister?: number } | undefined)?.sister, other = sister === undefined ? undefined : (await library.find(`party/${sister}`, 'party').catch(() => undefined))?.data
   const city = team?.home?.replace(/^place\//, '')
   return { teams: other ? [{ ...(other.name && { name: other.name }), members: other.members.filter((id) => !first.includes(id)).slice(0, 5) }] : [], ...(city && { city }) }
+}
+
+/** The finale (docs/story.md, "The finale, and the ending"): the last fight, with everybody, in the deep. Its own five on the first
+ * front; on the second, every team that has played its Act I, in the pack's order, up to three in waves as an op's are. */
+export const FINALE = /^story\/finale\/[^/]+$/
+export async function finaleFronts(library: Library, story: StoryState | undefined, first: readonly string[]): Promise<{ name?: string; members: string[] }[]> {
+  if (!story) return []
+  const teams = await Promise.all((await partiesOf(library)).map(async (party) => (await actOneDone(library, story, party) ? party : undefined)))
+  return teams.filter((party): party is Party => !!party).map((party) => ({ ...(party.name && { name: party.name }), members: party.members.filter((id) => !first.includes(id)).slice(0, 5) })).filter((team) => team.members.length)
 }

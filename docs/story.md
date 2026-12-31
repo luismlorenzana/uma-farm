@@ -29,6 +29,18 @@ Read party membership in pack order. Count distinct finished chapters, including
 | **A pair's stronghold** | The `free` chapter's last fight is fought on two fronts, as a city's op is ([the op](op.md)): the pair's first team on the first, its sister team on the second, in their city's mirror, with the foes the chapter names. A team with no sister holds it alone |
 | **Its fights** | Any other chapter fight is fought by the chapter's cast in the Hollow, and brings its lost thing home as every chapter does ([the night](night.md#lost-things-and-the-lost)) |
 
+## The finale, and the ending
+
+> **Built** in [#434](https://github.com/luismlorenzana/uma-farm/issues/434), on the golden stand-ins. `storyChapters`, `FINALE` and
+> `finaleFronts` in `apps/web/src/road/arc.ts`; the finale's fronts and the deep in `apps/web/src/battle/StoryBattle.tsx`. Held by
+> `arc.test.ts`, and CI's playthrough plays the invented finale and ending from the book.
+
+| | The rule |
+|---|---|
+| **The finale** | The game's last fight, with everybody (`story/finale`, act 4): from the book once everything in its `after` is done, every city's node in the golden campaign. It's fought in the deep ([the night](night.md#the-deep)), on two fronts as an op is: its own five on the first, and on the second every team that has played its Act I, in the pack's order, up to three in waves; you choose their order when more than one could hold it |
+| **The ending** | The game's ending (`story/ending`, act 5): from the book after the finale. Everybody who mattered, and then only a few |
+| **The true ending** | The shared shell's to offer, as for every game: after the game's ending, once every side of the record is lit ([the two sides](#the-two-sides-of-the-shared-record)). The book never lists it |
+
 ## The first ten minutes
 
 A new save gets a decision with a visible response. Keep that beat before the encounter. The second part goes straight from the scene into the fight. A second walk would repeat the action the scene just played. The first explanation belongs to the player’s partner. At the first knockdown she tells you why she can move again. Save that lesson through a retry. Each later fight introduces the next idea when it can actually be used.

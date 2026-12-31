@@ -147,7 +147,7 @@ async function chapters(page, fight, released, street, story) {
   }
   // docs/story.md, "After a city's base": the story's reveal, then the pair's Act III, from the book a chapter at a time. A chapter
   // runs on through its own scenes and fights by itself.
-  const afterBase = async () => {
+  const fromBook = async (fewest, said) => {
     const titles = []
     for (let i = 0; i < 8; i++) {
       await book()
@@ -161,10 +161,13 @@ async function chapters(page, fight, released, street, story) {
         await story(page)
       }
     }
-    if (!released && titles.length < 4) throw new Error(`The story after the base stopped at ${titles.length} of 4: ${titles.join(', ')}`)
-    console.log(`After the base: ${titles.length} chapters from the book (${titles.map((one) => one.replace(/^The story · /, '')).join(', ')})`)
+    if (!released && titles.length < fewest) throw new Error(`${said} stopped at ${titles.length} of ${fewest}: ${titles.join(', ')}`)
+    console.log(`${said}: ${titles.length} chapters from the book (${titles.map((one) => one.replace(/^The story · /, '')).join(', ')})`)
     return true
   }
+  const afterBase = () => fromBook(4, 'After the base')
+  // docs/story.md, "The finale, and the ending": the last fight, in the deep with everybody, then the game's ending.
+  const theEnd = () => fromBook(2, 'The end')
   for (let count = 2; count <= (released ? 2 : 5); count++) {
     await meet()
     await book()
@@ -197,7 +200,7 @@ async function chapters(page, fight, released, street, story) {
       if (!kept) await pause()
     }
     if (!kept) throw new Error('The last two scenes weren’t in the Journal')
-    const rode = await night(page, street, pause) && await actOne() && await road(page, story, pause) && await afterBase() && await node(page, story, pause)
+    const rode = await night(page, street, pause) && await actOne() && await road(page, story, pause) && await afterBase() && await node(page, story, pause) && await theEnd()
     await contest(page, pause)
     await city(page, pause, rode)
   } else {
