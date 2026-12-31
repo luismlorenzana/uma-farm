@@ -104,8 +104,11 @@ third rank on day 33, and all fifteen by day 47, about a season and a half. The 
 > `packages/rules/world/upkeep.ts`. Held by `workplace.test.ts` and `upkeep.test.ts`.
 
 - **Where:** each quarter has a workplace on Life's map for the women's own projects (`<quarter>-projects`, named by the pack's
-  `place/<quarter>-projects`). Once her project's ribbon is cut, she works there in the part of the day she always works, doing
-  her work, and a visit there is an ordinary one. Her page's job names it.
+  `place/<quarter>-projects`). It starts shut, so Life places nobody there; the first time a woman's own project opens in its
+  quarter, it opens (`life/open`). Once her project's ribbon is cut, she works there in the part of the day she always works,
+  doing her work, and a visit there is an ordinary one. Her page's job names it.
+- **Always in reach:** the city's places draw only their own spots, so anybody Life places at a spot a place doesn't draw, such
+  as a workplace of the game's own, stands at that place's next free spot (`standing` in `packages/rules/world/index.ts`).
 - **Her rest day:** one day of her own in the week, by Life's weekday (day 1 is the week's first). She's off that day and works
   the other six, and the stores' shops take nothing on a day every keeper rests: the same day, by construction.
 - **At home first:** a married woman's side of the day at home still wins ([your house](#your-house)); she works her project the

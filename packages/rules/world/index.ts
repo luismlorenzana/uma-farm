@@ -42,7 +42,11 @@ export function standing(place: PlaceId, people: readonly Somebody[], part: stri
   const design: PlaceDesign = PLACES[place], used = new Set<string>()
   const mine = people.filter((p) => placeFor(p.quarter, p.spot) === place)
   const here = mine.flatMap(({ heroine, spot }) => {
-    const free = design.spots.find((s) => (s.id === spot || s.id === `${spot}-2`) && !used.has(s.id) && (!s.parts || s.parts.includes(part)))
+    // Her own spot when the place draws it; when it doesn't (a workplace of the game's own, such as a quarter's projects), the next
+    // free one, so nobody Life places here is out of reach.
+    const fits = (s: PlaceDesign['spots'][number]) => !used.has(s.id) && (!s.parts || s.parts.includes(part))
+    const drawn = design.spots.some((s) => s.id === spot || s.id === `${spot}-2`)
+    const free = drawn ? design.spots.find((s) => (s.id === spot || s.id === `${spot}-2`) && fits(s)) : design.spots.find((s) => !s.id.startsWith('about') && fits(s))
     if (!free) return []
     used.add(free.id)
     return [{ id: heroine, spot: free.id }]
