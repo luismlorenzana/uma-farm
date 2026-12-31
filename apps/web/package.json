@@ -15,7 +15,7 @@
   },
   "dependencies": {
     "@farm/rules": "workspace:*",
-    "@luismlorenzana/uma-engine": "3.4.0",
+    "@luismlorenzana/uma-engine": "3.4.1",
     "@luismlorenzana/uma-kit": "2.1.0",
     "@luismlorenzana/uma-life": "5.12.0",
     "@luismlorenzana/uma-stage": "1.1.0",
